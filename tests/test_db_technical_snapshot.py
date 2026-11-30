@@ -24,6 +24,11 @@ pytestmark = requires_db
 REVIEWER = Editor(user_id="13600000-0000-0000-0000-000000000001", login="reviewer", role="admin")
 
 
+@pytest.fixture(autouse=True)
+def technical_completion_enabled(monkeypatch):
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
+
+
 def test_archive_roundtrip_keeps_frozen_technical_evidence(domain_env, db_env, monkeypatch):
     frozen = {
         "enabled": True,
