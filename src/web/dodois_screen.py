@@ -10,7 +10,7 @@
 ССЫЛКУ-приглашение, они подтверждают вход на сайте Dodo IS по публичной странице
 (`dodois_connect.py`), а здесь видно, кто подтвердил и в каком состоянии вход.
 
-**Ссылка.** Выдача — случайный токен (`domain.dodois.new_token`, 32 байта), живёт 24 часа,
+**Ссылка.** Выдача — непрозрачный HMAC-токен (256 бит) под существующим SECRETS_KEY; живёт 24 часа,
 привязан к стране, одноразовый; в базе только его хэш. Показывается ОДИН раз ответом на
 выдачу (без перенаправления, `Cache-Control: private, no-store`), дальше — только статус:
 выдано, использовано, истекло, отозвано. Токен не пишется ни в журнал, ни в сессию.
@@ -84,6 +84,7 @@ class IssuedLink:
     expires_at: datetime
     #: Рабочий вход страны, который новая привязка может заменить, — для предупреждения.
     replaces: Login | None = None
+    revoked_previous: bool = False
 
     def __repr__(self) -> str:
         return "IssuedLink(<скрыто>)"
@@ -237,19 +238,17 @@ def _country_from_form() -> str | None:
 
 
 def issue(by_login: str, account: Any) -> tuple[Flash | IssuedLink, int]:
-    """Выдать ссылку на страну из формы. Токен возвращается только здесь, один раз."""
+    """Выдать ссылку; повтор тем же автором за 30 секунд возвращает прежнюю действующую."""
     country = _country_from_form()
     if country is None:
         return Flash("dodois.err.country", False, {}), 400
     contour = (request.form.get("contour") or "").strip()
     if contour not in rules.CONTOURS:
         return Flash("dodois.err.contour", False, {}), 400
-    token = rules.new_token()
     now = datetime.now(UTC)
     try:
-        invite_id = dodois_logins.create_invite(
+        issued = dodois_logins.issue_invite_link(
             country=country,
-            token_hash=rules.hash_token(token),
             issued_by=by_login,
             issued_by_id=str(account.id),
             issued_by_role=str(account.role),
@@ -263,12 +262,14 @@ def issue(by_login: str, account: Any) -> tuple[Flash | IssuedLink, int]:
         _log.warning("dodois: ссылка не записана (%s)", type(exc).__name__)
         return Flash("dodois.err.db", False, {}), 503
     # Цель журнала — номер и страна; токена в ней нет, он не попадает и в форму.
-    setattr(g, TARGET_OVERRIDE, f"country={country}; invite={invite_id}; contour={contour}")
+    setattr(g, TARGET_OVERRIDE, f"country={country}; invite={issued.id}; contour={contour}")
     try:
         replaces = dodois_logins.get_login(country)
     except DbError:
         replaces = None  # предупреждение — подсказка; ссылка уже выдана
-    return IssuedLink(country, public_link(token), now + rules.INVITE_TTL, replaces), 200
+    return IssuedLink(
+        country, public_link(issued.token), issued.expires_at, replaces, issued.revoked_previous
+    ), 200
 
 
 def revoke(invite_id: int) -> tuple[Flash, int]:

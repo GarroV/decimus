@@ -65,6 +65,11 @@ class Ссылки:
         )
         return номер
 
+    def issue_invite_link(self, **fields: Any) -> store.IssuedInvite:
+        token = rules.new_token()
+        ident = self.create_invite(**fields, token_hash=rules.hash_token(token))
+        return store.IssuedInvite(ident, token, fields["expires_at"], False, False)
+
     def find_invite(self, token_hash: str) -> Invite | None:
         return next(
             (i for i in self.ссылки.values() if rules.hashes_equal(i.token_hash, token_hash)), None
@@ -113,7 +118,13 @@ def _чисто() -> Iterator[None]:
 @pytest.fixture
 def ссылки(monkeypatch: pytest.MonkeyPatch) -> Ссылки:
     двойник = Ссылки()
-    for имя in ("create_invite", "find_invite", "list_invites", "revoke_invite"):
+    for имя in (
+        "create_invite",
+        "issue_invite_link",
+        "find_invite",
+        "list_invites",
+        "revoke_invite",
+    ):
         monkeypatch.setattr(store, имя, getattr(двойник, имя))
     monkeypatch.setattr(store, "list_logins", lambda: ())
     monkeypatch.setattr(store, "get_login", lambda _c: None)
@@ -394,7 +405,9 @@ def test_отзыв_гасит_ссылку_и_второй_раз_отказ(
     assert клиент.post(адрес, headers=ЗАГОЛОВКИ).status_code == 200
     assert "Отозвана" in клиент.get(ВКЛАДКА).get_data(as_text=True)
     assert клиент.post(адрес, headers=ЗАГОЛОВКИ).status_code == 409
-    assert чужой.get(f"/dodois/connect/{токен}").status_code == 404
+    revoked = чужой.get(f"/dodois/connect/{токен}")
+    assert revoked.status_code == 410
+    assert "Запросите новую ссылку" in revoked.get_data(as_text=True)
 
 
 def test_отключить_только_главный_админ_с_подтверждением_и_отметкой_в_ответе(
@@ -517,12 +530,17 @@ def test_любой_плохой_токен_даёт_один_и_тот_же_404
             ответ = getattr(чужой, метод)(f"/dodois/connect/{токен}{суффикс}", headers=ЗАГОЛОВКИ)
             # Страница отказа повторяет адрес запроса в форме выбора языка — это не причина.
             тело = ответ.get_data().replace(токен.encode(), b"TOKEN")
+            if название == "отозвана" and метод == "get" and not суффикс:
+                assert ответ.status_code == 410
+                assert "Запросите новую ссылку" in ответ.get_data(as_text=True)
+                continue
             ответы[(название, метод, суффикс)] = (ответ.status_code, тело)
     assert {код for код, _ in ответы.values()} == {404}
     for метод, суффикс in (("get", ""), ("post", "/start"), ("get", "/status")):
         тела = {
             ответы[(н, метод, суффикс)][1]
             for н in ("чужой", "форма", "погашена", "истекла", "отозвана")
+            if (н, метод, суффикс) in ответы
         }
         assert len(тела) == 1, f"{метод} {суффикс}: тела ответов различаются — по ним видна причина"
     assert вход.начато == []

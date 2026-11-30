@@ -26,7 +26,7 @@
     </div>
 </header>{% endblock %}
 
-{% block split_assets %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-settings.css') }}">
+{% block split_assets %}<script src="{{ url_for('static', filename='dodois-issue.js') }}" data-swap-safe defer></script><link rel="stylesheet" href="{{ url_for('static', filename='decimus-settings.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-users.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-administration.css') }}">{% endblock %}
 
@@ -106,6 +106,7 @@
     {{ flash_note() }}
     {% if dv.issued and dv.issued.country == row.code %}
       <div class="sconn__panel" id="dodois-link">
+        {% if dv.issued.revoked_previous %}<p class="note" role="status">{{ t('dodois.link.previous_revoked') }}</p>{% endif %}
         <h3 class="sconn__panel__title">{{ icon('link') }}<span>{{ t('dodois.link.title', country=country_title(dv.issued.country)) }}</span></h3>
         <div class="note note--warn"><div class="note__text">{{ t('dodois.link.warn') }}</div></div>
         {% if dv.issued.replaces %}
@@ -130,7 +131,7 @@
       <div class="note note--warn"><div class="note__text">{{ t('dodois.invite.not_applied', who=latest.result_account or '—') }}</div></div>
     {% endif %}
     <div class="sactions" id="dodois-actions">
-      <form method="post" action="{{ users_url }}/dodois/invite?lang={{ lang }}">
+      <form method="post" data-dodois-issue action="{{ users_url }}/dodois/invite?lang={{ lang }}">
         <input type="hidden" name="country" value="{{ row.code }}">
         <div class="info-row ssec__head"><label for="dodois-contour">{{ t('dodois.contour.label') }}</label>{{ info_tip(t('tip.hint'), '', [t('dodois.issue_hint')], 'dodois-issue') }}</div>
         <select id="dodois-contour" name="contour">

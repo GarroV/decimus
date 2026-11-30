@@ -50,7 +50,10 @@
   function remember() { root.dataset.navPath = location.pathname; }
   function storeRailScroll() {
     var rail = document.querySelector(".sidenav__list");
-    try { if (rail) sessionStorage.setItem("decimus-nav-scroll", String(rail.scrollTop)); } catch (_) {}
+    try { if (rail) {
+        sessionStorage.setItem("decimus-nav-scroll", String(rail.scrollTop));
+        sessionStorage.setItem("decimus-nav-tail", rail.style.paddingBottom);
+      } } catch (_) {}
   }
   window.addEventListener("pagehide", storeRailScroll);
 
@@ -307,7 +310,8 @@
     try {
       var rail = document.querySelector(".sidenav__list");
       var scroll = Number(sessionStorage.getItem("decimus-nav-scroll"));
-      if (rail && Number.isFinite(scroll)) rail.scrollTop = scroll;
+      if (rail && root.dataset.navScrollRestored !== "true" && Number.isFinite(scroll)) rail.scrollTop = scroll;
+      delete root.dataset.navRestorePending;
     } catch (_) {}
     remember();
   });

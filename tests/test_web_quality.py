@@ -191,11 +191,11 @@ def test_unit_name_and_audit_cell_link_to_unit_screen(
     )
     monkeypatch.setattr(quality_read, "audit_inspections", lambda *a, **k: {PL1: "insp-7"})
     html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
-    assert re.search(r'<a href="/country/PL\?[^"]*unit=unit-pl1[^"]*">Warsaw-1</a>', html)
-    assert re.search(r'<a href="/country/PL\?[^"]*inspection=insp-7[^"]*">90\.0</a>', html)
+    assert re.search(r'<a href="/units/unit-pl1[^"]*">Warsaw-1</a>', html)
+    assert re.search(r'<a href="/inspections/insp-7[^"]*">90\.0</a>', html)
     assert "<td>Krakow-1</td>" in html  # в справочнике его нет — текст, не ссылка
     period = ук.get("/quality?country=PL&from=2026-08-01&to=2026-09-30").get_data(as_text=True)
-    assert "unit=unit-pl1" in period
+    assert "/units/unit-pl1" in period
     assert "inspection=insp-7" not in period  # several months do not identify one inspection
 
 

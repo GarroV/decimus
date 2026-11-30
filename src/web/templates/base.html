@@ -78,6 +78,8 @@
   #}
   <script data-shell src="{{ url_for('static', filename='theme.js') }}"></script>
   <script data-shell src="{{ url_for('static', filename='nav-state.js') }}"></script>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/golos-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  {% if lang == 'ru' %}<link rel="preload" href="{{ url_for('static', filename='fonts/golos-text-cyrillic.woff2') }}" as="font" type="font/woff2" crossorigin>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='dodo-ds.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-domain.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-web.css') }}">
@@ -99,7 +101,7 @@
   {% if account and tour %}<script data-shell src="{{ url_for('static', filename='onboarding-tour.js') }}" defer></script>{% endif %}
   <script data-shell src="{{ url_for('static', filename='feedback.js') }}" defer></script>
 </head>
-<body>
+<body{% if demo_mode %} class="has-demo"{% endif %}>
   <div class="navigation-status" data-navigation-status role="status" aria-live="polite" hidden>{{ t('navigation.loading') }}</div>
   {% if demo_mode %}
     {# Стенд открытого демо (D524): на каждой странице видно, что данные выдуманные. #}
@@ -227,6 +229,7 @@
           </a>
         </div>
       </nav>
+      <script data-shell src="{{ url_for('static', filename='nav-restore.js') }}"></script>
     {% endif %}
 
     <main class="page{% block page_class %}{% endblock %} shell__main">
