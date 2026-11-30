@@ -87,6 +87,10 @@ def reconcile(
 
 def assert_ready(cur: Any, inspection_id: str, tenant: str) -> None:
     """Called under the same row lock as acceptance and finding revisions."""
+    from src.domain.technical import completion_required
+
+    if not completion_required():
+        return
     cur.execute(
         "select technical_snapshot from inspections where id = %s and tenant_code = %s",
         (inspection_id, tenant),

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import csv
 import json
+import os
 import re
 from dataclasses import asdict
 from pathlib import Path
@@ -19,6 +20,11 @@ from .revisions import finding_revision
 FILE_NAME = "technical_checks.json"
 KEY = "technical_checks"
 TERMINAL = frozenset({"ok", "issue", "recorded", "na"})
+
+
+def completion_required() -> bool:
+    """Technical completion stays optional until the reviewed scope is explicitly enabled."""
+    return os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") == "1"
 
 
 class TechnicalRefused(ValidationError):
@@ -201,7 +207,9 @@ def snapshot_from(
         "total": len(rows),
         "checked": checked,
         "pending": len(rows) - checked,
-        "required_pending": sum(row["required"] and not row["terminal"] for row in rows),
+        "required_pending": sum(row["required"] and not row["terminal"] for row in rows)
+        if completion_required()
+        else 0,
     }
 
 
@@ -239,6 +247,10 @@ def snapshot(
 
 def public_payload(chat_id: int, lang: str, *, country: str | None = None) -> dict[str, Any]:
     data = snapshot(chat_id, country=country)
+    if not completion_required():
+        data["required_pending"] = 0
+        for row in data["checks"]:
+            row["required"] = False
     for row in data["checks"]:
         row["title"] = _text(row, "title", lang)
         row["guidance"] = _text(row, "guidance", lang)
@@ -247,7 +259,7 @@ def public_payload(chat_id: int, lang: str, *, country: str | None = None) -> di
 
 
 def assert_complete(chat_id: int, settings: Settings | None = None) -> None:
-    if snapshot(chat_id, settings)["required_pending"]:
+    if completion_required() and snapshot(chat_id, settings)["required_pending"]:
         raise TechnicalRefused("pending")
 
 

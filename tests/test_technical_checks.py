@@ -18,8 +18,41 @@ from src.domain.technical import TechnicalConflict, TechnicalRefused, confirm, s
 DATA = Path(__file__).parent / "methodology"
 
 
+def test_optional_technical_checks_keep_answers_and_allow_seal_and_finish(
+    technical_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from src.domain import completion
+    from src.domain.revision import revision
+    from src.domain.technical import assert_complete, public_payload
+
+    mark(status="ok")
+    current = get_state(77)
+    assert current is not None
+    before = state_file(77, check_environment()).read_bytes()
+    monkeypatch.delenv("TECHNICAL_COMPLETION_REQUIRED", raising=False)
+    data = public_payload(77, "ru")
+    assert data["required_pending"] == 0
+    assert data["checked"] == 1 and data["pending"] == 2
+    assert all(not row["required"] for row in data["checks"])
+    assert state_file(77, check_environment()).read_bytes() == before
+    assert_complete(77)
+    completion.snapshot(77, current.run_id, revision(current))
+    finished = finish_inspection(77, current.run_id, datetime.now(UTC))
+    assert finished.finished_at is not None
+    assert finished.technical_checks == current.technical_checks
+
+
+def test_optional_technical_checks_do_not_block_acceptance(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.db.technical import assert_ready
+
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "0")
+    assert_ready(None, "synthetic", "HQ")
+
+
 @pytest.fixture
 def technical_env(domain_env: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
     data = tmp_path / "technical-data"
     shutil.copytree(DATA, data)
     checks = [
