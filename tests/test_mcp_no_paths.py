@@ -313,8 +313,6 @@ from src.mcp.errors import McpError
 НЕГОДНЫЕ: dict[str, dict[str, Any]] = {
     "sales_summary": {"month": "invalid"},
     "quality_summary": {"month": "invalid"},
-    "sales_summary": {},
-    "quality_summary": {},
     "create_unit": {"country": "XX", "name": "Белград-1"},
     "import_create_inspection": {
         "unit": "Белград-1",
@@ -526,7 +524,7 @@ def _стенды(корень: Path) -> list[tuple[str, Store | None]]:
     return [
         ("методика закрыта этому доступу", None),
         ("связанное хранилище", Store(root=связанное, live=связанное / "current")),
-        ("промежуточное состояние по .env.example", Store(root=корень / "х2", live=методика)),
+        ("бот читает другое хранилище", Store(root=корень / "х2", live=методика)),
         ("каталога методики нет", Store(root=корень / "х3", live=корень / "нет-такого")),
         ("методика неполная", Store(root=корень / "х4", live=неполная)),
         ("на месте указателя не ссылка", Store(root=сбитый, live=методика)),
@@ -550,7 +548,13 @@ def _тексты(ответ: dict[str, Any] | None) -> list[str]:
     return собранное
 
 
-def _вызвать(имя: str, аргументы: dict[str, Any], *, store: Store | None) -> dict[str, Any] | None:
+def _вызвать(
+    имя: str,
+    аргументы: dict[str, Any],
+    *,
+    store: Store | None,
+    publication_mismatch: bool = False,
+) -> dict[str, Any] | None:
     сообщение = {
         "jsonrpc": "2.0",
         "id": 1,
@@ -565,16 +569,21 @@ def _вызвать(имя: str, аргументы: dict[str, Any], *, store: S
     # батарею не попали бы, а проверяются здесь именно они.
     # Загрузка (D305) открыта тем же хранилищем и подписью — по той же причине:
     # её собственные отказы обязаны попасть в батарею.
-    return handle(
-        сообщение,
-        tenant=АРЕНДАТОР,
-        checklist=store,
-        source=store,
-        may_retract=True,
-        imports=store,
-        actor="mcp:HQ",
-        role="admin",
-    )
+    with pytest.MonkeyPatch.context() as env:
+        if publication_mismatch and имя == "publish_checklist_version" and store is not None:
+            # Обычный live-каталог допустим. Отказ вызывает публикация мимо
+            # хранилища, которое читает бот; проверяем именно эту конфигурацию.
+            env.setenv("MCP_CHECKLIST_STORE", str(store.root / "bot-store"))
+        return handle(
+            сообщение,
+            tenant=АРЕНДАТОР,
+            checklist=store,
+            source=store,
+            may_retract=True,
+            imports=store,
+            actor="mcp:HQ",
+            role="admin",
+        )
 
 
 def _собрать(корень: Path) -> Батарея:
@@ -588,7 +597,13 @@ def _собрать(корень: Path) -> Батарея:
                     ключ: (версия if ключ == "version" and значение is None else значение)
                     for ключ, значение in набор[spec.name].items()
                 }
-                for текст in _тексты(_вызвать(spec.name, аргументы, store=store)):
+                ответ = _вызвать(
+                    spec.name,
+                    аргументы,
+                    store=store,
+                    publication_mismatch=имя_стенда == "бот читает другое хранилище",
+                )
+                for текст in _тексты(ответ):
                     собранное.append(Ответ(имя_стенда, spec.name, имя_набора, текст))
     return Батарея(корень=корень, ответы=tuple(собранное))
 
@@ -649,7 +664,7 @@ def test_батарея_и_правда_доводит_инструменты_д
     assert "на сервере не найден" in склейка, "отказ про ненайденную методику не случился"
     assert "не хватает" in склейка, "отказ про неполную методику не случился"
     assert "лежит не ссылка" in склейка, "отказ про сбитый указатель не случился"
-    assert "переставляет этот указатель" in склейка, "отказ публикации не случился"
+    assert "Бот не увидит эту публикацию" in склейка, "отказ публикации не случился"
     assert "в хранилище нет" in склейка, "отказ на неизвестную версию не случился"
     assert "нет в методике версии" in склейка, "отказ на неизвестный пункт не случился"
     assert "Traceback" in склейка, "движок ни разу не упал — трейсбек не проверен"
@@ -668,6 +683,7 @@ def test_батарея_доходит_и_до_успешных_ответов(�
     # Так же — снятие кадров черновика загрузки (D627): без базы оно упирается в чтение черновика.
     # И сохранение письма (D665) и общее письмо (D739): батарея зовёт их с несуществующими
     # проверками — отказ, не JSON.
+    # Бизнес-сводки тоже требуют живую базу: без неё успешного ответа здесь нет.
     без_базы = sum(
         1
         for spec in TOOLS
@@ -680,6 +696,8 @@ def test_батарея_доходит_и_до_успешных_ответов(�
             "save_batch_letter",
             "batch_letter",
             "dodois_status",
+            "sales_summary",
+            "quality_summary",
         }
     )
     assert len(успешные) >= len(TOOLS) - без_базы, "успешных ответов слишком мало для утверждения"
@@ -687,8 +705,7 @@ def test_батарея_доходит_и_до_успешных_ответов(�
 
 
 def test_отказ_публикации_объясняет_причину_без_путей(tmp_path: Path) -> None:
-    """Промежуточное состояние из `.env.example`: `AUDIT_DATA_DIR` смотрит в
-    обычный каталог, и публикация обязана объяснить это словами, а не путями.
+    """Публикация в другое хранилище, чем читает бот, объясняется словами без путей.
 
     Вырезать объяснение нельзя: без него человек видит отказ и не знает, что
     именно поправить в настройках.
@@ -697,12 +714,14 @@ def test_отказ_публикации_объясняет_причину_бе�
     store = Store(root=tmp_path / "хранилище", live=методика)
     версия = current_version(store)
 
-    ответ = _вызвать("publish_checklist_version", {"version": версия}, store=store)
+    ответ = _вызвать(
+        "publish_checklist_version", {"version": версия}, store=store, publication_mismatch=True
+    )
     текст = _тексты(ответ)[0]
 
     assert ответ is not None and ответ["result"]["isError"] is True
     assert not АБСОЛЮТНЫЙ_ПУТЬ.search(текст)
-    assert "AUDIT_DATA_DIR" in текст
+    assert "другое хранилище" in текст
     assert "MCP_CHECKLIST_STORE" in текст
     assert "current" in текст
 
@@ -715,10 +734,12 @@ def test_путь_ушёл_в_лог_сервера_а_не_пропал(tmp_pat
     версия = current_version(store)
     capsys.readouterr()
 
-    _вызвать("publish_checklist_version", {"version": версия}, store=store)
+    _вызвать(
+        "publish_checklist_version", {"version": версия}, store=store, publication_mismatch=True
+    )
 
     лог = capsys.readouterr().err
-    assert str(методика) in лог
+    assert str(store.root / "bot-store") in лог
     assert str(store.root) in лог
 
 
