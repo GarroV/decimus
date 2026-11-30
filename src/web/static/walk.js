@@ -851,14 +851,14 @@
     var zones = S.data.zones;
     var zone = current();
     root.appendChild(renderTop(zones));
+    var technical = W.technical && W.technical.entry();
+    if (technical) root.appendChild(technical);
     var history = W.split && W.split.historyPanel();
     if (history) root.appendChild(history);
     var recovery = renderMarksRecovery();
     if (recovery) root.appendChild(recovery);
     if (zone) {
       root.appendChild(renderSwitch(zones, zone));
-      var technical = W.technical && W.technical.entry(zone.code);
-      if (technical) root.appendChild(technical);
       root.appendChild(renderStage(zone));
       if (writable()) root.appendChild(renderDock(zone));
       renderZonesSheet(zones, zone);

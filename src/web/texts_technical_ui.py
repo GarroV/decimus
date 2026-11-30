@@ -2,7 +2,7 @@
 
 TECHNICAL_UI_TEXTS = {
     "walk.technical.guidance": {"ru": "Что проверить", "en": "What to check"},
-    "walk.technical.title": {"ru": "На контроле", "en": "Focus checks"},
+    "walk.technical.title": {"ru": "Технические параметры", "en": "Technical checks"},
     "walk.technical.subtitle": {
         "ru": "Техническое состояние · подтвердите каждый важный пункт",
         "en": "Technical condition · confirm each important check",
@@ -15,7 +15,23 @@ TECHNICAL_UI_TEXTS = {
         "ru": "Обязательных без ответа: {count}",
         "en": "Required checks remaining: {count}",
     },
-    "walk.technical.open": {"ru": "Все контрольные точки →", "en": "All focus checks →"},
+    "walk.technical.open": {
+        "ru": "Открыть технические параметры",
+        "en": "Open technical checks",
+    },
+    "walk.technical.entry_hint": {
+        "ru": "Обязательная часть проверки. Откройте отдельный раздел и подтвердите каждый пункт.",
+        "en": "Required before finishing. Open this section and confirm each check.",
+    },
+    "walk.technical.finish_title": {
+        "ru": "Заполните технические параметры",
+        "en": "Complete the technical checks",
+    },
+    "walk.technical.fill": {
+        "ru": "Заполнить технические параметры",
+        "en": "Complete technical checks",
+    },
+    "walk.technical.return": {"ru": "Вернуться к обходу", "en": "Return to inspection"},
     "walk.technical.zone": {"ru": "Зона", "en": "Zone"},
     "walk.technical.all_zones": {"ru": "Все зоны", "en": "All zones"},
     "walk.technical.show": {"ru": "Показать", "en": "Show"},
@@ -58,11 +74,23 @@ TECHNICAL_UI_TEXTS = {
     },
     "walk.technical.saved": {"ru": "Ответ сохранён", "en": "Response saved"},
     "walk.technical.after_record": {
-        "ru": "После сохранения записи вернитесь в «На контроле» и подтвердите её связь с пунктом.",
-        "en": "After saving, return to Focus checks and confirm the finding belongs to this check.",
+        "ru": (
+            "После сохранения записи вернитесь в технические параметры "
+            "и подтвердите её связь с пунктом."
+        ),
+        "en": (
+            "After saving, return to Technical checks "
+            "and confirm the finding belongs to this check."
+        ),
     },
     "walk.technical.finish_blocked": {
-        "ru": "Перед завершением подтвердите обязательные пункты технического состояния.",
-        "en": "Confirm the required technical checks before finishing.",
+        "ru": (
+            "Не заполнены обязательные технические параметры: {count}. "
+            "Нажмите кнопку ниже — откроется список пунктов без ответа. Ваши записи сохранены."
+        ),
+        "en": (
+            "Required technical checks remaining: {count}. "
+            "Use the button below to open the unanswered checks. Your findings are saved."
+        ),
     },
 }

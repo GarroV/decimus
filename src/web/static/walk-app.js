@@ -40,6 +40,8 @@
     if (A.route !== null) return;
     var d = data();
     A.route = d.state === "active" && !d.sealed ? "walk" : "home";
+    if (A.route === "walk" && d.technical && d.technical.enabled &&
+        new URLSearchParams(window.location.search).get("screen") === "technical") A.route = "technical";
     A.syncBack();
   };
 
@@ -124,6 +126,9 @@
     card.appendChild(el("p", "walk-app__card-unit", d.unit));
     card.appendChild(el("p", "walk-app__card-text", W.day(d.date) + " · " + tx("walk.app.audit.records", { count: records })));
     card.appendChild(W.hinted(W.button("walk-mark", tx("walk.app.audit.continue"), function () { A.go("walk"); }), "continue"));
+    if (d.technical && d.technical.enabled && W.technical) {
+      card.appendChild(W.button("walk-mark", tx("walk.technical.open"), W.technical.open));
+    }
     card.appendChild(W.hinted(W.button("walk-link", tx("walk.app.audit.new_other"), A.openStart), "start"));
     return card;
   }

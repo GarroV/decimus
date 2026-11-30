@@ -143,13 +143,46 @@
     return box;
   }
 
-  T.entry = function (zoneCode) {
+  T.open = function () {
+    T.filter = "pending";
+    T.zone = "";
+    T.reasonKey = null;
+    W.app.go("technical");
+    var heading = document.querySelector("#walk h1");
+    if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus(); }
+  };
+
+  T.requireCompletion = function () {
+    if (document.getElementById("walk-confirm")) return;
+    var scrim = el("div", "walk-confirm");
+    scrim.id = "walk-confirm";
+    var card = el("div", "walk-confirm__card");
+    card.setAttribute("role", "alertdialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "walk-technical-required");
+    var title = el("h2", "walk-confirm__title", tx("walk.technical.finish_title"));
+    title.id = "walk-technical-required";
+    card.appendChild(title);
+    card.appendChild(el("p", "walk-confirm__text", tx("walk.technical.finish_blocked", {count: data().required_pending || 0})));
+    function close() { scrim.remove(); document.removeEventListener("keydown", escape); }
+    function escape(event) { if (event.key === "Escape") close(); }
+    var open = W.button("walk-btn", tx("walk.technical.fill"), function () { close(); T.open(); });
+    card.appendChild(open);
+    card.appendChild(W.button("walk-link", tx("walk.technical.return"), close));
+    scrim.appendChild(card);
+    scrim.addEventListener("click", function (event) { if (event.target === scrim) close(); });
+    document.addEventListener("keydown", escape);
+    document.body.appendChild(scrim);
+    open.focus();
+  };
+
+  T.entry = function () {
     if (!enabled()) return null;
     var box = el("section", "walk-technical");
     box.appendChild(el("h2", "walk-technical__heading", tx("walk.technical.title")));
     box.appendChild(progress());
-    box.appendChild(W.button("walk-link", tx("walk.technical.open"), function () { T.zone = ""; W.app.go("technical"); }));
-    (data().checks || []).filter(function (c) { return c.zone === zoneCode && !terminal(c) && c.required; }).slice(0, 2).forEach(function (c) { box.appendChild(card(c)); });
+    box.appendChild(el("p", "walk-technical__hint", tx("walk.technical.entry_hint")));
+    box.appendChild(W.button("walk-btn", tx("walk.technical.open"), T.open));
     return box;
   };
 
@@ -194,10 +227,7 @@
     var finishAsk = W.finish.ask;
     W.finish.ask = function () {
       if (enabled() && data().required_pending > 0) {
-        T.filter = "pending";
-        T.zone = "";
-        W.toast(tx("walk.technical.finish_blocked"), "err");
-        W.app.go("technical");
+        T.requireCompletion();
         return;
       }
       return finishAsk.apply(W.finish, arguments);

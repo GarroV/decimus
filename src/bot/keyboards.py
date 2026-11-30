@@ -16,6 +16,7 @@ Callback-данные — код, а не формулировка (принци
 from __future__ import annotations
 
 from collections.abc import Sequence
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -106,6 +107,20 @@ def new_inspection_keyboard(lang: str) -> InlineKeyboardMarkup:
         )
     )
     return builder.as_markup()
+
+
+def technical_keyboard(lang: str, url: str | None) -> InlineKeyboardMarkup | None:
+    """Open the required technical checks directly from a finish refusal."""
+    if url is None:
+        return None
+    parts = urlsplit(url)
+    query = [(key, value) for key, value in parse_qsl(parts.query) if key != "screen"]
+    target = urlunsplit(parts._replace(query=urlencode([*query, ("screen", "technical")])))
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn.technical", lang), web_app=WebAppInfo(url=target))]
+        ]
+    )
 
 
 def walk_keyboard(lang: str, url: str | None) -> InlineKeyboardMarkup | None:

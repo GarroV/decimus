@@ -56,14 +56,20 @@ ALERT_TEXT_LIMIT = 200
 DEFAULT_UI_LANG = "ru"
 
 TEXTS: dict[str, dict[str, str]] = {
+    "btn.technical": {
+        "ru": "Заполнить технические параметры",
+        "en": "Complete technical checks",
+    },
     "finish.technical_pending": {
         "ru": (
-            "Подтвердите обязательные пункты технического состояния "
-            "в приложении перед сдачей проверки."
+            "Не заполнены обязательные технические параметры. "
+            "Откройте раздел «Технические параметры» в приложении и подтвердите пункты без ответа. "
+            "Все записи проверки сохранены."
         ),
         "en": (
-            "Confirm the required technical checkpoints in the app "
-            "before submitting the inspection."
+            "Required technical checks are incomplete. "
+            "Open Technical checks in the app and confirm the unanswered checks. "
+            "Your inspection findings are saved."
         ),
     },
     # --- вход и мастер начала проверки (T050, T051, T063) ---
