@@ -48,6 +48,7 @@ from . import import_modes as modes
 from .checklist_layout import Store
 from .db_target import config_refusal
 from .errors import McpError, ToolError
+from .photo_decode import MAX_INPUT_BYTES, prepare_image
 from .photo_quality import low_resolution_warning
 from .retraction import _same_unit
 from .tools import _finding, _item_texts_of, _parse_date, _require_inspection_id
@@ -70,22 +71,12 @@ ACCEPT_NOT_CONNECTED = (
     "(роль dodo_audit_admin), отдельным подключением. Черновик остался как был"
 )
 
-#: Предел кадра в байтах ПОСЛЕ разбора base64. Тело запроса MCP ограничено
-#: мегабайтом (`server.MAX_BODY_BYTES`), а base64 раздувает байты на треть:
-#: 700 КБ кадра — это ~933 КБ строки плюс обёртка JSON-RPC. Больше — сервер
-#: отказал бы ещё до разбора, и отказ назвал бы тело, а не кадр.
-MAX_PHOTO_BYTES = 700_000
-
 #: Предел СТРОКИ base64 — проверяется до всякой обработки строки (разбора,
-#: чистки переносов): ровно столько знаков даёт кадр в MAX_PHOTO_BYTES, плюс
+#: чистки переносов): ровно столько знаков даёт исходный кадр в MAX_INPUT_BYTES, плюс
 #: запас на переносы строк каждые 76 знаков (MIME) и выравнивание.
 _B64_LINE = 76
-MAX_PHOTO_B64_CHARS = (MAX_PHOTO_BYTES + 2) // 3 * 4
+MAX_PHOTO_B64_CHARS = (MAX_INPUT_BYTES + 2) // 3 * 4
 MAX_PHOTO_B64_RAW = MAX_PHOTO_B64_CHARS + 2 * (MAX_PHOTO_B64_CHARS // _B64_LINE + 1)
-
-#: Форматы кадров. Сжатую копию снимает `db.previews.make_preview`; формат,
-#: которого она не прочтёт, отклоняется ещё до хранилища.
-PHOTO_MIMES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
 #: Пределы полей шапки и записи. Формулировка печатается в отчёте строкой —
 #: тот же порог, что у правки на приёмке (`web/revision.MAX_TEXT`). Слой базы
@@ -999,12 +990,10 @@ def import_add_photo(
     from ..db import imports as db
     from ..db.errors import ConfigError as DbConfigError
 
-    del store, actor
+    del store, actor, mime
     ident = _require_inspection_id(inspection_id)
     _only_import(ident, tenant=tenant)
     номер = _check_n(n)
-    if mime.strip().lower() not in PHOTO_MIMES:
-        raise ToolError(f"Формат кадра mime — один из: {', '.join(sorted(PHOTO_MIMES))}")
     # Предел — по длине строки ДО всякой работы над ней: ни чистка переносов,
     # ни разбор base64 не начинаются над строкой сверх предела.
     if len(image_base64) > MAX_PHOTO_B64_RAW:
@@ -1018,8 +1007,7 @@ def import_add_photo(
         raise ToolError("image_base64 не разбирается как base64 — кадр не приложен") from None
     if not байты:
         raise ToolError("image_base64 пуст — кадр не приложен")
-    if len(байты) > MAX_PHOTO_BYTES:
-        raise ToolError(_too_big())
+    байты = prepare_image(байты)
     try:
         хранилище = _photo_storage()
     except DbConfigError:
@@ -1040,9 +1028,8 @@ def import_add_photo(
 
 def _too_big() -> str:
     return (
-        f"Кадр больше {MAX_PHOTO_BYTES // 1000} КБ после разбора base64 — не приложен. "
-        f"Уменьшите его (например, до 1600 пикселей по длинной стороне, JPEG): тело "
-        f"запроса MCP ограничено мегабайтом"
+        f"Кадр больше {MAX_INPUT_BYTES // 1_000_000} МБ после разбора base64 — не приложен. "
+        "Передайте оригинал через import_upload_photos или local_attach_photos"
     )
 
 

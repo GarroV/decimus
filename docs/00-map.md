@@ -95,10 +95,11 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
+| `src/web/actor_labels.py` | Human-readable actor names for inspection cards; stored audit actors stay unchanged |
 | `src/web/aggregators_actions.py` | Ручные решения по охвату агрегаторов (D700): «нет на площадке» и закреплённая привязка |
 | `src/web/aggregators_admin.py` | Административный охват агрегаторов: существующие ячейки и недельная свежесть (#1391) |
 | `src/web/app.py` | Веб-админка управляющей компании: маршруты и сборка приложения |
@@ -418,7 +419,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/calendar/` | 2 | _trip.html, index.html |
 | `src/web/templates/country/` | 9 | _batch.html, _contacts.html, _head.html, _mine.html, _parts.html, _reference.html, _settings.html, _summary.html, … (+1) |
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
-| `src/web/templates/dodois/` | 1 | connect.html |
+| `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
 | `src/web/templates/inspections/` | 15 | _card_body.html, _card_parts.html, _letter_form.html, _panel.html, _panel_fragment.html, _repairs.html, _row.html, _split_history.html, … (+7) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
@@ -439,7 +440,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 97 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+89) |
+| `src/web/static/` | 99 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+91) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -751,6 +752,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0141_space_limits.sql` | D755, D759 п.5 (#1670): настраиваемые лимиты пространства партнёра |
 | `0142_web_onboarding.sql` | Онбординг партнёра (D756, D759 п.6, #1668): две личные пометки учётки |
 | `0143_feedback.sql` | D761 п.6: кнопка «Обратная связь» на всех страницах веба |
+| `0145_moldova.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -799,6 +801,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/mcp/methodologies.py` | Какими методиками оценены проверки ряда — справка, а не запрет (D365) |
 | `src/mcp/move.py` | Инструмент «исправить дату или пиццерию проверки» (D195) — та же функция, что у веба |
 | `src/mcp/photo_cues.py` | Карта слов: правка через агента, версиями (T144, issue #115) |
+| `src/mcp/photo_decode.py` | Bounded inline photo decoding: byte signatures, EXIF rotation and JPEG compression |
 | `src/mcp/photo_quality.py` | Предупреждение о ужатом кадре, пришедшем в MCP base64-строкой (#1196) |
 | `src/mcp/phrases.py` | Карта синонимов формулировок глазами управляющей компании (T294) |
 | `src/mcp/plans.py` | Электронный план исправлений через Claude (#1168, шаг 6; D620) |

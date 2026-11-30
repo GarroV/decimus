@@ -95,3 +95,28 @@
   .sevents__row { flex-direction: column; align-items: stretch; }
   .sevents .sbtn { min-height: 44px; width: 100%; }
 }
+
+
+/* Service access keeps readable columns and exposes every field on phones. */
+.skeys .ssec__title {
+  font-family: inherit; font-size: var(--fs-lead); line-height: var(--lh-lead);
+  letter-spacing: normal; text-transform: none; color: var(--ink);
+}
+@media (min-width: 720px) {
+  .slist--connections { overflow-x: auto; }
+  .slist--connections .slist__head,
+  .slist--connections .srow { min-width: 960px; }
+  .slist--connections .srow__rights {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (max-width: 719px) {
+  .slist--connections .srow { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .slist--connections .srow__cell[data-label] {
+    display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: var(--space-4); white-space: normal; overflow-wrap: anywhere;
+  }
+  .slist--connections .srow__cell[data-label]::before {
+    content: attr(data-label); color: var(--ink-3);
+  }
+}

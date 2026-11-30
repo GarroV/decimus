@@ -332,7 +332,7 @@ def test_риск_ведёт_пиццерию_на_её_экран_а_внешн
     monkeypatch.setattr(screen.ratings_risk, "build", lambda *_a, **_k: CombinedRisk((ряд,), ()))
     html = получить(monkeypatch, "/ratings/risk")
 
-    assert re.search(r'<a href="/country/BG\?[^"]*unit=unit-1[^"]*">Стара-Загора-1</a>', html)
+    assert re.search(r'<a href="/units/unit-1[^"]*">Стара-Загора-1</a>', html)
     assert 'class="rt-ext"' in html and 'aria-label="Страница пиццерии в рейтинге Dodo IS' in html
 
 

@@ -45,15 +45,15 @@ def by_code() -> Mapping[str, UnitTarget]:
 
 
 def unit_href(target: UnitTarget | None, *, lang: str = "", inspection: str = "") -> str:
-    """Экран пиццерии в «Странах» (D508, D539); с `inspection` — сразу с панелью проверки."""
+    """Профиль пиццерии; с `inspection` — отдельная карточка исходной проверки."""
     if target is None:
         return ""
-    params: dict[str, Any] = {"unit": target.unit_id}
-    if inspection:
-        params["inspection"] = inspection
+    params: dict[str, Any] = {}
     if lang:
         params["lang"] = lang
-    return url_for("country", code=target.country, **params) + f"#unit-{target.unit_id}"
+    if inspection:
+        return url_for("card", inspection_id=inspection, **params)
+    return url_for("unit", unit_id=target.unit_id, **params)
 
 
 def country_href(code: str, *, lang: str = "") -> str:

@@ -69,6 +69,7 @@ from src.report.letters import LetterError
 from . import (
     action_plans,
     actions_screen,
+    actor_labels,
     aggregators_actions,
     assets,
     auth,
@@ -1989,7 +1990,9 @@ def _card_context(
         # Список точек нужен и панели: карандаш у названия пиццерии (D628).
         units=_move_units() if можно_переносить else (),
         detail=detail,
-        head=detail.inspection,
+        head=replace(
+            detail.inspection, accepted_by=actor_labels.actor_label(detail.inspection.accepted_by)
+        ),
         zones=zone_lines,
         grade_explain=grade_explain.build(detail, lang),
         loss_zones=view.loss_zones(zone_lines),

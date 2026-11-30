@@ -536,8 +536,10 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
             "import_upload_photos — they carry the original, while base64 typed into "
             "this argument ends up as a thumbnail whose labels and dates are unreadable "
             "in the PDF (the answer warns with low_resolution). The image is passed as "
-            "base64 (JPEG, PNG or WebP, at most 700 KB after decoding — the request "
-            "body is capped at 1 MB). The same image is not attached twice to one finding."
+            "base64 (JPEG, PNG, WebP or HEIC/HEIF; source up to 6 MB, 25 megapixels). "
+            "The server detects the file signature, applies EXIF rotation and compresses "
+            "it to JPEG up to 700 KB. Only inline-photo requests may exceed 1 MB. "
+            "The same image is not attached twice to one finding."
         ),
         input_schema=_schema(
             {
@@ -549,7 +551,9 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
                 },
                 "mime": {
                     "type": "string",
-                    "description": "image/jpeg, image/png or image/webp.",
+                    "description": (
+                        "Original MIME hint; the server verifies the actual image signature."
+                    ),
                 },
             },
             ["inspection_id", "n", "image_base64", "mime"],

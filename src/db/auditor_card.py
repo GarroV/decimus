@@ -78,3 +78,12 @@ def name_by_login_or_none(tenant: str, login: str) -> str | None:
             log_id(login),
         )
         return None
+
+
+def display_name_by_login(login: str) -> str | None:
+    """Display name for a globally unique web login, including former accounts."""
+    return _fetch_name(
+        "select display_name from web_users where login = %s",
+        (login.strip().lower(),),
+        "прочитать имя учётки",
+    )

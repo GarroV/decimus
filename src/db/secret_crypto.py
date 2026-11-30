@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hmac
 import os
 from collections.abc import Mapping
 
@@ -31,7 +32,7 @@ class SecretCryptoError(ConfigError):
     """Ключ шифрования не задан или негоден, либо шифртекст не открылся."""
 
 
-def _cipher(env: Mapping[str, str] | None) -> AESGCM:
+def _key(env: Mapping[str, str] | None) -> bytes:
     raw = ((os.environ if env is None else env).get(SECRETS_KEY_VAR) or "").strip()
     if not raw:
         raise SecretCryptoError(f"Не задан {SECRETS_KEY_VAR}: хранить секреты в базе нечем")
@@ -41,7 +42,18 @@ def _cipher(env: Mapping[str, str] | None) -> AESGCM:
         raise SecretCryptoError(f"{SECRETS_KEY_VAR} не base64") from exc
     if len(key) != KEY_BYTES:
         raise SecretCryptoError(f"{SECRETS_KEY_VAR} должен быть {KEY_BYTES} байт в base64")
-    return AESGCM(key)
+    return key
+
+
+def _cipher(env: Mapping[str, str] | None) -> AESGCM:
+    return AESGCM(_key(env))
+
+
+def keyed_token(namespace: str, context: str) -> str:
+    """Domain-separated opaque token; only its hash needs to be retained in the database."""
+    message = ("decimus-token-v1:" + namespace + "\0" + context).encode("utf-8")
+    digest = hmac.digest(_key(None), message, "sha256")
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
 def encrypt(name: str, value: str, env: Mapping[str, str] | None = None) -> bytes:

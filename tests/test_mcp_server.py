@@ -47,10 +47,28 @@ from src.mcp.rpc import (
     CODE_PARSE_ERROR,
     SERVER_NAME,
 )
-from src.mcp.server import MAX_BODY_BYTES, build_server
+from src.mcp.server import MAX_BODY_BYTES, MAX_MESSAGE_BYTES, build_server
 
 ТОКЕН_А = "a" * MIN_TOKEN_LENGTH
 ТОКЕН_Б = "b" * MIN_TOKEN_LENGTH
+
+
+@pytest.mark.parametrize("tool,expected", [("import_add_photo", 200), ("get_history", 413)])
+def test_large_body_is_only_allowed_for_inline_photos(сервер, monkeypatch, tool, expected):
+    from src.mcp import server
+
+    monkeypatch.setattr(server, "handle", lambda *args, **kwargs: {"jsonrpc": "2.0", "id": 1})
+    message = json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {"name": tool, "arguments": {"image_base64": "A" * MAX_MESSAGE_BYTES}},
+        }
+    )
+    assert _запрос(сервер, message)[0] == expected
+
+
 # Коды пространств совпадают с кодами их стран (волна 1, D284): точки партнёров
 # заводятся в справочнике УК этой страны, пространства привязаны к ней.
 АРЕНДАТОР_А = "GE"

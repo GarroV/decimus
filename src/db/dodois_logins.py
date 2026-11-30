@@ -15,9 +15,10 @@ AES-256-GCM, имя записи в AAD), имена — `src/domain/dodois.vaul
 
 from __future__ import annotations
 
+import json
 import logging
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -383,6 +384,51 @@ def set_account(
 # --- приглашения ----------------------------------------------------------------------
 
 
+def _invite_lock(cur: Any, country: str) -> None:
+    cur.execute(
+        "select pg_advisory_xact_lock(hashtextextended('dodois-invite:' || %s, 0))", (country,)
+    )
+
+
+def _insert_invite(
+    cur: Any,
+    *,
+    country: str,
+    token_hash: str,
+    issued_by: str,
+    issued_by_id: str,
+    issued_by_role: str,
+    issued_by_tenant: str,
+    now: datetime,
+    expires_at: datetime,
+    contour: str,
+) -> tuple[int, bool]:
+    cur.execute(
+        "update dodois.invites set revoked_at = %s where country = %s "
+        "and used_at is null and revoked_at is null",
+        (now, country),
+    )
+    revoked = cur.rowcount > 0
+    cur.execute(
+        "insert into dodois.invites (country, token_hash, issued_by, issued_by_id, "
+        "issued_by_role, issued_by_tenant, issued_at, expires_at, contour) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
+        (
+            country,
+            token_hash,
+            issued_by,
+            issued_by_id,
+            issued_by_role,
+            issued_by_tenant,
+            now,
+            expires_at,
+            contour,
+        ),
+    )
+    row = cur.fetchone()
+    return int(row[0]), revoked
+
+
 def create_invite(
     *,
     country: str,
@@ -405,31 +451,22 @@ def create_invite(
         raise ValueError("Неизвестный контур Dodo IS")
     try:
         with _managing() as conn, conn.cursor() as cur:
-            cur.execute(
-                "update dodois.invites set revoked_at = %s where country = %s "
-                "and used_at is null and revoked_at is null",
-                (now, country),
+            _invite_lock(cur, country)
+            ident, _ = _insert_invite(
+                cur,
+                country=country,
+                token_hash=token_hash,
+                issued_by=issued_by,
+                issued_by_id=issued_by_id,
+                issued_by_role=issued_by_role,
+                issued_by_tenant=issued_by_tenant,
+                now=now,
+                expires_at=expires_at,
+                contour=contour,
             )
-            cur.execute(
-                "insert into dodois.invites (country, token_hash, issued_by, issued_by_id, "
-                "issued_by_role, issued_by_tenant, issued_at, expires_at, contour) "
-                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
-                (
-                    country,
-                    token_hash,
-                    issued_by,
-                    issued_by_id,
-                    issued_by_role,
-                    issued_by_tenant,
-                    now,
-                    expires_at,
-                    contour,
-                ),
-            )
-            row = cur.fetchone()
     except psycopg.Error as exc:
         raise _fail("Ссылка не записалась", exc) from exc
-    return int(row[0])
+    return ident
 
 
 def find_invite(token_hash: str) -> Invite | None:
@@ -478,3 +515,98 @@ def revoke_invite(invite_id: int, now: datetime) -> bool:
             return bool(cur.rowcount == 1)
     except psycopg.Error as exc:
         raise _fail("Ссылка не отозвалась", exc) from exc
+
+
+INVITE_REUSE_WINDOW = timedelta(seconds=30)
+
+
+@dataclass(frozen=True)
+class IssuedInvite:
+    id: int
+    token: str = field(repr=False)
+    expires_at: datetime
+    reused: bool
+    revoked_previous: bool
+
+
+def _invite_token(
+    country: str, issuer: str, role: str, tenant: str, contour: str, issued_at: datetime
+) -> str:
+    context = json.dumps(
+        (
+            country,
+            issuer,
+            role,
+            tenant,
+            contour,
+            issued_at.astimezone(UTC).isoformat(timespec="microseconds"),
+        ),
+        separators=(",", ":"),
+    )
+    return secret_crypto.keyed_token("dodois-invite", context)
+
+
+def issue_invite_link(
+    *,
+    country: str,
+    issued_by: str,
+    issued_by_id: str,
+    issued_by_role: str,
+    issued_by_tenant: str,
+    now: datetime,
+    expires_at: datetime,
+    contour: str = INTL,
+) -> IssuedInvite:
+    """Serialize issuance per country and return the same live link for a 30-second retry."""
+    from src.domain.dodois import hash_token
+
+    vault_names(country)
+    if contour not in CONTOURS:
+        raise ValueError("Неизвестный контур Dodo IS")
+    try:
+        with _managing() as conn, conn.cursor() as cur:
+            _invite_lock(cur, country)
+            cur.execute(
+                f"select {_INVITE_COLUMNS} from dodois.invites "  # noqa: S608 — static columns
+                "where country=%s and used_at is null and revoked_at is null "
+                "and expires_at>%s order by issued_at desc limit 1",
+                (country, now),
+            )
+            row = cur.fetchone()
+            if row:
+                prior = _invite(row)
+                same = (
+                    prior.issued_by_id == issued_by_id
+                    and prior.contour == contour
+                    and prior.issued_by_role == issued_by_role
+                    and prior.issued_by_tenant == issued_by_tenant
+                )
+                if same and timedelta(0) <= now - prior.issued_at <= INVITE_REUSE_WINDOW:
+                    token = _invite_token(
+                        country,
+                        issued_by_id,
+                        issued_by_role,
+                        issued_by_tenant,
+                        contour,
+                        prior.issued_at,
+                    )
+                    if hashes_equal(hash_token(token), prior.token_hash):
+                        return IssuedInvite(prior.id, token, prior.expires_at, True, False)
+            token = _invite_token(
+                country, issued_by_id, issued_by_role, issued_by_tenant, contour, now
+            )
+            ident, revoked = _insert_invite(
+                cur,
+                country=country,
+                token_hash=hash_token(token),
+                issued_by=issued_by,
+                issued_by_id=issued_by_id,
+                issued_by_role=issued_by_role,
+                issued_by_tenant=issued_by_tenant,
+                now=now,
+                expires_at=expires_at,
+                contour=contour,
+            )
+            return IssuedInvite(ident, token, expires_at, False, revoked)
+    except psycopg.Error as exc:
+        raise _fail("Ссылка не записалась", exc) from exc
