@@ -12,6 +12,11 @@ from src.web import country as cn
 from src.web import overview as ov
 
 
+@pytest.fixture(autouse=True)
+def country_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cn.queries, "list_inspections", lambda **_: [])
+
+
 def test_код_страны_приводится_к_верхнему_и_мусор_отбрасывается() -> None:
     assert cn.normalize_code(" ge ") == "GE"
     assert cn.normalize_code("GEO") == ""

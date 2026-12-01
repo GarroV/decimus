@@ -1,3 +1,6 @@
+.inspection-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.inspection-row-title .tag { flex: none; }
+
 /* «Проверки» поверх общего каркаса (`decimus-split.css`): только то, чего нет
    у «Пользователей», — колонки реестра, группа «Ждут
    приёмки» и карточка проверки в панели справа.

@@ -153,6 +153,12 @@ _CALENDAR: dict[str, dict[str, str]] = {
 }
 
 REGISTRY_TEXTS: dict[str, dict[str, str]] = {
+    "inspection.scope.hq": {"ru": "Проверка УК", "en": "HQ inspection"},
+    "inspection.scope.internal": {"ru": "Внутренняя", "en": "Internal"},
+    "inspection.scope.internal_hint": {
+        "ru": "Внутренняя проверка страны. Доступна УК и партнёрам этой страны.",
+        "en": "Internal country inspection. Visible to HQ and partners in this country.",
+    },
     **_MONTHS,
     **_PERIOD,
     **_BAR,

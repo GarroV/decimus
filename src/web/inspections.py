@@ -203,6 +203,7 @@ def _read_history(
             reach=reach,
             limit=limit,
             include_retracted=include_retracted,
+            include_internal=True,
             date_from=narrow.date_from,
             date_to=narrow.date_to,
         )
@@ -210,6 +211,7 @@ def _read_history(
     counts = queries.count_by_place(
         reach=reach,
         include_retracted=include_retracted,
+        include_internal=True,
         date_from=narrow.date_from,
         date_to=narrow.date_to,
         grade=narrow.grade,
@@ -226,6 +228,7 @@ def _read_history(
                 reach=reach,
                 limit=limit,
                 include_retracted=include_retracted,
+                include_internal=True,
                 date_from=narrow.date_from,
                 date_to=narrow.date_to,
                 country=narrow.country,

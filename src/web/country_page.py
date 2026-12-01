@@ -434,9 +434,13 @@ def _one_country(
         история = country_units.history(reach=reach, name=открытая.name, fallback=вид.history)
     plans = _country_plans(вид.code)
     rx = prescriptions.country_block(вид.code)
-    # Проверки страны за период, свежие сверху (D536): тот же срез, что плитки выше.
+    # Каталог включает внутренние проверки; показатели УК остаются отдельным срезом.
     проверки = tuple(
-        sorted(data.inspections, key=lambda r: (r.inspection_date, r.pushed_at), reverse=True)
+        sorted(
+            вид.inspections if вид.inspections is not None else data.inspections,
+            key=lambda row: (row.inspection_date, row.pushed_at),
+            reverse=True,
+        )
     )
     # Карточку страны видит каждый, кому видна страна (D539); правка — `space.manage`.
     can_settings = bool(вид.code)

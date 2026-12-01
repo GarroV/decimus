@@ -184,7 +184,10 @@ COUNTRY_TEXTS: dict[str, dict[str, str]] = {
         "en": "The pizzeria is not in the directory, only in the register: no inspections or card.",
     },
     "country.list.title": {"ru": "Проверки", "en": "Inspections"},
-    "country.list.country_hint": {"ru": "страны за период", "en": "of the country in the period"},
+    "country.list.country_hint": {
+        "ru": "проверки УК и внутренние проверки страны за период",
+        "en": "HQ and internal country inspections in the period",
+    },
     "country.list.unit_hint": {"ru": "пиццерии, последние", "en": "of the pizzeria, latest"},
     "country.list.empty_period": {
         "ru": "За период проверок нет.",

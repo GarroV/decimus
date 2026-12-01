@@ -38,6 +38,9 @@ REACH_SQL = (
 #: `tests/test_db_counted_static.py`.
 COUNTED_SQL = "(%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')"
 
+# Каталоги реестра и страны явно запрашивают include_internal=True: внутренние
+# проверки видны отдельно от статистики. Охват REACH_SQL и RLS при этом сохраняется.
+
 #: Условие охвата для запроса по справочнику: справочник один, и он у УК (D284).
 UNIT_REACH_SQL = (
     "u.tenant_code = 'HQ' and (%(countries)s::text[] is null or u.country = any(%(countries)s))"
