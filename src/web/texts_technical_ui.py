@@ -1,6 +1,8 @@
 """Подписи экрана явного контроля технического состояния в обходе."""
 
 TECHNICAL_UI_TEXTS = {
+    "walk.technical.whole_inspection": {"ru": "Вся пиццерия", "en": "Whole pizzeria"},
+    "walk.technical.issue_zone": {"ru": "Где обнаружено замечание?", "en": "Where is the issue?"},
     "walk.technical.answers_complete": {"ru": "Ответы заполнены", "en": "Answers complete"},
     "walk.technical.answers_needed": {
         "ru": "Нужны ответы: {count}",

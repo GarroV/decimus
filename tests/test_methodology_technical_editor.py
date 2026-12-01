@@ -291,7 +291,10 @@ def test_important_settings_http_save_and_readonly_role(store: Store, monkeypatc
         assert tip_version(store) == saved
 
 
-def test_optional_snapshot_remains_optional_during_database_reconciliation() -> None:
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_optional_snapshot_remains_optional_during_database_reconciliation(
+    reviewed, monkeypatch
+) -> None:
     from src.db.technical import reconcile
 
     class Cursor:
@@ -301,12 +304,13 @@ def test_optional_snapshot_remains_optional_during_database_reconciliation() -> 
         def fetchall(self):
             return []
 
+    monkeypatch.setenv("TECHNICAL_COMPLETION_POLICY", "important-v1")
     state = reconcile(
         Cursor(),
         "preview",
         "HQ",
         {
-            "completion_required": False,
+            "completion_required": reviewed,
             "enabled": True,
             "checks": [
                 {

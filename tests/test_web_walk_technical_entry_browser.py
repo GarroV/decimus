@@ -63,3 +63,23 @@ def test_visible_header_entry_opens_all_important_points(page):  # noqa: F811
     entry.click()
     assert page.get_by_role("dialog", name="Важные пункты", exact=True).is_visible()
     assert page.locator("[data-important-check]").count() == 2
+
+
+def test_inspection_checkpoint_opens_native_form_in_chosen_physical_zone(page):  # noqa: F811
+    technical(page)
+    page.add_script_tag(path=str(STATIC / "walk-menu.js"))
+    page.evaluate("""() => {
+      const W=DecimusWalk;
+      W.state.data.items=[{code:'TEST',q:'Equipment',levels:['D1'],zones:['dining']}];
+      W.state.data.zones.push({code:'staff',title:'Staff area',recorded:[]});
+      Object.assign(W.state.data.technical.checks[0],{
+        scope:'inspection',zones:['dining','staff'],item_codes:['TEST']});
+      W.sheet={open:options=>{window.nativeForm=options;}};
+    }""")
+    page.locator("[data-important-entry]").click()
+    page.locator("[data-important-check]").first.click()
+    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    assert page.get_by_text("Где обнаружено замечание?", exact=True).is_visible()
+    page.get_by_role("button", name="Staff area", exact=True).click()
+    assert page.evaluate("nativeForm.zone") == "staff"
+    assert page.evaluate("nativeForm.code") == "TEST"

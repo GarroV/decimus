@@ -98,6 +98,87 @@ def mark(ident: str = "TC001", **kwargs: object) -> None:
     confirm(77, run_id=inspection.run_id, check_id=ident, zone="hot_kitchen", **kwargs)
 
 
+def test_reviewed_policy_does_not_reactivate_legacy_runs(
+    technical_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.domain.technical import public_payload
+
+    mark(status="ok")
+    before = state_file(77, check_environment()).read_bytes()
+    monkeypatch.setenv("TECHNICAL_COMPLETION_POLICY", "important-v1")
+    assert snapshot(77)["required_pending"] == 0
+
+    assert public_payload(77, "ru")["enabled"] is False
+    assert state_file(77, check_environment()).read_bytes() == before
+    path = technical_env / "technical_checks.json"
+    data = json.loads(path.read_text())
+    data.update(policy="important-v1", completion_required=True)
+    path.write_text(json.dumps(data))
+    start_inspection(88, unit="Sample-1", kind="planned", report_lang="en")
+    assert public_payload(88, "en")["required_pending"] == 2
+    assert snapshot(77)["required_pending"] == 0
+
+
+def test_disabling_all_checkpoints_hides_entry_without_breaking_the_walk(
+    technical_env: Path,
+) -> None:
+    path = technical_env / "technical_checks.json"
+    data = json.loads(path.read_text())
+    for check in data["checks"]:
+        check["enabled"] = False
+    path.write_text(json.dumps(data))
+    run = start_inspection(89, unit="Sample-1", kind="planned", report_lang="en")
+    result = snapshot(89)
+    assert result["enabled"] is False and result["required_pending"] == 0
+    assert finish_inspection(89, run.run_id, datetime.now(UTC)).finished_at
+
+
+def test_inspection_scope_counts_once_and_binds_evidence_in_any_covered_zone(
+    technical_env: Path,
+) -> None:
+    path = technical_env / "technical_checks.json"
+    data = json.loads(path.read_text())
+    data["checks"] = [
+        dict(data["checks"][0], scope="inspection", zones=["hot_kitchen", "cold_kitchen"])
+    ]
+    path.write_text(json.dumps(data))
+    run = start_inspection(88, unit="Sample-1", kind="planned", report_lang="en")
+    assert snapshot(88)["total"] == 1
+    assert snapshot(88)["required_pending"] == 1
+    confirm(88, run_id=run.run_id, check_id="TC001", zone="hot_kitchen", status="ok")
+    finding = add_finding(
+        88,
+        code="CLN05",
+        zone="cold_kitchen",
+        level="D1",
+        text="Surface defect",
+        photos=["photo"],
+        zone_by_person=True,
+    )
+    assert snapshot(88)["checks"][0]["status"] == "pending"
+    with pytest.raises(TechnicalRefused):
+        confirm(
+            88,
+            run_id=run.run_id,
+            check_id="TC001",
+            zone="cold_kitchen",
+            status="issue",
+            finding_numbers=[finding.n],
+        )
+    confirm(
+        88,
+        run_id=run.run_id,
+        check_id="TC001",
+        zone="hot_kitchen",
+        status="issue",
+        finding_numbers=[finding.n],
+    )
+    assert snapshot(88)["required_pending"] == 0
+    assert snapshot(88)["checks"][0]["finding_evidence"][0]["zone"] == "cold_kitchen"
+    drop_finding(88, finding.n)
+    assert snapshot(88)["required_pending"] == 1
+
+
 def test_explicit_completion_and_na_reason(technical_env: Path) -> None:
     inspection = get_state(77)
     assert inspection is not None

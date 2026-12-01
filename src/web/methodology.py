@@ -1155,6 +1155,7 @@ def edit_technical(
             else {
                 "id": "TC_" + uuid.uuid4().hex,
                 "item_codes": [code],
+                "scope": "inspection",
             }
         )
         for field in (
@@ -1179,7 +1180,11 @@ def edit_technical(
         else:
             checks[checks.index(existing)] = check
         path = candidate / FILE_NAME
-        options = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"version": 1}
+        options = (
+            json.loads(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else {"version": 1, "policy": "important-v1", "completion_required": True}
+        )
         options["checks"] = checks
         path.write_text(
             json.dumps(options, ensure_ascii=False, indent=2) + "\n",
@@ -1236,11 +1241,16 @@ def edit_important(
         if not set(enabled_ids) <= known or not set(required_ids) <= known:
             raise ChecklistError("Некорректные контрольные точки", refusal="technical_invalid")
         for check in checks:
+            check["scope"] = "inspection"
             check["enabled"] = check["id"] in enabled_ids
             check["required"] = check["id"] in required_ids
         path = candidate / FILE_NAME
-        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"version": 1}
-        data.update(checks=checks, completion_required=require_completion)
+        data = (
+            json.loads(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else {"version": 1, "policy": "important-v1", "completion_required": True}
+        )
+        data.update(checks=checks, completion_required=require_completion, policy="important-v1")
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return None, ""
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -121,6 +122,45 @@ def test_invalid_manifest_never_changes_published_edition(setup: tuple[Store, Pa
         stage(store, source, expected=old, write=True)
     assert current_version(store) == old
     assert read_journal(store) == journal
+
+
+def test_reviewed_replacement_requires_exact_old_manifest_and_preserves_other_files(
+    setup: tuple[Store, Path, str],
+) -> None:
+    store, source, old = setup
+    first = stage(store, source, expected=old, write=True)
+    old = str(first["version"])
+    publish(store, tenant="HQ", version=old, expected_current=current_version(store))
+    original = {p.name: p.read_bytes() for p in published_dir(store, old).iterdir() if p.is_file()}
+    data = json.loads(source.read_text())
+    data.update(policy="important-v1")
+    data["checks"][0].update(scope="inspection", zones=["fridge", "dough"])
+    source.write_text(json.dumps(data))
+    with pytest.raises(ChecklistError):
+        stage(
+            store,
+            source,
+            expected=old,
+            write=True,
+            replace_existing=True,
+            expected_manifest_sha256="outdated",
+        )
+    result = stage(
+        store,
+        source,
+        expected=old,
+        write=True,
+        replace_existing=True,
+        expected_manifest_sha256=hashlib.sha256(original["technical_checks.json"]).hexdigest(),
+    )
+    assert result["physical_checks"] == 1
+    candidate = published_dir(store, str(result["version"]))
+    assert current_version(store) == old
+    assert all(
+        (candidate / name).read_bytes() == value
+        for name, value in original.items()
+        if name not in {"technical_checks.json", "checklist_version.txt"}
+    )
 
 
 def test_demo_history_has_no_invented_confirmations_and_live_walk_is_enabled(

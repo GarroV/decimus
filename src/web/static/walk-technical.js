@@ -52,8 +52,10 @@
   function addRecord(c, mode) {
     mode = mode || (c.kind === "info" ? "measure" : "violation");
     function open(code) {
+      var areas = c.zones || [c.zone];
+      function inZone(physicalZone) {
       T.close();
-      W.sheet.open({mode: mode, zone: c.zone, code: code, onSaved: function (payload, operations) {
+      W.sheet.open({mode: mode, zone: physicalZone, code: code, onSaved: function (payload, operations) {
         if (!payload || payload.run_id !== W.state.data.run_id) return;
         var check = (data().checks || []).filter(function (row) { return key(row) === key(c); })[0];
         T.open();
@@ -68,6 +70,12 @@
         if (candidates.length) save(check, mode === "measure" ? "recorded" : "issue", {finding_numbers: candidates});
         else { T.selected = key(c); T.refresh(); }
       }});
+      }
+      if (c.scope === "inspection" && areas.length > 1) {
+        W.menu.open({title: tx("walk.technical.issue_zone"), options: areas.map(function (z) {
+          return {label: zoneTitle(z), value: z};
+        }), onPick: inZone});
+      } else inZone(areas[0] || c.zone);
     }
     var codes = c.item_codes || [];
     if (mode === "violation") codes = codes.filter(hasViolationLevel);
@@ -251,7 +259,7 @@
     dialog.appendChild(header);
     var body = el("div", "walk-important-body");
     if (check) {
-      body.appendChild(el("p", "walk-technical__hint", zoneTitle(check.zone)));
+      body.appendChild(el("p", "walk-technical__hint", check.scope === "inspection" ? tx("walk.technical.whole_inspection") : zoneTitle(check.zone)));
       var detail = card(check);
       var repeated = detail.querySelector("h3"); if (repeated) repeated.remove();
       var guidance = detail.querySelector("details"); if (guidance) guidance.open = true;

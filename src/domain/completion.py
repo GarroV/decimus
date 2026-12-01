@@ -73,6 +73,14 @@ def snapshot(chat_id: int, run_id: str, expected_revision: str) -> Settings:
             manifest(pinned.data_dir) if current.technical_enabled else [],
             require_completion=completion_required(pinned.data_dir),
         )
+        import json
+
+        from .technical import FILE_NAME
+
+        if current.technical_enabled:
+            technical["important_policy"] = json.loads(
+                (pinned.data_dir / FILE_NAME).read_text(encoding="utf-8")
+            ).get("policy", "")
         if technical["required_pending"]:
             raise TechnicalRefused("pending")
         raw = _read_raw(source)
