@@ -66,11 +66,21 @@ def snapshot(chat_id: int, run_id: str, expected_revision: str) -> Settings:
         kept = edition_snapshot(env, current.checklist_version, current.checklist_code)
         if kept is not None:
             pinned = replace(pinned, data_dir=kept)
-        from .technical import TechnicalRefused, manifest, snapshot_from
+        from .technical import TechnicalRefused, completion_required, manifest, snapshot_from
 
         technical = snapshot_from(
-            current, manifest(pinned.data_dir) if current.technical_enabled else []
+            current,
+            manifest(pinned.data_dir) if current.technical_enabled else [],
+            require_completion=completion_required(pinned.data_dir),
         )
+        import json
+
+        from .technical import FILE_NAME
+
+        if current.technical_enabled:
+            technical["important_policy"] = json.loads(
+                (pinned.data_dir / FILE_NAME).read_text(encoding="utf-8")
+            ).get("policy", "")
         if technical["required_pending"]:
             raise TechnicalRefused("pending")
         raw = _read_raw(source)

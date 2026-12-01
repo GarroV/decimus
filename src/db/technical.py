@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -49,7 +50,11 @@ def reconcile(
         candidates = {
             n: item
             for n, item in current.items()
-            if item["zone"] == check["zone"]
+            if (
+                item["zone"] in check.get("zones", [])
+                if check.get("scope") == "inspection"
+                else item["zone"] == check["zone"]
+            )
             and item["code"] in check["item_codes"]
             and item["text"].strip()
             and item["photos"]
@@ -79,8 +84,14 @@ def reconcile(
     rows = result.get("checks", [])
     result["checked"] = sum(row.get("status") != "pending" for row in rows)
     result["pending"] = len(rows) - result["checked"]
-    result["required_pending"] = sum(
-        row.get("required", False) and row.get("status") == "pending" for row in rows
+    result["required_pending"] = (
+        sum(row.get("required", False) and row.get("status") == "pending" for row in rows)
+        if result.get("completion_required", True)
+        and (
+            not os.environ.get("TECHNICAL_COMPLETION_POLICY")
+            or result.get("important_policy") == os.environ["TECHNICAL_COMPLETION_POLICY"]
+        )
+        else 0
     )
     return result
 

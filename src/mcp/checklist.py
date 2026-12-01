@@ -733,6 +733,14 @@ def technical_checks(store: Store, *, version: str) -> list[dict[str, Any]]:
         ) from None
 
 
+def technical_options(store: Store, *, version: str) -> dict[str, Any]:
+    """Versioned important-check settings, alongside the validated definitions."""
+    checks = technical_checks(store, version=version)
+    path = _version_dir(store, version) / "technical_checks.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return {"checks": checks, "completion_required": data.get("completion_required", True)}
+
+
 def read_item(store: Store, *, code: str, version: str | None = None) -> dict[str, str]:
     """Один пункт вместе с его критериями D1/D2/D3.
 

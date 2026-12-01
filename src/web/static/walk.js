@@ -268,6 +268,11 @@
     nav.appendChild(progress);
     if (n > 1) nav.appendChild(fwd);
     top.appendChild(nav);
+    if (W.technical && W.technical.marker) nav.insertBefore(W.technical.marker(), n > 1 ? fwd : null);
+    if (W.technical && W.technical.attention) {
+      var attention = W.technical.attention();
+      if (attention) { top.classList.add("walk-top--important"); top.appendChild(attention); }
+    }
 
     top.appendChild(renderPrevLine(zones));
     if (S.data.sealed) top.appendChild(el("p", "walk-banner", tx("walk.sealed")));
@@ -851,14 +856,14 @@
     var zones = S.data.zones;
     var zone = current();
     root.appendChild(renderTop(zones));
+    var technical = W.technical && W.technical.entry();
+    if (technical) root.appendChild(technical);
     var history = W.split && W.split.historyPanel();
     if (history) root.appendChild(history);
     var recovery = renderMarksRecovery();
     if (recovery) root.appendChild(recovery);
     if (zone) {
       root.appendChild(renderSwitch(zones, zone));
-      var technical = W.technical && W.technical.entry(zone.code);
-      if (technical) root.appendChild(technical);
       root.appendChild(renderStage(zone));
       if (writable()) root.appendChild(renderDock(zone));
       renderZonesSheet(zones, zone);
@@ -866,6 +871,7 @@
     if (S.info) renderInfoSheet();
     window.scrollTo(0, y);
     W.hints.afterRender();
+    if (W.technical && W.technical.refresh) W.technical.refresh();
   }
 
   function renderEmpty(title, text) {

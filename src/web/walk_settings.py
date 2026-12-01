@@ -148,7 +148,7 @@ def _finish(who: int, conf: WalkSettings, body: dict[str, Any], lang: str) -> tu
     if outcome == walk_finish.SEALED:
         raise Refused("walk.sealed", 409)
     if outcome == walk_finish.TECHNICAL_MISSING:
-        raise Refused("walk.technical.err.pending", 409)
+        raise Refused("walk.technical.err.pending", 409, reason="technical")
     if outcome == walk_finish.FAILED:
         raise Refused("walk.finish.err.failed", 503)
     return jsonify({"sent": True, "mode": mode}), 200
@@ -175,6 +175,8 @@ def _finish_report(who: int, token: str, body: dict[str, Any], lang: str) -> tup
         key, status = _REPORT_REFUSALS[started.status]
         if started.status == walk_finish.INFO_MISSING:
             raise Refused(key, status, count=started.missing, reason="info")
+        if started.status == walk_finish.TECHNICAL_MISSING:
+            raise Refused(key, status, reason="technical")
         raise Refused(key, status)
     return jsonify({"sent": True, "mode": finish_modes.REPORT}), 200
 
@@ -252,6 +254,8 @@ def _native_finish(
         walk_finish.READY,
     ):
         key, code = _REPORT_REFUSALS[status]
+        if status == walk_finish.TECHNICAL_MISSING:
+            raise Refused(key, code, reason="technical")
         raise Refused(key, code)
     return jsonify(
         {"status": status, **({"data": payload()} if status == walk_finish.COMPLETED else {})}

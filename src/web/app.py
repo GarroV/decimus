@@ -2119,6 +2119,27 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, item=code)
 
+    @app.post(f"{путь}/important")
+    @guard.action("checklist.edit")
+    def methodology_important() -> str:
+        refuse_foreign_origin()
+        form = request.form
+        result = _apply(
+            conf,
+            lambda store, author: method.edit_important(
+                store,
+                tenant=auth.current_tenant(),
+                author=author,
+                expected_version=form.get("expected_version", ""),
+                enabled_ids=form.getlist("enabled_checks"),
+                required_ids=form.getlist("required_checks"),
+                require_completion=form.get("completion_required") == "1",
+            ),
+        )
+        return _render_methodology(
+            conf, notice=result.notice, failure=result.failure, panel="important"
+        )
+
     @app.post(f"{путь}/items/<code>/technical")
     @guard.action("checklist.edit")
     def methodology_technical(code: str) -> str:
@@ -2709,7 +2730,7 @@ def _который_показан(перечень: list[Any], попросил
 
 
 #: Панели «Методики» помимо пункта: адрес `?panel=`.
-METHODOLOGY_PANELS = ("scoring", "versions", "new", "bot")
+METHODOLOGY_PANELS = ("scoring", "versions", "new", "bot", "important")
 
 
 def _render_methodology(
@@ -2919,6 +2940,9 @@ def _render_methodology(
         selected=выбран,
         card=карточка,
         technical_points=technical_points,
+        important=method.load_important(склад, version=состав.version)
+        if панель == "important"
+        else None,
         usage=сводка,
         changes=разница,
         route_zones=обход,

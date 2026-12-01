@@ -22,7 +22,16 @@ from src.mcp.checklist import apply_edit, publish
 from src.mcp.errors import ChecklistError
 
 
-def stage(store: Store, source: Path, *, expected: str, write: bool = False) -> dict[str, object]:
+def stage(
+    store: Store,
+    source: Path,
+    *,
+    expected: str,
+    write: bool = False,
+    replace_existing: bool = False,
+    expected_manifest_sha256: str | None = None,
+    expected_tip: str | None = None,
+) -> dict[str, object]:
     """Dry-run by default; preserve every existing methodology byte outside the manifest."""
     if published_edition(store) != expected:
         raise ChecklistError("Published edition changed", refusal="edit_stale")
@@ -40,16 +49,26 @@ def stage(store: Store, source: Path, *, expected: str, write: bool = False) -> 
         "manifest_sha256": hashlib.sha256(payload).hexdigest(),
         "checkpoints": len(checks),
         "active_checkpoints": sum(c.get("enabled", True) for c in checks),
-        "physical_checks": sum(len(c["zones"]) for c in checks if c.get("enabled", True)),
+        "physical_checks": sum(
+            1 if c.get("scope") == "inspection" else len(c["zones"])
+            for c in checks
+            if c.get("enabled", True)
+        ),
     }
     existing = base / FILE_NAME
     if existing.is_file():
         if existing.read_bytes() == payload:
             return {**result, "status": "unchanged", "version": expected}
-        raise ChecklistError(
-            "Technical checkpoints already exist; use the methodology editor",
-            refusal="technical_already_present",
-        )
+        if not replace_existing:
+            raise ChecklistError(
+                "Technical checkpoints already exist; use the methodology editor",
+                refusal="technical_already_present",
+            )
+        if (
+            not expected_manifest_sha256
+            or hashlib.sha256(existing.read_bytes()).hexdigest() != expected_manifest_sha256
+        ):
+            raise ChecklistError("Existing manifest changed", refusal="edit_stale")
     if not write:
         return {**result, "status": "validated"}
 
@@ -57,8 +76,14 @@ def stage(store: Store, source: Path, *, expected: str, write: bool = False) -> 
         # apply_edit holds the common edit/publication lock here.
         if published_edition(store) != expected:
             raise ChecklistError("Published edition changed", refusal="edit_stale")
+        if (
+            replace_existing
+            and hashlib.sha256((candidate / FILE_NAME).read_bytes()).hexdigest()
+            != expected_manifest_sha256
+        ):
+            raise ChecklistError("Existing manifest changed", refusal="edit_stale")
         (candidate / FILE_NAME).write_bytes(payload)
-        return None, "Technical checkpoint manifest added"
+        return None, "Reviewed important checkpoint manifest applied"
 
     outcome = apply_edit(
         store,
@@ -66,7 +91,7 @@ def stage(store: Store, source: Path, *, expected: str, write: bool = False) -> 
         tool="activate_technical_checkpoints",
         mutate=mutate,
         base=expected,
-        expected_version=expected,
+        expected_version=expected_tip or expected,
         note="Add technical checkpoints without changing scoring or checklist entries",
     )
     return {**result, **asdict(outcome)}
@@ -83,6 +108,9 @@ def main() -> int:
     prepare.add_argument("manifest", type=Path)
     prepare.add_argument("--expected", required=True)
     prepare.add_argument("--write", action="store_true")
+    prepare.add_argument("--replace-existing", action="store_true")
+    prepare.add_argument("--expected-manifest-sha256")
+    prepare.add_argument("--expected-tip")
     activate = commands.add_parser("publish")
     activate.add_argument("version")
     activate.add_argument("--expected", required=True)
@@ -92,7 +120,15 @@ def main() -> int:
     store = Store(args.store, args.live, space=args.space, code=args.code)
     try:
         if args.command == "stage":
-            result = stage(store, args.manifest, expected=args.expected, write=args.write)
+            result = stage(
+                store,
+                args.manifest,
+                expected=args.expected,
+                write=args.write,
+                replace_existing=args.replace_existing,
+                expected_manifest_sha256=args.expected_manifest_sha256,
+                expected_tip=args.expected_tip,
+            )
         else:
             result = publish(
                 store, tenant="HQ", version=args.version, expected_current=args.expected

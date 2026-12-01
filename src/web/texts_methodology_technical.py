@@ -1,6 +1,41 @@
 """RU/EN labels and refusals for versioned important checkpoints in methodology."""
 
 TEXTS = {
+    "methodology.important.title": {"ru": "Важные пункты", "en": "Important checks"},
+    "methodology.important.hint": {
+        "ru": "Выберите пункты, которые нужно отдельно подтвердить во время обхода.",
+        "en": "Select the checks to confirm separately during an inspection.",
+    },
+    "methodology.important.block": {
+        "ru": "Требовать ответы перед завершением проверки",
+        "en": "Require answers before completing the inspection",
+    },
+    "methodology.important.block_hint": {
+        "ru": "Если выключить, список останется виден, а пропуски не будут блокировать завершение.",
+        "en": (
+            "When disabled, the list remains visible and unanswered checks do not block completion."
+        ),
+    },
+    "methodology.important.selected": {
+        "ru": "Включить в важные пункты",
+        "en": "Include in important checks",
+    },
+    "methodology.important.edit": {"ru": "Формулировка и пояснения", "en": "Wording and guidance"},
+    "methodology.important.empty": {
+        "ru": "Добавьте контрольные точки в карточках пунктов методологии.",
+        "en": "Add checkpoints in the methodology item cards.",
+    },
+    "methodology.important.save": {"ru": "Сохранить настройки", "en": "Save settings"},
+    "methodology.important.version_hint": {
+        "ru": (
+            "Изменения сохраняются новой версией. Опубликуйте её для новых "
+            "проверок; начатые проверки сохранят прежние настройки."
+        ),
+        "en": (
+            "Changes create a new edition. Publish it for new inspections; ongoing "
+            "inspections retain their previous settings."
+        ),
+    },
     "methodology.technical.title": {
         "ru": ("Важные контрольные точки"),
         "en": ("Important checkpoints"),

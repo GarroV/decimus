@@ -25,6 +25,7 @@ from src.web.texts import t
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Store:
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
     data = tmp_path / "data"
     build_edition(data, name="editor", day="2026-11-01")
     initial = Store(root=tmp_path / "store", live=data)
@@ -225,3 +226,102 @@ def test_readonly_and_foreign_cannot_edit(
         )
         assert result.status_code == 403
     assert read_journal(store) == before
+
+
+def test_finish_policy_is_versioned_and_individual_edits_preserve_it(
+    domain_env: Path, store: Store
+) -> None:
+    first = save(store)
+    ident = point(store, first.version)["id"]
+    method.publish_version(store, tenant="HQ", version=first.version)
+    start_inspection(810, unit="Sample-1", kind="planned", report_lang="en", auditor="Editor")
+    changed = method.edit_important(
+        store,
+        tenant="HQ",
+        author="editor",
+        expected_version=tip_version(store),
+        enabled_ids=[ident],
+        required_ids=[ident],
+        require_completion=False,
+    )
+    assert method.load_important(store, version=changed.version)["completion_required"] is False
+    method.publish_version(store, tenant="HQ", version=changed.version)
+    assert snapshot(810)["required_pending"] == 1
+    start_inspection(811, unit="Sample-1", kind="planned", report_lang="en", auditor="Editor")
+    assert snapshot(811)["total"] == 1
+    assert snapshot(811)["required_pending"] == 0
+    run = get_state(811)
+    assert run
+    ended = finish_inspection(811, run.run_id, datetime.now(UTC))
+    from src.domain.completion import snapshot as completion_snapshot
+    from src.domain.revision import revision
+
+    completion_snapshot(811, run.run_id, revision(ended))
+    edited = save(store, ident, title_ru="Новое название")
+    assert method.load_important(store, version=edited.version)["completion_required"] is False
+
+
+def test_important_settings_http_save_and_readonly_role(store: Store, monkeypatch) -> None:
+    first = save(store)
+    ident = point(store, first.version)["id"]
+    подменить_двери(monkeypatch, tenant="HQ", role="admin")
+    with собрать(tenant="HQ").test_client() as client:
+        войти(client)
+        page = client.get("/admin?panel=important")
+        assert page.status_code == 200
+        assert 'name="completion_required"' in page.get_data(as_text=True)
+        response = client.post(
+            "/admin/important",
+            headers={"Origin": СВОЙ},
+            data={
+                "expected_version": first.version,
+                "enabled_checks": ident,
+                "required_checks": ident,
+            },
+        )
+        assert response.status_code == 200
+        saved = tip_version(store)
+        assert saved != first.version
+        assert method.load_important(store, version=saved)["completion_required"] is False
+        подменить_двери(monkeypatch, tenant="HQ", role="guest")
+        refused = client.post(
+            "/admin/important", headers={"Origin": СВОЙ}, data={"expected_version": saved}
+        )
+        assert refused.status_code == 403
+        assert tip_version(store) == saved
+
+
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_optional_snapshot_remains_optional_during_database_reconciliation(
+    reviewed, monkeypatch
+) -> None:
+    from src.db.technical import reconcile
+
+    class Cursor:
+        def execute(self, *_args):
+            pass
+
+        def fetchall(self):
+            return []
+
+    monkeypatch.setenv("TECHNICAL_COMPLETION_POLICY", "important-v1")
+    state = reconcile(
+        Cursor(),
+        "preview",
+        "HQ",
+        {
+            "completion_required": reviewed,
+            "enabled": True,
+            "checks": [
+                {
+                    "id": "test",
+                    "zone": "fridge",
+                    "item_codes": [],
+                    "required": True,
+                    "status": "pending",
+                }
+            ],
+        },
+    )
+    assert state["pending"] == 1
+    assert state["required_pending"] == 0

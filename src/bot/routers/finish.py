@@ -52,6 +52,7 @@ from src.domain.translation import untranslated
 from src.report import PhotoMissing, ReportError, build_letter_notes, build_pdf, snapshot_text
 
 from .. import item_labels, sealed, sidecar, stops, view
+from ..config import walk_url_from_env
 from ..errors import BotNotesError, ChangedSinceReviewError
 from ..finish_translate import translate_comments
 from ..inspection import read_inspection
@@ -68,6 +69,7 @@ from ..keyboards import (
     finish_keyboard,
     pick_record_keyboard,
     report_lang_keyboard,
+    technical_keyboard,
     version_mismatch_keyboard,
     without_photos_keyboard,
 )
@@ -489,7 +491,13 @@ async def deliver(
     try:
         assert_complete(chat_id)
     except TechnicalRefused:
-        await stops.refuse(message, lang, step="finish.build", key="finish.technical_pending")
+        await stops.refuse(
+            message,
+            lang,
+            step="finish.build",
+            key="finish.technical_pending",
+            reply_markup=technical_keyboard(lang, walk_url_from_env(chat_id)),
+        )
         return
     source_revision = revision(inspection)
     if expected_revision is not None and expected_revision != source_revision:

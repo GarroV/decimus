@@ -2369,6 +2369,7 @@
       else savedToast(at, photoAgain(form, confirmed), form);
       close(true);
       if (last) W.apply(last);
+      if (typeof form.onSaved === "function") form.onSaved(last, list);
     }, function (err) {
       if (f !== form || W.state.data.run_id !== runId) return;
       W.haptic("error");
@@ -2489,6 +2490,7 @@
     var rec = opts.record;
     f = {
       source_record: rec || null,
+      onSaved: typeof opts.onSaved === "function" ? opts.onSaved : null,
       run_id: W.state.data.run_id,
       run_key: W.state.data.key,
       draftKey: openingDraftKey(opts),

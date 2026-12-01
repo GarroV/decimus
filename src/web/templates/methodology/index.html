@@ -281,6 +281,7 @@
       {% if can_edit_checklist %}
         <a class="btn{% if panel == 'scoring' %} is-on{% endif %}" href="{{ href(panel='scoring', item='') }}" data-mx-open>{{ t('methodology.bar.scoring') }}</a>
       {% endif %}
+      <a class="btn{% if panel == 'important' %} is-on{% endif %}" href="{{ href(panel='important', item='') }}" data-mx-open>{{ t('methodology.important.title') }}</a>
       <a class="btn{% if panel == 'versions' %} is-on{% endif %}" href="{{ href(panel='versions', item='') }}" data-mx-open>{{ t('methodology.versions.title') }}</a>
       {% if editable %}
         <a class="btn btn--primary" href="{{ href(new='1', item='') }}" data-mx-open>{{ t('methodology.add.open') }}</a>
@@ -553,6 +554,9 @@
             </details>
           {% endif %}
         </div>
+
+      {% elif panel == 'important' %}
+        {% include 'methodology/_important.html' %}
 
       {% elif panel == 'scoring' %}
         <header class="mx-drawer__head">

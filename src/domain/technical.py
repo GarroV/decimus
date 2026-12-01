@@ -22,9 +22,23 @@ KEY = "technical_checks"
 TERMINAL = frozenset({"ok", "issue", "recorded", "na"})
 
 
-def completion_required() -> bool:
+def completion_required(data_dir: Path | None = None) -> bool:
     """Technical completion stays optional until the reviewed scope is explicitly enabled."""
-    return os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") == "1"
+    if os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") != "1":
+        return False
+    if data_dir is None or not (data_dir / FILE_NAME).exists():
+        return True
+    try:
+        options = json.loads((data_dir / FILE_NAME).read_text(encoding="utf-8"))
+        required_policy = os.environ.get("TECHNICAL_COMPLETION_POLICY", "")
+        if required_policy and options.get("policy") != required_policy:
+            return False
+        value = options.get("completion_required", True)
+    except (OSError, ValueError, AttributeError) as exc:
+        raise TechnicalRefused() from exc
+    if not isinstance(value, bool):
+        raise TechnicalRefused()
+    return value
 
 
 class TechnicalRefused(ValidationError):
@@ -59,6 +73,8 @@ def manifest(data_dir: Path, *, include_disabled: bool = False) -> list[dict[str
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version") != 1:
             raise TechnicalRefused()
+        if not isinstance(data.get("completion_required", True), bool):
+            raise TechnicalRefused()
         checks = data.get("checks")
         if not isinstance(checks, list) or not 1 <= len(checks) <= 1000:
             raise TechnicalRefused()
@@ -85,6 +101,8 @@ def manifest(data_dir: Path, *, include_disabled: bool = False) -> list[dict[str
                     or len(set(values)) != len(values)
                 ):
                     raise TechnicalRefused()
+            if check.get("scope", "zone") not in {"zone", "inspection"}:
+                raise TechnicalRefused()
             if not isinstance(check.get("required"), bool):
                 raise TechnicalRefused()
             for field in ("title_ru", "title_en"):
@@ -138,7 +156,8 @@ def _rows(
         countries = check.get("countries") or []
         if country and countries and country.upper() not in countries:
             continue
-        for zone in check["zones"]:
+        whole_inspection = check.get("scope") == "inspection"
+        for zone in check["zones"][:1] if whole_inspection else check["zones"]:
             key = f"{check['id']}:{zone}"
             answer = inspection.technical_checks.get(key, {})
             if not isinstance(answer, dict):
@@ -147,7 +166,7 @@ def _rows(
                 finding
                 for finding in inspection.findings
                 if finding.code in check["item_codes"]
-                and finding.zone == zone
+                and (finding.zone in check["zones"] if whole_inspection else finding.zone == zone)
                 and finding.text.strip()
                 and finding.photos
                 and finding.level in {"D0", "D1", "D2", "D3"}
@@ -191,13 +210,18 @@ def _rows(
 
 
 def snapshot_from(
-    inspection: Inspection, checks: list[dict[str, Any]], *, country: str | None = None
+    inspection: Inspection,
+    checks: list[dict[str, Any]],
+    *,
+    country: str | None = None,
+    require_completion: bool | None = None,
 ) -> dict[str, Any]:
     from .revision import revision
 
     checks = [c for c in checks if c.get("enabled", True)]
     rows = _rows(inspection, checks, country=country)
     checked = sum(row["terminal"] for row in rows)
+    required = completion_required() if require_completion is None else require_completion
     return {
         "enabled": bool(checks),
         "version": 1,
@@ -207,8 +231,9 @@ def snapshot_from(
         "total": len(rows),
         "checked": checked,
         "pending": len(rows) - checked,
+        "completion_required": required,
         "required_pending": sum(row["required"] and not row["terminal"] for row in rows)
-        if completion_required()
+        if required
         else 0,
     }
 
@@ -239,15 +264,34 @@ def snapshot(
     if not inspection.technical_enabled:
         return snapshot_from(inspection, [])
     pinned = pin(chat_id, env)
-    checks = manifest(pinned.data_dir)
+    checks = manifest(pinned.data_dir, include_disabled=True)
     if not checks:
         raise TechnicalRefused()
-    return snapshot_from(inspection, checks, country=country)
+    result = snapshot_from(
+        inspection,
+        checks,
+        country=country,
+        require_completion=completion_required(pinned.data_dir),
+    )
+    options = json.loads((pinned.data_dir / FILE_NAME).read_text(encoding="utf-8"))
+    result["important_policy"] = options.get("policy", "")
+    return result
 
 
 def public_payload(chat_id: int, lang: str, *, country: str | None = None) -> dict[str, Any]:
     data = snapshot(chat_id, country=country)
-    if not completion_required():
+    required_policy = os.environ.get("TECHNICAL_COMPLETION_POLICY", "")
+    if required_policy and data.get("important_policy") != required_policy:
+        return {
+            "enabled": False,
+            "checks": [],
+            "total": 0,
+            "checked": 0,
+            "pending": 0,
+            "required_pending": 0,
+            "legacy_available": data.get("enabled", False),
+        }
+    if not completion_required() or not data.get("completion_required", True):
         data["required_pending"] = 0
         for row in data["checks"]:
             row["required"] = False
@@ -268,7 +312,9 @@ def invalidate_raw(raw: dict[str, Any], code: str, zone: str) -> None:
     block = raw.get(DOMAIN_KEY) or {}
     answers = block.get(KEY) or {}
     for key, answer in list(answers.items()):
-        if answer.get("zone") == zone and code in answer.get("item_codes", []):
+        if zone in answer.get("zones", [answer.get("zone")]) and code in answer.get(
+            "item_codes", []
+        ):
             answers.pop(key)
 
 
@@ -321,7 +367,7 @@ def confirm(
         check = next(
             (row for row in checks if row["id"] == check_id and zone in row["zones"]), None
         )
-        if check is None:
+        if check is None or (check.get("scope") == "inspection" and zone != check["zones"][0]):
             raise TechnicalRefused()
         country = _country(inspection)
         if country and check.get("countries") and country not in check["countries"]:
@@ -344,7 +390,11 @@ def confirm(
                     if (
                         finding is None
                         or finding.code not in check["item_codes"]
-                        or finding.zone != zone
+                        or (
+                            finding.zone not in check["zones"]
+                            if check.get("scope") == "inspection"
+                            else finding.zone != zone
+                        )
                         or not finding.photos
                         or not finding.text.strip()
                         or (status == "issue" and finding.level not in {"D1", "D2", "D3"})
@@ -371,6 +421,7 @@ def confirm(
                 "confirmed_by": inspection.auditor or str(chat_id),
                 "item_codes": check["item_codes"],
                 "zone": zone,
+                "zones": check["zones"] if check.get("scope") == "inspection" else [zone],
             }
         block[KEY] = answers
         block.pop("technical_snapshot", None)

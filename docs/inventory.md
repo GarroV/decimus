@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 251 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 252 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -65,6 +65,7 @@
 | `/admin/checklists/<code>/apply` | POST | `checklists_apply` | `src/web/app.py` |
 | `/admin/checklists/<code>/master` | POST | `checklists_master` | `src/web/app.py` |
 | `/admin/checklists/<code>/state` | POST | `checklists_state` | `src/web/app.py` |
+| `/admin/important` | POST | `methodology_important` | `src/web/app.py` |
 | `/admin/items` | POST | `methodology_add` | `src/web/app.py` |
 | `/admin/items/<code>` | GET | `methodology_item` | `src/web/app.py` |
 | `/admin/items/<code>` | POST | `methodology_edit` | `src/web/app.py` |
@@ -504,6 +505,7 @@
 | `SECRETS_KEY` | `src/db/secret_crypto.py` | да |
 | `SEED_WEB_DEMO_FORCE` | `tools/seed_web_demo.py` | да |
 | `STATE_DIR` | `src/dodois/refresh_outbox.py`, `src/domain/config.py`, `src/report/letters.py` и ещё 1 | да |
+| `TECHNICAL_COMPLETION_POLICY` | `src/db/technical.py`, `src/domain/technical.py` | да |
 | `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
 | `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |

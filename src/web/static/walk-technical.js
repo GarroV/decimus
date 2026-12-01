@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var W = window.DecimusWalk, el = W.el, tx = W.tx;
-  var T = W.technical = {zone: "", filter: "pending", busy: false, reasonKey: null, reason: ""};
+  var T = W.technical = {zone: "", filter: "all", busy: false, reasonKey: null, reason: "", selected: null};
+  var overlay = null, continueFinish = null, finishIntent = false;
 
   function data() { return (W.state.data || {}).technical || {}; }
   function enabled() { return !!data().enabled; }
@@ -21,16 +22,18 @@
     if (revision) body.revision = revision;
     T.busy = true;
     W.render();
+    T.refresh();
     W.post(W.urls.technical, body).then(function (res) {
       if (!res.ok) throw new Error((res.body || {}).message || tx("walk.error"));
       T.reasonKey = null;
+      T.selected = null;
       W.haptic("success");
       if (W.state.data.run_id === runId) W.apply(res.body);
       W.toast(tx("walk.technical.saved"));
     }).catch(function (err) {
       W.haptic("error");
       W.toast(err.message === "Failed to fetch" ? tx("walk.err.network") : err.message, "err");
-    }).finally(function () { T.busy = false; W.render(); });
+    }).finally(function () { T.busy = false; W.render(); T.refresh(); });
   }
 
   function finding(n) {
@@ -49,8 +52,30 @@
   function addRecord(c, mode) {
     mode = mode || (c.kind === "info" ? "measure" : "violation");
     function open(code) {
-      W.toast(tx("walk.technical.after_record"));
-      W.sheet.open({mode: mode, zone: c.zone, code: code});
+      var areas = c.zones || [c.zone];
+      function inZone(physicalZone) {
+      T.close();
+      W.sheet.open({mode: mode, zone: physicalZone, code: code, onSaved: function (payload, operations) {
+        if (!payload || payload.run_id !== W.state.data.run_id) return;
+        var check = (data().checks || []).filter(function (row) { return key(row) === key(c); })[0];
+        T.open();
+        if (!check) return;
+        var candidates = (check.candidate_finding_numbers || []).filter(function (number) {
+          var record = finding(number);
+          return record && operations.some(function (op) {
+            return (op.op === "add" || op.op === "edit") && op.code === record.record.code &&
+              op.zone === record.zone && (!op.text || op.text === record.record.text);
+          });
+        });
+        if (candidates.length) save(check, mode === "measure" ? "recorded" : "issue", {finding_numbers: candidates});
+        else { T.selected = key(c); T.refresh(); }
+      }});
+      }
+      if (c.scope === "inspection" && areas.length > 1) {
+        W.menu.open({title: tx("walk.technical.issue_zone"), options: areas.map(function (z) {
+          return {label: zoneTitle(z), value: z};
+        }), onPick: inZone});
+      } else inZone(areas[0] || c.zone);
     }
     var codes = c.item_codes || [];
     if (mode === "violation") codes = codes.filter(hasViolationLevel);
@@ -143,14 +168,120 @@
     return box;
   }
 
-  T.entry = function (zoneCode) {
+  T.close = function () {
+    if (overlay) overlay.remove();
+    overlay = null;
+    document.documentElement.classList.remove("has-important");
+    document.removeEventListener("keydown", modalKeys);
+  };
+
+  function modalKeys(event) {
+    if (!overlay) return;
+    if (event.key === "Escape") { T.close(); return; }
+    if (event.key !== "Tab") return;
+    var controls = Array.from(overlay.querySelectorAll("button:not(:disabled),textarea,input,select"));
+    if (!controls.length) return;
+    var first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === overlay.firstChild)) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+
+  T.open = function (fromFinish) {
+    if (!enabled()) return;
+    T.close(); T.selected = null; T.reasonKey = null;
+    finishIntent = fromFinish === true;
+    T.filter = finishIntent ? "pending" : "all";
+    overlay = el("div", "walk-important-overlay");
+    overlay.id = "walk-important-overlay";
+    document.body.appendChild(overlay);
+    document.documentElement.classList.add("has-important");
+    document.addEventListener("keydown", modalKeys);
+    T.refresh(); overlay.firstChild.focus();
+  };
+
+  T.requireCompletion = function () { T.open(true); };
+  T.entry = function () { return null; };
+
+  function answered() { return (data().checks || []).filter(terminal).length; }
+  function countLabel() { return answered() + "/" + (data().total || 0); }
+  function tone() { return answered() === data().total ? " is-complete" : data().required_pending > 0 ? " is-needed" : " is-optional"; }
+
+  T.marker = function () {
+    var button = W.button("walk-important-marker" + tone(), null, function () { T.open(); });
+    if (!enabled()) { button.hidden = true; return button; }
+    button.setAttribute("aria-label", tx("walk.technical.title") + " · " + countLabel());
+    button.appendChild(el("span", "walk-important-marker__bar"));
+    button.appendChild(el("span", "", countLabel()));
+    return button;
+  };
+
+  T.attention = function () {
     if (!enabled()) return null;
-    var box = el("section", "walk-technical");
-    box.appendChild(el("h2", "walk-technical__heading", tx("walk.technical.title")));
-    box.appendChild(progress());
-    box.appendChild(W.button("walk-link", tx("walk.technical.open"), function () { T.zone = ""; W.app.go("technical"); }));
-    (data().checks || []).filter(function (c) { return c.zone === zoneCode && !terminal(c) && c.required; }).slice(0, 2).forEach(function (c) { box.appendChild(card(c)); });
-    return box;
+    var button = W.button("walk-important-entry" + tone(), null, function () { T.open(); });
+    button.setAttribute("data-important-entry", "");
+    button.appendChild(el("span", "walk-important-entry__icon", answered() === data().total ? "✓" : "!"));
+    var label = el("span", "walk-important-entry__label");
+    label.appendChild(el("strong", "", tx("walk.technical.title")));
+    label.appendChild(el("small", "", tx(answered() === data().total ? "walk.technical.answers_complete" :
+      data().required_pending ? "walk.technical.answers_needed" : "walk.technical.answers_optional", {count: data().required_pending || 0})));
+    button.appendChild(label);
+    button.appendChild(el("strong", "walk-important-entry__count", countLabel()));
+    button.appendChild(el("span", "", "›"));
+    return button;
+  };
+
+  T.refresh = function () {
+    if (!overlay) return;
+    overlay.textContent = "";
+    var dialog = el("section", "walk-important-dialog");
+    dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "walk-important-title"); dialog.tabIndex = -1;
+    var header = el("header", "walk-important-head");
+    var top = el("div", "walk-important-head__top");
+    top.appendChild(W.button("walk-link", T.selected ? "‹ " + tx("walk.technical.back_list") : "‹ " + tx("walk.technical.return"), function () {
+      if (T.selected) { T.selected = null; T.reasonKey = null; T.refresh(); } else T.close();
+    }));
+    var close = W.button("walk-important-close", "×", T.close);
+    close.setAttribute("aria-label", tx("walk.sheet.close")); top.appendChild(close); header.appendChild(top);
+    var check = (data().checks || []).filter(function (c) { return key(c) === T.selected; })[0];
+    var heading = el("h1", "walk-app__title", check ? check.title : tx("walk.technical.title"));
+    heading.id = "walk-important-title"; header.appendChild(heading);
+    if (!check) {
+      header.appendChild(el("p", "walk-technical__hint", tx(finishIntent ? "walk.technical.finish_list_hint" : "walk.technical.list_hint", {count: data().required_pending || 0})));
+      header.appendChild(progress());
+      var tabs = el("div", "walk-important-tabs");
+      ["all", "pending"].forEach(function (value) {
+        var tab = W.button("walk-pill", tx("walk.technical.filter." + value), function () { T.filter = value; T.refresh(); });
+        tab.setAttribute("aria-pressed", String(T.filter === value)); tabs.appendChild(tab);
+      }); header.appendChild(tabs);
+    }
+    dialog.appendChild(header);
+    var body = el("div", "walk-important-body");
+    if (check) {
+      body.appendChild(el("p", "walk-technical__hint", check.scope === "inspection" ? tx("walk.technical.whole_inspection") : zoneTitle(check.zone)));
+      var detail = card(check);
+      var repeated = detail.querySelector("h3"); if (repeated) repeated.remove();
+      var guidance = detail.querySelector("details"); if (guidance) guidance.open = true;
+      body.appendChild(detail);
+    } else {
+      (data().checks || []).filter(function (c) { return T.filter === "all" || !terminal(c); }).forEach(function (c) {
+        var row = W.button("walk-important-row", null, function () { T.selected = key(c); T.refresh(); });
+        row.setAttribute("data-important-check", key(c));
+        row.appendChild(el("span", "walk-important-row__icon" + (terminal(c) ? " is-answered" : ""), terminal(c) ? c.status === "issue" ? "!" : "✓" : ""));
+        var title = el("span", "walk-important-row__label", c.title);
+        title.appendChild(el("small", "", tx("walk.technical.status." + c.status)));
+        row.appendChild(title); row.appendChild(el("span", "", "›")); body.appendChild(row);
+      });
+    }
+    dialog.appendChild(body);
+    if (!check) {
+      var foot = el("footer", "walk-important-foot");
+      foot.appendChild(el("p", "walk-technical__hint", tx(data().required_pending ? "walk.technical.remaining" : "walk.technical.answers_complete", {count: data().required_pending || 0})));
+      var next = W.button("walk-btn", tx("walk.technical.continue_finish"), function () { T.close(); if (continueFinish) continueFinish(); });
+      next.disabled = data().required_pending > 0 || T.busy; foot.appendChild(next); dialog.appendChild(foot);
+    }
+    overlay.appendChild(dialog);
   };
 
   function select(label, options, value, change) {
@@ -192,12 +323,10 @@
   // полноту повторно при завершении, независимо от этой подсказки интерфейса.
   if (W.finish && W.finish.ask) {
     var finishAsk = W.finish.ask;
+    continueFinish = function () { return finishAsk.apply(W.finish, arguments); };
     W.finish.ask = function () {
       if (enabled() && data().required_pending > 0) {
-        T.filter = "pending";
-        T.zone = "";
-        W.toast(tx("walk.technical.finish_blocked"), "err");
-        W.app.go("technical");
+        T.requireCompletion();
         return;
       }
       return finishAsk.apply(W.finish, arguments);
