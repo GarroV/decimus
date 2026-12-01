@@ -91,16 +91,8 @@ def prepare(seed: dict) -> None:
     payload = seed["payload"]
     payload["unit"] = "Демо-1"
     zone_names = {
-        "facade": "Фасад / прилегающая территория",
-        "dining": "Зал ресторана / касса",
-        "dry_storage": "Сухой склад",
-        "freezer": "Морозильная камера",
-        "fridge": "Холодильная камера",
-        "hot_kitchen": "Горячий цех",
-        "cold_kitchen": "Холодный цех",
-        "dough": "Тестомесильный цех",
-        "dishwashing": "Мойка / моповая",
-        "staff": "Зона персонала",
+        zone["code"]: f"Учебная зона {number}"
+        for number, zone in enumerate(payload["zones"], 1)
     }
     for zone in payload["zones"]:
         zone["title"] = zone_names.get(zone["code"], zone["title"])
