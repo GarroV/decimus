@@ -8,6 +8,7 @@ from src.web.texts_walk import WALK_TEXTS
 
 
 def technical(page):  # noqa: F811
+    page.add_style_tag(path=str(STATIC / "walk-technical.css"))
     page.evaluate(
         """texts => {
           const W=DecimusWalk;
@@ -24,7 +25,8 @@ def technical(page):  # noqa: F811
           W.app={route:'walk',go:route=>{W.app.route=route;W.render();window.scrollTo(0,0)}};
           W.render=()=>{const root=document.querySelector('#walk');root.textContent='';
             if(W.app.route==='technical')W.technical.render(root);
-            else root.append(W.technical.attention());};
+            else root.append(W.technical.attention());
+            if(W.technical)W.technical.refresh();};
         }""",
         {key: value["ru"] for key, value in WALK_TEXTS.items()},
     )
@@ -80,6 +82,66 @@ def test_inspection_checkpoint_opens_native_form_in_chosen_physical_zone(page): 
     page.locator("[data-important-check]").first.click()
     page.get_by_role("button", name="Есть замечание…", exact=True).click()
     assert page.get_by_text("Где обнаружено замечание?", exact=True).is_visible()
-    page.get_by_role("button", name="Staff area", exact=True).click()
+    page.get_by_role("button", name="Staff area", exact=True).click(timeout=1500)
     assert page.evaluate("nativeForm.zone") == "staff"
     assert page.evaluate("nativeForm.code") == "TEST"
+
+
+def test_issue_item_menu_can_cancel_and_choose_before_the_zone_menu(page):  # noqa: F811
+    technical(page)
+    page.add_script_tag(path=str(STATIC / "walk-menu.js"))
+    page.evaluate("""() => {
+      const W=DecimusWalk;
+      W.state.data.items=[{code:'FIRST',q:'First parameter',levels:['D1'],zones:['dining']},
+        {code:'SECOND',q:'Second parameter',levels:['D1'],zones:['dining']}];
+      W.state.data.zones.push({code:'staff',title:'Staff area',recorded:[]});
+      Object.assign(W.state.data.technical.checks[0],{
+        scope:'inspection',zones:['dining','staff'],item_codes:['FIRST','SECOND']});
+      W.sheet={open:options=>{window.nativeForm=options;}};
+    }""")
+    page.locator("[data-important-entry]").click()
+    page.locator("[data-important-check]").first.click()
+    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    page.keyboard.press("Escape")
+    assert page.locator(".walk-menu").count() == 0
+    assert page.locator("#walk-important-overlay").is_visible()
+    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    page.get_by_role("button", name="Second parameter", exact=True).click(timeout=1500)
+    page.get_by_role("button", name="Staff area", exact=True).click(timeout=1500)
+    assert page.evaluate("nativeForm.code") == "SECOND"
+    assert page.evaluate("nativeForm.zone") == "staff"
+    assert page.locator("#walk-important-overlay").count() == 0
+
+
+def test_not_applicable_comment_is_editable_and_survives_a_failed_save(page):  # noqa: F811
+    technical(page)
+    page.evaluate("""() => {
+      DecimusWalk.urls={technical:'/synthetic'};
+      DecimusWalk.post=(url,body)=>{window.sent=body;
+        return Promise.reject(new Error('Failed to fetch'));};
+    }""")
+    page.locator("[data-important-entry]").click()
+    page.locator("[data-important-check]").first.click()
+    page.get_by_role("button", name="Не применяется…", exact=True).click()
+    field = page.locator(".walk-technical__input")
+    field.fill("This fixture has no second appliance.")
+    page.get_by_role("button", name="Сохранить причину", exact=True).click()
+    page.wait_for_function("window.sent && !DecimusWalk.technical.busy")
+    assert page.evaluate("sent.reason") == "This fixture has no second appliance."
+    assert field.input_value() == "This fixture has no second appliance."
+    assert field.is_editable()
+
+
+def test_linked_observation_editor_is_not_covered_by_the_checkpoint_dialog(page):  # noqa: F811
+    technical(page)
+    page.evaluate("""() => {
+      const W=DecimusWalk;
+      W.state.data.zones[0].recorded=[{n:1,text:'Fixture observation'}];
+      W.state.data.technical.checks[0].finding_numbers=[1];
+      W.sheet={open:options=>{window.nativeForm=options;}};
+    }""")
+    page.locator("[data-important-entry]").click()
+    page.locator("[data-important-check]").first.click()
+    page.get_by_role("button", name="Fixture observation", exact=True).click()
+    assert page.locator("#walk-important-overlay").count() == 0
+    assert page.evaluate("nativeForm.record.n") == 1
