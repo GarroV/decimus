@@ -504,6 +504,7 @@
 | `SECRETS_KEY` | `src/db/secret_crypto.py` | да |
 | `SEED_WEB_DEMO_FORCE` | `tools/seed_web_demo.py` | да |
 | `STATE_DIR` | `src/dodois/refresh_outbox.py`, `src/domain/config.py`, `src/report/letters.py` и ещё 1 | да |
+| `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
 | `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |

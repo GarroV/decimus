@@ -708,10 +708,10 @@ def finish_inspection(chat_id: int, run_id: str, finished_at: datetime) -> Inspe
         block = dict(raw.get(DOMAIN_KEY) or {})
         if block.get("run_id", "") != run_id:
             raise DomainError("Сменился запуск проверки во время завершения")
-        from .technical import snapshot
+        from .technical import completion_required, snapshot
 
         technical = snapshot(chat_id)
-        if technical["required_pending"]:
+        if completion_required() and technical["required_pending"]:
             from .technical import TechnicalRefused
 
             raise TechnicalRefused("pending")
