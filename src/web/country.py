@@ -46,6 +46,8 @@ class CountryView:
     unit_name: str = ""
     #: Проверки раскрытой точки в срезе, свежие сверху.
     history: tuple[InspectionRow, ...] = ()
+    #: Каталог страны включает внутренние проверки, независимо от статистики УК.
+    inspections: tuple[InspectionRow, ...] | None = None
 
 
 def normalize_code(raw: str) -> str:
@@ -85,12 +87,28 @@ def load(
         dates=dates,
         dates_before=dates_before,
     )
+    date_from, date_to = dates or overview.window(selection.period, today=today or date.today())
+    catalog = tuple(
+        queries.list_inspections(
+            reach=reach,
+            limit=limit,
+            country=code,
+            date_from=date_from,
+            date_to=date_to,
+            include_internal=True,
+        )
+    )
     имя = next((name for name, uid in snapshot.unit_ids.items() if uid == unit_id and unit_id), "")
     if not имя:
-        return CountryView(code=code, snapshot=snapshot)
+        return CountryView(code=code, snapshot=snapshot, inspections=catalog)
     history = tuple(row for row in snapshot.inspections if row.unit_name == имя)
     return CountryView(
-        code=code, snapshot=snapshot, unit_id=unit_id, unit_name=имя, history=history
+        code=code,
+        snapshot=snapshot,
+        unit_id=unit_id,
+        unit_name=имя,
+        history=history,
+        inspections=catalog,
     )
 
 

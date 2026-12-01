@@ -9,13 +9,14 @@
   строке; тело вызова — дополнительные пометки второй линии (ожидание приёмки).
   Подключать `with context` (нужны `t`, `kind_title`, `grade_tone`, `lang`).
 #}
+{% from "inspections/_scope.html" import inspection_scope with context %}
 {% macro inspection_row(row, href, current=false, drawer=false, checklist=none) %}
   <li>
     <a class="srow{% if current %} is-current{% endif %}{% if row.retracted %} is-frozen{% endif %}"
        href="{{ href }}"{% if drawer %} data-drawer-open{% endif %}{% if current %} aria-current="true"{% endif %}>
       <span class="grade tag {{ grade_tone(row.grade) }} srow__grade">{{ row.grade or '—' }}</span>
       <span class="srow__main">
-        <b>{{ row.unit_name }}</b>
+        <span class="inspection-row-title"><b>{{ row.unit_name }}</b>{{ inspection_scope(row) }}</span>
         <small>
           {{ kind_title(row.kind, lang) }} · {{ row.auditor or '—' }}
           {%- if checklist %} · {{ checklist }}{% endif %}

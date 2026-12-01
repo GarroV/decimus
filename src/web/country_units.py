@@ -271,7 +271,11 @@ def history(
 ) -> tuple[InspectionRow, ...]:
     """Последние проверки пиццерии за всё время; не прочиталось — те, что за период."""
     try:
-        return tuple(queries.list_inspections(reach=reach, unit=name, limit=HISTORY_LIMIT))
+        return tuple(
+            queries.list_inspections(
+                reach=reach, unit=name, limit=HISTORY_LIMIT, include_internal=True
+            )
+        )
     except DbError:
         log.warning("История проверок пиццерии не прочиталась", exc_info=True)
         return fallback

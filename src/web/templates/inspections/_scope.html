@@ -1,0 +1,7 @@
+{% macro inspection_scope(row) %}
+  {% if row.tenant_code != 'HQ' %}
+    <span class="tag tag--accent" data-inspection-scope="internal" title="{{ t('inspection.scope.internal_hint') }}">{{ t('inspection.scope.internal') }}{% if row.unit_country %} · {{ country_title(row.unit_country) }}{% endif %}</span>
+  {% else %}
+    <span class="tag tag--neutral" data-inspection-scope="hq">{{ t('inspection.scope.hq') }}</span>
+  {% endif %}
+{% endmacro %}

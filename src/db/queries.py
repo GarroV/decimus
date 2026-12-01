@@ -95,7 +95,10 @@ from inspections i
 join units u on u.id = i.unit_id
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(countries)s::text[] is null or u.country = any(%(countries)s))
-  and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  and (
+    %(include_internal)s or
+    (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  )
   and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
   and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
   and (%(city)s::text is null or u.city = %(city)s)
@@ -132,7 +135,10 @@ from inspections i
 join units u on u.id = i.unit_id
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(countries)s::text[] is null or u.country = any(%(countries)s))
-  and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  and (
+    %(include_internal)s or
+    (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  )
   and u.name_normalized = %(unit)s
   and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
   and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
@@ -479,6 +485,7 @@ def list_inspections(
     date_to: date | None = None,
     limit: int = DEFAULT_LIMIT,
     include_retracted: bool = False,
+    include_internal: bool = False,
     on_review: bool = False,
     city: str = "",
     country: str = "",
@@ -526,12 +533,16 @@ def list_inspections(
     `kind` — вид проверки кодом, `q` — часть названия пиццерии без учёта регистра:
     те же два отбора реестра, что и у `count_by_place`, чтобы список и счётчики
     читали одно множество.
+
+    `include_internal` включает внутренние проверки в каталог, сохраняя охват.
+    Для статистики по умолчанию остаётся прежний набор без самопроверок партнёров.
     """
     охват = _require_reach(reach)
     rows_limit = _require_limit(limit)
     _require_window(date_from, date_to)
     params: dict[str, object] = {
         **охват.params(),
+        "include_internal": include_internal,
         "limit": rows_limit,
         "date_from": date_from,
         "date_to": date_to,
@@ -1055,7 +1066,10 @@ from inspections i
 join units u on u.id = i.unit_id
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(countries)s::text[] is null or u.country = any(%(countries)s))
-  and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  and (
+    %(include_internal)s or
+    (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  )
   and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
   and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
   and (%(grade)s::text is null or i.grade = %(grade)s)
@@ -1134,6 +1148,7 @@ def count_by_place(
     kind: str = "",
     q: str = "",
     include_retracted: bool = False,
+    include_internal: bool = False,
 ) -> dict[tuple[str, str], int]:
     """Принятые проверки периода по месту: `{(страна, город): число}`.
 
@@ -1152,6 +1167,7 @@ def count_by_place(
             _COUNT_BY_PLACE_SQL,
             {
                 **охват.params(),
+                "include_internal": include_internal,
                 "date_from": date_from,
                 "date_to": date_to,
                 "grade": grade or None,
