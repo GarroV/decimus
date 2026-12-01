@@ -41,7 +41,14 @@ from src.domain.permissions import role_may
 from src.domain.technical import FILE_NAME, TechnicalRefused, manifest
 from src.mcp import checklist_tools as door
 from src.mcp import checklists as lists_door
-from src.mcp.checklist import Store, apply_edit, current_version, technical_checks, tip_version
+from src.mcp.checklist import (
+    Store,
+    apply_edit,
+    current_version,
+    technical_checks,
+    technical_options,
+    tip_version,
+)
 from src.mcp.checklist_layout import (
     ACTIVE,
     DEFAULT_SPACE,
@@ -1171,8 +1178,11 @@ def edit_technical(
             checks.append(check)
         else:
             checks[checks.index(existing)] = check
-        (candidate / FILE_NAME).write_text(
-            json.dumps({"version": 1, "checks": checks}, ensure_ascii=False, indent=2) + "\n",
+        path = candidate / FILE_NAME
+        options = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"version": 1}
+        options["checks"] = checks
+        path.write_text(
+            json.dumps(options, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
         return None, ""
@@ -1193,6 +1203,62 @@ def edit_technical(
         ) from None
     except McpError as exc:
         raise _refusal(exc) from None
+    if not outcome.accepted:
+        raise MethodologyRefused(outcome.refusal or outcome.status)
+    return Edit(
+        base_version=outcome.base_version, version=str(outcome.version), status=outcome.status
+    )
+
+
+def load_important(store: Store, *, version: str) -> dict[str, Any]:
+    """All important checkpoints and the finish policy for the selected edition."""
+    try:
+        return technical_options(store, version=version)
+    except McpError as exc:
+        raise _refusal(exc) from None
+
+
+def edit_important(
+    store: Store,
+    *,
+    tenant: str,
+    author: str,
+    expected_version: str,
+    enabled_ids: list[str],
+    required_ids: list[str],
+    require_completion: bool,
+) -> Edit:
+    """Save the checklist's finish policy and point selection as a new edition."""
+
+    def mutate(candidate: Path, holder: Path) -> tuple[str | None, str]:
+        checks = manifest(candidate, include_disabled=True)
+        known = {row["id"] for row in checks}
+        if not set(enabled_ids) <= known or not set(required_ids) <= known:
+            raise ChecklistError("Некорректные контрольные точки", refusal="technical_invalid")
+        for check in checks:
+            check["enabled"] = check["id"] in enabled_ids
+            check["required"] = check["id"] in required_ids
+        path = candidate / FILE_NAME
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"version": 1}
+        data.update(checks=checks, completion_required=require_completion)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return None, ""
+
+    try:
+        outcome = apply_edit(
+            store,
+            tenant=tenant,
+            tool="edit_important_checks",
+            mutate=mutate,
+            expected_version=expected_version,
+            note=_signed(author, None),
+        )
+    except (TechnicalRefused, McpError) as exc:
+        if isinstance(exc, McpError):
+            raise _refusal(exc) from None
+        raise MethodologyRefused(
+            "Некорректные параметры", key="refusal.technical_invalid"
+        ) from None
     if not outcome.accepted:
         raise MethodologyRefused(outcome.refusal or outcome.status)
     return Edit(

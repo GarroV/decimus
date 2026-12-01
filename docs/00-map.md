@@ -1307,6 +1307,8 @@ Telegram, ни HTTP, ни SQL.
 | `tools/units_normalize.py` | Привести справочник пиццерий `units` к эталону `unit_profiles` (#316, #909) |
 | `tools/walk_healthcheck.py` | Проба здоровья сервиса мини-аппа обхода — изнутри его контейнера |
 | `tools/walk_mockup/build.py` | Кликабельный макет мини-аппа обхода (#418) — один HTML-файл для отзывов коллег |
+| `tools/walk_mockup/important.py` | Twelve agreed checkpoints on synthetic codes, only in the review prototype |
+| `tools/walk_mockup/methodology.py` | Render the current methodology UI on a disposable synthetic checklist |
 | `tools/web_unlock.py` | Запрет на вход: показать запертых и снять запрет |
 | `tools/web_user.py` | Учётки веб-админки: завести, перечислить, заморозить |
 | `tools/worktree_new.sh` | Рабочая копия для блока стройки — одинаково каждый раз |

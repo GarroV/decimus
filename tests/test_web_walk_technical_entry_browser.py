@@ -24,7 +24,7 @@ def technical(page):  # noqa: F811
           W.app={route:'walk',go:route=>{W.app.route=route;W.render();window.scrollTo(0,0)}};
           W.render=()=>{const root=document.querySelector('#walk');root.textContent='';
             if(W.app.route==='technical')W.technical.render(root);
-            else root.append(W.technical.entry());};
+            else root.append(W.technical.attention());};
         }""",
         {key: value["ru"] for key, value in WALK_TEXTS.items()},
     )
@@ -32,39 +32,34 @@ def technical(page):  # noqa: F811
     page.evaluate("DecimusWalk.render()")
 
 
-def test_finish_refusal_has_a_visible_action_and_opens_unanswered_checks(page):  # noqa: F811
+def test_finish_opens_the_actual_unanswered_list(page):  # noqa: F811
     technical(page)
-    page.evaluate("DecimusWalk.technical.zone='other';DecimusWalk.technical.filter='issue'")
     page.evaluate("DecimusWalk.finish.ask()")
-    dialog = page.get_by_role("alertdialog")
-    assert "Не заполнены обязательные технические параметры: 1" in dialog.inner_text()
-    action = dialog.get_by_role("button", name="Заполнить технические параметры", exact=True)
-    assert action.is_visible()
-    assert action.evaluate("element=>element===document.activeElement")
+    dialog = page.get_by_role("dialog", name="Важные пункты", exact=True)
+    assert dialog.is_visible()
+    assert page.locator("[data-important-check]").count() == 1
+    assert "Unanswered parameter" in page.locator("[data-important-check]").inner_text()
+    assert "Already confirmed" not in page.locator("[data-important-check]").inner_text()
     assert page.evaluate("finished") == 0
-    action.click()
-    assert dialog.count() == 0
-    assert page.get_by_role("heading", name="Технические параметры", exact=True).is_visible()
-    assert page.locator("[data-technical-check]").count() == 1
-    assert page.get_by_text("Unanswered parameter", exact=True).is_visible()
-    assert page.get_by_text("Already confirmed", exact=True).count() == 0
-    assert page.evaluate("DecimusWalk.technical.zone") == ""
+    assert dialog.evaluate("element=>element===document.activeElement")
 
 
-def test_return_keeps_the_walk_and_completed_checks_allow_normal_finish(page):  # noqa: F811
+def test_return_keeps_the_walk_and_complete_checks_allow_native_finish(page):  # noqa: F811
     technical(page)
     page.evaluate("DecimusWalk.finish.ask()")
-    page.get_by_role("button", name="Вернуться к обходу", exact=True).click()
+    page.get_by_role("button", name="‹ Вернуться к обходу", exact=True).click()
     assert page.evaluate("DecimusWalk.app.route") == "walk"
+    assert page.locator("#walk-important-overlay").count() == 0
     page.evaluate("DecimusWalk.state.data.technical.required_pending=0;DecimusWalk.finish.ask()")
     assert page.evaluate("finished") == 1
-    assert page.get_by_role("alertdialog").count() == 0
 
 
-def test_section_entry_is_explicit_and_opens_a_separate_screen(page):  # noqa: F811
+def test_visible_header_entry_opens_all_important_points(page):  # noqa: F811
     technical(page)
-    assert page.get_by_text("Обязательная часть проверки.", exact=False).is_visible()
-    assert page.locator("[data-technical-check]").count() == 0
-    page.get_by_role("button", name="Открыть технические параметры", exact=True).click()
-    assert page.evaluate("DecimusWalk.app.route") == "technical"
-    assert page.locator("[data-technical-check]").count() == 1
+    entry = page.locator("[data-important-entry]")
+    assert entry.is_visible()
+    assert "Нужны ответы: 1" in entry.inner_text()
+    assert page.locator("[data-important-check]").count() == 0
+    entry.click()
+    assert page.get_by_role("dialog", name="Важные пункты", exact=True).is_visible()
+    assert page.locator("[data-important-check]").count() == 2

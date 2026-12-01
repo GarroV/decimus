@@ -22,9 +22,21 @@ KEY = "technical_checks"
 TERMINAL = frozenset({"ok", "issue", "recorded", "na"})
 
 
-def completion_required() -> bool:
+def completion_required(data_dir: Path | None = None) -> bool:
     """Technical completion stays optional until the reviewed scope is explicitly enabled."""
-    return os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") == "1"
+    if os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") != "1":
+        return False
+    if data_dir is None or not (data_dir / FILE_NAME).exists():
+        return True
+    try:
+        value = json.loads((data_dir / FILE_NAME).read_text(encoding="utf-8")).get(
+            "completion_required", True
+        )
+    except (OSError, ValueError, AttributeError) as exc:
+        raise TechnicalRefused() from exc
+    if not isinstance(value, bool):
+        raise TechnicalRefused()
+    return value
 
 
 class TechnicalRefused(ValidationError):
@@ -58,6 +70,8 @@ def manifest(data_dir: Path, *, include_disabled: bool = False) -> list[dict[str
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version") != 1:
+            raise TechnicalRefused()
+        if not isinstance(data.get("completion_required", True), bool):
             raise TechnicalRefused()
         checks = data.get("checks")
         if not isinstance(checks, list) or not 1 <= len(checks) <= 1000:
@@ -191,13 +205,18 @@ def _rows(
 
 
 def snapshot_from(
-    inspection: Inspection, checks: list[dict[str, Any]], *, country: str | None = None
+    inspection: Inspection,
+    checks: list[dict[str, Any]],
+    *,
+    country: str | None = None,
+    require_completion: bool | None = None,
 ) -> dict[str, Any]:
     from .revision import revision
 
     checks = [c for c in checks if c.get("enabled", True)]
     rows = _rows(inspection, checks, country=country)
     checked = sum(row["terminal"] for row in rows)
+    required = completion_required() if require_completion is None else require_completion
     return {
         "enabled": bool(checks),
         "version": 1,
@@ -207,8 +226,9 @@ def snapshot_from(
         "total": len(rows),
         "checked": checked,
         "pending": len(rows) - checked,
+        "completion_required": required,
         "required_pending": sum(row["required"] and not row["terminal"] for row in rows)
-        if completion_required()
+        if required
         else 0,
     }
 
@@ -242,12 +262,17 @@ def snapshot(
     checks = manifest(pinned.data_dir)
     if not checks:
         raise TechnicalRefused()
-    return snapshot_from(inspection, checks, country=country)
+    return snapshot_from(
+        inspection,
+        checks,
+        country=country,
+        require_completion=completion_required(pinned.data_dir),
+    )
 
 
 def public_payload(chat_id: int, lang: str, *, country: str | None = None) -> dict[str, Any]:
     data = snapshot(chat_id, country=country)
-    if not completion_required():
+    if not completion_required() or not data.get("completion_required", True):
         data["required_pending"] = 0
         for row in data["checks"]:
             row["required"] = False

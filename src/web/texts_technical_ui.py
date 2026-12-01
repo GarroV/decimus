@@ -1,8 +1,30 @@
 """Подписи экрана явного контроля технического состояния в обходе."""
 
 TECHNICAL_UI_TEXTS = {
+    "walk.technical.answers_complete": {"ru": "Ответы заполнены", "en": "Answers complete"},
+    "walk.technical.answers_needed": {
+        "ru": "Нужны ответы: {count}",
+        "en": "Answers needed: {count}",
+    },
+    "walk.technical.answers_optional": {
+        "ru": "Ответы не блокируют завершение",
+        "en": "Answers do not block completion",
+    },
+    "walk.technical.back_list": {"ru": "К списку", "en": "Back to list"},
+    "walk.technical.list_hint": {
+        "ru": "Проверяйте эти пункты по ходу обхода. У каждого пункта отметьте результат.",
+        "en": "Check these points during the inspection and record a result for each.",
+    },
+    "walk.technical.finish_list_hint": {
+        "ru": "Перед завершением отметьте оставшиеся обязательные пункты. Ваши записи сохранены.",
+        "en": "Complete the remaining required checks before finishing. Your records are saved.",
+    },
+    "walk.technical.continue_finish": {
+        "ru": "Продолжить завершение",
+        "en": "Continue to completion",
+    },
     "walk.technical.guidance": {"ru": "Что проверить", "en": "What to check"},
-    "walk.technical.title": {"ru": "Технические параметры", "en": "Technical checks"},
+    "walk.technical.title": {"ru": "Важные пункты", "en": "Important checks"},
     "walk.technical.subtitle": {
         "ru": "Техническое состояние · подтвердите каждый важный пункт",
         "en": "Technical condition · confirm each important check",
@@ -16,20 +38,20 @@ TECHNICAL_UI_TEXTS = {
         "en": "Required checks remaining: {count}",
     },
     "walk.technical.open": {
-        "ru": "Открыть технические параметры",
-        "en": "Open technical checks",
+        "ru": "Открыть важные пункты",
+        "en": "Open important checks",
     },
     "walk.technical.entry_hint": {
         "ru": "Обязательная часть проверки. Откройте отдельный раздел и подтвердите каждый пункт.",
         "en": "Required before finishing. Open this section and confirm each check.",
     },
     "walk.technical.finish_title": {
-        "ru": "Заполните технические параметры",
-        "en": "Complete the technical checks",
+        "ru": "Проверьте важные пункты",
+        "en": "Complete the important checks",
     },
     "walk.technical.fill": {
-        "ru": "Заполнить технические параметры",
-        "en": "Complete technical checks",
+        "ru": "Заполнить важные пункты",
+        "en": "Complete important checks",
     },
     "walk.technical.return": {"ru": "Вернуться к обходу", "en": "Return to inspection"},
     "walk.technical.zone": {"ru": "Зона", "en": "Zone"},

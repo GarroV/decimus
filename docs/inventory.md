@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 251 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 252 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -65,6 +65,7 @@
 | `/admin/checklists/<code>/apply` | POST | `checklists_apply` | `src/web/app.py` |
 | `/admin/checklists/<code>/master` | POST | `checklists_master` | `src/web/app.py` |
 | `/admin/checklists/<code>/state` | POST | `checklists_state` | `src/web/app.py` |
+| `/admin/important` | POST | `methodology_important` | `src/web/app.py` |
 | `/admin/items` | POST | `methodology_add` | `src/web/app.py` |
 | `/admin/items/<code>` | GET | `methodology_item` | `src/web/app.py` |
 | `/admin/items/<code>` | POST | `methodology_edit` | `src/web/app.py` |

@@ -79,8 +79,10 @@ def reconcile(
     rows = result.get("checks", [])
     result["checked"] = sum(row.get("status") != "pending" for row in rows)
     result["pending"] = len(rows) - result["checked"]
-    result["required_pending"] = sum(
-        row.get("required", False) and row.get("status") == "pending" for row in rows
+    result["required_pending"] = (
+        sum(row.get("required", False) and row.get("status") == "pending" for row in rows)
+        if result.get("completion_required", True)
+        else 0
     )
     return result
 

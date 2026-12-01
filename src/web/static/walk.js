@@ -268,6 +268,11 @@
     nav.appendChild(progress);
     if (n > 1) nav.appendChild(fwd);
     top.appendChild(nav);
+    if (W.technical && W.technical.marker) nav.insertBefore(W.technical.marker(), n > 1 ? fwd : null);
+    if (W.technical && W.technical.attention) {
+      var attention = W.technical.attention();
+      if (attention) { top.classList.add("walk-top--important"); top.appendChild(attention); }
+    }
 
     top.appendChild(renderPrevLine(zones));
     if (S.data.sealed) top.appendChild(el("p", "walk-banner", tx("walk.sealed")));
@@ -866,6 +871,7 @@
     if (S.info) renderInfoSheet();
     window.scrollTo(0, y);
     W.hints.afterRender();
+    if (W.technical && W.technical.refresh) W.technical.refresh();
   }
 
   function renderEmpty(title, text) {
