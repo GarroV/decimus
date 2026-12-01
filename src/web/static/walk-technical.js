@@ -119,7 +119,7 @@
     if (c.reason) node.appendChild(el("p", "walk-technical__reason", c.reason));
     (c.finding_numbers || []).forEach(function (n) {
       var f = finding(n);
-      if (f) node.appendChild(btn("walk-link", f.record.text, function () { W.sheet.open(f); }));
+      if (f) node.appendChild(btn("walk-link", f.record.text, function () { T.close(); W.sheet.open(f); }));
     });
     if (!W.state.data.sealed) {
       var actions = el("div", "walk-technical__actions");
@@ -176,7 +176,7 @@
   };
 
   function modalKeys(event) {
-    if (!overlay) return;
+    if (!overlay || document.querySelector(".walk-menu")) return;
     if (event.key === "Escape") { T.close(); return; }
     if (event.key !== "Tab") return;
     var controls = Array.from(overlay.querySelectorAll("button:not(:disabled),textarea,input,select"));

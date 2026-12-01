@@ -41,3 +41,5 @@ html.has-important{overflow:hidden}.walk-important-overlay{position:fixed;inset:
 .walk-important-foot{padding:10px 20px 18px;border-top:1px solid var(--line);flex:none}.walk-important-foot p{font-size:12px;margin:0 0 10px;line-height:18px}.walk-important-foot .walk-btn{width:100%;min-height:44px}.walk-important-foot .walk-btn:disabled{opacity:.45;cursor:default}
 @media(max-width:560px){.walk-important-overlay{padding:82px 0 0;align-items:flex-end}.walk-important-dialog{width:100%;max-height:calc(100dvh - 82px);border-radius:16px 16px 0 0}.walk-important-head{padding-inline:18px}.walk-important-body{padding-inline:18px}.walk-important-foot{padding-inline:18px;padding-bottom:max(16px,env(safe-area-inset-bottom))}.walk-important-marker{min-width:32px}.walk-important-entry{gap:8px;padding-inline:10px}.walk-important-entry__label strong{font-size:13px}.walk-important-entry__count{font-size:15px}}
 .walk-important-marker[hidden]{display:none}
+/* Выбор пункта, зоны и записи остаётся доступен поверх важных пунктов. */
+html.has-important .walk-menu{z-index:25}
