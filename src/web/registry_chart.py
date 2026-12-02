@@ -56,6 +56,8 @@ TIP_EDGE = 18.0
 TONES = ("good", "mid", "bad")
 #: Источники, которые узнаются по ссылке или названию в `source_ref`.
 SOURCE_KINDS = (("buildin", "Buildin"), ("qvalon", "Qvalon"), ("decimus", "Decimus"))
+# Для ссылки вид определяется по хосту и точному списку доменов, а не по подстроке.
+SOURCE_DOMAINS = (("buildin.ai", "Buildin"), ("qvalon.com", "Qvalon"), ("qvalon.ru", "Qvalon"))
 
 
 def is_scored(row: InspectionRow) -> bool:
@@ -165,6 +167,13 @@ def source_label(row: InspectionRow, lang: str) -> str:
     сюда не попадает: сама ссылка уже есть в строке.
     """
     ref = row.source_ref.strip().casefold()
+    if source_url(row):
+        # ссылка: только разобранный хост; подстрока в пути или в чужом домене не в счёт
+        host = urlsplit(ref).hostname or ""
+        for domain, label in SOURCE_DOMAINS:
+            if host == domain or host.endswith("." + domain):
+                return label
+        return ""
     for needle, label in SOURCE_KINDS:
         if needle in ref:
             return label

@@ -339,12 +339,12 @@ def test_график_подсказка_у_краёв_прижата_к_кра�
 
 def test_ссылка_источника_только_http_а_имя_без_ссылки_остаётся_подписью() -> None:
     # Arrange
-    link = _row(1, date(2026, 8, 1), None, source_ref="https://www.buildin.example/x")
+    link = _row(1, date(2026, 8, 1), None, source_ref="https://www.buildin.ai/x")
     name = _row(2, date(2026, 8, 1), None, source_ref="Письмо")
     bad = _row(3, date(2026, 8, 1), None, source_ref="javascript:alert(1)")
 
     # Assert
-    assert chart.source_url(link) == "https://www.buildin.example/x"
+    assert chart.source_url(link) == "https://www.buildin.ai/x"
     # вид источника, а не хост: ссылка уже есть в строке
     assert chart.source_label(link, "ru") == "Buildin"
     assert (
@@ -400,3 +400,17 @@ def test_строка_без_балла_ссылка_короткая_и_хос�
 
     # Assert
     assert ">Buildin ↗</a>" in page and "app.buildin.ai</" not in page
+
+
+def test_вид_источника_ссылки_берётся_по_хосту_а_не_по_подстроке() -> None:
+    # Arrange
+    def kind(ref: str) -> str:
+        return chart.source_label(_row(1, date(2026, 8, 1), None, source_ref=ref), "ru")
+
+    # Assert
+    assert kind("https://buildin.ai/r/1") == "Buildin"
+    assert kind("https://app.buildin.ai/r/1") == "Buildin"
+    assert kind("https://evil.example/buildin.ai") == ""
+    assert kind("https://buildin.ai.evil.example/r") == ""
+    assert kind("https://evil.example/?u=https://buildin.ai") == ""
+    assert kind("Buildin") == "Buildin"  # не ссылка: по подстроке, как раньше
