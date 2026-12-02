@@ -15,6 +15,7 @@ from src.db.models import InspectionRow
 
 from . import registry_period
 from .dates import human_day
+from .registry_chart import matches_result
 from .registry_period import Period
 from .texts import t
 
@@ -29,19 +30,36 @@ UNCHECKED_SHOWN = False
 
 @dataclass(frozen=True)
 class Filter:
-    """Отбор строк реестра кодами: буква, вид, страна, город и часть названия."""
+    """Отбор строк реестра кодами: буква, вид, страна, город, пиццерия, результат и часть названия.
+
+    `unit` — название пиццерии целиком, `result` — «с баллом» или «без балла»
+    (`registry_chart.RESULTS`); оба режутся на экране, в базу уходит только `q`.
+    """
 
     grade: str = ""
     kind: str = ""
     country: str = ""
     city: str = ""
     q: str = ""
+    unit: str = ""
+    result: str = ""
     # «Пиццерии без проверки» (D532): вместо проверок — точки без проверки за период.
     unchecked: bool = False
 
     @property
     def active(self) -> bool:
-        return any((self.grade, self.kind, self.country, self.city, self.q, self.unchecked))
+        return any(
+            (
+                self.grade,
+                self.kind,
+                self.country,
+                self.city,
+                self.q,
+                self.unit,
+                self.result,
+                self.unchecked,
+            )
+        )
 
     def params(self) -> dict[str, str]:
         return {
@@ -50,6 +68,8 @@ class Filter:
             "city": self.city,
             "grade": self.grade,
             "kind": self.kind,
+            "unit": self.unit,
+            "result": self.result,
             "unchecked": "1" if self.unchecked else "",
         }
 
@@ -61,6 +81,8 @@ class Filter:
             and (not self.country or place[0] == self.country)
             and (not self.city or place[1] == self.city)
             and (not self.q or self.q.casefold() in row.unit_name.casefold())
+            and (not self.unit or row.unit_name == self.unit)
+            and matches_result(row, self.result)
         )
 
 
@@ -232,6 +254,14 @@ def review_classes_lines(
 
 
 def filters_changed(current: Filter, period: Period) -> int:
-    """Сколько полей отбора не по умолчанию: период (умолчание — всё время) и пять отборов."""
-    изменено = (current.grade, current.kind, current.country, current.city, current.q)
+    """Сколько полей отбора не по умолчанию: период (умолчание — всё время) и семь отборов."""
+    изменено = (
+        current.grade,
+        current.kind,
+        current.country,
+        current.city,
+        current.q,
+        current.unit,
+        current.result,
+    )
     return sum(1 for value in изменено if value) + (0 if period.is_all else 1)

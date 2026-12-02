@@ -102,6 +102,7 @@ from . import (
     prove_return,
     quality_page,
     ratings,
+    registry_chart,
     registry_period,
     registry_view,
     review,
@@ -152,6 +153,9 @@ logger = logging.getLogger(__name__)
 #: (`queries.DEFAULT_LIMIT`), и здесь он назван явно, чтобы менять его правкой
 #: одной строки, а не поиском по коду.
 REGISTRY_LIMIT = 100
+#: Сколько принятых читает экран «Проверки»: график и месяцы строятся по всему
+#: отбору (всё время по умолчанию, D404), а не по последним ста.
+REGISTRY_CHART_LIMIT = 1000
 
 #: Классы нарушения в форме правки записи на приёмке (D200). Только варианты
 #: выбора: допустим ли класс для пункта, решает чек-лист версии
@@ -771,13 +775,20 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             city=request.args.get("city", "").strip()[:80],
             # Поиск: часть названия пиццерии, без учёта регистра.
             q=request.args.get("q", "").strip()[:80],
+            # Пиццерия целиком (по названию) и «Результат» — «с баллом» / «без балла» (D794).
+            unit=request.args.get("unit", "").strip()[:80],
+            result=(
+                request.args.get("result", "").strip()
+                if request.args.get("result", "").strip() in registry_chart.RESULTS
+                else ""
+            ),
             # «Пиццерии без проверки» (D532): правая часть целиком — список точек.
             unchecked=registry_view.UNCHECKED_SHOWN
             and request.args.get("unchecked", "").strip() == "1",
         )
         registry_data = data.load_registry(
             reach=auth.current_reach(),
-            limit=REGISTRY_LIMIT,
+            limit=REGISTRY_CHART_LIMIT,
             date_from=период.start,
             date_to=период.end,
             country=отбор_в.country,
@@ -840,8 +851,12 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             review=registry_data.review,
             totals=места_счёт,
         )
+        # Пиццерия и «Результат» (D794) — между городом и буквой, одной строкой со всем отбором.
+        чипы = _with_unit_and_result(чипы, registry_data.rows, отбор_в, место, отбор, язык)
         # Буква и вид — про проверки, у точек без проверки их нет: чипов нет.
-        чипы = tuple(ч for ч in чипы if not отбор_в.unchecked or ч.key in ("country", "city"))
+        чипы = tuple(
+            ч for ч in чипы if not отбор_в.unchecked or ч.key in ("country", "city", "unit")
+        )
         # «Где не проведено» читается только по галочке (D532): без неё база не
         # спрашивается. Список целиком, без «и ещё N».
         без_проверки = (
@@ -857,9 +872,33 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             if отбор_в.unchecked
             else None
         )
+        # График, итог и месяцы строятся по тем же строкам, что и список: отбор
+        # действует на весь экран. Выбрана пиццерия — «средний по отбору»
+        # пунктиром считается без неё (отбор остальных полей).
+        без_пиццерии = replace(отбор_в, unit="")
+        сравнение = tuple(row for row in принятые if без_пиццерии.keeps(row, место(row)))
+        график = registry_chart.build_chart(
+            строки,
+            period=период,
+            lang=язык,
+            href=lambda номер: отбор(inspection=номер),
+            current_id=выбрано,
+            unit=отбор_в.unit,
+            reference_rows=сравнение,
+        )
+        панель_приёмки = request.args.get("review") == "1" and bool(на_приёмке) and not выбрано
         return render_template(
             "inspections/list.html",
             registry=registry_data,
+            chart=график,
+            summary=registry_chart.summarize(строки),
+            month_groups=registry_chart.group_by_month(строки),
+            fmt_number=registry_chart.fmt_number,
+            source_label=registry_chart.source_label,
+            source_url=registry_chart.source_url,
+            is_scored=registry_chart.is_scored,
+            row_country=lambda row: country_title(место(row)[0], язык),
+            review_open=панель_приёмки,
             review_rows=на_приёмке,
             to_check=без_проверки,
             unit_href=lambda item: _unit_href(item, lang=язык),
@@ -871,7 +910,7 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             # Все размерности — в общем компактном блоке над списками.
             picks=чипы,
             accepted_total=сколько_принятых,
-            accepted_limit=REGISTRY_LIMIT,
+            accepted_limit=REGISTRY_CHART_LIMIT,
             filters_changed=registry_view.filters_changed(отбор_в, период),
             grade_tone=view.grade_tone,
             kind_title=_kind_title,
@@ -889,14 +928,16 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             period_hidden={"lang": язык, **{к: з for к, з in отбор_в.params().items() if з}},
             period_all=отбор(**{"from": "", "to": "", "period": registry_period.ALL}),
             select_url=отбор,
-            reset_url=отбор(grade="", kind="", country="", city="", q="", unchecked=""),
+            reset_url=отбор(
+                grade="", kind="", country="", city="", q="", unit="", result="", unchecked=""
+            ),
             unchecked_shown=registry_view.UNCHECKED_SHOWN,
             picked=панель.picked,
             card=панель.context,
             letter_panel=панель.letter,
             card_missing=панель.missing,
             card_failed=панель.failed,
-            split_open=панель.explicit,
+            split_open=панель.explicit or панель_приёмки,
             split_back=отбор(),
         )
 
@@ -1756,7 +1797,7 @@ def _registry_picks(
                 empty_title=t("overview.filter.all_countries", lang),
                 current=current.country,
                 values=страны,
-                href=lambda значение: select(country=значение, city=""),
+                href=lambda значение: select(country=значение, city="", unit=""),
                 title=lambda код: country_title(код, lang),
                 key="country",
                 empty_count=sum(итоги.values()),
@@ -1769,7 +1810,7 @@ def _registry_picks(
                 empty_title=t("overview.filter.all_cities", lang),
                 current=current.city,
                 values=города,
-                href=lambda значение: select(city=значение),
+                href=lambda значение: select(city=значение, unit=""),
                 title=lambda код: city_title(код, lang),
                 key="city",
             )
@@ -1801,6 +1842,64 @@ def _registry_picks(
             )
         )
     return tuple(чипы)
+
+
+def _with_unit_and_result(
+    chips: tuple[Pick, ...],
+    rows: tuple[InspectionRow, ...],
+    current: registry_view.Filter,
+    place: Callable[[InspectionRow], tuple[str, str]],
+    select: Callable[..., str],
+    lang: str,
+) -> tuple[Pick, ...]:
+    """Вставить в отбор «Пиццерия» и «Результат» (D794): после города, перед буквой.
+
+    Счёт — проверки при остальном отборе, без самого этого поля: выбрав
+    пиццерию, человек видит, сколько проверок у соседних, а не нули.
+    """
+    without_unit = replace(current, unit="")
+    by_unit: dict[str, int] = {}
+    for row in rows:
+        if without_unit.keeps(row, place(row)):
+            by_unit[row.unit_name] = by_unit.get(row.unit_name, 0) + 1
+    if current.unit:
+        by_unit.setdefault(current.unit, 0)
+    without_result = replace(current, result="")
+    kept = [row for row in rows if without_result.keeps(row, place(row))]
+    extra = []
+    if by_unit:
+        extra.append(
+            _pick(
+                label=t("registry.col.unit", lang),
+                empty_title=t("registry.all_units", lang),
+                current=current.unit,
+                values=tuple(sorted(by_unit.items(), key=lambda item: item[0].casefold())),
+                href=lambda значение: select(unit=значение),
+                key="unit",
+                empty_count=sum(by_unit.values()),
+            )
+        )
+    extra.append(
+        _pick(
+            label=t("registry.result.label", lang),
+            empty_title=t("registry.result.all", lang),
+            current=current.result,
+            values=tuple(
+                (код, sum(1 for row in kept if registry_chart.matches_result(row, код)))
+                for код in registry_chart.RESULTS
+            ),
+            href=lambda значение: select(result=значение),
+            title=lambda код: t(f"registry.result.{код}", lang),
+            key="result",
+            empty_count=len(kept),
+        )
+    )
+    place_keys = ("country", "city")
+    return (
+        *(chip for chip in chips if chip.key in place_keys),
+        *extra,
+        *(chip for chip in chips if chip.key not in place_keys),
+    )
 
 
 #: Заголовок, которым `split.js` отличает действие из панели от обычной формы.

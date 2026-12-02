@@ -529,11 +529,12 @@ TEXTS: dict[str, dict[str, str]] = {
     "registry.review.wait_new": {"ru": "ждёт меньше суток", "en": "waiting under a day"},
     "registry.review.hint": {
         "ru": (
-            "Ждут вычитки. Город и страна отбирают и здесь; период, оценка и вид — только принятые."
+            "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет, "
+            "давно ждущие первыми."
         ),
         "en": (
-            "Awaiting review. City and country filter here too; period, grade and type "
-            "apply to accepted only."
+            "Awaiting review. Country and city filter here too; the period and other filters "
+            "do not, longest waiting first."
         ),
     },
     "accept.foreign": {

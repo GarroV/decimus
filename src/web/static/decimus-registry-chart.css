@@ -1,0 +1,151 @@
+/* «Проверки» (D794): график баллов во времени, итог и принятые по месяцам.
+
+   Своё слово продукта, а не дизайн-система: цвета, шрифты и радиусы — только
+   токены ядра (`dodo-ds.css`), ни одного нового значения тут нет. Тон точки —
+   те же `--ok` / `--warn-mark` / `--err`, что у буквы оценки (D552: 90+, 80–90,
+   ниже 80).
+
+   График — серверная разметка без скриптов. Линии — SVG на холсте 100×100 с
+   `preserveAspectRatio="none"`, штрих не масштабируется (`vector-effect`);
+   точки, ромбы и подписи — HTML поверх, в процентах холста, поэтому кружки не
+   сплющиваются с шириной экрана и не требуют прокрутки на 390px. Подсказка —
+   `data-tip` и `:hover` / `:focus-visible`, скрипт её не рисует. */
+
+/* ── кнопка «Ждут приёмки · N» у заголовка ─────────────────────────────── */
+.page-heading { display: flex; align-items: flex-start; gap: var(--space-6); flex-wrap: wrap; }
+.page-heading .shead__main { flex: 1 1 auto; min-width: 0; }
+.rg-review { margin-left: auto; flex: none; }
+
+/* ── фильтры одной строкой: страна, город, пиццерия, результат, буква, вид, период, поиск ── */
+.rg-filters > .pickbox { flex: 1 1 8rem; max-width: 12rem; }
+.rg-search { flex: 1 1 9rem; max-width: 15rem; }
+.rg-filters { flex-wrap: wrap; }
+@media (min-width: 1280px) { .rg-filters { flex-wrap: nowrap; } .rg-filters .pickbox__select { min-width: 0; } }
+
+/* ── график ────────────────────────────────────────────────────────────── */
+.rchart { margin: 0 0 var(--space-8); padding: var(--space-7) var(--space-7) var(--space-5);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-block); }
+.rchart__top { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3) var(--space-7); margin-bottom: var(--space-4); }
+.rchart__title { margin: 0; font-size: var(--fs-lead); font-weight: var(--w-semibold); }
+.rchart__legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0 0 0 auto; padding: 0; list-style: none;
+  font-size: var(--fs-meta); color: var(--ink-2); }
+.rchart__legend li { display: inline-flex; align-items: center; gap: var(--space-3); }
+.rchart__key { display: inline-block; flex: none; }
+.rchart__key--avg { width: 18px; height: 2px; border-radius: 2px; background: var(--accent); }
+.rchart__key--avg.is-ref { background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 7px); }
+.rchart__key--unit { width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
+.rchart__key--dot { width: 8px; height: 8px; border-radius: 50%; }
+.rchart__key--nos { width: 7px; height: 7px; border: 1.5px solid var(--ink-3); transform: rotate(45deg); }
+
+.rchart__frame { padding-left: 30px; }
+.rchart__plot { position: relative; height: 260px; }
+.rchart__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rchart__grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rchart__year { stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rchart__avg { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.rchart__avg.is-ref { stroke-dasharray: 5 4; opacity: .6; }
+.rchart__unit { fill: none; stroke: var(--ink); stroke-width: 1.6; opacity: .75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rchart__ylab { position: absolute; left: -30px; width: 24px; transform: translateY(-50%); text-align: right;
+  font-size: var(--fs-meta); line-height: 1; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* Точка проверки и ромб «без балла» — ссылки; зона нажатия больше самой точки. */
+.rchart__dot, .rchart__dia { position: absolute; display: block; text-decoration: none; }
+.rchart__dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+  border: 1.5px solid var(--surface); background: var(--ink-3); }
+.rchart__dot.is-good, .rchart__key--dot.is-good { background: var(--ok); }
+.rchart__dot.is-mid, .rchart__key--dot.is-mid { background: var(--warn-mark); }
+.rchart__dot.is-bad, .rchart__key--dot.is-bad { background: var(--err); }
+.rchart__dot::before, .rchart__dia::before { content: ""; position: absolute; inset: -8px; }
+.rchart__dot:hover, .rchart__dot:focus-visible, .rchart__dia:hover, .rchart__dia:focus-visible,
+.rchart__dot.is-hot, .rchart__dia.is-hot { z-index: 3; }
+.rchart__dot:hover, .rchart__dot:focus-visible, .rchart__dot.is-hot { transform: scale(1.35); }
+.rchart__dot:focus-visible, .rchart__dia:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+.rchart__dot.is-current { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); z-index: 2; }
+
+/* Полоса «без балла» под осью баллов. */
+.rchart__lane { position: relative; height: 26px; margin-top: var(--space-4); border-radius: 6px; background: var(--surface-2); }
+.rchart__lane.is-empty { opacity: .6; }
+.rchart__dia { top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--surface);
+  border: 1.5px solid var(--ink-3); transform: rotate(45deg); }
+.rchart__dia:hover, .rchart__dia:focus-visible, .rchart__dia.is-hot { border-color: var(--ink); background: var(--surface-3); }
+.rchart__dia.is-current { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-line); }
+
+/* Ось месяцев. */
+.rchart__axis { position: relative; height: 30px; margin-top: var(--space-3); }
+.rchart__tick { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%);
+  font-size: var(--fs-meta); line-height: 14px; color: var(--ink-3); white-space: nowrap; }
+.rchart__tick b { font-weight: var(--w-semibold); color: var(--ink-2); }
+.rchart__hint { margin: var(--space-3) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
+
+/* Подсказка: чистый CSS — без скрипта работает и при наведении, и по Tab. Центр над
+   точкой; у краёв холста (`is-left` / `is-right`) выровнена к краю, не вылезая за него. */
+.rchart__dot::after, .rchart__dia::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 5;
+  transform: translateX(-50%) rotate(0deg); width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 8px;
+  background: var(--ink); color: var(--surface); font-size: 12px; line-height: 16px; font-weight: var(--w-regular);
+  white-space: pre-line; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s;
+}
+.rchart__dia::after { transform: translateX(-50%) rotate(-45deg); bottom: calc(100% + 18px); }
+.rchart__dot.is-left::after { left: -6px; transform: none; }
+.rchart__dot.is-right::after { left: auto; right: -6px; transform: none; }
+.rchart__dia.is-left::after { left: 0; transform: rotate(-45deg); transform-origin: left bottom; }
+.rchart__dia.is-right::after { left: auto; right: 0; transform: rotate(-45deg); transform-origin: right bottom; }
+.rchart__dot:hover::after, .rchart__dot:focus-visible::after, .rchart__dia:hover::after, .rchart__dia:focus-visible::after { opacity: 1; visibility: visible; }
+
+/* ── итог и список по месяцам ──────────────────────────────────────────── */
+.rsum { margin: 0 0 var(--space-4); padding: 0 var(--space-6); color: var(--ink-2); font-size: var(--fs-dense); }
+.rsum b { color: var(--ink); font-weight: var(--w-semibold); }
+.rmonth { margin-bottom: var(--space-7); }
+.rmonth__head { display: flex; align-items: baseline; gap: var(--space-5); margin: 0; padding: var(--space-4) var(--space-6);
+  font-size: var(--fs-body, 13px); font-weight: var(--w-semibold); color: var(--ink); }
+.rmonth__head small { font-size: var(--fs-meta); font-weight: var(--w-regular); color: var(--ink-3); }
+.rrows { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-block); overflow: hidden; }
+.rrow { position: relative; display: grid; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-6);
+  grid-template-columns: 92px minmax(180px, 300px) 190px minmax(0, 1fr) 110px; border-top: 1px solid var(--line); }
+.rrow:first-child { border-top: 0; }
+.rrow:hover, .rrow.is-hot { background: var(--surface-2); }
+.rrow.is-current { background: var(--surface-selected, var(--accent-soft)); }
+.rrow.is-frozen { color: var(--ink-3); }
+.rrow__date { color: var(--ink-2); font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: var(--fs-dense); }
+.rrow__unit { min-width: 0; overflow-wrap: anywhere; }
+.rrow__link { color: var(--ink); font-weight: var(--w-semibold); text-decoration: none; }
+/* Растянутая ссылка: вся строка открывает проверку; вложенных ссылок нет. */
+.rrow__link::after { content: ""; position: absolute; inset: 0; }
+.rrow__link:focus-visible { outline: none; }
+.rrow__link:focus-visible::after { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--r-control); }
+.rrow__unit small { margin-left: var(--space-3); color: var(--ink-3); }
+.rrow__result { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.rrow__grade { width: 26px; height: 26px; font-size: 13px; }
+.rrow__grade.is-none { color: var(--ink-3); background: var(--surface-3); border-color: var(--line-control); }
+.rrow__score { font-family: var(--font-mono); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
+.rrow__none { color: var(--ink-3); }
+/* Ссылка на источник — поверх растянутой ссылки строки. */
+.rrow__src { position: relative; z-index: 1; font-size: var(--fs-meta); }
+.rrow__finds { color: var(--ink-2); font-size: var(--fs-dense); }
+.rrow__source { justify-self: end; }
+.rrow__tag { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-3);
+  border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+
+/* ── ширина колонки: планшет и телефон ─────────────────────────────────── */
+@media (max-width: 900px) {
+  .rrow { grid-template-columns: 82px minmax(0, 1fr) auto; grid-template-areas: "d u r" "d f f"; row-gap: var(--space-2); }
+  .rrow__date { grid-area: d; }
+  .rrow__unit { grid-area: u; }
+  .rrow__result { grid-area: r; justify-self: end; }
+  .rrow__finds { grid-area: f; font-size: var(--fs-meta); }
+  .rrow__source { display: none; }
+}
+@media (max-width: 600px) {
+  .rchart { padding: var(--space-6) var(--space-4) var(--space-4); }
+  .rchart__legend { margin-left: 0; }
+  .rchart__frame { padding-left: 26px; }
+  .rchart__ylab { left: -26px; width: 20px; }
+  .rchart__plot { height: 200px; }
+  .rchart__tick.is-minor > span { visibility: hidden; }
+  .rg-review { margin-left: 0; }
+  .rrow { grid-template-columns: 66px minmax(0, 1fr); grid-template-areas: "d u" "d r" "d f"; }
+  .rrow__result { justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rchart__dot::after, .rchart__dia::after { transition: none; }
+}

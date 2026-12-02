@@ -73,15 +73,15 @@
    (216px, на узком 56px, `dodo-ds.css` .sidenav) + отступ страницы и строки
    (~88px) + место под название (~220px), но не уже прежних 560px. На экране шире каркаса страница
    стоит по центру — край сдвигается вместе с ней. */
-.page--split:has(.slist--registry) .sdrawer__panel {
+.page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel {
   left: min(max(530px, calc((100vw + 216px - 110rem) / 2 + 310px)), calc(100vw - 560px));
   width: auto; max-width: none;
 }
 @media (max-width: 1099px) {
-  .page--split:has(.slist--registry) .sdrawer__panel { left: min(370px, calc(100vw - 560px)); }
+  .page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel { left: min(370px, calc(100vw - 560px)); }
 }
 @media (max-width: 719px) {
-  .page--split:has(.slist--registry) .sdrawer__panel { left: 0; }
+  .page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel { left: 0; }
 }
 
 /* Компактные фильтры над реестром; список стран не занимает отдельную колонку. */

@@ -70,8 +70,8 @@ _BAR: dict[str, dict[str, str]] = {
     "registry.accepted.hint": {"ru": "Новые сверху.", "en": "Newest first."},
     "registry.accepted.of_total": {"ru": "{shown} из {total}", "en": "{shown} of {total}"},
     "registry.accepted.limit_note": {
-        "ru": "Показаны последние {n} — сузьте период или отбор",
-        "en": "Showing the latest {n} — narrow the period or filters",
+        "ru": "Показаны последние {n} из {total} — сузьте период или отбор",
+        "en": "Showing the latest {n} of {total} — narrow the period or filters",
     },
     "registry.unchecked.label": {
         "ru": "Пиццерии без проверки",
@@ -152,6 +152,61 @@ _CALENDAR: dict[str, dict[str, str]] = {
     },
 }
 
+_CHART: dict[str, dict[str, str]] = {
+    # --- фильтры одной строкой (D794) ---
+    "registry.all_units": {"ru": "Все пиццерии", "en": "All pizzerias"},
+    "registry.result.label": {"ru": "Результат", "en": "Result"},
+    "registry.result.all": {"ru": "Все", "en": "All"},
+    "registry.result.score": {"ru": "С баллом", "en": "With a score"},
+    "registry.result.none": {"ru": "Без балла", "en": "Without a score"},
+    # --- кнопка и панель «Ждут приёмки» ---
+    "registry.review.button": {"ru": "Ждут приёмки", "en": "Awaiting review"},
+    # --- итог под графиком ---
+    "registry.sum.main": {
+        "ru": "проверок: {total}, из них без балла: {unscored} · пиццерий: {units}",
+        "en": "inspections: {total}, without a score: {unscored} · pizzerias: {units}",
+    },
+    "registry.sum.order": {"ru": "новые сверху", "en": "newest first"},
+    "registry.sum.avg": {"ru": "средний балл: {avg}", "en": "average score: {avg}"},
+    "registry.month.summary": {"ru": "проверок: {n}", "en": "inspections: {n}"},
+    "registry.month.avg": {"ru": "средний {avg}", "en": "average {avg}"},
+    # --- график ---
+    "registry.chart.title": {
+        "ru": "Баллы проверок во времени",
+        "en": "Inspection scores over time",
+    },
+    "registry.chart.aria": {"ru": "График баллов проверок", "en": "Chart of inspection scores"},
+    "registry.chart.legend.avg": {"ru": "средний балл за месяц", "en": "monthly average"},
+    "registry.chart.legend.avg_ref": {"ru": "средний по отбору", "en": "selection average"},
+    "registry.chart.legend.good": {"ru": "90 и выше", "en": "90 and above"},
+    "registry.chart.legend.mid": {"ru": "80–90", "en": "80–90"},
+    "registry.chart.legend.bad": {"ru": "ниже 80", "en": "below 80"},
+    "registry.chart.legend.noscore": {"ru": "без балла", "en": "no score"},
+    "registry.chart.hint": {
+        "ru": (
+            "Нажмите на кружок, чтобы открыть проверку. Ромбы внизу — проверки без балла: "
+            "визит и дата есть, отчёт — по ссылке."
+        ),
+        "en": (
+            "Click a circle to open the inspection. Diamonds below are inspections without "
+            "a score: the visit and date are known, the report is behind the link."
+        ),
+    },
+    "registry.chart.tip_score": {
+        "ru": "балл {score}{grade} · нарушений {n}",
+        "en": "score {score}{grade} · violations {n}",
+    },
+    "registry.chart.tip_noscore": {"ru": "без балла · {source}", "en": "no score · {source}"},
+    # --- строка списка ---
+    "registry.row.noscore": {"ru": "без балла", "en": "no score"},
+    "registry.row.violations": {"ru": "нарушений: {n}", "en": "violations: {n}"},
+    "registry.row.violations_none": {"ru": "без нарушений", "en": "no violations"},
+    "registry.row.visit_only": {"ru": "есть запись о визите", "en": "the visit is on record"},
+    "registry.row.source_open": {"ru": "{source} ↗", "en": "{source} ↗"},
+    "registry.source.decimus": {"ru": "Decimus", "en": "Decimus"},
+    "registry.source.legacy": {"ru": "Старый отчёт", "en": "Old report"},
+}
+
 REGISTRY_TEXTS: dict[str, dict[str, str]] = {
     **_MONTHS,
     **_PERIOD,
@@ -159,4 +214,5 @@ REGISTRY_TEXTS: dict[str, dict[str, str]] = {
     **_PANEL,
     **_TOCHECK,
     **_CALENDAR,
+    **_CHART,
 }
