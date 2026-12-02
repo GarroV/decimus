@@ -52,6 +52,10 @@ MONTHS_BY_THREE = 36
 MONTHS_PHONE = 6
 #: Точка у краёв холста: подсказка выравнивается к краю, а не вылезает за него.
 TIP_EDGE = 18.0
+#: Уровни точек в порядке легенды (D552).
+TONES = ("good", "mid", "bad")
+#: Источники, которые узнаются по ссылке или названию в `source_ref`.
+SOURCE_KINDS = (("buildin", "Buildin"), ("qvalon", "Qvalon"), ("decimus", "Decimus"))
 
 
 def is_scored(row: InspectionRow) -> bool:
@@ -154,11 +158,20 @@ def monthly_averages(rows: Iterable[InspectionRow]) -> tuple[tuple[int, int, flo
 
 
 def source_label(row: InspectionRow, lang: str) -> str:
-    """Откуда проверка: у визита без балла — имя или хост `source_ref`, иначе по происхождению."""
-    ref = row.source_ref.strip()
-    if ref:
-        host = urlsplit(ref).hostname if source_url(row) else None
-        return (host or ref).removeprefix("www.")
+    """Вид источника: Buildin / Qvalon / Decimus / письмо; не узнали — пусто.
+
+    Узнаётся по `source_ref` (ссылка или название); у обычной проверки без него —
+    по происхождению (обход — Decimus, старый отчёт — «Старый отчёт»). Хост ссылки
+    сюда не попадает: сама ссылка уже есть в строке.
+    """
+    ref = row.source_ref.strip().casefold()
+    for needle, label in SOURCE_KINDS:
+        if needle in ref:
+            return label
+    if any(word in ref for word in ("письм", "mail", "letter")):
+        return t("registry.source.letter", lang)
+    if ref or row.no_score:
+        return ""
     if row.origin == ORIGIN_LEGACY:
         return t("registry.source.legacy", lang)
     return t("registry.source.decimus", lang)
@@ -213,6 +226,7 @@ class Chart:
     unit_mode: bool
     scored: int
     unscored: int
+    tones: tuple[str, ...]  # какие уровни точек есть: good / mid / bad — для легенды
 
 
 def _top(value: float, low: float) -> float:
@@ -279,7 +293,12 @@ def _ticks(months: list[date], to_left: Callable[[date], float], lang: str) -> t
 def _tip(row: InspectionRow, lang: str) -> str:
     when = row.inspection_date.strftime("%d.%m.%Y")
     if not is_scored(row):
-        tail = t("registry.chart.tip_noscore", lang, source=source_label(row, lang))
+        kind = source_label(row, lang)
+        tail = (
+            t("registry.chart.tip_noscore", lang, source=kind)
+            if kind
+            else t("registry.chart.tip_noscore_plain", lang)
+        )
         if row.no_score_reason:
             tail += "\n" + t("registry.chart.tip_reason", lang, reason=row.no_score_reason)
     else:
@@ -377,4 +396,5 @@ def build_chart(
         unit_mode=bool(unit),
         scored=len(dots),
         unscored=len(diamonds),
+        tones=tuple(tone for tone in TONES if any(d.tone == tone for d in dots)),
     )

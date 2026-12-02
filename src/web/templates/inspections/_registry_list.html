@@ -25,7 +25,7 @@
           <span class="grade tag {{ grade_tone(row.grade) }} rrow__grade">{{ row.grade or '—' }}</span><b class="rrow__score">{{ row.pct }}</b>
         {% else %}
           <span class="grade tag rrow__grade is-none">—</span><span class="rrow__none">{{ t('registry.row.noscore') }}</span>
-          {% set link = source_url(row) %}{% if link %}<a class="rrow__src" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ t('registry.row.source_open', source=source_label(row, lang)) }}</a>{% endif %}
+          {% set link = source_url(row) %}{% if link %}<a class="rrow__src" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ t('registry.row.source_open', source=source_label(row, lang) or t('registry.row.source_generic')) }}</a>{% endif %}
         {% endif %}
       </span>
       <span class="rrow__finds">
@@ -34,7 +34,7 @@
         {%- else %}{{ t('registry.row.violations_none') }}{% endif -%}
         {%- if row.retracted %} · <span class="srow__err">{{ t('state.retracted') }}</span>{% endif -%}
       </span>
-      <span class="rrow__source"><span class="rrow__tag">{{ source_label(row, lang) }}</span></span>
+      <span class="rrow__source">{% set kind = source_label(row, lang) %}{% if kind %}<span class="rrow__tag">{{ kind }}</span>{% endif %}</span>
     </li>
     {% endfor %}
   </ul>

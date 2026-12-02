@@ -197,6 +197,19 @@ _CHART: dict[str, dict[str, str]] = {
         "en": "score {score}{grade} · violations {n}",
     },
     "registry.chart.tip_noscore": {"ru": "без балла · {source}", "en": "no score · {source}"},
+    "registry.chart.tip_noscore_plain": {"ru": "без балла", "en": "no score"},
+    "registry.chart.hint_diamonds": {
+        "ru": (
+            "Ромбы — проверки без балла: визит и дата есть, отчёт — по ссылке. "
+            "Нажмите на ромб, чтобы открыть проверку."
+        ),
+        "en": (
+            "Diamonds are inspections without a score: the visit and date are known, the "
+            "report is behind the link. Click a diamond to open the inspection."
+        ),
+    },
+    "registry.row.source_generic": {"ru": "источник", "en": "source"},
+    "registry.source.letter": {"ru": "Письмо", "en": "Letter"},
     "registry.chart.tip_reason": {"ru": "причина: {reason}", "en": "reason: {reason}"},
     # --- строка списка ---
     "registry.row.noscore": {"ru": "без балла", "en": "no score"},

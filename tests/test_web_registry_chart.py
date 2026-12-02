@@ -322,10 +322,7 @@ def test_график_подсказка_называет_пиццерию_да�
 
     # Assert
     assert by_id["1"].tip == "Tbilisi-1 · 03.09.2026\nбалл 90.0 · A · нарушений 4"
-    assert (
-        by_id["3"].tip
-        == "Batumi-1 · 25.09.2026\nбез балла · Decimus\nпричина: в отчёте нет процента"
-    )
+    assert by_id["3"].tip == "Batumi-1 · 25.09.2026\nбез балла\nпричина: в отчёте нет процента"
 
 
 def test_график_подсказка_у_краёв_прижата_к_краю_а_на_оси_нечётные_подписи_прячутся() -> None:
@@ -348,6 +345,58 @@ def test_ссылка_источника_только_http_а_имя_без_сс
 
     # Assert
     assert chart.source_url(link) == "https://www.buildin.example/x"
-    assert chart.source_label(link, "ru") == "buildin.example"
+    # вид источника, а не хост: ссылка уже есть в строке
+    assert chart.source_label(link, "ru") == "Buildin"
+    assert (
+        chart.source_label(
+            _row(5, date(2026, 8, 1), None, source_ref="https://other.example/x"), "ru"
+        )
+        == ""
+    )
+    assert (
+        chart.source_label(
+            _row(4, date(2026, 8, 1), None, source_ref="https://app.buildin.ai/x"), "ru"
+        )
+        == "Buildin"
+    )
     assert (chart.source_url(name), chart.source_label(name, "ru")) == ("", "Письмо")
     assert chart.source_url(bad) == ""
+
+
+def test_без_баллов_нет_поля_шкалы_и_лишних_пунктов_легенды(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    _экран(monkeypatch)
+
+    # Act
+    только_без = стенд.get("/inspections?lang=ru&result=none").get_data(as_text=True)
+    обычный = стенд.get("/inspections?lang=ru").get_data(as_text=True)
+
+    # Assert — без баллов: полоса ромбов и ось, ни поля 60–100, ни линии, ни цветов точек
+    рисунок = только_без.split('class="rchart', 1)[1].split("</figure>", 1)[0]
+    assert "rchart__plot" not in рисунок and "rchart__ylab" not in рисунок
+    assert "rchart__key--avg" not in рисунок and "rchart__key--dot" not in рисунок
+    assert "rchart__key--nos" in рисунок
+    assert "Нажмите на кружок" not in рисунок and "Нажмите на ромб" in рисунок
+    # с баллами всё на месте, и пункты легенды только по тем уровням, что есть
+    assert "rchart__plot" in обычный and "rchart__key--avg" in обычный
+    assert "Нажмите на кружок" in обычный
+    assert chart.build_chart(
+        (_row(1, date(2026, 9, 3), 95.0),), period=Period(None, None), lang="ru", href=str
+    ).tones == ("good",)
+
+
+def test_строка_без_балла_ссылка_короткая_и_хост_не_дублируется(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    row = _row(8, date(2026, 8, 12), None, source_ref="https://app.buildin.ai/r/8")
+    monkeypatch.setattr(data, "load_registry", lambda **_: data.Registry((row,), True))
+    monkeypatch.setattr(data, "load_geography", lambda **_: ГЕО)
+
+    # Act
+    page = стенд.get("/inspections?lang=ru").get_data(as_text=True)
+
+    # Assert
+    assert ">Buildin ↗</a>" in page and "app.buildin.ai</" not in page

@@ -76,6 +76,8 @@
   font-size: var(--fs-meta); line-height: 14px; color: var(--ink-3); white-space: nowrap; }
 .rchart__tick > span { min-height: 14px; }
 .rchart__tick b { font-weight: var(--w-semibold); color: var(--ink-2); }
+/* Нет ни одного балла: ни поля 60–100, ни сетки — только полоса ромбов и ось месяцев. */
+.rchart--noscore .rchart__lane { margin-top: var(--space-2); }
 .rchart__hint { margin: var(--space-3) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
 
 /* Подсказка: чистый CSS — без скрипта работает и при наведении, и по Tab. Центр над
@@ -115,13 +117,13 @@
 .rrow__link:focus-visible { outline: none; }
 .rrow__link:focus-visible::after { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--r-control); }
 .rrow__unit small { margin-left: var(--space-3); color: var(--ink-3); }
-.rrow__result { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.rrow__result { display: inline-flex; align-items: center; flex-wrap: nowrap; min-width: 0; gap: var(--space-3) var(--space-4); }
 .rrow__grade { width: 26px; height: 26px; font-size: 13px; }
 .rrow__grade.is-none { color: var(--ink-3); background: var(--surface-3); border-color: var(--line-control); }
 .rrow__score { font-family: var(--font-mono); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
-.rrow__none { color: var(--ink-3); }
+.rrow__none { color: var(--ink-3); white-space: nowrap; }
 /* Ссылка на источник — поверх растянутой ссылки строки. */
-.rrow__src { position: relative; z-index: 1; font-size: var(--fs-meta); }
+.rrow__src { position: relative; z-index: 1; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); }
 .rrow__finds { color: var(--ink-2); font-size: var(--fs-dense); }
 .rrow__source { justify-self: end; }
 .rrow__tag { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .04em; color: var(--ink-3);
