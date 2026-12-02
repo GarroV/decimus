@@ -246,21 +246,27 @@ def _ticks(months: list[date], to_left: Callable[[date], float], lang: str) -> t
     else:
         step = 1
     ticks = []
+    labelled_seen = 0
     for index, month in enumerate(months):
         january = month.month == 1
         first = index == 0
         boundary = january and not first
         if step == 0 and not (january or first):
             continue
-        labelled = step > 0 and ((month.month - 1) % step == 0 or first)
+        # Первая отметка без своего шага месяцем не подписывается: слипалась бы со второй.
+        labelled = step > 0 and (month.month - 1) % step == 0
         # Месяц подписан по середине, год (подписи только годов) — у черты января.
         left = to_left(date(month.year, month.month, 15)) if step else to_left(month)
+        # На телефоне прячется каждая вторая из подписанных: шаг в 2-3 месяца тоже тесен.
+        if labelled:
+            labelled_seen += 1
+        labelled_minor = labelled and labelled_seen % 2 == 0 and (step > 1 or count > MONTHS_PHONE)
         ticks.append(
             Tick(
                 left=round(left, 2),
                 label=t(f"date.mon.{month.month}", lang) if labelled else "",
                 year=str(month.year) if (january or first) else "",
-                minor=step == 1 and count > MONTHS_PHONE and index % 2 == 1,
+                minor=labelled_minor,
                 boundary=boundary,
             )
         )

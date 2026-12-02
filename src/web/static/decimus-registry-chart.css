@@ -74,6 +74,7 @@
 .rchart__axis { position: relative; height: 30px; margin-top: var(--space-3); }
 .rchart__tick { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%);
   font-size: var(--fs-meta); line-height: 14px; color: var(--ink-3); white-space: nowrap; }
+.rchart__tick > span { min-height: 14px; }
 .rchart__tick b { font-weight: var(--w-semibold); color: var(--ink-2); }
 .rchart__hint { margin: var(--space-3) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
 
