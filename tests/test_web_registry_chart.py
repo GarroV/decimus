@@ -414,3 +414,22 @@ def test_вид_источника_ссылки_берётся_по_хосту_�
     assert kind("https://buildin.ai.evil.example/r") == ""
     assert kind("https://evil.example/?u=https://buildin.ai") == ""
     assert kind("Buildin") == "Buildin"  # не ссылка: по подстроке, как раньше
+
+
+def test_небезопасная_ссылка_источника_не_ссылка_и_без_метки() -> None:
+    # Arrange
+    def pair(ref: str) -> tuple[str, str]:
+        row = _row(1, date(2026, 8, 1), None, source_ref=ref)
+        return chart.source_url(row), chart.source_label(row, "ru")
+
+    # Assert
+    for bad in (
+        "https://evil.example\\@buildin.ai",
+        "https://buildin.ai@evil.example",
+        "https://user:pw@buildin.ai/x",
+        "https://buildin.ai/a b",
+        "https://buildin.ai/a\tb",
+        "https:///buildin.ai",
+    ):
+        assert pair(bad) == ("", ""), bad
+    assert pair("https://buildin.ai/r/1") == ("https://buildin.ai/r/1", "Buildin")
