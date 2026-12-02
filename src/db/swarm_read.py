@@ -151,6 +151,7 @@ left join lateral (
     where p.unit_id = i.unit_id
       and p.status = 'finalized'
       and p.retracted_at is null
+      and not p.no_score
       and (%(tenants)s::text[] is null or p.tenant_code = any(%(tenants)s))
       and (%(reader)s::text <> 'HQ' or p.tenant_code = 'HQ' or p.status <> 'finalized')
       and (p.inspection_date, p.pushed_at) < (i.inspection_date, i.pushed_at)
@@ -165,6 +166,8 @@ where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
   and i.status = 'finalized'
   and i.retracted_at is null
+  -- Визит без балла (D794) оценки не имеет: в ленту оценок не идёт.
+  and not i.no_score
 order by i.inspection_date desc, i.pushed_at desc, i.id
 limit %(limit)s
 """

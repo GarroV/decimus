@@ -41,9 +41,9 @@ _GRADE_TONES = {"A": "tag--ok", "B": "tag--neutral", "C": "tag--warn", "D": "tag
 _LEVEL_TONES = {"D1": "tag--neutral", "D2": "tag--warn", "D3": "tag--err"}
 
 
-def grade_tone(grade: str) -> str:
-    """Имя класса метки для буквы оценки."""
-    return _GRADE_TONES.get(grade.strip().upper(), "tag--neutral")
+def grade_tone(grade: str | None) -> str:
+    """Имя класса метки для буквы оценки; у визита без балла (D794) буквы нет."""
+    return _GRADE_TONES.get((grade or "").strip().upper(), "tag--neutral")
 
 
 def level_tone(level: str) -> str:

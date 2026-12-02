@@ -23,7 +23,7 @@
           {%- if row.retracted %} · <span class="srow__err">{{ t('state.retracted') }}</span>{% endif %}
         </small>
       </span>
-      <span class="srow__cell is-num srow__score">{{ row.pct }}</span>
+      <span class="srow__cell is-num srow__score">{{ t('registry.no_score') if row.no_score else row.pct }}</span>
       <span class="srow__cell is-num mono">{{ row.inspection_date }}</span>
     </a>
   </li>

@@ -126,6 +126,10 @@ class NewDraft:
     #: Только у исторической: статус из старого отчёта и метка прежней методики.
     reported_status: str | None = None
     legacy_method: str | None = None
+    #: Историческая без оценки (0146, D794): визит был, процента в отчёте нет.
+    #: Нужны причина и `source_ref`; `reported_pct`/`reported_grade` пусты.
+    no_score: bool = False
+    no_score_reason: str | None = None
     #: Человек подтвердил, что это второй визит в ту же точку в тот же день
     #: (#782). Без этого проверка той же точки и даты — отказ: тот же отчёт,
     #: загруженный дважды, дал бы в истории два ряда одного визита.
@@ -141,14 +145,15 @@ class DraftRow:
     inspection_date: date
     checklist_code: str
     checklist_version: str
-    pct: float
-    grade: str
+    pct: float | None
+    grade: str | None
     reported_pct: float | None
     reported_grade: str | None
     source_ref: str | None
     findings_count: int
     pushed_at: str
     origin: str = ORIGIN_IMPORT
+    no_score: bool = False
 
 
 @dataclass(frozen=True)
@@ -163,6 +168,8 @@ class ImportHead:
     source_ref: str | None
     reported_status: str | None = None
     legacy_method: str | None = None
+    no_score: bool = False
+    no_score_reason: str | None = None
 
 
 # Вставка черновика. У текущей (`import`) оценка-заглушка живёт ровно до конца
@@ -175,12 +182,14 @@ insert into inspections (
     tenant_code, unit_id, chat_id, kind, inspection_date, report_lang,
     ui_lang, speech_lang, checklist_version, checklist_code, auditor,
     pct, grade, source_fingerprint, status, origin,
-    reported_pct, reported_grade, source_ref, reported_status, legacy_method
+    reported_pct, reported_grade, source_ref, reported_status, legacy_method,
+    no_score, no_score_reason
 ) values (
     %(tenant_code)s, %(unit_id)s, %(chat_id)s, %(kind)s, %(inspection_date)s, %(report_lang)s,
     %(speech_lang)s, %(speech_lang)s, %(checklist_version)s, %(checklist_code)s, %(auditor)s,
     %(pct)s, %(grade)s, %(fingerprint)s, 'draft', %(origin)s,
-    %(reported_pct)s, %(reported_grade)s, %(source_ref)s, %(reported_status)s, %(legacy_method)s
+    %(reported_pct)s, %(reported_grade)s, %(source_ref)s, %(reported_status)s, %(legacy_method)s,
+    %(no_score)s, %(no_score_reason)s
 )
 returning id
 """
@@ -200,7 +209,7 @@ for update
 _SELECT_HEAD_SQL = """
 select i.origin, i.status, i.retracted_at is not null,
        i.reported_pct, i.reported_grade, i.source_ref,
-       i.reported_status, i.legacy_method
+       i.reported_status, i.legacy_method, i.no_score, i.no_score_reason
 from inspections i
 where i.id = %(id)s and i.tenant_code = %(tenant)s
 """
@@ -257,7 +266,7 @@ _LIST_DRAFTS_SQL = """
 select i.id, u.name, i.inspection_date, i.checklist_code, i.checklist_version,
        i.pct, i.grade, i.reported_pct, i.reported_grade, i.source_ref,
        (select count(*) from findings f where f.inspection_id = i.id),
-       i.pushed_at, i.origin
+       i.pushed_at, i.origin, i.no_score
 from inspections i
 join units u on u.id = i.unit_id
 where i.tenant_code = %(tenant)s and i.origin in ('import', 'legacy')
@@ -290,6 +299,8 @@ MAX_SOURCE_REF = 1000
 #: схеме (0042).
 MAX_REPORTED_STATUS = 60
 MAX_LEGACY_METHOD = 100
+#: Причина отсутствия балла — как в схеме (0146).
+MAX_NO_SCORE_REASON = 300
 _COUNT_OPEN_DRAFTS_SQL = """
 select count(*) from inspections
 where tenant_code = %s and origin in ('import', 'legacy') and status = 'draft'
@@ -339,6 +350,7 @@ def create_draft(spec: NewDraft, *, apply_score: Callable[[InspectionDetail], Sc
     _check_length(spec.source_ref, field="source_ref", limit=MAX_SOURCE_REF)
     _check_length(spec.reported_status, field="reported_status", limit=MAX_REPORTED_STATUS)
     _check_length(spec.legacy_method, field="legacy_method", limit=MAX_LEGACY_METHOD)
+    _check_length(spec.no_score_reason, field="no_score_reason", limit=MAX_NO_SCORE_REASON)
     try:
         with _connect() as conn:
             _check_open_drafts(conn, tenant)
@@ -365,6 +377,10 @@ def _check_mode(spec: NewDraft, *, apply_score: object | None) -> None:
                 "Статус старого отчёта и метка прежней методики — только у исторической "
                 "проверки (режим history)"
             )
+        if spec.no_score or spec.no_score_reason is not None:
+            raise HistoryImportError(
+                "Проверка без балла — только историческая (режим history, D794)"
+            )
         return
     if spec.origin != ORIGIN_LEGACY:
         raise HistoryImportError(f"Режим загрузки «{spec.origin}» неизвестен")
@@ -372,14 +388,30 @@ def _check_mode(spec: NewDraft, *, apply_score: object | None) -> None:
         raise HistoryImportError(
             "Историческую проверку движок не считает (D332): её оценка — из старого отчёта"
         )
-    if spec.reported_pct is None:
+    if spec.no_score:
+        _check_no_score(spec)
+    elif spec.reported_pct is None:
         raise HistoryImportError(
             "У исторической проверки оценка из старого отчёта обязательна (reported_pct)"
         )
+    elif spec.no_score_reason is not None:
+        raise HistoryImportError("Причина отсутствия балла — только у проверки без балла")
     if not spec.checklist_version.startswith(LEGACY_VERSION_PREFIX):
         raise HistoryImportError(
             "Версия исторической проверки — метка прежней методики, а не версия хранилища"
         )
+
+
+def _check_no_score(spec: NewDraft) -> None:
+    """Визит без оценки (D794): ни процента, ни буквы; причина и источник названы."""
+    if spec.reported_pct is not None or spec.reported_grade is not None:
+        raise HistoryImportError(
+            "Проверка без балла не несёт оценки: reported_pct и reported_grade не передаются"
+        )
+    if not (spec.no_score_reason or "").strip():
+        raise HistoryImportError("У проверки без балла нужна причина отсутствия балла")
+    if not (spec.source_ref or "").strip():
+        raise HistoryImportError("У проверки без балла нужна ссылка на источник (source_ref)")
 
 
 def _check_length(value: str | None, *, field: str, limit: int) -> None:
@@ -467,6 +499,8 @@ def _insert_draft(conn: psycopg.Connection[Any], spec: NewDraft, tenant: str) ->
                     "source_ref": spec.source_ref,
                     "reported_status": spec.reported_status,
                     "legacy_method": spec.legacy_method,
+                    "no_score": spec.no_score,
+                    "no_score_reason": (spec.no_score_reason or "").strip() or None,
                 },
             )
         except psycopg.errors.RaiseException as exc:
@@ -481,6 +515,8 @@ def _insert_draft(conn: psycopg.Connection[Any], spec: NewDraft, tenant: str) ->
 
 def _initial_score(spec: NewDraft) -> dict[str, object]:
     """Оценка во вставке: у исторической — из старого отчёта, у текущей — заглушка."""
+    if spec.no_score:
+        return {"pct": None, "grade": None}
     if spec.origin == ORIGIN_LEGACY:
         return {"pct": spec.reported_pct, "grade": spec.reported_grade or ""}
     return {"pct": 0, "grade": ""}
@@ -581,6 +617,8 @@ def import_head(inspection_id: str, *, tenant: str) -> ImportHead | None:
         source_ref=row[5],
         reported_status=row[6],
         legacy_method=row[7],
+        no_score=bool(row[8]),
+        no_score_reason=row[9],
     )
 
 
@@ -603,14 +641,15 @@ def list_drafts(*, tenant: str, limit: int = MAX_DRAFTS) -> list[DraftRow]:
             inspection_date=r[2],
             checklist_code=str(r[3]),
             checklist_version=str(r[4]),
-            pct=float(r[5]),
-            grade=str(r[6]),
+            pct=None if r[5] is None else float(r[5]),
+            grade=None if r[6] is None else str(r[6]),
             reported_pct=None if r[7] is None else float(r[7]),
             reported_grade=r[8],
             source_ref=r[9],
             findings_count=int(r[10]),
             pushed_at=r[11].isoformat(),
             origin=str(r[12]),
+            no_score=bool(r[13]),
         )
         for r in rows
     ]

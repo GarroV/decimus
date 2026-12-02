@@ -395,9 +395,12 @@ def _trend(history: tuple[InspectionRow, ...]) -> float | None:
     Это разность двух уже записанных процентов, а не пересчёт оценки: оценку
     считает только движок (`CLAUDE.md`).
     """
-    if len(history) < 2:
+    # Визит без балла (D794) оценки не имеет: движение — между двумя последними
+    # проверками С оценкой.
+    оценки = [row.pct for row in history if row.pct is not None]
+    if len(оценки) < 2:
         return None
-    return round(history[0].pct - history[1].pct, 1)
+    return round(оценки[0] - оценки[1], 1)
 
 
 def _one_country(

@@ -73,7 +73,7 @@
     {% set rating_n = 1 if (open_row.rs is not none or open_row.rko is not none) else 0 %}
     {% call pick_tiles(2 + rating_n + maps_n) %}
       {% call pick_tile(t('country.unit.tile.last'), '', (t('country.unit.tile.last_note', date=history[0].inspection_date) if history else t('country.unit.tile.last_none'))) %}
-        {% if history %}<span class="grade tag {{ grade_tone(history[0].grade) }}">{{ history[0].grade or '—' }}</span> {{ history[0].pct }}{% else %}—{% endif %}
+        {% if history %}<span class="grade tag {{ grade_tone(history[0].grade) }}">{{ history[0].grade or '—' }}</span> {{ t('registry.no_score') if history[0].no_score else history[0].pct }}{% else %}—{% endif %}
       {% endcall %}
       {% call pick_tile(t('country.unit.tile.trend'), '', (t('country.unit.tile.trend_note') if trend is not none else t('country.unit.tile.trend_none'))) %}
         {% if trend is not none %}{{ delta(trend) or '0.0' }}{% else %}—{% endif %}
