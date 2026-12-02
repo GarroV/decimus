@@ -203,7 +203,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/ratings_sheet.py` | Блок «Таблица контроля» на «Загрузках»: когда забирали, чем кончилось, кнопка (D464) |
 | `src/web/ratings_trends.py` | Small rating histories as geometry and adjacent changes, without grading |
 | `src/web/ratings_words.py` | Периоды и месяцы раздела «Рейтинги» словами, а не ключами (`2026-Q3`, `2026-10`) |
-| `src/web/registry_chart.py` | «Проверки»: итог, месяцы и график баллов во времени (D794) |
+| `src/web/registry_chart.py` | «Проверки»: итог, месяцы и график баллов во времени (D795) |
 | `src/web/registry_period.py` | Период реестра проверок: «с — по» по дате обхода |
 | `src/web/registry_view.py` | Реестр проверок: отбор строк и подписи периода — без прав и без оценок |
 | `src/web/review.py` | Чек-лист той версии, по которой считали проверку, — для правки записей на вычитке (D535) |
@@ -421,7 +421,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/country/` | 9 | _batch.html, _contacts.html, _head.html, _mine.html, _parts.html, _reference.html, _settings.html, _summary.html, … (+1) |
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
 | `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
-| `src/web/templates/inspections/` | 15 | _card_body.html, _card_parts.html, _letter_form.html, _panel.html, _panel_fragment.html, _repairs.html, _row.html, _split_history.html, … (+7) |
+| `src/web/templates/inspections/` | 17 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+9) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
 | `src/web/templates/methodology/` | 7 | _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, unset.html |
@@ -441,7 +441,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 99 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+91) |
+| `src/web/static/` | 101 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+93) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |

@@ -141,7 +141,7 @@ def test_ждущие_приёмки_видны_когда_история_мес
     страница = стенд.get("/inspections?grade=A").get_data(as_text=True)
     панель = стенд.get("/inspections?grade=A&review=1").get_data(as_text=True)
 
-    # D794: ждущие — кнопка у заголовка и боковая панель, а не блок в списке.
+    # D795: ждущие — кнопка у заголовка и боковая панель, а не блок в списке.
     assert вызовы and t("registry.review.button", "ru") in страница
     assert "Белград-7" not in страница and "Белград-7" in панель
 

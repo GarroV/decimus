@@ -1,5 +1,5 @@
 {#
-  Итог и принятые проверки по месяцам (D794). Строка итога: проверок, из них без
+  Итог и принятые проверки по месяцам (D795). Строка итога: проверок, из них без
   балла, пиццерий, средний балл — средний только по проверкам с баллом. Месяцы
   — новые сверху, у заголовка месяца число проверок и средний. Строка: дата,
   пиццерия и страна, буква и балл (или «без балла» со ссылкой на источник),
@@ -29,7 +29,7 @@
         {% endif %}
       </span>
       <span class="rrow__finds">
-        {%- if not is_scored(row) %}{{ t('registry.row.visit_only') }}
+        {%- if not is_scored(row) %}{{ row.no_score_reason or t('registry.row.visit_only') }}
         {%- elif row.findings_count %}{{ t('registry.row.violations', n=row.findings_count) }}
         {%- else %}{{ t('registry.row.violations_none') }}{% endif -%}
         {%- if row.retracted %} · <span class="srow__err">{{ t('state.retracted') }}</span>{% endif -%}

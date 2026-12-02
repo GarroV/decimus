@@ -153,7 +153,7 @@ _CALENDAR: dict[str, dict[str, str]] = {
 }
 
 _CHART: dict[str, dict[str, str]] = {
-    # --- фильтры одной строкой (D794) ---
+    # --- фильтры одной строкой (D795) ---
     "registry.all_units": {"ru": "Все пиццерии", "en": "All pizzerias"},
     "registry.result.label": {"ru": "Результат", "en": "Result"},
     "registry.result.all": {"ru": "Все", "en": "All"},
@@ -197,6 +197,7 @@ _CHART: dict[str, dict[str, str]] = {
         "en": "score {score}{grade} · violations {n}",
     },
     "registry.chart.tip_noscore": {"ru": "без балла · {source}", "en": "no score · {source}"},
+    "registry.chart.tip_reason": {"ru": "причина: {reason}", "en": "reason: {reason}"},
     # --- строка списка ---
     "registry.row.noscore": {"ru": "без балла", "en": "no score"},
     "registry.row.violations": {"ru": "нарушений: {n}", "en": "violations: {n}"},

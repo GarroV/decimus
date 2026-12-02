@@ -1,14 +1,15 @@
-"""«Проверки»: итог, месяцы и график баллов во времени (D794).
+"""«Проверки»: итог, месяцы и график баллов во времени (D795).
 
 Только геометрия и счёт по уже прочитанным строкам: оценка берётся из строки
 такой, какой её положил движок (или перенёс старый отчёт, D332), и здесь не
 пересчитывается. Исключение одно, и оно не оценка: **средний балл** по месяцу и
 по отбору — среднее чисел, которые лежат в базе.
 
-**Проверка без балла** — строка с `pct is None` (историческая, у которой отчёта
-с баллом нет). Она входит в число проверок и пиццерий, но не в средний балл,
-не в точки графика и не в линию: её рисует ромб на отдельной полосе под осью.
-Признак один — `pct is None`; ни буква, ни источник на него не влияют.
+**Проверка без балла** — строка с `no_score` (историческая, D794: визит был, процента
+в старом отчёте нет; `pct` и `grade` пусты, причина — `no_score_reason`, источник —
+`source_ref`). Она входит в число проверок и пиццерий, но не в средний балл, не в точки
+графика и не в линию: её рисует ромб на отдельной полосе под осью.
+Признак — `no_score` или пустой `pct`; буква и источник на него не влияют.
 
 График — серверная разметка, без скриптов: линии — SVG в процентах холста
 (`viewBox 0 0 100 100`, `preserveAspectRatio="none"`, штрих не масштабируется),
@@ -54,8 +55,13 @@ TIP_EDGE = 18.0
 
 
 def is_scored(row: InspectionRow) -> bool:
-    """Есть ли у проверки балл: `pct is None` — «без балла»."""
-    return row.pct is not None
+    """Есть ли у проверки балл: `no_score` или пустой `pct` — «без балла»."""
+    return not row.no_score and row.pct is not None
+
+
+def score_of(row: InspectionRow) -> float | None:
+    """Балл проверки числом; у визита без балла — `None`."""
+    return None if row.no_score or row.pct is None else float(row.pct)
 
 
 def matches_result(row: InspectionRow, result: str) -> bool:
@@ -75,7 +81,7 @@ def mean(values: Iterable[float]) -> float | None:
 
 def scores(rows: Iterable[InspectionRow]) -> list[float]:
     """Баллы только тех проверок, у которых он есть."""
-    return [float(row.pct) for row in rows if row.pct is not None]
+    return [score for row in rows if (score := score_of(row)) is not None]
 
 
 def fmt_number(value: float, lang: str, *, digits: int = 1, trim: bool = False) -> str:
@@ -136,8 +142,8 @@ def monthly_averages(rows: Iterable[InspectionRow]) -> tuple[tuple[int, int, flo
     """
     by_month: dict[tuple[int, int], list[float]] = defaultdict(list)
     for row in rows:
-        if row.pct is not None:
-            by_month[(row.inspection_date.year, row.inspection_date.month)].append(float(row.pct))
+        if (score := score_of(row)) is not None:
+            by_month[(row.inspection_date.year, row.inspection_date.month)].append(score)
     return tuple(
         (year, month, sum(values) / len(values), len(values))
         for (year, month), values in sorted(by_month.items())
@@ -148,23 +154,20 @@ def monthly_averages(rows: Iterable[InspectionRow]) -> tuple[tuple[int, int, flo
 
 
 def source_label(row: InspectionRow, lang: str) -> str:
-    """Откуда проверка: название источника, если оно есть у строки, иначе по происхождению."""
-    named = str(getattr(row, "source", "") or "").strip()
-    if named:
-        return named
+    """Откуда проверка: у визита без балла — имя или хост `source_ref`, иначе по происхождению."""
+    ref = row.source_ref.strip()
+    if ref:
+        host = urlsplit(ref).hostname if source_url(row) else None
+        return (host or ref).removeprefix("www.")
     if row.origin == ORIGIN_LEGACY:
         return t("registry.source.legacy", lang)
     return t("registry.source.decimus", lang)
 
 
 def source_url(row: InspectionRow) -> str:
-    """Ссылка на источник проверки без балла — только `http(s)`, иначе пусто.
-
-    Поле `source_url` приходит с загрузкой исторических проверок без балла
-    (`GarroV/history-no-score`); пока его нет, у строки ссылки нет.
-    """
-    url = str(getattr(row, "source_url", "") or "").strip()
-    return url if urlsplit(url).scheme in ("http", "https") else ""
+    """Ссылка на источник — только если `source_ref` начинается с `http(s)`, иначе пусто."""
+    ref = row.source_ref.strip()
+    return ref if ref.lower().startswith(("http://", "https://")) and urlsplit(ref).hostname else ""
 
 
 # ── график ───────────────────────────────────────────────────────────────────
@@ -275,8 +278,10 @@ def _ticks(months: list[date], to_left: Callable[[date], float], lang: str) -> t
 
 def _tip(row: InspectionRow, lang: str) -> str:
     when = row.inspection_date.strftime("%d.%m.%Y")
-    if row.pct is None:
+    if not is_scored(row):
         tail = t("registry.chart.tip_noscore", lang, source=source_label(row, lang))
+        if row.no_score_reason:
+            tail += "\n" + t("registry.chart.tip_reason", lang, reason=row.no_score_reason)
     else:
         grade = f" · {row.grade}" if row.grade else ""
         tail = t(
@@ -335,11 +340,12 @@ def build_chart(
 
     def dot(row: InspectionRow) -> Dot:
         left = round(to_left(row.inspection_date), 2)
+        score = score_of(row)
         return Dot(
             id=row.id,
             left=left,
-            top=_top(float(row.pct), low) if row.pct is not None else 0.0,
-            tone=score_tone(float(row.pct)) if row.pct is not None else "",
+            top=_top(score, low) if score is not None else 0.0,
+            tone=score_tone(score) if score is not None else "",
             tip=_tip(row, lang),
             href=href(row.id),
             current=row.id == current_id,
@@ -357,9 +363,9 @@ def build_chart(
         for year, month, average, _ in monthly_averages(average_rows)
     ]
     unit_points = [
-        (to_left(row.inspection_date), _top(float(row.pct), low))
+        (to_left(row.inspection_date), _top(score, low))
         for row in ordered
-        if row.pct is not None
+        if (score := score_of(row)) is not None
     ]
     return Chart(
         grid=grid,

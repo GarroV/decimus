@@ -241,7 +241,7 @@ def test_реестр_показывает_ждущих_приёмки_отде�
     страница = стенд.get("/inspections").get_data(as_text=True)
     панель = стенд.get("/inspections?review=1").get_data(as_text=True)
 
-    # Assert — кнопка у заголовка (D794), строки — в боковой панели
+    # Assert — кнопка у заголовка (D795), строки — в боковой панели
     assert "Ждут приёмки" in страница
     assert "Ждущая точка" not in страница
     assert "Ждущая точка" in панель

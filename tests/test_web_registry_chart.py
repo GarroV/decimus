@@ -27,14 +27,17 @@ from src.web.registry_period import Period
 def _row(
     n: int, day: date, pct: float | None, unit: str = "Tbilisi-1", **fields: object
 ) -> InspectionRow:
-    return шапка(
-        id=f"00000000-0000-0000-0000-{n:012d}",
-        unit_name=unit,
-        inspection_date=day,
-        pct=pct,
-        grade="" if pct is None else ("A" if pct >= 90 else "B"),
-        **fields,
-    )
+    """Строка проверки; `pct=None` — визит без балла (`no_score`, причина и пустая буква)."""
+    base: dict[str, object] = {
+        "id": f"00000000-0000-0000-0000-{n:012d}",
+        "unit_name": unit,
+        "inspection_date": day,
+        "pct": pct,
+        "grade": None if pct is None else ("A" if pct >= 90 else "B"),
+    }
+    if pct is None:
+        base |= {"no_score": True, "no_score_reason": "в отчёте нет процента"}
+    return шапка(**{**base, **fields})
 
 
 ROWS = (
@@ -250,8 +253,15 @@ def test_проверка_без_балла_в_строке_и_на_график
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange — строка с признаком источника, как её принесёт ветка history-no-score.
-    legacy = _row(8, date(2026, 8, 12), None, unit="Tbilisi-1", origin="legacy")
-    object.__setattr__(legacy, "source_url", "https://example.test/report/8")
+    legacy = _row(
+        8,
+        date(2026, 8, 12),
+        None,
+        unit="Tbilisi-1",
+        origin="legacy",
+        source_ref="https://example.test/report/8",
+        no_score_reason="отчёт без процента",
+    )
     monkeypatch.setattr(data, "load_registry", lambda **_: data.Registry((*ЭКРАН, legacy), True))
     monkeypatch.setattr(data, "load_geography", lambda **_: ГЕО)
 
@@ -260,6 +270,7 @@ def test_проверка_без_балла_в_строке_и_на_график
 
     # Assert
     assert 'href="https://example.test/report/8"' in page
+    assert "отчёт без процента" in page  # причина — в строке и в подсказке ромба
     assert page.count('class="rchart__dia') == 3
 
 
@@ -311,11 +322,14 @@ def test_график_подсказка_называет_пиццерию_да�
 
     # Assert
     assert by_id["1"].tip == "Tbilisi-1 · 03.09.2026\nбалл 90.0 · A · нарушений 4"
-    assert by_id["3"].tip == "Batumi-1 · 25.09.2026\nбез балла · Decimus"
+    assert (
+        by_id["3"].tip
+        == "Batumi-1 · 25.09.2026\nбез балла · Decimus\nпричина: в отчёте нет процента"
+    )
 
 
 def test_график_подсказка_у_краёв_прижата_к_краю_а_на_оси_нечётные_подписи_прячутся() -> None:
-    # Arrange — проверки в первый и последний день семи месяцев: края оси и больше месяцев, чем влезает на телефон
+    # Arrange — первый и последний день семи месяцев: края оси и подписей больше, чем влезает
     rows = (_row(1, date(2026, 1, 1), 90.0), _row(2, date(2026, 7, 31), 95.0))
 
     # Act
@@ -324,3 +338,16 @@ def test_график_подсказка_у_краёв_прижата_к_кра�
     # Assert
     assert [d.align for d in built.dots] == ["is-left", "is-right"]
     assert [tick.minor for tick in built.ticks] == [False, True, False, True, False, True, False]
+
+
+def test_ссылка_источника_только_http_а_имя_без_ссылки_остаётся_подписью() -> None:
+    # Arrange
+    link = _row(1, date(2026, 8, 1), None, source_ref="https://www.buildin.example/x")
+    name = _row(2, date(2026, 8, 1), None, source_ref="Письмо")
+    bad = _row(3, date(2026, 8, 1), None, source_ref="javascript:alert(1)")
+
+    # Assert
+    assert chart.source_url(link) == "https://www.buildin.example/x"
+    assert chart.source_label(link, "ru") == "buildin.example"
+    assert (chart.source_url(name), chart.source_label(name, "ru")) == ("", "Письмо")
+    assert chart.source_url(bad) == ""
