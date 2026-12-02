@@ -30,6 +30,7 @@ from src.db.models import ORIGIN_LEGACY, InspectionRow
 
 from .ratings_line import tone as score_tone
 from .registry_period import Period
+from .safe_link import looks_like_link, safe_link
 from .texts import t
 
 #: Значения отбора «Результат» (`?result=`).
@@ -167,9 +168,9 @@ def source_label(row: InspectionRow, lang: str) -> str:
     сюда не попадает: сама ссылка уже есть в строке.
     """
     ref = row.source_ref.strip().casefold()
-    if _looks_like_link(ref):
+    if looks_like_link(ref):
         # ссылка: только разобранный хост безопасной ссылки; подстрока не в счёт
-        host = urlsplit(_safe_link(ref)).hostname or ""
+        host = urlsplit(safe_link(ref)).hostname or ""
         for domain, label in SOURCE_DOMAINS:
             if host == domain or host.endswith("." + domain):
                 return label
@@ -186,34 +187,9 @@ def source_label(row: InspectionRow, lang: str) -> str:
     return t("registry.source.decimus", lang)
 
 
-def _looks_like_link(ref: str) -> bool:
-    return ref.strip().lower().startswith(("http://", "https://"))
-
-
-def _safe_link(ref: str) -> str:
-    """Ссылка, которую Python и браузер читают одинаково, иначе пусто.
-
-    Не ссылка: обратная косая, пробельные и управляющие символы, userinfo
-    (`user@host`), пустой хост. `https://evil.example\\@buildin.ai` Python читает
-    как хост buildin.ai, а браузер как evil.example — такой адрес не показываем.
-    """
-    ref = ref.strip()
-    if not _looks_like_link(ref):
-        return ""
-    if "\\" in ref or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in ref):
-        return ""
-    try:
-        parts = urlsplit(ref)
-        host = parts.hostname
-        has_userinfo = parts.username is not None or parts.password is not None
-    except ValueError:
-        return ""
-    return "" if has_userinfo or not host else ref
-
-
 def source_url(row: InspectionRow) -> str:
     """Ссылка на источник — только безопасный `http(s)`-адрес из `source_ref`, иначе пусто."""
-    return _safe_link(row.source_ref)
+    return safe_link(row.source_ref)
 
 
 # ── график ───────────────────────────────────────────────────────────────────

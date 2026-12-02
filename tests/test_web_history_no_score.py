@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -142,3 +143,24 @@ def test_обзор_точка_и_средняя_только_по_оценка�
     (точка,) = ov._points(ряд, geo={}, counts={}, worst={})
     assert (точка.pct, точка.grade, точка.delta, точка.inspection_id) == (80.0, "C", -10.0, "b")
     assert ov._attention(ряд[:1], counts={"v": {"D3": 1}}) == ()
+
+
+@pytest.mark.parametrize("стенд", ["admin"], indirect=True)
+def test_карточка_небезопасный_источник_текстом_без_ссылки(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    плохой = "https://evil.example\\@buildin.ai"
+    деталь = карточка(
+        replace(_визит(), source_ref=плохой), deductions=0.0, counts={}, by_zone={}, findings=()
+    )
+    monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
+    monkeypatch.setattr(action_plans, "card_plan", lambda *_a, **_k: (None, True))
+    monkeypatch.setattr(action_plans, "is_hq", lambda: True)
+
+    # Act
+    страница = стенд.get(f"/inspections/{деталь.inspection.id}").get_data(as_text=True)
+
+    # Assert
+    assert "evil.example" in страница
+    assert 'href="https://evil.example' not in страница

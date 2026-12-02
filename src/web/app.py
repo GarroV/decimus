@@ -134,6 +134,7 @@ from .errors import MethodologyRefused
 from .geo_names import city_title, country_title
 from .icons import icon
 from .origin import refuse_foreign_origin
+from .safe_link import safe_link
 from .sections import (
     CONTROL_HOME,
     SECTIONS,
@@ -351,6 +352,8 @@ def _register_context(app: Flask, conf: Settings) -> None:
             "report_langs": REPORT_LANGS,
             "action_plans_enabled": action_plans_enabled,
             "t": lambda key, **params: t(key, lang, **params),
+            # Ссылка источника проверки: небезопасный адрес — пусто, выводится текстом.
+            "safe_link": safe_link,
             # Страна и город в справочнике — коды; на экран они идут словом.
             "city_title": lambda code: city_title(code, lang),
             # Сырой статус свода («Open») рядом со стадией — только если он что-то добавляет.
