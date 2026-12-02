@@ -57,7 +57,7 @@ TONES = ("good", "mid", "bad")
 #: Источники, которые узнаются по ссылке или названию в `source_ref`.
 SOURCE_KINDS = (("buildin", "Buildin"), ("qvalon", "Qvalon"), ("decimus", "Decimus"))
 # Для ссылки вид определяется по хосту и точному списку доменов, а не по подстроке.
-SOURCE_DOMAINS = (("buildin.ai", "Buildin"), ("qvalon.com", "Qvalon"), ("qvalon.ru", "Qvalon"))
+SOURCE_DOMAINS = (("buildin.ai", "Buildin"), ("qvalon.com", "Qvalon"))
 
 
 def is_scored(row: InspectionRow) -> bool:
