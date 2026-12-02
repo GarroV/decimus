@@ -227,8 +227,11 @@ def _reason(exc: TripError, lang: str) -> str:
     return t("trip.failed", lang, reason=t(exc.code, lang, **exc.params))
 
 
-def _done_by_unit(trip: Trip) -> dict[tuple[str, date], str]:
-    """(пиццерия, день) → буква состоявшейся проверки — для отметки в плане."""
+def _done_by_unit(trip: Trip, lang: str) -> dict[tuple[str, date], str]:
+    """(пиццерия, день) → буква состоявшейся проверки — для отметки в плане.
+
+    Визит без балла (D794) состоялся, а буквы у него нет: отметка — «без балла».
+    """
     try:
         строки = data.load_dated(
             reach=auth.current_reach(), date_from=trip.date_from, date_to=trip.date_to
@@ -236,7 +239,11 @@ def _done_by_unit(trip: Trip) -> dict[tuple[str, date], str]:
     except DbError as exc:
         logger.warning("проверки дней поездки не прочитаны: %s", exc)
         return {}
-    return {(r.unit_name, r.inspection_date): r.grade for r in строки}
+    без_балла = t("unit.no_score", lang)
+    return {
+        (r.unit_name, r.inspection_date): (без_балла if r.no_score else r.grade or "")
+        for r in строки
+    }
 
 
 def _trips_by_day(trips: tuple[Trip, ...]) -> dict[date, tuple[Trip, ...]]:
@@ -320,7 +327,7 @@ def _render(
         trip_people=tuple(sorted(_people())) if (новая or открыта) and guard.may(PLAN) else (),
         trip_countries=tuple(sorted({u.country for u in точки if u.country})),
         trip_units=точки,
-        trip_done=_done_by_unit(открыта) if открыта is not None else {},
+        trip_done=_done_by_unit(открыта, язык) if открыта is not None else {},
         trip_kinds=tr.KINDS,
         trip_statuses=tr.STATUSES,
         trip_action=lambda *части: (

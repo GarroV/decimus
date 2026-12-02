@@ -219,14 +219,24 @@ def _summary(
         country=selection.country,
         grade=selection.grade,
     )
+    # Визит без балла (D794) — проверка и проверенная точка, но не оценка: он
+    # прибавляется к счёту, а средняя и буквы остаются по проверкам с баллом.
+    визитов, точек_только_визиты = queries.slice_no_score(
+        reach=reach,
+        date_from=date_from,
+        date_to=date_to,
+        city=selection.city,
+        country=selection.country,
+        grade=selection.grade,
+    )
     проверок = sum(группа[1] for группа in группы)
     счёт = {буква: 0 for буква in ("A", "B", "C", "D")}
     for буква, число, _ in группы:
         if буква in счёт:
             счёт[буква] += число
     return _Summary(
-        inspections=проверок,
-        units=точек,
+        inspections=проверок + визитов,
+        units=точек + точек_только_визиты,
         average=round(sum(группа[2] for группа in группы) / проверок, 1) if проверок else None,
         grades=tuple(счёт.items()),
     )
@@ -248,9 +258,10 @@ def _average(rows: tuple[InspectionRow, ...]) -> float | None:
 
     Ноль вместо `None` читался бы как «сеть на нуле», а не как «проверок нет».
     """
-    if not rows:
+    scored = [row.pct for row in rows if row.pct is not None]
+    if not scored:
         return None
-    return round(sum(row.pct for row in rows) / len(rows), 1)
+    return round(sum(scored) / len(scored), 1)
 
 
 def _attention(
@@ -266,6 +277,8 @@ def _attention(
     """
     поводы: list[Attention] = []
     for row in rows:
+        if row.no_score:
+            continue  # визит без балла (D794): буквы и процента нет, поводом быть нечему
         критических = counts.get(row.id, {}).get(CRITICAL, 0)
         if критических:
             поводы.append(
@@ -285,7 +298,7 @@ def _attention(
                     unit=row.unit_name,
                     inspection_id=row.id,
                     when=row.inspection_date,
-                    detail=f"{row.pct:.1f}",
+                    detail=f"{row.pct or 0.0:.1f}",
                     tone="warn",
                 )
             )
@@ -338,15 +351,17 @@ def _points(
     проверка точки и есть последняя, а вторая — та, с которой считается
     движение. Пересортировывать здесь нечего: порядок задан запросом.
     """
-    последние: dict[str, InspectionRow] = {}
-    предыдущие: dict[str, InspectionRow] = {}
+    последние: dict[str, tuple[InspectionRow, float, str]] = {}
+    предыдущие: dict[str, float] = {}
     for row in rows:
+        if row.pct is None or row.grade is None:
+            continue  # визит без балла (D794) «последним баллом» точки быть не может
         if row.unit_name not in последние:
-            последние[row.unit_name] = row
+            последние[row.unit_name] = (row, row.pct, row.grade)
         elif row.unit_name not in предыдущие:
-            предыдущие[row.unit_name] = row
+            предыдущие[row.unit_name] = row.pct
     точки: list[PointRow] = []
-    for имя, row in последние.items():
+    for имя, (row, pct, grade) in последние.items():
         country, city = geo.get(имя, ("", ""))
         было = предыдущие.get(имя)
         процесс = worst.get(row.id, ("", "", "", 0.0))
@@ -357,9 +372,9 @@ def _points(
                 country=country,
                 inspection_id=row.id,
                 when=row.inspection_date,
-                grade=row.grade,
-                pct=row.pct,
-                delta=round(row.pct - было.pct, 1) if было is not None else None,
+                grade=grade,
+                pct=pct,
+                delta=round(pct - было, 1) if было is not None else None,
                 worst_process_ru=процесс[1],
                 worst_process_en=процесс[2],
                 critical=counts.get(row.id, {}).get(CRITICAL, 0),

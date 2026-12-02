@@ -174,6 +174,16 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
             "'Not passed', 'Issues (D2)', 'Critical (D3)'…), legacy_method (which old "
             "methodology: 'Qvalon 133', 'old checklist 253'…), auditor, source_ref. Do not "
             "pass checklist_code/checklist_version in this mode.\n"
+            "history WITHOUT a score: when the old report has a visit but no percentage at "
+            "all (only remarks text, a table of ticks with no total, an empty dated row, "
+            "a letter with no score) pass no_score=true + no_score_reason (short: why "
+            "there is no score) + source_ref (link to the source page) and NO "
+            "reported_pct/reported_grade. The visit is stored as a fact: unit, date, "
+            "reason, source. It has no score or letter, stays out of averages, ratings, "
+            "trends and partner letters, and counts only as a visit. Without no_score a "
+            "missing reported_pct is still a refusal — never pass it to 'skip' a score "
+            "that exists. Findings are optional (remark text may be added as findings "
+            "without a class).\n"
             "mode=current requires unit, date and auditor (the name is taken from the "
             "signed-in person's card in People when it has one; auditor is then only "
             "the fallback). The draft is bound to the "
@@ -207,8 +217,8 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
                 "reported_pct": {
                     "type": "number",
                     "description": "Score printed in the report, 0–100. history: REQUIRED "
-                    "and it is the inspection's score as is. current: optional, only "
-                    "compared with the engine's score.",
+                    "(unless no_score=true) and it is the inspection's score as is. current: "
+                    "optional, only compared with the engine's score.",
                 },
                 "reported_grade": {
                     "type": "string",
@@ -268,6 +278,18 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
                     "to the same pizzeria on the same day. Without it an existing "
                     "inspection of that pizzeria and date is a refusal: the same report "
                     "must not be imported twice.",
+                },
+                "no_score": {
+                    "type": "boolean",
+                    "description": "history only: the report has no score at all but the "
+                    "visit happened (D794). Requires no_score_reason and source_ref; "
+                    "reported_pct and reported_grade must be omitted.",
+                },
+                "no_score_reason": {
+                    "type": "string",
+                    "description": "history, with no_score=true: short reason there is "
+                    "no score ('remarks text only', 'ticks table without a total', 'empty "
+                    "row with a date'). Max 300 characters.",
                 },
             },
             ["mode", "unit", "date"],
@@ -507,7 +529,8 @@ IMPORT_TOOLS: tuple[ImportTool, ...] = (
             "mode=history: the score (pct, grade) is the old report's, as is, with the "
             "report's status and the old methodology label; there are no deductions or "
             "per-zone breakdown and nothing to compare — check with the person that pct, "
-            "letter and status match the report exactly.\n"
+            "letter and status match the report exactly. A visit without a score has "
+            "pct and grade null, no_score true and its no_score_reason and source_ref.\n"
             "mode=current: the engine's score (pct, grade, deductions, per-zone "
             "breakdown) and, if the report's score was given, the comparison "
             "(matches_reported, pct_diff). A difference usually means a missing, extra or "

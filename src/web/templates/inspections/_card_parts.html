@@ -71,6 +71,11 @@
   {% set at = day(head.accepted_at[:16].replace('T', ' ')) if head.accepted_at else '' %}
   <p class="{{ cls }} provenance">
     <span>{{ t('card.origin.' ~ head.origin) }}</span>
+    {% if head.no_score %}
+      · <span>{{ t('card.no_score.reason', reason=head.no_score_reason) }}</span>
+      {% if head.source_ref %} · <span>{{ t('card.no_score.source') }}:
+        {% if head.source_ref.startswith('https://') %}<a href="{{ head.source_ref }}" rel="noopener noreferrer" target="_blank">{{ head.source_ref }}</a>{% else %}{{ head.source_ref }}{% endif %}</span>{% endif %}
+    {% endif %}
     {% if head.retracted %}
     {% elif head.on_review %}
     {% elif at and head.accepted_by %} · <span>{{ t('card.accepted.by', by=head.accepted_by.replace('web:', ''), at=at) }}</span>

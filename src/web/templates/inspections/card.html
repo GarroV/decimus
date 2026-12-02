@@ -70,8 +70,12 @@
       <div class="head-line__lead">
         <span class="grade grade--lg tag {{ grade_tone(head.grade) }}">{{ head.grade or '—' }}</span>
         <div class="head-line__score">
-          <span class="num num--hero">{{ head.pct }}</span>
-          <span class="muted">{{ t('card.score.unit') }}</span>
+          {% if head.no_score %}
+            <span class="muted">{{ t('registry.no_score') }}</span>
+          {% else %}
+            <span class="num num--hero">{{ head.pct }}</span>
+            <span class="muted">{{ t('card.score.unit') }}</span>
+          {% endif %}
         </div>
       </div>
       <div class="head-line__grow">

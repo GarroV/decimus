@@ -73,7 +73,7 @@ def reason_text(rule: dict[str, Any], grade: str, detail: InspectionDetail, lang
             return t("grade.why.top", lang, grade=grade, pct=number(cond["pct_at_least"], lang))
         if better is not None and set(better) == {"pct_at_least", "max_d2"}:
             has_d2 = int(detail.counts.get("D2", 0)) > better["max_d2"]
-            low = float(detail.inspection.pct) < better["pct_at_least"]
+            low = float(detail.inspection.pct or 0.0) < better["pct_at_least"]
             pct = number(better["pct_at_least"], lang)
             if has_d2 and low:
                 return t("grade.why.mid_both", lang, grade=grade, pct=pct)
@@ -136,7 +136,7 @@ def build(detail: InspectionDetail, lang: str) -> Explanation | None:
             lines=_zone_lines(detail, lang),
             note=t("explain.zones_only", lang),
         )
-    reason = reason_text(got.grade_rule, detail.inspection.grade, detail, lang)
+    reason = reason_text(got.grade_rule, detail.inspection.grade or "", detail, lang)
     if got.breakdown.get("exact"):
         lines = _breakdown_lines(got.breakdown, _zone_names(detail, lang), lang)
         return Explanation(reason=reason, lines=lines)

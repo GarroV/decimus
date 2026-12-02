@@ -1861,3 +1861,5 @@ Chrome for Testing: статический рендер настоящих ша�
 2026-11-30 [hotfix] Владелец разрешил немедленно снять обязательность технических ответов до проверки состава. Общий выключатель по умолчанию отключён, ответы и снимки сохраняются. 66 целевых сценариев прошли, включая уже начатую проверку, её снимок и завершение; Ruff, mypy трёх модулей и make map прошли. Пакет не включает новую навигацию PR1766. Протокол: docs/operations/2026-11-30-technical-optional.md.
 
 2026-11-30 [deploy] Technical completion suspension published: PR1767, runtime f5d37de6; all four applications healthy and report completion_required=false. Existing live inspection: 221 rows, 1 confirmed, 0 required pending; source state SHA256 unchanged. Public login/walk HTTP200. No freeze, migrations or production test records. Verified rollback backup retained; navigation PR1766 remains unpublished.
+
+2026-12-02 [block:history-no-score] D794: историческая проверка без балла как факт визита — миграция 0146, импорт `no_score`, аналитика с NULL (средние, рейтинги, тренды, буквы, итоги стран исключают), чтение MCP и экраны «без балла». Ветка `GarroV/history-no-score`, не раскатано.

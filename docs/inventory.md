@@ -717,6 +717,7 @@
 | `0142_web_onboarding.sql` | — |
 | `0143_feedback.sql` | `feedback`, `feedback_photos`, `feedback_chat`, `feedback_attempts` |
 | `0145_moldova.sql` | — |
+| `0146_history_no_score.sql` | — |
 <!-- map:end -->
 
 ## Makefile
