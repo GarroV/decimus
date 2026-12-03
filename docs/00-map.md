@@ -136,7 +136,7 @@ Flask-приложение управляющей компании и партн
 Страница = модуль с маршрутами (`install` или `_register_*` в `app.py`) + шаблон в
 `src/web/templates/<раздел>/` + тексты в `texts_<раздел>.py`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,review,revision,to_inspect,unit_add,unit_card,training_page,quality_page,quality_cells}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,quality_page,quality_cells}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/action_plans.py` | Экшн-планы в вебе: вкладка «Экшн-планы» раздела «Действия» (волна 2, D263–D274, D526) |
@@ -203,10 +203,12 @@ Flask-приложение управляющей компании и партн
 | `src/web/ratings_sheet.py` | Блок «Таблица контроля» на «Загрузках»: когда забирали, чем кончилось, кнопка (D464) |
 | `src/web/ratings_trends.py` | Small rating histories as geometry and adjacent changes, without grading |
 | `src/web/ratings_words.py` | Периоды и месяцы раздела «Рейтинги» словами, а не ключами (`2026-Q3`, `2026-10`) |
+| `src/web/registry_chart.py` | «Проверки»: итог, месяцы и график баллов во времени (D795) |
 | `src/web/registry_period.py` | Период реестра проверок: «с — по» по дате обхода |
 | `src/web/registry_view.py` | Реестр проверок: отбор строк и подписи периода — без прав и без оценок |
 | `src/web/review.py` | Чек-лист той версии, по которой считали проверку, — для правки записей на вычитке (D535) |
 | `src/web/revision.py` | Правка записи на приёмке с пересчётом отчёта (D200) |
+| `src/web/safe_link.py` | Безопасная ссылка на источник проверки (`source_ref`) |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
 | `src/web/technical_condition.py` | Frozen technical evidence and change since the previous inspection in its scope |
 | `src/web/to_inspect.py` | «Где не проведено» на «Проверках» (D399; D418, D466, D497 — переезды; D501 — вернулся сюда) |
@@ -420,7 +422,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/country/` | 9 | _batch.html, _contacts.html, _head.html, _mine.html, _parts.html, _reference.html, _settings.html, _summary.html, … (+1) |
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
 | `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
-| `src/web/templates/inspections/` | 15 | _card_body.html, _card_parts.html, _letter_form.html, _panel.html, _panel_fragment.html, _repairs.html, _row.html, _split_history.html, … (+7) |
+| `src/web/templates/inspections/` | 17 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+9) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
 | `src/web/templates/methodology/` | 7 | _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, unset.html |
@@ -440,7 +442,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 99 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+91) |
+| `src/web/static/` | 101 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+93) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |

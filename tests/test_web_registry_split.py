@@ -139,9 +139,11 @@ def test_ждущие_приёмки_видны_когда_история_мес
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: карточка(ждущая))
 
     страница = стенд.get("/inspections?grade=A").get_data(as_text=True)
+    панель = стенд.get("/inspections?grade=A&review=1").get_data(as_text=True)
 
-    assert вызовы and "Белград-7" in страница
-    assert t("registry.review.title", "ru") in страница
+    # D795: ждущие — кнопка у заголовка и боковая панель, а не блок в списке.
+    assert вызовы and t("registry.review.button", "ru") in страница
+    assert "Белград-7" not in страница and "Белград-7" in панель
 
 
 def test_на_приёмке_давно_ждущие_первыми_и_с_числом_дней(
@@ -162,7 +164,7 @@ def test_на_приёмке_давно_ждущие_первыми_и_с_чис
     )
     _ловушка(monkeypatch, review=(свежая, давняя))
 
-    страница = стенд.get("/inspections").get_data(as_text=True)
+    страница = стенд.get("/inspections?review=1").get_data(as_text=True)
 
     assert страница.index("Давняя-9") < страница.index("Свежая-1")
     assert "ждёт 12 дн." in страница and "ждёт 1 дн." in страница
@@ -173,9 +175,11 @@ def test_на_приёмке_пусто_одна_тихая_строка(
 ) -> None:
     _ловушка(monkeypatch, rows=(шапка(),))
 
-    страница = стенд.get("/inspections").get_data(as_text=True)
+    страница = стенд.get("/inspections?review=1").get_data(as_text=True)
 
-    assert t("registry.review.empty", "ru") in страница
+    # Нет ожидающих — нет кнопки, и панель по `?review=1` не открывается.
+    assert t("registry.review.button", "ru") not in страница
+    assert 'class="sdrawer' not in страница
 
 
 def test_приёмка_мимо_периода_и_отбора_принятые_под_отбором(
@@ -186,7 +190,7 @@ def test_приёмка_мимо_периода_и_отбора_принятые
     принятая = шапка(unit_name="Принятая-3", grade="A")
     _ловушка(monkeypatch, rows=(принятая,), review=(ждущая,))
 
-    страница = стенд.get("/inspections?grade=D&from=2020-01-01&to=2020-01-31").get_data(
+    страница = стенд.get("/inspections?grade=D&from=2020-01-01&to=2020-01-31&review=1").get_data(
         as_text=True
     )
 
@@ -267,7 +271,7 @@ def test_без_выбора_панели_нет_и_карточка_не_чит
 
     страница = стенд.get("/inspections").get_data(as_text=True)
 
-    assert "data-drawer" not in страница and прочитано == []
+    assert 'class="sdrawer' not in страница and прочитано == []
 
 
 @pytest.mark.parametrize("стенд", ["admin"], indirect=True)

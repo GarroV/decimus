@@ -87,8 +87,9 @@ def _счётчики_стран(страница: str) -> dict[str, int]:
 
 
 def _принятых_в_заголовке(страница: str) -> str:
-    блок = страница.split(t("registry.accepted.title", "ru"), 1)[1]
-    return re.search(r'class="sbadge">([^<]*)<', блок).group(1)  # type: ignore[union-attr]
+    итог = re.search(r'<p class="rsum">.*?проверок:\s*(\d+)', страница, re.S)
+    assert итог is not None
+    return итог[1]
 
 
 ОТБОРЫ = ("", "grade=A", "kind=repeat", "q=tbilisi", "grade=B&kind=repeat")
@@ -147,7 +148,7 @@ def test_счёт_из_базы_важнее_длины_первой_стран�
 
 
 def _сотня() -> tuple[object, ...]:
-    return tuple(_принятая("Tbilisi-1", 1000 + n) for n in range(web_app.REGISTRY_LIMIT))
+    return tuple(_принятая("Tbilisi-1", 1000 + n) for n in range(web_app.REGISTRY_CHART_LIMIT))
 
 
 def _с_числом(monkeypatch: pytest.MonkeyPatch, всего: int) -> None:
@@ -162,41 +163,44 @@ def _с_числом(monkeypatch: pytest.MonkeyPatch, всего: int) -> None:
 def test_лимит_называет_настоящее_число_и_подсказывает(
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Arrange — на странице 100 строк, в базе 101
-    _с_числом(monkeypatch, 101)
+    # Arrange — на странице предельное число строк, в базе на одну больше
+    предел = web_app.REGISTRY_CHART_LIMIT
+    _с_числом(monkeypatch, предел + 1)
 
     # Act
     страница = стенд.get("/inspections?period=all&lang=ru").get_data(as_text=True)
 
     # Assert
-    assert _принятых_в_заголовке(страница) == "100 из 101"
-    assert "Показаны последние 100 — сузьте период или отбор" in страница
+    assert _принятых_в_заголовке(страница) == str(предел)
+    assert f"Показаны последние {предел} из {предел + 1} — сузьте период или отбор" in страница
 
 
 def test_лимит_молчит_когда_всё_поместилось(
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Arrange — ровно сто: подсказки быть не должно
-    _с_числом(monkeypatch, 100)
+    # Arrange — ровно предел: подсказки быть не должно
+    _с_числом(monkeypatch, web_app.REGISTRY_CHART_LIMIT)
 
     # Act
     страница = стенд.get("/inspections?period=all&lang=ru").get_data(as_text=True)
 
     # Assert
-    assert _принятых_в_заголовке(страница) == "100"
+    assert _принятых_в_заголовке(страница) == str(web_app.REGISTRY_CHART_LIMIT)
     assert "Показаны последние" not in страница
 
 
 def test_лимит_подписан_и_по_английски(стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
     # Arrange
-    _с_числом(monkeypatch, 140)
+    предел = web_app.REGISTRY_CHART_LIMIT
+    _с_числом(monkeypatch, предел + 40)
 
     # Act
     страница = стенд.get("/inspections?period=all&lang=en").get_data(as_text=True)
 
     # Assert
-    assert "100 of 140" in страница
-    assert "Showing the latest 100 — narrow the period or filters" in страница
+    assert (
+        f"Showing the latest {предел} of {предел + 40} — narrow the period or filters" in страница
+    )
 
 
 # --- строка «На приёмке» ------------------------------------------------------
@@ -221,7 +225,7 @@ def test_строка_приёмки_называет_классы_записе�
     monkeypatch.setattr(data, "load_geography", lambda **_: ГЕО)
 
     # Act
-    страница = стенд.get("/inspections?lang=ru").get_data(as_text=True)
+    страница = стенд.get("/inspections?lang=ru&review=1").get_data(as_text=True)
 
     # Assert — D0 нарушением не считается; у проверки без записей — «без нарушений»
     assert "D3: 1 · D2: 2 · D1: 4" in страница
@@ -237,7 +241,7 @@ def test_строка_приёмки_молчит_когда_записи_не_�
     monkeypatch.setattr(data, "load_geography", lambda **_: ГЕО)
 
     # Act
-    страница = стенд.get("/inspections?lang=ru").get_data(as_text=True)
+    страница = стенд.get("/inspections?lang=ru&review=1").get_data(as_text=True)
 
     # Assert
     assert t("registry.review.no_findings", "ru") not in страница
@@ -255,13 +259,14 @@ def test_пояснения_короткие_и_двуязычные(
     ан = стенд.get("/inspections?period=all&lang=en").get_data(as_text=True)
 
     # Assert
+    ру_панель = стенд.get("/inspections?period=all&lang=ru&review=1").get_data(as_text=True)
+    ан_панель = стенд.get("/inspections?period=all&lang=en&review=1").get_data(as_text=True)
     assert (
-        "Ждут вычитки. Город и страна отбирают и здесь; период, оценка и вид — только принятые."
-        in ру
+        "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет" in ру_панель
     )
-    assert "Новые сверху." in ру
-    assert "Awaiting review. City and country filter here too" in ан
-    assert "Newest first." in ан
+    assert "новые сверху" in ру
+    assert "Awaiting review. Country and city filter here too" in ан_панель
+    assert "newest first" in ан
 
 
 # --- «Отбор» на телефоне ------------------------------------------------------
