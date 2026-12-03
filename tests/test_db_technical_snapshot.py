@@ -97,7 +97,8 @@ def test_review_edit_invalidates_link_and_requires_explicit_reconfirmation(
     assert changed.inspection.technical_snapshot["required_pending"] == 1
     assert changed.inspection.technical_snapshot["checks"][0]["status"] == "pending"
     with pytest.raises(AcceptError) as refusal:
-        accept_inspection(inspection_id, tenant="HQ", actor="reviewer")
+        with psycopg.connect(db_env) as conn, conn.cursor() as cur:
+            assert_ready(cur, inspection_id, "HQ")
     assert refusal.value.code == "accept_technical_pending"
     with pytest.raises(TechnicalReviewRefused):
         confirm_review(
@@ -145,6 +146,44 @@ def test_review_edit_invalidates_link_and_requires_explicit_reconfirmation(
     historical = get_inspection(inspection_id, reach=own_reach("HQ"))
     assert historical.inspection.technical_snapshot == frozen_accepted
     assert historical.inspection.technical_snapshot["checks"][0]["status"] == "issue"
+
+
+def test_acceptance_freezes_invalidated_evidence_without_extra_technical_review(
+    domain_env, db_env, monkeypatch
+):
+    set_retraction_env(db_env, monkeypatch)
+    monkeypatch.setenv("ACTION_PLANS_ENABLED", "0")
+    start_inspection(136004, unit="Белград-1", kind="planned", report_lang="ru")
+    add_finding(136004, code="CLN05", level="D1", zone="hot_kitchen", text="Дефект", photos=["p1"])
+    finding = get_state(136004).findings[0]
+    frozen = {
+        "enabled": True,
+        "checks": [
+            {
+                "id": "TC001",
+                "zone": "hot_kitchen",
+                "item_codes": ["CLN05"],
+                "required": True,
+                "status": "issue",
+                "title_ru": "Оборудование",
+                "finding_numbers": [finding.n],
+                "finding_evidence": [asdict(finding)],
+            }
+        ],
+    }
+    monkeypatch.setattr("src.domain.technical.snapshot", lambda *args, **kwargs: frozen)
+    inspection_id = push_inspection(136004)
+    with psycopg.connect(db_env) as conn:
+        conn.execute(
+            "update translations set text = %s where entity_type = 'finding' and field = 'text' "
+            "and entity_id in (select id from findings where inspection_id = %s)",
+            ("Уточнённый дефект", inspection_id),
+        )
+    accept_inspection(inspection_id, tenant="HQ", actor="reviewer")
+    accepted = get_inspection(inspection_id, reach=own_reach("HQ"))
+    assert accepted.inspection.on_review is False
+    assert accepted.inspection.technical_snapshot["checks"][0]["status"] == "pending"
+    assert accepted.inspection.technical_snapshot["checks"][0]["finding_numbers"] == []
 
 
 def test_matrix_history_is_bounded_in_space_and_keeps_visits_without_data(

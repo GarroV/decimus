@@ -256,6 +256,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     _register_overview(app, conf)
     _register_country(app, conf)
     _register_units(app, conf)
+    technical_condition.install(app, conf)
     unit_add.install(app, conf)
     inspection_followup.install(
         app,
@@ -2035,7 +2036,6 @@ def _card_context(
     return dict(
         **журнал_обхода,
         **inspection_remediation.card_context(detail),
-        **technical_condition.card_context(detail, lang=lang, reach=auth.current_reach()),
         **inspection_followup.card_context(
             inspection_id,
             finalized=not detail.inspection.on_review,

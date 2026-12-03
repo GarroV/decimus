@@ -191,6 +191,8 @@
             {% if not loop.first and item.group != loop.previtem.group %}<span class="sidenav__sep" aria-hidden="true"></span>{% endif %}
             {% if item.key == 'ratings' %}
               {% include '_ratings_branch.html' %}
+            {% elif item.key == 'registry' %}
+              {% include '_inspections_branch.html' %}
             {% elif item.path == current_path %}
               <span class="sidenav__current" aria-current="page" data-tour-group="{{ item.group }}" title="{{ title }}">{{ icon(item.icon) }}<span class="sidenav__label">{{ title }}</span>{{ section_dot(item.key) }}</span>
             {% elif item.key == current_key %}
@@ -348,7 +350,15 @@
          title="{{ t('section.' ~ item.key ~ '.title') }}">{{ icon(item.icon) }}<span>{{ t('section.' ~ item.key ~ '.title') }}</span>{{ section_dot(item.key) }}</a>
     {%- endmacro %}
     <nav class="tabbar" data-tour="tabbar" aria-label="{{ t('nav.sections') }}">
-      {% for item in main_tabs %}{{ tab(item, 'tabbar__item') }}{% endfor %}
+      {% for item in main_tabs %}{% if item.key == 'registry' %}
+      <details class="tabbar__more">
+        <summary class="tabbar__item{% if current_key == 'registry' %} is-current{% endif %}">{{ icon(item.icon) }}<span>{{ t('section.registry.title') }}</span></summary>
+        <div class="tabbar__sheet">
+          {{ tab(item, 'tabbar__row') }}
+          <a class="tabbar__row" href="{{ url('/inspections/technical') }}?lang={{ lang }}">{{ icon('task') }}<span>{{ t('technical.title') }}</span></a>
+        </div>
+      </details>
+      {% else %}{{ tab(item, 'tabbar__item') }}{% endif %}{% endfor %}
       {% if more_tabs %}
       <details class="tabbar__more">
         <summary class="tabbar__item{% if current_key in more_tabs|map(attribute='key') %} is-current{% endif %}">{{ icon('dots') }}<span>{{ t('nav.more') }}</span>{% if more_tabs|map(attribute='key')|select('in', notif_state().sections)|list %}<span class="notif-dot" role="img" aria-label="{{ t('notif.new') }}"></span>{% endif %}</summary>

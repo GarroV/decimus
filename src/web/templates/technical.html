@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from 'inspections/_technical.html' import technical_state with context %}
+{% block title %}{{ t('technical.title') }}{% endblock %}
+{% block page_heading %}<header class="page-heading"><h1 class="ov-head__title">{{ t('technical.title') }}</h1></header>{% endblock %}
+{% block body %}
+<div class="technical-page">
+  {% if failed %}<p class="note note--warn" role="alert">{{ t('technical.load_failed') }}</p>{% else %}
+  <form class="technical-filters" method="get">
+    <input type="hidden" name="lang" value="{{ lang }}">
+    <label><span class="field-label">{{ t('technical.unit') }}</span>
+      <select class="input" name="unit" required>
+        <option value="">{{ t('technical.choose_unit') }}</option>
+        {% for unit in units %}<option value="{{ unit.id }}"{% if selected and selected.id == unit.id %} selected{% endif %}>{{ unit.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if technical and technical.matrix.groups %}<label><span class="field-label">{{ t('technical.zone') }}</span>
+      <select class="input" name="zone"><option value="">{{ t('technical.all_zones') }}</option>
+        {% for group in technical.matrix.groups %}<option value="{{ group.zone }}"{% if technical.zone == group.zone %} selected{% endif %}>{{ group.name }}</option>{% endfor %}
+      </select>
+    </label>{% endif %}
+    <button class="btn" type="submit">{{ t('technical.show') }}</button>
+  </form>
+  {% if not selected %}<p class="field-note">{{ t('technical.choose_hint') }}</p>{% else %}
+  <section class="technical-section">
+    <h2>{{ t('technical.cooling') }}</h2>
+    {% if technical.cooling %}<div class="ov-table"><table class="table technical-cooling">
+      <thead><tr><th>{{ t('technical.date') }}</th><th>{{ t('technical.zone') }}</th><th>{{ t('technical.temperature') }}</th><th>{{ t('technical.reading') }}</th></tr></thead>
+      <tbody>{% for record in technical.cooling %}<tr>
+        <td><a href="{{ url('/inspections/' ~ record.inspection_id) }}?lang={{ lang }}#finding-{{ record.finding.n }}">{{ day(record.date) }}</a></td>
+        <td>{{ record.zone_name }}</td><td>{% if record.finding.reading_c is not none %}{{ '%g' % record.finding.reading_c }} °C{% else %}—{% endif %}</td><td>{{ record.finding.text or '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="field-note">{{ t('technical.cooling_empty') }}</p>{% endif %}
+  </section>
+  <section class="technical-section" data-technical-report>
+    <h2>{{ t('technical.history') }}</h2>
+    {% if technical.matrix.rows %}
+    <div class="technical-matrix-legend">
+      {% for status in ('ok', 'issue', 'recorded', 'absent') %}<span>{{ technical_state(status) }}<span>{{ t('technical.matrix.ok') if status == 'ok' else t('technical.matrix.absent') if status == 'absent' else t('technical.' ~ status) }}</span></span>{% endfor %}
+    </div>
+    {% for group in technical.matrix.groups if not technical.zone or technical.zone == group.zone %}
+    <details class="technical-zone" data-technical-zone="{{ group.zone }}"{% if technical.zone %} open{% endif %}>
+      <summary>{{ group.name }}</summary>
+      <div class="ov-table technical-matrix" tabindex="0" aria-label="{{ group.name }}">
+        <table class="table">
+          <colgroup><col>{% for column in technical.matrix.columns %}<col>{% endfor %}</colgroup>
+          <thead><tr><th scope="col">{{ t('technical.matrix.point') }}</th>
+            {% for column in technical.matrix.columns %}<th scope="col"><a href="{{ url('/inspections/' ~ column.inspection_id) }}?lang={{ lang }}">{{ day(column.date) }}</a></th>{% endfor %}
+          </tr></thead>
+          <tbody>{% for row in group.rows %}<tr data-technical-row="{{ row.id }}:{{ row.zone }}">
+            <th scope="row"><button type="button" class="technical-point" data-technical-guidance="{{ row.guidance or row.title }}" data-technical-title="{{ row.title }}">{{ row.title }}</button></th>
+            {% for cell in row.cells %}<td>{{ technical_state(cell.status, cell.reason) }}</td>{% endfor %}
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </details>{% endfor %}
+    {% else %}<p class="field-note">{{ t('technical.history_empty') }}</p>{% endif %}
+  </section>
+  {% endif %}{% endif %}
+</div>
+{% endblock %}

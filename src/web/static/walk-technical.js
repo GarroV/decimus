@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var W = window.DecimusWalk, el = W.el, tx = W.tx;
-  var T = W.technical = {zone: "", filter: "all", busy: false, reasonKey: null, reason: "", selected: null};
+  var T = W.technical = {zone: "", filter: "all", busy: false, selected: null};
   var overlay = null, continueFinish = null, finishIntent = false;
 
   function data() { return (W.state.data || {}).technical || {}; }
@@ -25,7 +25,6 @@
     T.refresh();
     W.post(W.urls.technical, body).then(function (res) {
       if (!res.ok) throw new Error((res.body || {}).message || tx("walk.error"));
-      T.reasonKey = null;
       T.selected = null;
       W.haptic("success");
       if (W.state.data.run_id === runId) W.apply(res.body);
@@ -134,24 +133,8 @@
         if (c.kind === "info") actions.appendChild(btn("walk-link", tx("walk.technical.info"), function () { addRecord(c, "measure"); }));
         if ((c.item_codes || []).some(hasViolationLevel)) actions.appendChild(btn("walk-link", tx("walk.technical.issue"), function () { addRecord(c, "violation"); }));
       }
-      if (c.status !== "issue" && c.status !== "recorded" && c.status !== "na") {
-        actions.appendChild(btn("walk-link", tx("walk.technical.na"), function () { T.reasonKey = key(c); T.reason = ""; W.render(); }));
-      }
       if (terminal(c)) actions.appendChild(btn("walk-link", tx("walk.technical.reset"), function () { save(c, "pending"); }));
       node.appendChild(actions);
-      if (T.reasonKey === key(c)) {
-        var label = el("label", "walk-technical__reason-label", tx("walk.technical.reason"));
-        var input = el("textarea", "walk-technical__input");
-        input.value = T.reason;
-        input.maxLength = 1000;
-        input.rows = 3;
-        input.placeholder = tx("walk.technical.reason_hint");
-        input.addEventListener("input", function () { T.reason = input.value; });
-        label.appendChild(input);
-        node.appendChild(label);
-        node.appendChild(btn("walk-btn", tx("walk.technical.save"), function () { save(c, "na", {reason: T.reason}); }));
-        node.appendChild(btn("walk-link", tx("walk.technical.cancel"), function () { T.reasonKey = null; W.render(); }));
-      }
     }
     return node;
   }
@@ -189,7 +172,7 @@
 
   T.open = function (fromFinish) {
     if (!enabled()) return;
-    T.close(); T.selected = null; T.reasonKey = null;
+    T.close(); T.selected = null;
     finishIntent = fromFinish === true;
     T.filter = finishIntent ? "pending" : "all";
     overlay = el("div", "walk-important-overlay");
@@ -240,7 +223,7 @@
     var header = el("header", "walk-important-head");
     var top = el("div", "walk-important-head__top");
     top.appendChild(W.button("walk-link", T.selected ? "‹ " + tx("walk.technical.back_list") : "‹ " + tx("walk.technical.return"), function () {
-      if (T.selected) { T.selected = null; T.reasonKey = null; T.refresh(); } else T.close();
+      if (T.selected) { T.selected = null; T.refresh(); } else T.close();
     }));
     var close = W.button("walk-important-close", "×", T.close);
     close.setAttribute("aria-label", tx("walk.sheet.close")); top.appendChild(close); header.appendChild(top);

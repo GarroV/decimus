@@ -68,7 +68,7 @@ TECHNICAL_UI_TEXTS = {
     "walk.technical.status.ok": {"ru": "Проверено · всё хорошо", "en": "Checked · all good"},
     "walk.technical.status.issue": {"ru": "Есть замечание", "en": "Issue recorded"},
     "walk.technical.status.recorded": {"ru": "Сведения записаны", "en": "Information recorded"},
-    "walk.technical.status.na": {"ru": "Не применяется", "en": "Not applicable"},
+    "walk.technical.status.na": {"ru": "—", "en": "—"},
     "walk.technical.ok": {"ru": "✓ Проверено, всё хорошо", "en": "✓ Checked, all good"},
     "walk.technical.issue": {"ru": "Есть замечание…", "en": "Record an issue…"},
     "walk.technical.info": {"ru": "Фото и сведения…", "en": "Photo and information…"},

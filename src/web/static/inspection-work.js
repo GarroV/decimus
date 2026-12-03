@@ -4,6 +4,21 @@
   if (window.decimusWorkReady) return;
   window.decimusWorkReady = true;
   document.documentElement.classList.add("work-enhanced");
+  function closeChecks() {
+    var menu = document.querySelector(".sidenav__checks");
+    if (menu && document.documentElement.dataset.navCollapsed === "true") menu.open = false;
+  }
+  document.addEventListener("click", function (event) {
+    var menu = document.querySelector(".sidenav__checks");
+    if (!menu) return;
+    if (!menu.contains(event.target)) closeChecks();
+    else if (event.target.closest("summary")) {
+      menu.style.setProperty("--checks-top", Math.round(menu.getBoundingClientRect().top) + "px");
+    }
+  });
+  document.addEventListener("DOMContentLoaded", closeChecks);
+  document.addEventListener("decimus:navigation", closeChecks);
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeChecks(); });
   document.addEventListener("click", function (event) {
     var button = event.target.closest && event.target.closest("[data-work-choose]");
     if (!button) return;

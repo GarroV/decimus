@@ -1,0 +1,10 @@
+{% set technical_current = request.path.endswith('/inspections/technical') %}
+<details class="sidenav__checks"{% if current_key == 'registry' %} open{% endif %}>
+  <summary class="sidenav__item{% if current_key == 'registry' %} sidenav__current{% endif %}" title="{{ title }}">
+    {{ icon(item.icon) }}<span class="sidenav__label">{{ title }}</span><span class="sidenav__branch-arrow" aria-hidden="true">{{ icon('cright') }}</span>
+  </summary>
+  <nav class="sidenav__sub" aria-label="{{ title }}">
+    <a class="sidenav__subitem{% if current_key == 'registry' and not technical_current %} is-on{% endif %}" href="{{ url('/inspections') }}?lang={{ lang }}"{% if current_key == 'registry' and not technical_current %} aria-current="page"{% endif %}>{{ title }}</a>
+    <a class="sidenav__subitem{% if technical_current %} is-on{% endif %}" href="{{ url('/inspections/technical') }}?lang={{ lang }}"{% if technical_current %} aria-current="page"{% endif %}>{{ t('technical.title') }}</a>
+  </nav>
+</details>

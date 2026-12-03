@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 252 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 253 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -160,6 +160,7 @@
 | `/inspections/<inspection_id>/work` | POST | `inspection_work_add` | `src/web/inspection_followup.py` |
 | `/inspections/<inspection_id>/work/<entry_id>/file` | GET | `inspection_work_file` | `src/web/inspection_followup.py` |
 | `/inspections/<inspection_id>/work/<entry_id>/preview` | GET | `inspection_work_preview` | `src/web/inspection_followup.py` |
+| `/inspections/technical` | GET | `technical_screen` | `src/web/technical_condition.py` |
 | `/login` | GET, POST | `login` | `src/web/auth.py` |
 | `/login/google` | GET | `google_start` | `src/web/auth.py` |
 | `/login/passkey/options` | POST | `passkey_login_options` | `src/web/passkey_login.py` |
@@ -718,6 +719,7 @@
 | `0143_feedback.sql` | `feedback`, `feedback_photos`, `feedback_chat`, `feedback_attempts` |
 | `0145_moldova.sql` | — |
 | `0146_history_no_score.sql` | — |
+| `0147_technical_review_freeze.sql` | — |
 <!-- map:end -->
 
 ## Makefile
