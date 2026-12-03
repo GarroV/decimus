@@ -66,7 +66,7 @@ def explain(detail: InspectionDetail, *, papers: Papers) -> Explained:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError):
         raise LetterError("Движок ответил без правила буквы и расшифровки") from None
     записано = detail.inspection
-    if round(pct, 2) != round(записано.pct, 2) or grade != записано.grade:
+    if записано.pct is None or round(pct, 2) != round(записано.pct, 2) or grade != записано.grade:
         raise LetterError(
             f"Движок по методике {записано.checklist_version} считает {pct:g}% {grade}, а в "
             f"проверке записано {записано.pct:g}% {записано.grade}: объяснять нечего"

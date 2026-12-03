@@ -412,6 +412,12 @@ TEXTS: dict[str, dict[str, str]] = {
     "unit.audits": {"ru": "проверок: {n}", "en": "audits: {n}"},
     "unit.tile.score": {"ru": "Текущая оценка", "en": "Current score"},
     "unit.last": {"ru": "Последняя проверка", "en": "Last audit"},
+    "unit.no_score": {"ru": "без балла", "en": "no score"},
+    "registry.no_score": {"ru": "без балла", "en": "no score"},
+    "unit.no_score.visit": {
+        "ru": "Последний визит {day} — без балла: {reason}",
+        "en": "Latest visit {day} has no score: {reason}",
+    },
     "unit.movement": {"ru": "Движение оценки", "en": "Score movement"},
     "unit.profile": {"ru": "Сведения", "en": "Details"},
     "country.register.hint": {
@@ -529,11 +535,12 @@ TEXTS: dict[str, dict[str, str]] = {
     "registry.review.wait_new": {"ru": "ждёт меньше суток", "en": "waiting under a day"},
     "registry.review.hint": {
         "ru": (
-            "Ждут вычитки. Город и страна отбирают и здесь; период, оценка и вид — только принятые."
+            "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет, "
+            "давно ждущие первыми."
         ),
         "en": (
-            "Awaiting review. City and country filter here too; period, grade and type "
-            "apply to accepted only."
+            "Awaiting review. Country and city filter here too; the period and other filters "
+            "do not, longest waiting first."
         ),
     },
     "accept.foreign": {
@@ -575,6 +582,11 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Историческая из старого отчёта",
         "en": "Historical, from an old report",
     },
+    "card.no_score.reason": {
+        "ru": "Визит без балла: {reason}",
+        "en": "Visit without a score: {reason}",
+    },
+    "card.no_score.source": {"ru": "Источник", "en": "Source"},
     "card.accepted.by": {"ru": "Принята: {by} · {at}", "en": "Accepted: {by} · {at}"},
     "card.accepted.at": {"ru": "Принята · {at}", "en": "Accepted · {at}"},
     "card.accepted.old": {

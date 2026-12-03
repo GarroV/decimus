@@ -514,6 +514,10 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
         "sql1:277ce90a69b55aef04b44b7389254c4241716dd6fb2cd976c1a04dba12dad844"
     ),
     "0143_feedback.sql": ("sql1:3056ada2d995412ac8b7c60bb781dd65d8ce4c24c1165c9b5663296932432977"),
+    "0145_moldova.sql": ("sql1:ad2c16e7a2653432b914731b6c763673e691150a00dd77ca9753a3f981fbafb9"),
+    "0146_history_no_score.sql": (
+        "sql1:96c3c4b243af90d76c6c29a81878199792ae57c6a0e096b372b741f8ed411f7f"
+    ),
 }
 
 

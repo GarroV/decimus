@@ -409,6 +409,16 @@ _METHODOLOGIES_NOTE = (
 )
 
 
+#: Визит без балла (D794): историческая проверка, у которой в старом отчёте нет процента.
+_NO_SCORE_NOTE = (
+    "Some historical entries are visits WITHOUT a score (`no_score: true`): the "
+    "pizzeria was visited on that date but the old report gives no percentage, so "
+    "`pct` and `grade` are null (not zero) and `no_score_reason` plus `source_ref` "
+    "say why and where it came from. Count them as visits only: leave them out of "
+    "any average, trend, ranking or before/after comparison."
+)
+
+
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         name="list_inspections",
@@ -420,7 +430,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "and finding count exactly as they were recorded when that "
             "inspection was completed — nothing is recalculated here. "
             "Optionally filter by unit name and by the date range the "
-            "inspections took place in. " + _METHODOLOGIES_NOTE
+            "inspections took place in. " + _METHODOLOGIES_NOTE + " " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",
@@ -449,7 +459,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "recent inspection first — a series of percentages and letter "
             "grades exactly as recorded at the time of each inspection. No "
             "trend, average, or difference between entries is computed here; "
-            "the caller compares the series itself. " + _METHODOLOGIES_NOTE
+            "the caller compares the series itself. " + _METHODOLOGIES_NOTE + " " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",
@@ -470,7 +480,9 @@ TOOLS: tuple[ToolSpec, ...] = (
             "many inspections and units, total findings, the distribution of "
             "recorded letter grades, and the best- and worst-scoring recorded "
             "inspections. No average score is computed — that number was "
-            "never recorded by the audit engine, so it is not invented here. " + _METHODOLOGIES_NOTE
+            "never recorded by the audit engine, so it is not invented here. "
+            "Visits without a score count as inspections but are left out of the "
+            "grade distribution and of best/worst. " + _METHODOLOGIES_NOTE
         ),
         input_schema={
             "type": "object",
@@ -507,7 +519,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "whether these answers were recorded at all. Returns "
             "found: false, with no error, when the id does not match "
             "any inspection of this tenant (including one that belongs to "
-            "another tenant)."
+            "another tenant). " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",

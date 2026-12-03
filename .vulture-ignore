@@ -220,6 +220,7 @@ methodology_edit
 methodology_disable
 methodology_restore
 methodology_publish
+methodology_important
 
 # Поля и свойства, которые читает только шаблон Jinja. Vulture разбирает
 # Python, разметку он не видит вовсе, поэтому «прочитано из шаблона» для него
@@ -862,3 +863,7 @@ acknowledge
 # Jinja reads these dataclass fields in users/_spaces.html.
 _.frozen_at
 _.is_default
+
+# Фикстура pytest с `autouse=True` (tests/test_db_technical_snapshot.py):
+# включает обязательное техническое завершение каждому тесту файла.
+technical_completion_enabled

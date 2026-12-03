@@ -17,7 +17,7 @@
   <article class="sdetail spanel" aria-labelledby="inspection-title" data-net-error="{{ t('registry.panel.net_error') }}">
     <header class="sdetail__head">
       <span class="grade grade--lg tag {{ c.grade_tone(head.grade) }}">{{ head.grade or '—' }}</span>
-      <b class="mono spanel__pct">{{ head.pct }}</b>
+      <b class="mono spanel__pct">{{ t('registry.no_score') if head.no_score else head.pct }}</b>
       <div class="sdetail__who">
         <div class="tedit__row"><h2 class="sdetail__title" id="inspection-title">{{ head.unit_name }}</h2>{{ unit_pencil(c, head, True) }}</div>
         <p class="sdetail__hint"><b class="sdetail__date">{{ day(head.inspection_date) }}</b> · {{ c.kind }}</p>

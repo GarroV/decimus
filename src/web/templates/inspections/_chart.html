@@ -1,0 +1,45 @@
+{#
+  График баллов проверок во времени (D795) — над итогом и списком «Проверок».
+
+  Серверная разметка, без скриптов: линии — SVG в процентах холста, точки и ромбы
+  — ссылки поверх него (`?inspection=<id>`, панель справа), подпись точки — CSS
+  из `data-tip`. Геометрию считает `registry_chart.build_chart`; шаблон ничего не
+  считает. Нет проверок в отборе — графика нет (пустое состояние показывает список).
+  Ось X — месяцы, ось Y — балл; точка красится по уровню (D552), линия — средний
+  балл за месяц; без балла — ромбы на отдельной полосе под осью.
+#}
+{% if chart %}
+<figure class="rchart{% if not chart.scored %} rchart--noscore{% endif %}" aria-labelledby="rchart-title">
+  <div class="rchart__top">
+    <h2 class="rchart__title" id="rchart-title">{{ t('registry.chart.title') }}</h2>
+    <ul class="rchart__legend">
+      {#- Легенда — только то, что нарисовано: нет линии, точек или ромбов — нет и их пункта. -#}
+      {% if chart.unit_path %}<li><i class="rchart__key rchart__key--unit"></i>{{ filters.unit }}</li>{% endif %}
+      {% if chart.average_path %}
+        <li><i class="rchart__key rchart__key--avg{% if chart.unit_mode %} is-ref{% endif %}"></i>{{ t('registry.chart.legend.avg_ref' if chart.unit_mode else 'registry.chart.legend.avg') }}</li>
+      {% endif %}
+      {% for tone in chart.tones %}<li><i class="rchart__key rchart__key--dot is-{{ tone }}"></i>{{ t('registry.chart.legend.' ~ tone) }}</li>{% endfor %}
+      {% if chart.unscored %}<li><i class="rchart__key rchart__key--nos"></i>{{ t('registry.chart.legend.noscore') }}</li>{% endif %}
+    </ul>
+  </div>
+  <div class="rchart__frame">
+    {% if chart.scored %}<div class="rchart__plot">
+      <svg class="rchart__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {% for line in chart.grid %}<line class="rchart__grid" x1="0" x2="100" y1="{{ line.top }}" y2="{{ line.top }}"/>{% endfor %}
+        {% for tick in chart.ticks if tick.boundary %}<line class="rchart__year" x1="{{ tick.left }}" x2="{{ tick.left }}" y1="0" y2="100"/>{% endfor %}
+        {% if chart.average_path %}<path class="rchart__avg{% if chart.unit_mode %} is-ref{% endif %}" d="{{ chart.average_path }}"/>{% endif %}
+        {% if chart.unit_path %}<path class="rchart__unit" d="{{ chart.unit_path }}"/>{% endif %}
+      </svg>
+      {% for line in chart.grid %}<span class="rchart__ylab" style="top:{{ line.top }}%">{{ line.label }}</span>{% endfor %}
+      {% for dot in chart.dots %}<a class="rchart__dot is-{{ dot.tone }}{% if dot.current %} is-current{% endif %}{% if dot.align %} {{ dot.align }}{% endif %}" style="left:{{ dot.left }}%;top:{{ dot.top }}%" href="{{ dot.href }}" data-drawer-open data-id="{{ dot.id }}" data-tip="{{ dot.tip }}" aria-label="{{ dot.tip|replace('\n', ' · ') }}"></a>{% endfor %}
+    </div>{% endif %}
+    <div class="rchart__lane{% if not chart.unscored %} is-empty{% endif %}">
+      {% for dia in chart.diamonds %}<a class="rchart__dia{% if dia.current %} is-current{% endif %}{% if dia.align %} {{ dia.align }}{% endif %}" style="left:{{ dia.left }}%" href="{{ dia.href }}" data-drawer-open data-id="{{ dia.id }}" data-tip="{{ dia.tip }}" aria-label="{{ dia.tip|replace('\n', ' · ') }}"></a>{% endfor %}
+    </div>
+    <div class="rchart__axis" aria-hidden="true">
+      {% for tick in chart.ticks %}{% if tick.label or tick.year %}<span class="rchart__tick{% if tick.minor %} is-minor{% endif %}" style="left:{{ tick.left }}%">{% if tick.year or tick.label %}<span>{{ tick.label }}</span>{% endif %}{% if tick.year %}<b>{{ tick.year }}</b>{% endif %}</span>{% endif %}{% endfor %}
+    </div>
+  </div>
+  <p class="rchart__hint">{{ t('registry.chart.hint' if chart.scored else 'registry.chart.hint_diamonds') }}</p>
+</figure>
+{% endif %}

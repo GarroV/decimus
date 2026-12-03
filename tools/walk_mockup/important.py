@@ -91,8 +91,7 @@ def prepare(seed: dict) -> None:
     payload = seed["payload"]
     payload["unit"] = "Демо-1"
     zone_names = {
-        zone["code"]: f"Учебная зона {number}"
-        for number, zone in enumerate(payload["zones"], 1)
+        zone["code"]: f"Учебная зона {number}" for number, zone in enumerate(payload["zones"], 1)
     }
     for zone in payload["zones"]:
         zone["title"] = zone_names.get(zone["code"], zone["title"])

@@ -1,0 +1,42 @@
+{#
+  Итог и принятые проверки по месяцам (D795). Строка итога: проверок, из них без
+  балла, пиццерий, средний балл — средний только по проверкам с баллом. Месяцы
+  — новые сверху, у заголовка месяца число проверок и средний. Строка: дата,
+  пиццерия и страна, буква и балл (или «без балла» со ссылкой на источник),
+  нарушения, источник. Строка без балла (`pct is None`) не падает и в средний не
+  входит. Строка целиком — ссылка на проверку (растянутая ссылка пиццерии), а
+  ссылка на источник стоит поверх неё, вложенных ссылок нет.
+#}
+<p class="rsum">
+  {{- t('registry.sum.main', total=summary.total, unscored=summary.unscored, units=summary.units) -}}
+  {%- if summary.average is not none %} · <b>{{ t('registry.sum.avg', avg=fmt_number(summary.average, lang)) }}</b>{% endif %} · {{ t('registry.sum.order') }}
+</p>
+{% for group in month_groups %}
+<section class="rmonth" aria-label="{{ t('registry.month.' ~ group.month) }} {{ group.year }}">
+  <h3 class="rmonth__head">{{ t('registry.month.' ~ group.month) }} {{ group.year }}<small>{{ t('registry.month.summary', n=group.rows|length) }}{% if group.average is not none %} · {{ t('registry.month.avg', avg=fmt_number(group.average, lang)) }}{% endif %}</small></h3>
+  <ul class="rrows">
+    {% for row in group.rows %}
+    {% set current = split_open and picked == row.id %}
+    <li class="rrow{% if current %} is-current{% endif %}{% if row.retracted %} is-frozen{% endif %}" data-id="{{ row.id }}">
+      <span class="rrow__date">{{ row.inspection_date.strftime('%d.%m.%Y') }}</span>
+      <span class="rrow__unit"><a class="rrow__link" href="{{ select_url(inspection=row.id) }}" data-drawer-open{% if current %} aria-current="true"{% endif %}>{{ row.unit_name }}</a>{% set country = row_country(row) %}{% if country %}<small>{{ country }}</small>{% endif %}</span>
+      <span class="rrow__result">
+        {% if is_scored(row) %}
+          <span class="grade tag {{ grade_tone(row.grade) }} rrow__grade">{{ row.grade or '—' }}</span><b class="rrow__score">{{ row.pct }}</b>
+        {% else %}
+          <span class="grade tag rrow__grade is-none">—</span><span class="rrow__none">{{ t('registry.row.noscore') }}</span>
+          {% set link = source_url(row) %}{% if link %}<a class="rrow__src" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ t('registry.row.source_open', source=source_label(row, lang) or t('registry.row.source_generic')) }}</a>{% endif %}
+        {% endif %}
+      </span>
+      <span class="rrow__finds">
+        {%- if not is_scored(row) %}{{ row.no_score_reason or t('registry.row.visit_only') }}
+        {%- elif row.findings_count %}{{ t('registry.row.violations', n=row.findings_count) }}
+        {%- else %}{{ t('registry.row.violations_none') }}{% endif -%}
+        {%- if row.retracted %} · <span class="srow__err">{{ t('state.retracted') }}</span>{% endif -%}
+      </span>
+      <span class="rrow__source">{% set kind = source_label(row, lang) %}{% if kind %}<span class="rrow__tag">{{ kind }}</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}

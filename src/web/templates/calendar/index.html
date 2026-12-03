@@ -63,7 +63,7 @@
                   {% endfor %}
                 {% endfor %}
                 {% for row in day.shown %}
-                  <a class="cal__item" href="{{ card_href(row) }}" title="{{ row.unit_name }} · {{ row.grade }}"><span class="cal__unit">{{ row.unit_name }}</span><b class="cal__grade">{{ row.grade }}</b></a>
+                  <a class="cal__item" href="{{ card_href(row) }}" title="{{ row.unit_name }} · {{ row.grade if row.grade is not none else t('registry.no_score') }}"><span class="cal__unit">{{ row.unit_name }}</span><b class="cal__grade">{{ row.grade if row.grade is not none else '—' }}</b></a>
                 {% endfor %}
                 {% if day.more %}<a class="cal__more" href="{{ day_href(day.day) }}">{{ t('calendar.more', count=day.more) }}</a>{% endif %}
               {% endif %}

@@ -395,9 +395,12 @@ def _trend(history: tuple[InspectionRow, ...]) -> float | None:
     Это разность двух уже записанных процентов, а не пересчёт оценки: оценку
     считает только движок (`CLAUDE.md`).
     """
-    if len(history) < 2:
+    # Визит без балла (D794) оценки не имеет: движение — между двумя последними
+    # проверками С оценкой.
+    оценки = [row.pct for row in history if row.pct is not None]
+    if len(оценки) < 2:
         return None
-    return round(history[0].pct - history[1].pct, 1)
+    return round(оценки[0] - оценки[1], 1)
 
 
 def _one_country(
@@ -563,7 +566,7 @@ def country_param_redirect() -> Response | None:
     return redirect(url_for("country", code=code) + slice_query())
 
 
-def index_redirect(lang_in_url: bool, lang: str) -> Response | None:
+def index_redirect(lang: str) -> Response | None:
     """Единственная страна (после отбора «Мои страны») без отбора девелопера — сразу в неё."""
     страны, _ = _filtered(country_data.countries(reach=auth.current_reach()), None, lang)
     if len(страны) == 1 and not request.args.get("dev"):
