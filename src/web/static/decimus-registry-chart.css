@@ -9,7 +9,7 @@
    `preserveAspectRatio="none"`, штрих не масштабируется (`vector-effect`);
    точки, ромбы и подписи — HTML поверх, в процентах холста, поэтому кружки не
    сплющиваются с шириной экрана и не требуют прокрутки на 390px. Подсказка —
-   `data-tip` и `:hover` / `:focus-visible`, скрипт её не рисует. */
+   `data-chart-tip` и `:hover` / `:focus-visible`, скрипт её не рисует. */
 
 /* ── кнопка «Ждут приёмки · N» у заголовка ─────────────────────────────── */
 .page-heading { display: flex; align-items: flex-start; gap: var(--space-6); flex-wrap: wrap; }
@@ -80,10 +80,12 @@
 .rchart--noscore .rchart__lane { margin-top: var(--space-2); }
 .rchart__hint { margin: var(--space-3) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
 
-/* Подсказка: чистый CSS — без скрипта работает и при наведении, и по Tab. Центр над
+/* data-chart-tip отделён от общих [data-tip]: их top при наведении конфликтует
+   с bottom подсказки графика и растягивает фон отдельно от текста.
+   Подсказка: чистый CSS — без скрипта работает и при наведении, и по Tab. Центр над
    точкой; у краёв холста (`is-left` / `is-right`) выровнена к краю, не вылезая за него. */
 .rchart__dot::after, .rchart__dia::after {
-  content: attr(data-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 5;
+  content: attr(data-chart-tip); position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 5;
   transform: translateX(-50%) rotate(0deg); width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 8px;
   background: var(--ink); color: var(--surface); font-size: 12px; line-height: 16px; font-weight: var(--w-regular);
   white-space: pre-line; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s;

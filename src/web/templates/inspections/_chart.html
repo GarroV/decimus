@@ -3,7 +3,7 @@
 
   Серверная разметка, без скриптов: линии — SVG в процентах холста, точки и ромбы
   — ссылки поверх него (`?inspection=<id>`, панель справа), подпись точки — CSS
-  из `data-tip`. Геометрию считает `registry_chart.build_chart`; шаблон ничего не
+  из `data-chart-tip`. Геометрию считает `registry_chart.build_chart`; шаблон ничего не
   считает. Нет проверок в отборе — графика нет (пустое состояние показывает список).
   Ось X — месяцы, ось Y — балл; точка красится по уровню (D552), линия — средний
   балл за месяц; без балла — ромбы на отдельной полосе под осью.
@@ -31,10 +31,10 @@
         {% if chart.unit_path %}<path class="rchart__unit" d="{{ chart.unit_path }}"/>{% endif %}
       </svg>
       {% for line in chart.grid %}<span class="rchart__ylab" style="top:{{ line.top }}%">{{ line.label }}</span>{% endfor %}
-      {% for dot in chart.dots %}<a class="rchart__dot is-{{ dot.tone }}{% if dot.current %} is-current{% endif %}{% if dot.align %} {{ dot.align }}{% endif %}" style="left:{{ dot.left }}%;top:{{ dot.top }}%" href="{{ dot.href }}" data-drawer-open data-id="{{ dot.id }}" data-tip="{{ dot.tip }}" aria-label="{{ dot.tip|replace('\n', ' · ') }}"></a>{% endfor %}
+      {% for dot in chart.dots %}<a class="rchart__dot is-{{ dot.tone }}{% if dot.current %} is-current{% endif %}{% if dot.align %} {{ dot.align }}{% endif %}" style="left:{{ dot.left }}%;top:{{ dot.top }}%" href="{{ dot.href }}" data-drawer-open data-id="{{ dot.id }}" data-chart-tip="{{ dot.tip }}" aria-label="{{ dot.tip|replace('\n', ' · ') }}"></a>{% endfor %}
     </div>{% endif %}
     <div class="rchart__lane{% if not chart.unscored %} is-empty{% endif %}">
-      {% for dia in chart.diamonds %}<a class="rchart__dia{% if dia.current %} is-current{% endif %}{% if dia.align %} {{ dia.align }}{% endif %}" style="left:{{ dia.left }}%" href="{{ dia.href }}" data-drawer-open data-id="{{ dia.id }}" data-tip="{{ dia.tip }}" aria-label="{{ dia.tip|replace('\n', ' · ') }}"></a>{% endfor %}
+      {% for dia in chart.diamonds %}<a class="rchart__dia{% if dia.current %} is-current{% endif %}{% if dia.align %} {{ dia.align }}{% endif %}" style="left:{{ dia.left }}%" href="{{ dia.href }}" data-drawer-open data-id="{{ dia.id }}" data-chart-tip="{{ dia.tip }}" aria-label="{{ dia.tip|replace('\n', ' · ') }}"></a>{% endfor %}
     </div>
     <div class="rchart__axis" aria-hidden="true">
       {% for tick in chart.ticks %}{% if tick.label or tick.year %}<span class="rchart__tick{% if tick.minor %} is-minor{% endif %}" style="left:{{ tick.left }}%">{% if tick.year or tick.label %}<span>{{ tick.label }}</span>{% endif %}{% if tick.year %}<b>{{ tick.year }}</b>{% endif %}</span>{% endif %}{% endfor %}
