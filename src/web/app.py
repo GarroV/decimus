@@ -630,7 +630,7 @@ def _register_country(app: Flask, conf: Settings) -> None:
             return по_параметру
         # Язык переезжает, только если его выбрали в адресе: иначе переход в
         # единственную страну вешал бы `?lang=` умолчания.
-        переход = country_page.index_redirect(bool(request.args.get("lang")), язык)
+        переход = country_page.index_redirect(язык)
         if переход is not None:
             return переход
         # Рабочая зона не пустует: без страны в адресе справа сразу первая
