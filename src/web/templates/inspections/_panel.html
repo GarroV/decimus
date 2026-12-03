@@ -57,7 +57,7 @@
         {% if head.partner %}<div><dt>{{ t('card.fact.partner') }}</dt><dd>{{ head.partner }}</dd></div>{% endif %}
         <div><dt>{{ t('registry.panel.checklist') }}</dt><dd>{{ c.checklist_name }}</dd></div>
       </dl>
-      {% if head.is_legacy %}<p class="ssec__note">{{ t('card.legacy.title') }}</p>{% endif %}
+      {% if head.no_score %}<p class="ssec__note">{{ t('card.no_score.title') }}</p>{% elif head.is_legacy %}<p class="ssec__note">{{ t('card.legacy.title') }}</p>{% endif %}
     </section>
 
     {{ explain_block(c) }}

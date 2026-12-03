@@ -66,6 +66,13 @@ def test_карточка_визита_без_балла_пишет_слова_�
     assert ждём in страница
     assert ПРИЧИНА in страница and ИСТОЧНИК in страница
     assert "None" not in страница
+    # Карточка не говорит об оценке, которой нет, и не зовёт к предписанию.
+    заголовок = {"ru": "Исторический визит без оценки", "en": "Historical visit without a score"}
+    assert заголовок[язык] in страница
+    assert "оценка по методике того времени" not in страница
+    assert "scored under the methodology" not in страница
+    assert "Нарушений не зафиксировано" not in страница
+    assert "/actions/prescriptions/new" not in страница
 
 
 @pytest.mark.parametrize(("язык", "ждём"), [("ru", "без балла"), ("en", "no score")])

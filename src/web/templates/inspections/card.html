@@ -58,8 +58,13 @@
   {% if head.is_legacy %}
     <div class="note mt-gap">
       <div>
+        {% if head.no_score %}
+        <div class="note__title">{{ t('card.no_score.title') }}</div>
+        <div class="note__text">{{ t('card.no_score.text') }}</div>
+        {% else %}
         <div class="note__title">{{ t('card.legacy.title') }}</div>
         <div class="note__text">{{ t('card.legacy.text', method=detail.legacy_method or t('card.legacy.unlabelled'), status=detail.reported_status or '—') }}</div>
+        {% endif %}
       </div>
     </div>
   {% endif %}

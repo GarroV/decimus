@@ -2068,6 +2068,9 @@ def _card_context(
             and своя
             and not detail.inspection.on_review
             and not detail.inspection.retracted
+            # Визит без балла (D794) — только факт визита: основанием предписания
+            # ему быть не из чего.
+            and not detail.inspection.no_score
         ),
         sheet=лист,
         may_accept=можно_подтвердить,
