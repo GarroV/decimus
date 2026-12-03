@@ -587,6 +587,25 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "Visit without a score: {reason}",
     },
     "card.no_score.source": {"ru": "Источник", "en": "Source"},
+    "card.no_score.title": {
+        "ru": "Исторический визит без оценки",
+        "en": "Historical visit without a score",
+    },
+    "card.no_score.text": {
+        "ru": (
+            "В старом отчёте процента нет: здесь только факт визита, причина и ссылка "
+            "на источник. В средние, рейтинги и движение баллов визит не входит."
+        ),
+        "en": (
+            "The old report has no percentage: this is only the fact of the visit, the "
+            "reason and a link to the source. It is not counted in averages, ratings or "
+            "score trends."
+        ),
+    },
+    "card.no_score.findings": {
+        "ru": "Замечания старого отчёта сюда не переносились — они в источнике.",
+        "en": "The old report's remarks were not transferred here — see the source.",
+    },
     "card.accepted.by": {"ru": "Принята: {by} · {at}", "en": "Accepted: {by} · {at}"},
     "card.accepted.at": {"ru": "Принята · {at}", "en": "Accepted · {at}"},
     "card.accepted.old": {

@@ -346,7 +346,7 @@
         {{ finding_card(c, finding, can_proof, panel) }}
       {% endfor %}
     {% else %}
-      <div class="ov-card__empty">{{ t('card.findings.empty') }}</div>
+      <div class="ov-card__empty">{{ t('card.no_score.findings') if c.head.no_score else t('card.findings.empty') }}</div>
     {% endif %}
   </section>
 
