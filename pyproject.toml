@@ -254,6 +254,11 @@ known_first_party = [
     "open_demo_notices",
     "open_demo_people",
     "open_demo_reviews",
+    # tools/walk_mockup: build.py берёт соседние important/methodology, а те —
+    # tests/web_harness, всё через sys.path (сборка макета обхода, не пакет).
+    "important",
+    "methodology",
+    "web_harness",
 ]
 # engine/ сканируется: иначе объявленные зависимости движка выглядят
 # неиспользуемыми, и проверку пришлось бы глушить списком исключений.

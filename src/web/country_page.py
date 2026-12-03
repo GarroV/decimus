@@ -566,7 +566,7 @@ def country_param_redirect() -> Response | None:
     return redirect(url_for("country", code=code) + slice_query())
 
 
-def index_redirect(lang_in_url: bool, lang: str) -> Response | None:
+def index_redirect(lang: str) -> Response | None:
     """Единственная страна (после отбора «Мои страны») без отбора девелопера — сразу в неё."""
     страны, _ = _filtered(country_data.countries(reach=auth.current_reach()), None, lang)
     if len(страны) == 1 and not request.args.get("dev"):
