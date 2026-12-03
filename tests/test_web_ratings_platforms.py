@@ -181,7 +181,7 @@ def test_карты_пиццерии_на_google_и_яндексе(monkeypatch: 
     html = получить(monkeypatch, "/ratings/maps")
 
     assert "Пиццерии на картах" in html and "Бухарест-1" in html
-    assert "4.70" in html and ">Google<" in html and ">Яндекс<" in html
+    assert "4.70" in html and ">Google<" in html and ">Яндекс<" not in html
 
 
 def test_раздел_не_пуст_когда_оценки_есть_а_реестра_пиццерий_нет(
@@ -210,3 +210,95 @@ def test_раздел_не_пуст_когда_оценки_есть_а_реес
         "glovo": (88.0, 100),
     }
     assert вид.countries[0].scores["wolt"].avg == 8.7
+
+
+@pytest.mark.parametrize("providers", [(2,), (1,), (2, 1), ()])
+def test_maps_show_available_services_without_judgements(monkeypatch, providers):
+    from src.db.maps_store import MapListing
+    from src.ratings.maps import CountryMaps, MapScore
+
+    build_maps = rp.build_maps
+    подготовить(monkeypatch)
+    monkeypatch.setattr(rp.agg_store, "units", lambda *_a: (_unit("a", "Demo-1"),))
+    monkeypatch.setattr(
+        rp.maps_store,
+        "unit_listings",
+        lambda p, units: (
+            {"a": MapListing(3.4 if p == 2 else 4.7, 120, СЕГОДНЯ, "https://example.com/card")}
+            if p in providers
+            else {}
+        ),
+    )
+    view = build_maps(("RO",), today=СЕГОДНЯ)
+    assert view is not None
+    assert [p.key for p in view.platforms] == [str(p) for p in providers]
+    monkeypatch.setattr(screen.ratings_platforms, "build_maps", lambda *_a, **_k: view)
+    monkeypatch.setattr(
+        screen,
+        "_maps",
+        lambda groups, *_a: tuple(
+            CountryMaps(
+                name, {p: MapScore(4.7, 120, int(p in providers), 0.3) for p in (2, 1)}, СЕГОДНЯ
+            )
+            for name, _ in groups
+        ),
+    )
+    html = получить(monkeypatch, "/ratings/maps")
+    assert all(
+        label not in html
+        for label in ("Google ниже", "Данные устарели", "Нет привязки Google", "Яндекс − Google")
+    )
+    assert "rt-delta" not in html and "<meter" not in html and 'class="rt-stale"' not in html
+    if providers:
+        assert "отзывов: 120" in html and "27.10.2026" in html
+        assert 'href="https://example.com/card"' in html
+    else:
+        assert "данных карт пока нет" in html
+
+
+def test_maps_keep_zero_reviews_and_distinguish_missing_data_from_read_failure(monkeypatch):
+    from src.db.errors import RatingsError
+    from src.db.maps_store import MapListing
+
+    monkeypatch.setattr(rp.agg_store, "units", lambda *_a: (_unit("a", "Demo-1"),))
+    monkeypatch.setattr(
+        rp.maps_store,
+        "unit_listings",
+        lambda p, units: (
+            {"a": MapListing(0.0, 0, date(2025, 1, 1), "javascript:alert(1)")} if p == 1 else {}
+        ),
+    )
+    view = rp.build_maps(("RO",), today=СЕГОДНЯ)
+    assert view and [p.key for p in view.platforms] == ["1"]
+    cell = view.rows[0].cells["1"]
+    assert cell.state == coverage.UNRATED and cell.score is None
+    assert cell.reviews == 0 and cell.source_url is None
+    assert cell.stale is False and cell.on_date == date(2025, 1, 1)
+
+    def failed(*_a):
+        raise RatingsError("Fixture source unavailable")
+
+    monkeypatch.setattr(rp.maps_store, "unit_listings", failed)
+    assert rp.build_maps(("RO",), today=СЕГОДНЯ) is None
+
+
+def test_home_map_rows_only_include_services_with_data():
+    from src.web.home_ratings_block import Block, Column, MapScore
+
+    column = Column(
+        "RO",
+        False,
+        None,
+        None,
+        None,
+        None,
+        (
+            MapScore(2, None, None, 0),
+            MapScore(1, 4.7, 0.3, 120),
+        ),
+    )
+    assert Block(columns=(column,)).map_providers == (1,)
+    from dataclasses import replace
+
+    without_reviews = replace(column, maps=(MapScore(2, None, None, 0, 1),))
+    assert Block(columns=(without_reviews,)).map_providers == (2,)

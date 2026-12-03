@@ -286,3 +286,32 @@ def unit_latest(provider_id: int) -> dict[str, tuple[float, date]]:
             f"Оценки пиццерий на картах не прочитались ({exc.__class__.__name__})"
         ) from exc
     return {str(r[0]): (float(r[1]), r[2]) for r in rows}
+
+
+@dataclass(frozen=True)
+class MapListing:
+    score: float
+    reviews: int
+    on_date: date
+    source_url: str | None
+
+
+def unit_listings(provider_id: int, units: Sequence[str]) -> dict[str, MapListing]:
+    """Последние факты выбранных пиццерий, включая карточки без отзывов."""
+    if not units:
+        return {}
+    sql = """
+        select distinct on (c.dodo_id) c.dodo_id, r.avg_rating, r.ratings_count,
+               r.on_date, c.pointer_link
+        from maps.ratings r join maps.companies c on c.uuid = r.company_uuid
+        where c.dodo_id = any(%s) and r.provider_id = %s and c.excluded_reason is null
+        order by c.dodo_id, r.on_date desc, r.loaded_at desc, c.uuid
+    """
+    try:
+        with connection(check_environment().dsn) as conn:
+            rows = conn.execute(sql, (list(units), provider_id)).fetchall()
+    except psycopg.Error as exc:
+        raise RatingsError(
+            f"Карточки пиццерий на картах не прочитались ({exc.__class__.__name__})"
+        ) from exc
+    return {str(r[0]): MapListing(float(r[1]), int(r[2]), r[3], r[4]) for r in rows}

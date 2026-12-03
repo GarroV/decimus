@@ -302,18 +302,19 @@ SECTION_TEXTS.update(
 
 SECTION_TEXTS.update(
     {
-        "ratings.d746.maps.all": {"ru": "Все пиццерии", "en": "All pizzerias"},
-        "ratings.d746.maps.low": {"ru": "Google ниже 4,0", "en": "Google below 4.0"},
-        "ratings.d746.maps.stale": {"ru": "Данные устарели", "en": "Stale ratings"},
-        "ratings.d746.maps.missing": {"ru": "Нет привязки Google", "en": "Google not linked"},
-        "ratings.d746.maps.difference": {"ru": "Яндекс − Google", "en": "Yandex − Google"},
+        "ratings.maps.facts.hint": {
+            "ru": "Доступные сервисы, полученные оценки и даты данных. Шкала оценок — от 0 до 5.",
+            "en": "Available services, reported ratings and data dates. Ratings range from 0 to 5.",
+        },
+        "ratings.maps.facts.none": {
+            "ru": "По выбранным пиццериям данных карт пока нет.",
+            "en": "No map data is available for the selected pizzerias yet.",
+        },
+        "ratings.maps.facts.unrated": {"ru": "Пока нет оценок", "en": "No ratings yet"},
+        "ratings.maps.facts.date": {"ru": "Данные на {date}", "en": "Data dated {date}"},
+        "ratings.maps.facts.source": {"ru": "Источник в Pointer", "en": "Source in Pointer"},
     }
 )
-
-SECTION_TEXTS["ratings.d746.maps.scale"] = {
-    "ru": "Шкала полос: 4,0–5,0",
-    "en": "Bar scale: 4.0–5.0",
-}
 
 SECTION_TEXTS["ratings.d746.no_hard_data"] = {
     "ru": "Данных о хард-нарушениях за выбранный период нет",

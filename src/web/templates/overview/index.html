@@ -184,7 +184,7 @@
                 <span class="hm-rb__label{% if first %} is-first{% endif %}">{{ t('ratings.maps.provider.' ~ provider) }}</span>
                 {% for col in cols %}
                   {% set m = col.map_of(provider) %}
-                  <span class="hm-rb__cell{% if col.is_total %} is-total{% endif %}{% if first %} is-first{% endif %}">{% if m and m.avg is not none %}{{ '%.2f'|format(m.avg) }} {{ delta(m.delta, '%+.2f') }}{% else %}—{% endif %}</span>
+                  <span class="hm-rb__cell{% if col.is_total %} is-total{% endif %}{% if first %} is-first{% endif %}">{% if m and m.avg is not none %}{{ '%.2f'|format(m.avg) }}{% else %}—{% endif %}</span>
                 {% endfor %}
               {% endfor %}
               {#- Агрегаторы (D557): в родной шкале каждого, как на «Рейтингах». -#}
