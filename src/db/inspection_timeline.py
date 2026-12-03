@@ -30,6 +30,7 @@ where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
   and (%(selected)s::text[] is null or u.country = any(%(selected)s))
   and i.status = 'finalized'
+  and not i.no_score  -- визит без балла оценки не имеет (D794)
   and i.inspection_date <= %(today)s
 group by 1 order by 1
 """
@@ -85,6 +86,7 @@ where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
   and (%(selected)s::text[] is null or u.country = any(%(selected)s))
   and i.status = 'finalized'
+  and not i.no_score  -- визит без балла оценки не имеет (D794)
   and i.inspection_date <= %(today)s
 group by 1 order by 1
 """

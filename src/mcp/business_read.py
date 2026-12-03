@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 from src.db import agg_store, dodois_metrics
 from src.db import ratings_read as read
@@ -17,6 +17,7 @@ from src.db.reach import Reach, reach_of
 from src.domain import quality as q
 from src.domain.country_currency import currency_of
 from src.ratings import quality_data as quality
+from src.ratings.sales import sales_totals
 
 from .db_target import config_refusal
 from .errors import ToolError
@@ -109,11 +110,14 @@ def _change(value: Any, before: Any) -> dict[str, str | None]:
         return {"absolute": None, "percent": None}
     now, old = Decimal(str(value)), Decimal(str(before))
     delta = now - old
-    return _json(
-        {
-            "absolute": delta,
-            "percent": (delta / abs(old) * 100).quantize(Decimal(".01")) if old else None,
-        }
+    return cast(
+        dict[str, "str | None"],
+        _json(
+            {
+                "absolute": delta,
+                "percent": (delta / abs(old) * 100).quantize(Decimal(".01")) if old else None,
+            }
+        ),
     )
 
 
@@ -146,13 +150,13 @@ def _sales_values(
     if len(currencies) > 1:
         raise ToolError(f"В стране {code} за {month:%Y-%m} разные валюты: суммы не объединяются")
     currency = next(iter(currencies), currency_of(code))
-    totals = quality.sales_totals(rows, aggregator_orders=sum(r.orders for r in aggs))
+    totals = sales_totals(rows, aggregator_orders=sum(r.orders for r in aggs))
     money = bool(rows) and currency is not None
     revenue = sum(totals.revenue.values(), Decimal(0)) if money else None
     covered_orders = sum(r.orders for r in rows)
     # Quality applies the aggregator fallback per unit before adding country totals.
     unit_orders = [
-        quality.sales_totals(
+        sales_totals(
             [r for r in rows if r.dodo_id == uid],
             aggregator_orders=sum(r.orders for r in aggs if r.dodo_id == uid),
         ).orders
@@ -164,42 +168,45 @@ def _sales_values(
         sum(r.other for r in unit_orders),
     )
     groups = {"aggregators": orders.aggregators, "app_site": orders.app_site, "other": orders.other}
-    return _json(
-        {
-            "month": month.strftime("%Y-%m"),
-            "available": bool(rows),
-            "currency": currency,
-            "revenue": revenue,
-            "orders": orders.total if rows or aggs else None,
-            "orders_with_revenue": covered_orders if rows else None,
-            "average_check": (revenue / covered_orders).quantize(Decimal(".01"))
-            if revenue is not None and covered_orders
-            else None,
-            "channels": {
-                channel: {
-                    "orders": totals.channel_orders.get(channel, 0),
-                    "revenue": totals.revenue.get(channel) if money else None,
-                    "average_check": (
-                        totals.revenue[channel] / totals.channel_orders[channel]
-                    ).quantize(Decimal(".01"))
-                    if money and totals.channel_orders.get(channel)
-                    else None,
-                }
-                for channel in sorted(totals.revenue)
-            },
-            "source_groups": {
-                name: {"orders": count, "share": q.share(count, orders.total)}
-                for name, count in groups.items()
-            },
-            "sources": {
-                source: {
-                    "orders": count,
-                    "share": q.share(count, covered_orders),
-                    "revenue": totals.revenue_by_source.get(source) if money else None,
-                }
-                for source, count in sorted(totals.source_orders.items())
-            },
-        }
+    return cast(
+        dict[str, Any],
+        _json(
+            {
+                "month": month.strftime("%Y-%m"),
+                "available": bool(rows),
+                "currency": currency,
+                "revenue": revenue,
+                "orders": orders.total if rows or aggs else None,
+                "orders_with_revenue": covered_orders if rows else None,
+                "average_check": (revenue / covered_orders).quantize(Decimal(".01"))
+                if revenue is not None and covered_orders
+                else None,
+                "channels": {
+                    channel: {
+                        "orders": totals.channel_orders.get(channel, 0),
+                        "revenue": totals.revenue.get(channel) if money else None,
+                        "average_check": (
+                            totals.revenue[channel] / totals.channel_orders[channel]
+                        ).quantize(Decimal(".01"))
+                        if money and totals.channel_orders.get(channel)
+                        else None,
+                    }
+                    for channel in sorted(totals.revenue)
+                },
+                "source_groups": {
+                    name: {"orders": count, "share": q.share(count, orders.total)}
+                    for name, count in groups.items()
+                },
+                "sources": {
+                    source: {
+                        "orders": count,
+                        "share": q.share(count, covered_orders),
+                        "revenue": totals.revenue_by_source.get(source) if money else None,
+                    }
+                    for source, count in sorted(totals.source_orders.items())
+                },
+            }
+        ),
     )
 
 
@@ -323,7 +330,7 @@ def _quality_values(
             maps=[{"provider": p, "score": s, "reviews": n} for p, s, n in row.maps],
             maps_carried_from=dict(row.maps_carried),
         )
-    return _json(result)
+    return cast(dict[str, Any], _json(result))
 
 
 def quality_summary(
@@ -369,16 +376,16 @@ def quality_summary(
                 }
             )
             previous_units = [({u.dodo_id: u for u in row.units}, row.currency) for row in rows[1:]]
-            for row in sorted(now.units, key=lambda u: (u.name.casefold(), u.dodo_id)):
+            for unit_row in sorted(now.units, key=lambda u: (u.name.casefold(), u.dodo_id)):
                 units.append(
                     {
-                        "unit_id": row.dodo_id,
-                        "name": row.name,
+                        "unit_id": unit_row.dodo_id,
+                        "name": unit_row.name,
                         "country": code,
-                        **_quality_values(row, currency=now.currency),
+                        **_quality_values(unit_row, currency=now.currency),
                         "comparison": {
-                            key: _quality_values(values[row.dodo_id], currency=currency)
-                            if row.dodo_id in values
+                            key: _quality_values(values[unit_row.dodo_id], currency=currency)
+                            if unit_row.dodo_id in values
                             else None
                             for key, (values, currency) in zip(
                                 ("previous_month", "previous_year"), previous_units, strict=True

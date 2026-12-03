@@ -115,8 +115,44 @@ def current_only(store: Store, *, tenant: str, code: str | None, version: str | 
 
 def legacy_version(label: str | None) -> str:
     """Версия исторической: `legacy:<метка>` — заведомо не версия хранилища."""
-    метка = _NOT_IN_VERSION.sub("-", (label or "").strip()) or UNLABELLED
+    метка = _NOT_IN_VERSION.sub("-", (label or "").strip())
+    # Метку нередко приносят уже с приставкой («legacy:Qvalon 133»): вторая сделала
+    # бы «legacy:legacy:…».
+    метка = метка.removeprefix(LEGACY_VERSION_PREFIX).strip() or UNLABELLED
     return f"{LEGACY_VERSION_PREFIX}{метка}"
+
+
+def no_score_visit(
+    *,
+    no_score: bool,
+    reason: str | None,
+    pct: float | None,
+    grade: str | None,
+    source_ref: str | None,
+) -> str | None:
+    """Визит без оценки (D794): вернуть причину, если он заведён явно; иначе `None`.
+
+    Отсутствие `reported_pct` без явного `no_score` — по-прежнему отказ (вызывающий
+    сам его даёт): балл не должен теряться случайно. С признаком — процент и буква
+    не передаются, причина и источник обязательны.
+    """
+    if not no_score:
+        if reason:
+            raise ToolError("no_score_reason — только вместе с no_score=true")
+        return None
+    if pct is not None or grade is not None:
+        raise ToolError(
+            "no_score=true — визит без балла: reported_pct и reported_grade не передаются. "
+            "Балл в отчёте есть — уберите no_score"
+        )
+    if not reason:
+        raise ToolError(
+            "С no_score=true назовите причину no_score_reason — коротко, почему балла нет "
+            "(«только текст замечаний», «таблица с галочками без итога», «пустая строка с датой»)"
+        )
+    if not (source_ref or "").strip():
+        raise ToolError("С no_score=true нужна ссылка на источник source_ref (страница Buildin)")
+    return reason
 
 
 def refuse_history_choice(code: str | None, version: str | None) -> None:
