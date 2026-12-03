@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Обучение — прототип DECIMUS</title>
+  <link rel="icon" href="__LOGO__">
+  <!-- STYLES -->
+</head>
+<body>
+  <div class="prototype-note">Прототип · демонстрационные данные <span>Работает без подключения к iSpring</span></div>
+  <div class="prototype-shell">
+    <aside class="sidenav" aria-label="Разделы DECIMUS">
+      <div class="sidenav__brand"><img class="sidenav__logo" src="__LOGO__" alt=""><span class="sidenav__name"><b>DECIMUS</b><small>Dodo · прототип</small></span></div>
+      <div class="sidenav__list">
+        <span class="sidenav__item nav-context">{icon:globe}<span>Главная</span></span>
+        <span class="sidenav__item nav-context">{icon:task}<span>Проверки</span></span>
+        <span class="sidenav__item nav-context">{icon:cal}<span>Календарь</span></span>
+        <span class="sidenav__sep"></span>
+        <span class="sidenav__item nav-context">{icon:globe}<span>Страны</span></span>
+        <span class="sidenav__item nav-context">{icon:graph}<span>Рейтинги</span></span>
+        <span class="sidenav__item nav-context">{icon:graph}<span>Качество</span></span>
+        <span class="sidenav__current" aria-current="page">{icon:book}<span>Обучение</span></span>
+        <span class="sidenav__sep"></span>
+        <span class="sidenav__item nav-context">{icon:sliders}<span>Администрирование</span></span>
+      </div>
+      <div class="sidenav__foot"><button class="btn theme-button" data-theme-toggle>{icon:moon}<span>Тёмная тема</span></button></div>
+      <div class="sidenav__user"><span class="prototype-avatar">УК</span><span class="sidenav__who"><b>Управляющая компания</b><small>Просмотр прототипа</small></span></div>
+    </aside>
+    <main id="main" class="training-main">
+      <header class="page-head"><div><h1>Обучение <button class="help-button" id="help" aria-label="Как считаем обучение">?</button></h1><p>Назначения, прохождение курсов и результаты финальных тестов</p></div><div class="head-actions"><button class="btn theme-mobile" data-theme-toggle aria-label="Переключить тему">{icon:moon}</button><button class="btn" id="rules">{icon:book}Как считаем</button><button class="btn" id="export">{icon:download}Скачать CSV</button></div></header>
+
+      <section class="filters" aria-label="Фильтры обучения">
+        <label>Страна<select id="country" aria-label="Страна"></select></label>
+        <label>Пиццерия<select id="unit" aria-label="Пиццерия"></select></label>
+        <label>Программа должности<select id="role" aria-label="Программа должности"></select></label>
+        <label class="snapshot-filter">Снимок на<select id="snapshot" aria-label="Дата снимка"><option value="2026-12-02">2 декабря 2026</option><option value="2026-11-25">25 ноября 2026</option></select></label>
+        <button class="reset-button" id="reset">Сбросить</button>
+      </section>
+
+      <div class="cohort-line"><div class="segmented" id="cohorts" role="group" aria-label="Группа сотрудников"><button data-cohort="all" aria-pressed="true">Все</button><button data-cohort="staff" aria-pressed="false">Без стажёров</button><button data-cohort="trainee" aria-pressed="false">Стажёры</button><button data-cohort="unknown" aria-pressed="false">Не определён статус</button></div><span class="snapshot-label" id="freshness"></span></div>
+      <div id="coverage" class="coverage-note" hidden></div>
+      <section class="summary" id="summary" aria-label="Показатели выбранной группы"></section>
+
+      <section class="matrix-section" aria-labelledby="matrix-title">
+        <header class="section-head"><div><h2 id="matrix-title">Обучение по странам</h2><p id="matrix-description"></p></div><div class="metric-control"><label for="metric">Показатель</label><select id="metric"><option value="passed">Сдали финальный тест</option><option value="completed">Завершили курс</option><option value="started">Начали курс</option></select></div></header>
+        <div class="matrix-wrap" tabindex="0" role="region" aria-label="Таблица обучения, прокручивается по горизонтали"><table class="matrix" id="matrix"></table></div>
+        <div class="matrix-footer"><span id="matrix-count"></span><span>Процент и количество от назначенных программ</span><span class="scroll-hint">Таблицу можно прокрутить</span></div>
+      </section>
+
+      <section class="comparison-section" aria-labelledby="comparison-title"><header class="section-head"><div><h2 id="comparison-title">Стажёры и остальные сотрудники</h2><p>Одинаковая выборка стран, пиццерий и программ для обеих групп</p></div></header><div id="comparison"></div></section>
+
+      <section class="attention-section" aria-labelledby="attention-title"><header class="section-head"><div><h2 id="attention-title">Где нужно внимание</h2><p>Программы с просроченными назначениями в выбранной группе</p></div></header><div id="attention"></div></section>
+      <footer class="page-footer">Данные и пиццерии вымышлены. Персональных данных нет. <button class="text-button" id="mapping">Посмотреть сопоставление должностей и курсов</button></footer>
+      <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+    </main>
+  </div>
+
+  <dialog id="detail" class="detail-drawer" aria-labelledby="detail-title"><div class="drawer-head"><div><p class="drawer-location" id="detail-location"></p><h2 id="detail-title"></h2></div><button class="close-button" data-close="detail" aria-label="Закрыть подробности">×</button></div><div id="detail-body" class="drawer-body"></div></dialog>
+  <dialog id="method" class="method-dialog" aria-labelledby="method-title"><div class="drawer-head"><h2 id="method-title">Как считаем обучение</h2><button class="close-button" data-close="method" aria-label="Закрыть правила расчёта">×</button></div><div class="drawer-body">
+    <p>Сравниваем единые программы должностей. Местные названия категорий и языковые версии курсов объединяются по правилам страны.</p>
+    <dl class="definitions"><dt>Назначено программ</dt><dd>Количество пар «сотрудник и программа». Две языковые версии одной программы считаются одним назначением. У одного человека могут быть разные программы.</dd><dt>Начали курс</dt><dd>Есть зафиксированное начало хотя бы одного подходящего курса программы.</dd><dt>Завершили курс</dt><dd>Выполнены требования прохождения курса программы.</dd><dt>Сдали финальный тест</dt><dd>Есть успешный результат обязательного финального теста. Процент считается от всех назначений программы, включая тех, кто ещё не приступал.</dd><dt>Просрочено</dt><dd>Срок назначения истёк, а программа ещё не закрыта. Новые назначения до срока сюда не попадают.</dd><dt>Стажёр</dt><dd>Статус обучения конкретной должности. Опытный сотрудник тоже может стажироваться на новую должность. Курьерская категория сама по себе не означает стажировку.</dd><dt>Не определён статус</dt><dd>Для исходной категории не задано правило стажировки. Такие назначения входят в «Все», но не входят в две известные группы.</dd></dl>
+    <div class="method-note">Курс и тест — самостоятельные показатели. Успешный тест возможен до закрытия курса, поэтому их не следует вычитать друг из друга.</div>
+    <h3>Сопоставление для страны</h3><label class="mapping-label">Страна<select id="mapping-country" aria-label="Страна для сопоставления"></select></label><div id="mapping-table"></div>
+    <h3>Пустые значения</h3><p><strong>0%</strong> — назначения есть, результата нет. <strong>Нет назначений</strong> — загрузка есть, знаменатель равен нулю. <strong>Не применяется</strong> — программа не используется в стране. <strong>Нет данных</strong> — снимок страны не получен.</p>
+    <p class="muted">В прототипе все расчёты выполняются в браузере на вымышленных агрегатах. Назначения не показывают охват всего персонала: сотрудников без назначений в этой статистике нет.</p>
+  </div></dialog>
+  <!-- SCRIPT -->
+</body>
+</html>
