@@ -1,68 +1,58 @@
-{% from "ratings/_macros.html" import dlt, cov_cell, block_head, grp with context %}
-{#- Карты (D660): оценки по группам сводки (итог) и ниже — каждая пиццерия на Google и
-    Яндексе. Срез выбирается общим отбором сверху: своего отбора по странам внутри нет.
-    Пояснения — под «?» блока. -#}
-{% set attention = namespace(low=[], stale=[], missing=[]) %}
-{% if map_units is not none %}{% for row in map_units.rows %}
-  {% set google = row.cells.get('2') %}
-  {% if google and google.state == 'score' and google.score is not none and google.score < 4 %}{% set attention.low = attention.low + [row] %}{% endif %}
-  {% if row.cells.values()|selectattr('stale')|list %}{% set attention.stale = attention.stale + [row] %}{% endif %}
-  {% if google and google.state == 'missing' %}{% set attention.missing = attention.missing + [row] %}{% endif %}
-{% endfor %}{% endif %}
-<div class="rt-section" data-map-filters>
+{% from "ratings/_macros.html" import block_head, grp with context %}
+{# Факты карт без выводов: только доступные сервисы и полученные данные. #}
+<div class="rt-section rt-map-facts">
 <section class="pk-block">
-  {{ block_head(t('ratings.layout.maps'), [t('ratings.maps.hint')] + ([delta_note] if delta_note else []), 'maps-groups') }}
+  {{ block_head(t('ratings.layout.maps'), [t('ratings.maps.facts.hint')], 'maps-groups') }}
   {% if not maps %}<div class="rt-empty">{{ t('ratings.empty.maps') }}</div>
-  {% else %}<p class="rt-map-scale">{{ t('ratings.d746.maps.scale') }}</p><div class="rt-map-countries">
+  {% else %}<div class="rt-map-countries">
     {% for name in map_names %}{% set mr = maps[loop.index0] %}
+    {% set available = mr.scores.values()|selectattr('branches')|list %}
     {% set code = map_country_codes[loop.index0] if map_country_codes is defined and loop.index0 < map_country_codes|length else none %}
     <article class="rt-map-country">
       <h3 class="rt-map-country__title">{% if code and country_topic_url is defined %}<a href="{{ country_topic_url(code, 'maps') }}">{{ name }}</a>{% else %}{{ name }}{% endif %}</h3>
+      {% if not available %}<p class="is-empty">{{ t('ratings.maps.facts.none') }}</p>{% endif %}
       <div class="rt-map-country__providers">
-      {% for p in map_providers %}{% set s = mr.scores[p] %}
-        <div class="rt-map-score rt-map-provider--{{ p }}">
+      {% for p in map_providers %}{% set s = mr.scores[p] %}{% if s.branches %}
+        <div class="rt-map-score" data-map-provider="{{ p }}">
           <div class="rt-map-score__head"><span class="rt-map-score__provider">{{ t('ratings.maps.provider.' ~ p) }}</span>
-          {% if s.avg is none %}<span class="is-empty">—</span>{% else %}<div class="rt-map-score__number"><b>{{ '%.2f'|format(s.avg) }}</b>{% if s.delta is not none %}{{ dlt(s.delta, 2) }}{% endif %}</div>{% endif %}</div>
-          {% if s.avg is not none %}
-          <meter min="4" max="5" value="{{ [4, s.avg]|max }}" aria-valuetext="{{ '%.2f'|format(s.avg) }}" aria-label="{{ t('ratings.maps.provider.' ~ p) }}">{{ '%.2f'|format(s.avg) }}</meter>
-          <span class="rt-map-score__reviews">{{ t('ratings.maps.reviews', n=grp(s.reviews)) }}</span>
-          {% endif %}
+          {% if s.avg is none %}<span class="is-empty">{{ t('ratings.maps.facts.unrated') }}</span>{% else %}<div class="rt-map-score__number"><b>{{ '%.2f'|format(s.avg) }}</b><span class="rt-src__scale">/5</span></div>{% endif %}</div>
+          <span class="rt-map-score__reviews">{{ t('ratings.maps.reviews', n=grp(s.reviews)) }} · {{ t('ratings.maps.branches_n', n=grp(s.branches)) }}</span>
         </div>
-      {% endfor %}
+      {% endif %}{% endfor %}
       </div>
-      {% if mr.scores %}<span class="rt-map-score__reviews">{{ t('ratings.maps.branches_n', n=grp(mr.scores.values()|map(attribute='branches')|max)) }}</span>{% endif %}
     </article>
     {% endfor %}
   </div>{% endif %}
 </section>
-
-{% if map_units is not none %}
-<div class="rt-map-attention">
-{% for key, rows in [('low', attention.low), ('stale', attention.stale), ('missing', attention.missing)] %}
-  <article class="rt-map-alert rt-map-alert--{{ key }}">
-    <h3>{{ t('ratings.d746.maps.' ~ key) }} <b>{{ rows|length }}</b></h3>
-    {% if rows %}<ul>{% for row in rows[:5] %}<li>{% set href = unit_profile_url(row.unit) if unit_profile_url is defined else none %}{% if href %}<a href="{{ href }}">{{ row.unit.name }}</a>{% else %}{{ row.unit.name }}{% endif %}{% if key == 'low' %}<b>{{ '%.2f'|format(row.cells['2'].score) }}</b>{% elif key == 'stale' %}{% set old = row.cells.values()|selectattr('stale')|list %}{% if old[0].on_date %}<small>{{ old[0].on_date }}</small>{% endif %}{% endif %}</li>{% endfor %}</ul>{% endif %}
-  </article>
-{% endfor %}
-</div>
-{% endif %}
 <section class="pk-block">
-  {{ block_head(t('ratings.maps.units'), [t('ratings.maps.units.hint')], 'maps-units') }}
+  {{ block_head(t('ratings.maps.units'), [t('ratings.maps.facts.hint')], 'maps-units') }}
   {% if map_units is none %}<div class="rt-empty">{{ t('ratings.coverage.db_down') }}</div>
   {% elif not map_units.rows %}<div class="rt-empty">{{ t('ratings.maps.units.none') }}</div>
   {% else %}
-  <div class="rt-map-filters" role="group" aria-label="{{ t('ratings.maps.units') }}" hidden>
-    {% for key in ['all', 'low', 'stale', 'missing'] %}<button type="button" data-map-filter="{{ key }}" aria-pressed="{{ 'true' if key == 'all' else 'false' }}">{{ t('ratings.d746.maps.' ~ key) }}</button>{% endfor %}
-  </div>
-  <div class="rt-scroll"><table class="rt-maps rt-src rt-cov">
+  {% set shown = namespace(platforms=[]) %}
+  {% for p in map_units.platforms %}
+    {% set found = namespace(value=false) %}
+    {% for row in map_units.rows %}{% if row.cells[p.key].state in ['score', 'unrated'] %}{% set found.value=true %}{% endif %}{% endfor %}
+    {% if found.value %}{% set shown.platforms = shown.platforms + [p] %}{% endif %}
+  {% endfor %}
+  {% if not shown.platforms %}<div class="rt-empty">{{ t('ratings.maps.facts.none') }}</div>{% else %}
+  <div class="rt-scroll"><table class="rt-maps rt-cov" data-map-table>
     <thead><tr><th scope="col">{{ t('ratings.col.unit') }}</th>
-      {% for p in map_units.platforms %}<th scope="col" class="num">{{ t('ratings.maps.provider.' ~ p.key) }}</th>{% endfor %}<th scope="col" class="num">{{ t('ratings.d746.maps.difference') }}</th></tr></thead>
-    <tbody>{% for row in map_units.rows %}<tr data-map-row data-map-low="{{ 'true' if row in attention.low else 'false' }}" data-map-stale="{{ 'true' if row in attention.stale else 'false' }}" data-map-missing="{{ 'true' if row in attention.missing else 'false' }}">
-      <th scope="row">{% set profile_href = unit_profile_url(row.unit) if unit_profile_url is defined else none %}{% if profile_href %}<a href="{{ profile_href }}">{{ row.unit.name }}</a>{% else %}{{ row.unit.name }}{% endif %}{% if row.is_new %} <span class="rt-chip" title="{{ t('ratings.coverage.new_title', days=30) }}">{{ t('ratings.coverage.new') }}</span>{% endif %}<small>{% if country_topic_url is defined %}<a href="{{ country_topic_url(row.unit.country, 'maps') }}">{{ country_name(row.unit.country) }}</a>{% else %}{{ country_name(row.unit.country) }}{% endif %}</small></th>
-      {% for p in map_units.platforms %}{% set cell = row.cells[p.key] %}<td class="rt-map-cell rt-map-provider--{{ p.key }}"><div class="rt-map-cell__body"><span class="rt-map-cell__reading">{% if cell.state == 'absent' %}<span class="is-empty">—</span>{% else %}{{ cov_cell(cell) }}{% endif %}</span>{% if cell.state == 'score' and cell.score is not none %}<meter min="4" max="5" value="{{ [4, cell.score]|max }}" aria-valuetext="{{ '%.2f'|format(cell.score) }}" aria-label="{{ t('ratings.maps.provider.' ~ p.key) }} · {{ row.unit.name }}">{{ '%.2f'|format(cell.score) }}</meter>{% endif %}</div></td>{% endfor %}
-      {% set google = row.cells.get('2') %}{% set yandex = row.cells.get('1') %}<td class="num">{% if google and yandex and google.state == 'score' and yandex.state == 'score' and google.score is not none and yandex.score is not none %}{{ '%+.2f'|format(yandex.score - google.score) }}{% else %}<span class="is-empty">—</span>{% endif %}</td>
+      {% for p in shown.platforms %}<th scope="col" data-map-provider="{{ p.key }}">{{ t('ratings.maps.provider.' ~ p.key) }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in map_units.rows %}<tr data-map-row>
+      <th scope="row">{% set profile_href = unit_profile_url(row.unit) if unit_profile_url is defined else none %}{% if profile_href %}<a href="{{ profile_href }}">{{ row.unit.name }}</a>{% else %}{{ row.unit.name }}{% endif %}<small>{% if country_topic_url is defined %}<a href="{{ country_topic_url(row.unit.country, 'maps') }}">{{ country_name(row.unit.country) }}</a>{% else %}{{ country_name(row.unit.country) }}{% endif %}</small></th>
+      {% for p in shown.platforms %}{% set cell = row.cells[p.key] %}
+      <td class="rt-map-cell"><div class="rt-map-cell__body">
+        {% if cell.state == 'score' and cell.score is not none %}<span class="rt-map-cell__reading"><b>{{ '%.2f'|format(cell.score) }}</b><span class="rt-src__scale">/5</span></span>
+        {% elif cell.state == 'unrated' %}<span class="is-empty">{{ t('ratings.maps.facts.unrated') }}</span>
+        {% else %}<span class="is-empty">—</span>{% endif %}
+        {% if cell.reviews is defined and cell.reviews is not none %}<small>{{ t('ratings.maps.reviews', n=grp(cell.reviews)) }}</small>{% endif %}
+        {% if cell.on_date %}<small>{{ t('ratings.maps.facts.date', date=cell.on_date.strftime('%d.%m.%Y')) }}</small>{% endif %}
+        {% if cell.source_url %}<a class="rt-map-cell__source" href="{{ cell.source_url }}" target="_blank" rel="noopener noreferrer">{{ t('ratings.maps.facts.source') }}</a>{% endif %}
+      </div></td>
+      {% endfor %}
     </tr>{% endfor %}</tbody>
   </table></div>
-  {% endif %}
+  {% endif %}{% endif %}
 </section>
 </div>

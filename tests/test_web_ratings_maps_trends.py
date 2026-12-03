@@ -58,6 +58,7 @@ def component(name: str, lang: str = "en", *, risk_rows=None, map_rows=None) -> 
         "country_name": lambda code: {"AA": "Country A", "BB": "Country B"}[code],
         "country_topic_url": lambda code, topic: f"/ratings/country/{code}/{topic}",
         "unit_url": lambda code, kind: f"/original/{code}/{kind}",
+        "unit_href": lambda code: None,
         "unit_profile_url": lambda row: f"/units/{row.dodo_id}",
         "grouped": str,
         "delta_note": None,
@@ -107,16 +108,16 @@ def test_maps_links_and_missing_yandex_remain_usable_at_phone_and_desktop(browse
     assert cards.count() == 2
     first = cards.first
     assert first.locator("h3 a").get_attribute("href") == "/ratings/country/AA/maps"
-    assert first.locator("meter").count() == 1
-    assert first.locator(".is-empty").inner_text() == "—"
+    assert first.locator("meter,.is-empty").count() == 0
+    assert first.locator("[data-map-provider='2']").count() == 1
+    assert first.locator("[data-map-provider='1']").count() == 0
     providers = cards.nth(1).locator(".rt-map-score")
     google, yandex = providers.nth(0).bounding_box(), providers.nth(1).bounding_box()
     assert google and yandex and google["y"] + google["height"] <= yandex["y"]
-    colors = providers.evaluate_all(
-        "nodes=>nodes.map(node=>getComputedStyle(node.querySelector('meter')).accentColor)"
-    )
-    assert colors[0] != colors[1]
-    assert page.locator(".rt-map-cell meter").count() == 1
+    assert page.locator("meter,.rt-delta").count() == 0
+    header = page.locator("thead th").nth(1).bounding_box()
+    cell = page.locator("tbody td").first.bounding_box()
+    assert header and cell and abs(header["x"] - cell["x"]) < 1
     assert (
         page.get_by_role("link", name="Demo pizzeria", exact=True).get_attribute("href")
         == "/units/demo-unit"
@@ -178,7 +179,7 @@ def test_risk_groups_count_pizzerias_once_and_keep_sources_in_their_own_columns(
     assert page.locator(".rt-sparkline").count() == 5
 
 
-def test_maps_filters_use_real_cells_and_keep_boundary_and_missing_states_distinct(browser_page):
+def test_maps_show_facts_for_all_rows_without_threshold_filters(browser_page):
     page = browser_page
 
     def row(code, google, yandex):
@@ -186,45 +187,24 @@ def test_maps_filters_use_real_cells_and_keep_boundary_and_missing_states_distin
         return Row(unit, False, {"2": google, "1": yandex})
 
     rows = (
-        row(
-            "Low",
-            Cell(SCORE, 3.99, 5, date(2026, 10, 1), True),
-            Cell(SCORE, 4.5, 5, date(2026, 10, 1), True),
-        ),
+        row("Low", Cell(SCORE, 3.99, 5, date(2026, 10, 1), True), Cell(SCORE, 4.5, 5)),
         row("Boundary", Cell(SCORE, 4.0, 5), Cell(ABSENT)),
         row("Missing", Cell(MISSING), Cell(ABSENT)),
         row("Absent", Cell(ABSENT), Cell(ABSENT)),
     )
     page.set_content(component("_s_maps.html", map_rows=rows))
     styles(page)
-    page.add_script_tag(path=str(ROOT / "src/web/static/decimus-rt-map-filters.js"))
-    low_meter = page.locator("[data-map-row]").first.locator("meter").first
-    assert low_meter.get_attribute("min") == "4"
-    assert low_meter.get_attribute("value") == "4"
-    assert low_meter.get_attribute("aria-valuetext") == "3.99"
-    for kind in ("low", "stale", "missing"):
-        assert page.locator(f".rt-map-alert--{kind} h3 b").inner_text() == "1"
-    assert page.locator("[data-map-row]").first.locator("td").last.inner_text() == "+0.51"
-    assert page.locator("[data-map-row]").nth(1).locator("td").last.inner_text() == "—"
-    for kind, expected in (("low", "Low"), ("stale", "Low"), ("missing", "Missing")):
-        button = page.locator(f"[data-map-filter='{kind}']")
-        button.click()
-        visible = page.locator("[data-map-row]:visible")
-        assert visible.count() == 1
-        assert visible.locator("th > a").inner_text() == expected
-        assert button.get_attribute("aria-pressed") == "true"
-    page.locator("[data-map-filter='all']").click()
     assert page.locator("[data-map-row]:visible").count() == 4
-    # Loading the initializer twice must remain harmless.
-    page.add_script_tag(path=str(ROOT / "src/web/static/decimus-rt-map-filters.js"))
-    page.locator("[data-map-filter='missing']").click()
-    assert page.locator("[data-map-row]:visible").count() == 1
+    assert page.locator("[data-map-row]").first.locator("td").first.inner_text() == (
+        "3.99/5\nData dated 01.10.2026"
+    )
+    assert page.locator("[data-map-row]").nth(1).locator("td").last.inner_text() == "—"
+    assert page.locator("meter,.rt-delta,.rt-map-alert,[data-map-filter],.rt-stale").count() == 0
+    assert page.locator("thead th").all_inner_texts() == ["Pizzeria", "Google", "Yandex"]
 
 
-@pytest.mark.parametrize(
-    "lang, label", [("ru", "Нет привязки Google"), ("en", "Google not linked")]
-)
-def test_maps_attention_localization_does_not_claim_missing_google_card(lang, label):
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_maps_fact_labels_are_localized_without_alerts(lang):
     html = component("_s_maps.html", lang)
-    assert label in html
-    assert "ratings.d746.maps." not in html
+    assert "Нет привязки Google" not in html and "Google not linked" not in html
+    assert "ratings.maps.facts." not in html

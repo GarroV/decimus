@@ -13,6 +13,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from urllib.parse import urlsplit
 
 from src.db import agg_store, maps_store
 from src.db.errors import RatingsError
@@ -169,15 +170,49 @@ def build_agg(codes: Sequence[str], *, until: date, today: date) -> AggView | No
     )
 
 
-def build_maps(codes: Sequence[str], *, today: date) -> coverage.Coverage | None:
-    """Пиццерии стран среза на картах Google и Яндекса; `None` — база не ответила."""
+@dataclass(frozen=True)
+class MapCell(coverage.Cell):
+    reviews: int | None = None
+    source_url: str | None = None
+
+
+def _source_url(value: str | None) -> str | None:
     try:
-        units = agg_store.units(tuple(codes))
-        maps = [
-            (str(p), maps_store.unit_latest(p))
-            for p in (pointer.GOOGLE, pointer.YANDEX)  # порядок колонок: Google, Яндекс
-        ]
-        return coverage.build(units, maps, (), {}, today)
+        parsed = urlsplit(value or "")
+    except ValueError:
+        return None
+    return value if parsed.scheme in {"https", "http"} and parsed.netloc else None
+
+
+def build_maps(codes: Sequence[str], *, today: date) -> coverage.Coverage | None:
+    """Факты доступных карт выбранных пиццерий; `None` — источник не прочитался."""
+    try:
+        units = tuple(u for u in agg_store.units(tuple(codes)) if u.working)
+        identifiers = tuple(u.dodo_id for u in units)
+        listings = {
+            str(p): maps_store.unit_listings(p, identifiers)
+            for p in (pointer.GOOGLE, pointer.YANDEX)
+        }
     except RatingsError:
         logger.warning("Охват карт не прочитался", exc_info=True)
         return None
+    platforms = tuple(coverage.Platform(k, coverage.KIND_MAP) for k, v in listings.items() if v)
+    rows = []
+    for unit in units:
+        cells: dict[str, coverage.Cell] = {}
+        for platform in platforms:
+            listing = listings[platform.key].get(unit.dodo_id)
+            cells[platform.key] = (
+                MapCell(
+                    state=coverage.SCORE if listing.reviews else coverage.UNRATED,
+                    score=listing.score if listing.reviews else None,
+                    scale=5,
+                    on_date=listing.on_date,
+                    reviews=listing.reviews,
+                    source_url=_source_url(listing.source_url),
+                )
+                if listing
+                else MapCell(coverage.ABSENT)
+            )
+        rows.append(coverage.Row(unit, coverage.is_new(unit, today), cells))
+    return coverage.Coverage(platforms, tuple(rows), 0, 0)

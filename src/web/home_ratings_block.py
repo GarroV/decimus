@@ -47,6 +47,7 @@ class MapScore:
     avg: float | None
     delta: float | None
     reviews: int
+    branches: int = 0
 
 
 @dataclass(frozen=True)
@@ -99,7 +100,14 @@ class Block:
     @property
     def map_providers(self) -> tuple[int, ...]:
         """Карты, по которым есть строка: по порядку первого появления в колонках."""
-        return tuple(dict.fromkeys(m.provider for c in self.columns for m in c.maps))
+        return tuple(
+            dict.fromkeys(
+                m.provider
+                for c in self.columns
+                for m in c.maps
+                if m.avg is not None or m.reviews or m.branches
+            )
+        )
 
     @property
     def agg_codes(self) -> tuple[str, ...]:
@@ -133,7 +141,7 @@ def _maps_by_key(
     rows = rmaps.compare(groups, until=until, before=before)
     return {
         row.country: tuple(
-            MapScore(provider, score.avg, score.delta, score.reviews)
+            MapScore(provider, score.avg, score.delta, score.reviews, score.branches)
             for provider, score in row.scores.items()
         )
         for row in rows

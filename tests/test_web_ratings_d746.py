@@ -626,9 +626,6 @@ def standalone_html(html):
     });
     """
     interactive = (STATIC / "decimus-rt-d746.js").read_text()
-    map_filters = STATIC / "decimus-rt-map-filters.js"
-    if map_filters.is_file():
-        interactive += "\n" + map_filters.read_text()
     result = result.replace(
         "</body>",
         "<script>" + interactive + preview_guard + "</script></body>",
@@ -819,14 +816,13 @@ def test_desktop_reference_width_gallery(monkeypatch, browser_page, topic):
         page.keyboard.press("Escape")
 
 
-def test_map_filters_initialize_after_partial_source_to_maps_navigation(monkeypatch, browser_page):
+def test_map_facts_survive_partial_navigation_without_evaluative_filters(monkeypatch, browser_page):
     with surface(monkeypatch, lang="en") as (client, _):
         gallery_contracts(monkeypatch)
         rs_html = page_html(client, "/ratings/rs?period=2026-Q4&lang=en")
         maps_html = page_html(client, "/ratings/maps?period=2026-Q4&lang=en")
     page = browser_page
     load_browser(page, rs_html, 1280)
-    assert page.locator("[data-map-filters]").count() == 0
     page.evaluate(
         """html => {
       const parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -836,14 +832,12 @@ def test_map_filters_initialize_after_partial_source_to_maps_navigation(monkeypa
     }""",
         maps_html,
     )
-    root = page.locator("[data-map-filters]")
-    assert root.locator(".rt-map-filters").is_visible()
+    root = page.locator(".rt-map-facts")
     assert root.locator("[data-map-row]:visible").count() == 1
-    root.locator('[data-map-filter="low"]').click()
-    assert root.locator("[data-map-row]:visible").count() == 0
-    assert root.locator('[data-map-filter="low"]').get_attribute("aria-pressed") == "true"
-    root.locator('[data-map-filter="all"]').click()
-    assert root.locator("[data-map-row]:visible").count() == 1
+    assert root.locator("[data-map-provider='2']").count() == 2
+    assert root.locator("[data-map-provider='1']").count() == 0
+    assert root.locator(".rt-map-filters,.rt-map-attention,.rt-delta,meter").count() == 0
+    assert "Data dated 31.10.2026" in root.inner_text()
 
 
 @pytest.mark.parametrize("known", [False, True])
