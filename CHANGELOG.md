@@ -2679,3 +2679,5 @@ Migros отвечает 403 адресу сервера площадки, поэ
 2026-11-02 — Подготовлено: сортировка главной названа по показателям проверок и перенесена к таблице пиццерий, рейтинги от неё не переставляются. Повторная загрузка Dodo IS сохраняет соседние периоды и прежние данные при частичном покрытии; UUID нормализуются перед записью. Фактическая свежесть источников проверяется отдельно.
 
 - 03.12.2026 (D796): экран карт показывает доступные Google/Яндекс автоматически, оценки, отзывы, даты и источник. Пороговые предупреждения, разность сервисов и цветные полосы удалены; заголовки таблицы выровнены. Ноль отзывов отличается от отсутствия данных и отказа чтения. Подготовлено в `GarroV/maps-facts-1203`, production не обновлён.
+
+- 03.12.2026: production 1f344d58 (D796/D797), maps facts with automatic provider visibility; current main also includes the inspection chart and no-score visits (migration 0146). Four applications healthy, maintenance removed, original data and 12 important checkpoints preserved. Evidence: docs/operations/2026-12-03-maps-release.md. Demo unchanged.
