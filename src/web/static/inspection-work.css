@@ -24,6 +24,16 @@
   .iw-comment > button { align-self: end; }
 }
 
+/* Языки PDF одной выпадающей кнопкой на странице и в панели. */
+.pdf-menu { position: relative; }
+.pdf-menu > summary { list-style: none; cursor: pointer; }
+.pdf-menu > summary::-webkit-details-marker { display: none; }
+.pdf-menu > summary > svg:last-child { width: 12px; transform: rotate(90deg); }
+.pdf-menu__list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 160px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: var(--sh-pop); }
+.pdf-menu__list a { display: block; padding: 8px 12px; border-radius: var(--r-control); white-space: nowrap; }
+.pdf-menu__list a:hover, .pdf-menu__list a:focus-visible { background: var(--surface-2); text-decoration: none; }
+@media (max-width: 600px) { .pdf-menu__list { left: 0; right: auto; } }
+
 /* Матрица технического состояния: названия и даты видны при прокрутке. */
 .technical-matrix { max-height: min(70vh, 640px); margin-block: 12px; }
 .technical-matrix .table { min-width: 100%; }

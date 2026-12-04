@@ -146,11 +146,14 @@
       {% if head.is_legacy %}
         {{ _link(full ~ '/report?lang=' ~ lang, 'download', t('card.report.download'), panel, tone='hbtn--pdf', short='PDF', text=True) }}
       {% else %}
-        {% for report_language in report_langs %}
-          {{ _link(full ~ '/report?lang=' ~ lang ~ '&report_lang=' ~ report_language,
-                   'download', t('card.report.download') ~ ' ' ~ report_language|upper, panel,
-                   tone='hbtn--pdf', short='PDF ' ~ report_language|upper, text=True) }}
-        {% endfor %}
+        <details class="pdf-menu" name="hact">
+          <summary class="hbtn hbtn--pdf" aria-label="{{ t('card.report.download') }}">{{ icon('download') }}<span>PDF</span>{{ icon('cright') }}</summary>
+          <div class="pdf-menu__list">
+            {% for report_language in c.report_langs %}
+              <a href="{{ full }}/report?lang={{ lang }}&report_lang={{ report_language }}" download>{{ t('lang.name.' ~ report_language)|capitalize }}</a>
+            {% endfor %}
+          </div>
+        </details>
       {% endif %}
     {% endif %}
     {# Письмо партнёру — запись от имени пространства: у проверки, которую

@@ -4,6 +4,17 @@
   if (window.decimusWorkReady) return;
   window.decimusWorkReady = true;
   document.documentElement.classList.add("work-enhanced");
+  document.addEventListener("click", function (event) {
+    document.querySelectorAll(".pdf-menu[open]").forEach(function (menu) {
+      if (!menu.contains(event.target) || event.target.closest(".pdf-menu__list a")) menu.open = false;
+    });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") document.querySelectorAll(".pdf-menu[open]").forEach(function (menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    });
+  });
   function closeChecks() {
     var menu = document.querySelector(".sidenav__checks");
     if (menu && document.documentElement.dataset.navCollapsed === "true") menu.open = false;
