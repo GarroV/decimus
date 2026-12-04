@@ -24,15 +24,26 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 
-from src.db import accept, mailing_templates, move, previews, queries, reports, retract
+from src.db import (
+    accept,
+    country_report_langs,
+    mailing_templates,
+    move,
+    previews,
+    queries,
+    reports,
+    retract,
+)
 from src.db import letters as letters_store
 from src.db.config import load_retraction_settings
 from src.db.errors import DatabaseTargetError, DbError, MoveError
 from src.db.models import InspectionDetail, InspectionRow, ItemUsage
 from src.db.plan_rows import TermsProvider
 from src.db.reach import Reach, reach_of
+from src.domain.errors import ConfigError as DomainConfigError
 from src.domain.models import REPORT_LANGS
 from src.domain.permissions import SIDE_HQ, side_of
+from src.domain.report_langs import FALLBACK_LANGS, country_of_city
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 from src.report import current_pdf, documents, info_titles, letter_markup, plan_terms
 from src.report.documents import letter as build_letter
@@ -42,6 +53,16 @@ from src.report.letters import LetterError
 from src.report.letters import sources as letter_sources
 
 logger = logging.getLogger(__name__)
+
+
+def offered_report_langs(head: InspectionRow) -> tuple[str, ...]:
+    """Offer the country's configured report languages, not every generator language."""
+    try:
+        country = head.unit_country or country_of_city(head.city)
+        return tuple(country_report_langs.langs_for(country))
+    except DomainConfigError:
+        logger.warning("Языки отчёта не настроены; предлагаем стандартные RU/EN")
+        return FALLBACK_LANGS
 
 
 @dataclass(frozen=True)

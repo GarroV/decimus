@@ -256,6 +256,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     _register_overview(app, conf)
     _register_country(app, conf)
     _register_units(app, conf)
+    technical_condition.install(app, conf)
     unit_add.install(app, conf)
     inspection_followup.install(
         app,
@@ -963,6 +964,15 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         report_language = request.args.get("report_lang")
         if report_language is not None and report_language not in REPORT_LANGS:
             abort(400)
+        if not detail.inspection.is_legacy:
+            offered = data.offered_report_langs(detail.inspection)
+            if report_language is not None and report_language not in offered:
+                abort(400)
+            report_language = report_language or (
+                detail.inspection.report_lang
+                if detail.inspection.report_lang in offered
+                else offered[0]
+            )
         try:
             ref = data.load_report(inspection_id, reach=auth.current_reach())
             if not detail.inspection.is_legacy:
@@ -2035,7 +2045,6 @@ def _card_context(
     return dict(
         **журнал_обхода,
         **inspection_remediation.card_context(detail),
-        **technical_condition.card_context(detail, lang=lang, reach=auth.current_reach()),
         **inspection_followup.card_context(
             inspection_id,
             finalized=not detail.inspection.on_review,
@@ -2077,6 +2086,9 @@ def _card_context(
         may_revise=можно_подтвердить and _inspection_may("inspection.revise", detail),
         levels=REVISE_LEVELS,
         report=отчёт,
+        report_langs=data.offered_report_langs(detail.inspection)
+        if not detail.inspection.is_legacy
+        else (),
         report_known=отчёт_известен,
         batch_lines=batch_letter.card_lines(
             inspection_id, detail.inspection.tenant_code, detail.inspection.unit_country, lang

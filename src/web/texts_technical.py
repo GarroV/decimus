@@ -1,6 +1,32 @@
 """Technical condition report and comparison labels, RU/EN."""
 
 TECHNICAL_TEXTS = {
+    "technical.unit": {"ru": "Пиццерия", "en": "Pizzeria"},
+    "technical.choose_unit": {"ru": "Выберите пиццерию", "en": "Choose a pizzeria"},
+    "technical.choose_hint": {
+        "ru": "Выберите пиццерию, чтобы посмотреть оборудование и историю осмотров.",
+        "en": "Choose a pizzeria to view equipment readings and inspection history.",
+    },
+    "technical.zone": {"ru": "Зона", "en": "Zone"},
+    "technical.all_zones": {"ru": "Все зоны", "en": "All zones"},
+    "technical.show": {"ru": "Показать", "en": "Show"},
+    "technical.cooling": {"ru": "Холодильники", "en": "Refrigeration"},
+    "technical.cooling_empty": {
+        "ru": "В последних проверках нет записей о холодильном оборудовании.",
+        "en": "No refrigeration records in the recent inspections.",
+    },
+    "technical.reading": {"ru": "Результат осмотра", "en": "Observation"},
+    "technical.temperature": {"ru": "Температура", "en": "Temperature"},
+    "technical.date": {"ru": "Дата", "en": "Date"},
+    "technical.history": {"ru": "Осмотры по зонам", "en": "Inspections by zone"},
+    "technical.history_empty": {
+        "ru": "В последних проверках техническое состояние не фиксировалось.",
+        "en": "The recent inspections contain no technical condition data.",
+    },
+    "technical.load_failed": {
+        "ru": "Не удалось загрузить техническое состояние. Обновите страницу.",
+        "en": "Technical condition could not be loaded. Reload the page.",
+    },
     "technical.matrix.ok": {"ru": "Исправно", "en": "Working"},
     "technical.matrix": {
         "ru": "История технического состояния",
@@ -54,7 +80,7 @@ TECHNICAL_TEXTS = {
     "technical.pending": {"ru": "Не проверено", "en": "Not checked"},
     "technical.ok": {"ru": "Проверено — исправно", "en": "Checked — working"},
     "technical.issue": {"ru": "Нарушение", "en": "Violation"},
-    "technical.na": {"ru": "Не применимо", "en": "Not applicable"},
+    "technical.na": {"ru": "—", "en": "—"},
     "technical.recorded": {"ru": "Данные зафиксированы", "en": "Evidence recorded"},
     "technical.finding": {"ru": "Запись № {n}", "en": "Record #{n}"},
     "technical.previous": {

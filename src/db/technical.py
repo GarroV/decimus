@@ -96,6 +96,25 @@ def reconcile(
     return result
 
 
+def freeze_review(cur: Any, inspection_id: str, tenant: str) -> None:
+    """Freeze reconciled evidence on acceptance; technical gaps do not block proofreading."""
+    cur.execute(
+        "select technical_snapshot from inspections where id = %s and tenant_code = %s",
+        (inspection_id, tenant),
+    )
+    row = cur.fetchone()
+    if row and row[0]:
+        state = reconcile(cur, inspection_id, tenant, row[0])
+        for check in state.get("checks", []):
+            check.pop("candidate_evidence", None)
+        if state == row[0]:
+            return
+        cur.execute(
+            "update inspections set technical_snapshot = %s where id = %s and tenant_code = %s",
+            (Json(state), inspection_id, tenant),
+        )
+
+
 def assert_ready(cur: Any, inspection_id: str, tenant: str) -> None:
     """Called under the same row lock as acceptance and finding revisions."""
     from src.domain.technical import completion_required

@@ -123,7 +123,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/sections.py` | Разделы веб-админки и признак «построен / не построен» (D138) |
 | `src/web/server_limits.py` | Явные пределы сервера `waitress` и предел одновременных медленных запросов |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
-| `src/web/technical_condition.py` | Frozen technical evidence and change since the previous inspection in its scope |
+| `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
 | `src/web/unit_profile_edit.py` | Edit existing pizzeria contact fields from the country card |
@@ -210,7 +210,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/revision.py` | Правка записи на приёмке с пересчётом отчёта (D200) |
 | `src/web/safe_link.py` | Безопасная ссылка на источник проверки (`source_ref`) |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
-| `src/web/technical_condition.py` | Frozen technical evidence and change since the previous inspection in its scope |
+| `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/to_inspect.py` | «Где не проведено» на «Проверках» (D399; D418, D466, D497 — переезды; D501 — вернулся сюда) |
 | `src/web/training_page.py` | Экран «Обучение»: обученность пиццерий по данным iSpring (D574, D575, D578, #906) |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
@@ -274,7 +274,7 @@ Claude входом через сайт (OAuth).
 | `src/web/service_keys_screen.py` | Блок «Наши ключи к внешним сервисам» на «Ключах и API»: проверить, заменить, удалить (D576) |
 | `src/web/settings_screen.py` | Экран «Настройки» (`/settings`): настройки своего профиля — всё подключение в одном месте |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
-| `src/web/technical_condition.py` | Frozen technical evidence and change since the previous inspection in its scope |
+| `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/ui_lang.py` | Язык сайта: из профиля учётки, `?lang=` — разовый перекрёсток (D447) |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
@@ -302,7 +302,7 @@ Claude входом через сайт (OAuth).
 | `src/web/onboarding_tour.py` | Тур по интерфейсу (D756, D759 п.6): какие шаги увидит человек и что в них написано |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
 | `src/web/swarm_api.py` | API чтения для сервисов, v1 (#567, D387, D390, D426, D723): рейтинги, нарушения, проверки, карты, агрегаторы, продажи пиццерий |
-| `src/web/technical_condition.py` | Frozen technical evidence and change since the previous inspection in its scope |
+| `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
 <!-- map:end -->
@@ -415,7 +415,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/templates -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/templates/` | 27 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _langpick.html, _login_lang.html, _notifications_menu.html, … (+19) |
+| `src/web/templates/` | 29 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _inspections_branch.html, _langpick.html, _login_lang.html, … (+21) |
 | `src/web/templates/actions/` | 11 | _columns.html, _list_plans.html, _list_rx.html, _panel_fragment.html, _panel_plan.html, _panel_rx.html, _plan_file.html, _plan_rows.html, … (+3) |
 | `src/web/templates/administration/` | 17 | _content_editor.html, _coverage.html, _health.html, _nav.html, _parts.html, _ratings_aggregators.html, aggregators.html, connections.html, … (+9) |
 | `src/web/templates/calendar/` | 2 | _trip.html, index.html |
@@ -756,6 +756,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0143_feedback.sql` | D761 п.6: кнопка «Обратная связь» на всех страницах веба |
 | `0145_moldova.sql` | (нет описания) |
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
+| `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер

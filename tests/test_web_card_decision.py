@@ -98,9 +98,9 @@ def test_pdf_значок_с_подписью_pdf(
     страница = _открыть(стенд, monkeypatch, адрес)
 
     ссылка = re.search(
-        r'<a class="hbtn ([^"]*)" href="[^"]*/report[^"]*"[^>]*>(.*?)</a>', страница, re.S
+        r'<summary class="hbtn ([^"]*hbtn--pdf[^"]*)"[^>]*>(.*?)</summary>', страница, re.S
     )
-    assert ссылка, "нет ссылки на PDF"
+    assert ссылка, "нет выпадающего списка PDF"
     assert "hbtn--pdf" in ссылка.group(1) and "hbtn--icon" not in ссылка.group(1)
     assert "<svg" in ссылка.group(2) and "<span>PDF</span>" in ссылка.group(2)
 
