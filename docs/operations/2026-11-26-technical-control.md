@@ -112,6 +112,12 @@ MUSPELHEIM, `C:\projects\decimus-technical-1126`, compose-проект
 боевое фотохранилище не подключено.
 Вход — tailnet HTTPS `:9461` → loopback `:8316`.
 
+Резерв перед обновлением стенда 03–04.12.2026 сохранён в
+`C:\projects\decimus-technical-1126\backups\feedback2-20261204`: дамп
+`feedback2-before.sql`, два архива исходников и прежние файлы технических
+миграций. Загрузочные архивы и разовые вспомогательные скрипты после проверки
+удалены; действующий стенд и его демонстрационные данные сохранены.
+
 Сначала штатный `tools/seed_open_demo.py` наполняет выдуманную сеть. Затем
 `tools/seed_technical_preview.py` при `WEB_DEMO=1`, `TECHNICAL_PREVIEW_SEED=1`,
 `AUDIT_DATA_DIR=/app/data` создаёт две принятые технические проверки и новые
