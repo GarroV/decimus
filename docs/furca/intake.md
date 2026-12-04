@@ -105,7 +105,7 @@
 
 | есть? | что именно | имя переменной | где значение | смоук-команда | результат |
 |---|---|---|---|---|---|
-| да | VPS Contabo, Linux/Docker, `/srv/decimus`, текущая площадка по `docs/08-deploy.md` §8 (домашний сервер ниже — историческое состояние сентября) | — | SSH alias `contabo`, окружение `/srv/decimus/.env` | `ssh contabo 'cd /srv/decimus && git rev-parse --short HEAD && docker compose -f docker-compose.yml -f docker-compose.prod.yml -f compose.edge.yaml ps'` | OK 03.12.2026: production bot/web/walk/MCP 1f344d58 healthy; maintenance removed, proxy restored byte-for-byte, recovery timer inactive. Maps query passed on 24 countries / 206 pizzerias. See docs/operations/2026-12-03-maps-release.md. Demo unchanged. |
+| да | VPS Contabo, Linux/Docker, `/srv/decimus`, текущая площадка по `docs/08-deploy.md` §8 (домашний сервер ниже — историческое состояние сентября) | — | SSH alias `contabo`, окружение `/srv/decimus/.env` | `ssh contabo 'cd /srv/decimus && git rev-parse --short HEAD && docker compose -f docker-compose.yml -f docker-compose.prod.yml -f compose.edge.yaml ps'` | OK 04.12.2026: production web/walk/MCP 880f12fa healthy; bot remains healthy on 1f344d58. Technical history and RU/EN read for all 4 SI units; maintenance removed, proxy restored byte-for-byte, recovery timer inactive. Demo unchanged. |
 
 **Что уже живёт на площадке (выяснено смоуком, не со слов):** площадка не пустая — на ней работает около двух десятков контейнеров других проектов. Часть популярных портов занята, в том числе два порта Postgres, проброшенных наружу; свободные порты подобраны отдельно. Бэкапы Postgres идут по расписанию ночью, ретеншн две недели. **Ничего чужого не трогаем**: свои контейнеры получают собственный префикс проекта, свою папку и свободные порты.
 
@@ -113,7 +113,7 @@
 
 | есть? | что именно | имя переменной | где значение | смоук-команда | результат |
 |---|---|---|---|---|---|
-| да | PostgreSQL 16 проекта Decimus на VPS, существующая production-база | `DATABASE_URL` | `/srv/decimus/.env`, значение не публикуется | `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select 1"'` | OK 03.12.2026: migration 0146 applied; verified backup readable. Existing fields of 247 inspections / 2790 findings / 3888 photos / 184 reports preserved; 9 inspection state files byte-identical. |
+| да | PostgreSQL 16 проекта Decimus на VPS, существующая production-база | `DATABASE_URL` | `/srv/decimus/.env`, значение не публикуется | `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select 1"'` | OK 04.12.2026: migration 0147 applied; verified backup readable. All fields of 247 inspections / 2790 findings / 3888 photos / 194 reports preserved; 9 inspection state files byte-identical. |
 
 В MVP база не обязательна: состояние проверки — файл на чат (`docs/06-mvp-bot.md`). Поднимается на этапе веба; кандидат порта наружу — `5442` (`5433` и `5440` заняты).
 
@@ -121,7 +121,7 @@
 
 | есть? | что именно | имя переменной | где значение | смоук-команда | результат |
 |---|---|---|---|---|---|
-| да | постоянный Worker-адрес админки по `docs/08-deploy.md` | `ORIGIN_HOST` | `/srv/decimus/.env` | `curl -fsS -o /dev/null -w "%{http_code}" https://decimus.vasiliy-garro.workers.dev/login` | OK 03.12.2026: external login/walk 200, unauthenticated MCP 401, protected maps redirect to login; map CSS and inspection-chart assets match the published source. CFT public login at 390px passed without JS errors. |
+| да | постоянный Worker-адрес админки по `docs/08-deploy.md` | `ORIGIN_HOST` | `/srv/decimus/.env` | `curl -fsS -o /dev/null -w "%{http_code}" https://decimus.vasiliy-garro.workers.dev/login` | OK 04.12.2026: external login/walk 200, unauthenticated MCP 401, technical view redirects to login; inspection-work CSS/JS and walk-technical JS match the published source. CFT public login at 390px passed without JS errors. |
 
 ### E5. Сторонние API
 
