@@ -11,6 +11,8 @@ from src.db.busy_lock import WALK_SUGGEST, try_hold
 from src.domain import get_state, handed_over, upload_file
 from src.domain.config import check_environment
 from src.domain.criteria import CriteriaUnavailable, item_criteria
+from src.domain.criterion_rules import evaluate as evaluate_rules
+from src.domain.criterion_rules import word_hash
 from src.domain.errors import DomainError, ValidationError
 from src.domain.handover import HandedOverError
 from src.domain.measurement_sets import MeasurementSetConflict
@@ -85,6 +87,7 @@ def install(
         walk_steps.note_run(who, inspection)
         lang = inspection.ui_lang
         request.max_content_length = MAX_LEVEL_BODY_BYTES
+        rule_mode = False
         try:
             body = request.get_json(silent=True)
         except RequestEntityTooLarge:
@@ -126,9 +129,12 @@ def install(
                 return refused("invalid_request", "walk.level.too_large", lang, 422)
             if "reading_confirmed" in body and not isinstance(body["reading_confirmed"], bool):
                 return refused("invalid_request", "walk.err.bad_request", lang, 400)
+            rule_mode = body.get("method") == "rules"
+            if "method" in body and body["method"] not in ("rules", "model"):
+                return refused("invalid_request", "walk.err.bad_request", lang, 400)
             with measure("frames"):
                 canonical = _refs(refs, who, inspection) if refs else []
-                images = _images(canonical)
+                images = tuple(b"" for _ in canonical) if rule_mode else _images(canonical)
             with measure("level_prepare"):
                 prepared = prepare_selected_level(
                     who,
@@ -144,6 +150,7 @@ def install(
                     reading_source=body.get("reading_source"),
                     measurement_set_id=body.get("measurement_set_id"),
                     measurement_set_revision=body.get("measurement_set_revision"),
+                    use_model=not rule_mode,
                 )
             if prepared.item.run_id != body["run_id"]:
                 return refused("run_changed", "walk.err.run_changed", lang, 409)
@@ -155,7 +162,37 @@ def install(
                 inspection_label=" · ".join((inspection.unit, inspection.date)),
             ):
                 with measure("level"):
-                    result = evaluate_selected_level(prepared)
+                    if rule_mode:
+                        if (
+                            body.get("rule_answers")
+                            and body.get("rule_criteria_hash") != prepared.item.criteria_hash
+                        ):
+                            return refused("context_changed", "walk.level.changed", lang, 409)
+                        result = {
+                            **prepared.context,
+                            **evaluate_rules(prepared.item, body.get("rule_answers", {})),
+                        }
+                        if result["status"] == "needs_fact":
+                            result["need_fact"] = WALK_TEXTS["walk.rules.question"][lang]
+                        result["reason"] = WALK_TEXTS["walk.rules.reason"][lang]
+                        if result["status"] == "ready":
+                            saved_words = "\n".join(
+                                filter(
+                                    None,
+                                    [
+                                        words.strip(),
+                                        *[pair["answer"] for pair in result["clarifications"]],
+                                    ],
+                                )
+                            )
+                            result["rule_context"] = {
+                                "criteria_hash": prepared.item.criteria_hash,
+                                "answers": result["rule_answers"],
+                                "words_hash": word_hash(saved_words),
+                                "reading_c": reading_of(body),
+                            }
+                    else:
+                        result = evaluate_selected_level(prepared)
             # A paid read can outlive a new run or a methodology rebind. Never
             # return its class as current if its server context changed.
             with measure("level_recheck"):
@@ -176,7 +213,11 @@ def install(
         except UnconfirmedReading:
             return refused("reading_unconfirmed", "walk.level.reading_unconfirmed", lang)
         except CriteriaUnavailable:
-            return refused("criteria_unavailable", "walk.level.no_criteria", lang)
+            return refused(
+                "criteria_unavailable",
+                "walk.rules.no_criteria" if rule_mode else "walk.level.no_criteria",
+                lang,
+            )
         except HandedOverError:
             return refused("run_changed", "walk.sealed", lang, 409)
         except WalkRefused as exc:

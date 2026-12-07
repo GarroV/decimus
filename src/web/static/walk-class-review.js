@@ -8,7 +8,8 @@
   function revision() { return "selection-" + (++serial); }
   function fresh() {
     return { key: null, revision: revision(), status: "idle", level: null,
-      provisional: null, needFact: "", reason: "", message: "", manualMode: false };
+      provisional: null, needFact: "", reason: "", message: "", manualMode: false,
+      ruleAnswers:{}, ruleOptions:[], ruleContext:null, ruleBinding:null };
   }
   function sync(state, context) {
     if (state.key === context.key) return false;
@@ -21,6 +22,9 @@
     state.reason = "";
     state.measurementContext = null;
     state.message = "";
+    state.ruleContext = null;
+    state.ruleOptions = [];
+    if (state.ruleBinding !== context.scope) state.ruleAnswers = {};
     return true;
   }
   function enterManual(state, context) {
@@ -29,6 +33,7 @@
     state.manualMode = true;
     state.status = "manual";
     state.level = null;
+    state.ruleContext = null;
   }
   function chooseManual(state, context, level) {
     enterManual(state, context);
@@ -38,6 +43,12 @@
     return Array.isArray(a) && a.length === b.length && a.every(function (v, i) { return v === b[i]; });
   }
   function validResult(result, body, context) {
+    if (body.method === "rules" && (!result || result.via !== "rules" ||
+        result.rule_criteria_hash !== result.criteria_hash || !Array.isArray(result.rule_options) ||
+        result.rule_options.length > 3 || result.rule_options.some(function (option) {
+          return !option || !/^[a-f0-9]{64}$/.test(option.id) ||
+            typeof option.text !== "string" || !option.text.trim() || context.levels.indexOf(option.level) === -1;
+        }))) return false;
     var measurement = result && result.measurement_context;
     if (body.measurement_set_id) {
       if (!measurement || measurement.set_id !== body.measurement_set_id ||
@@ -86,6 +97,11 @@
     var key = context.key;
     var expected = state.revision;
     var body = Object.assign({}, context.body, { selection_revision: expected });
+    if (!W.modelAvailable() || state.ruleMode) {
+      body.method = "rules";
+      body.rule_answers = Object.assign({}, state.ruleAnswers);
+      body.rule_criteria_hash = state.ruleCriteriaHash;
+    }
     state.status = "pending";
     changed();
     W.post(W.urls.level, body, null, null, body.run_id).then(function (response) {
@@ -105,6 +121,13 @@
         state.needFact = result.need_fact || "";
         state.clarificationHash = result.clarification_hash;
         state.reason = result.reason;
+        if (result.via === "rules") {
+          state.ruleOptions = result.rule_options;
+          state.ruleAnswers = result.rule_answers;
+          state.ruleCriteriaHash = result.rule_criteria_hash;
+          state.ruleContext = result.rule_context || null;
+          state.ruleBinding = context.scope;
+        }
       }
       changed();
     }).catch(function () {
@@ -117,5 +140,31 @@
       changed();
     });
   }
-  W.classReview = { fresh: fresh, sync: sync, request: request, enterManual: enterManual, chooseManual: chooseManual };
+  function ruleForm(state, changed) {
+    var box = W.el("div", "walk-rules");
+    state.ruleOptions.forEach(function (option, index) {
+      var group = W.el("fieldset", "walk-rules__condition");
+      group.dataset.ruleCondition = option.id;
+      group.appendChild(W.el("legend", null, W.tx("walk.rules.condition", {n:index + 1})));
+      group.appendChild(W.el("p", "walk-rules__text", option.text));
+      var row = W.el("div", "walk-seg");
+      [[true,"yes"],[false,"no"],[null,"unknown"]].forEach(function (entry) {
+        var value = entry[0];
+        var on = value === null ? !(option.id in state.ruleAnswers) : state.ruleAnswers[option.id] === value;
+        var button = W.button("walk-seg__opt" + (on ? " is-on" : ""), W.tx("walk.rules." + entry[1]), function () {
+          if (value === null) delete state.ruleAnswers[option.id];
+          else state.ruleAnswers[option.id] = value;
+          changed();
+        });
+        button.setAttribute("aria-pressed", String(on));
+        button.dataset.ruleAnswer = entry[1];
+        button.disabled = state.status === "pending";
+        row.appendChild(button);
+      });
+      group.appendChild(row);
+      box.appendChild(group);
+    });
+    return box;
+  }
+  W.classReview = { fresh: fresh, sync: sync, request: request, enterManual: enterManual, chooseManual: chooseManual, ruleForm:ruleForm };
 })();

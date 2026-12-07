@@ -787,6 +787,7 @@
       if (before && !isAdvice() && !f.level && i.levels.indexOf(before.level) !== -1) f.level = before.level;
     }
     if (cand && cand.wording && (!f.text.trim() || f.textAuto)) { f.text = cand.wording; f.textAuto = true; }
+    if (!W.modelAvailable() && !f.text.trim() && f.words.trim()) { f.text = f.words.trim(); f.textAuto = true; }
     if (recognizing()) {
       var ownReading = classState(primaryClassCandidate());
       setReading(ownReading.reading === "" ? null : ownReading.reading,
@@ -1252,6 +1253,9 @@
     }) : [];
     state.answerQuestion = saved[0].answer_question || "";
     state.additionalWords = saved[0].additional_words || "";
+    state.ruleAnswers = saved[0].rule_answers || {};
+    state.ruleBinding = saved[0].rule_binding || null;
+    state.ruleCriteriaHash = saved[0].rule_criteria_hash || null;
     if (typeof saved[0].human_text === "string") {state.humanText = saved[0].human_text; state.textEdited = true;}
     state.clarificationScope = saved[0].clarification_scope || null;
     if (!state.readingEdited && saved[0].reading != null) {
@@ -1274,12 +1278,13 @@
       var state = classState(cand);
       var primary = classIsPrimary(cand);
       var reading = primary ? f.reading : state.reading;
-      if (!state.textEdited && !state.answer && !state.additionalWords && !state.clarifications.length && (reading == null || !String(reading).trim())) {
+      if (!state.textEdited && !Object.keys(state.ruleAnswers).length && !state.answer && !state.additionalWords && !state.clarifications.length && (reading == null || !String(reading).trim())) {
         if (state.restoredEntry) facts = facts.filter(function (old) {return old !== state.restoredEntry;});
         return;
       }
       if (!state.factDraftBinding) state.factDraftBinding = classFactsBinding(cand);
       var entry = Object.assign({}, state.factDraftBinding, {answer:state.answer, reading:reading,
+        rule_answers:state.ruleAnswers, rule_binding:state.ruleBinding, rule_criteria_hash:state.ruleCriteriaHash,
         human_text:state.textEdited ? state.humanText : null, additional_words:state.additionalWords, clarifications:state.clarifications, answer_question:state.answerQuestion, clarification_scope:state.clarificationScope,
         reading_source:primary ? f.readingSource : state.readingSource,
         reading_confirmed:primary ? !!f.readingConfirmed : !!state.readingConfirmed });
@@ -1347,15 +1352,17 @@
     return { body: body, scope:scope, total:total, levels: (item(cand.code) || {levels: []}).levels,
       key: JSON.stringify({body: body, reading: reading, assigned: confirmed, search: f.findId || 0,
         currentRun: W.state.data.run_id, measurement:measurement && measurement.enabled ? measurement.key : null,
-        editSource:editSource, blocked: blocked}), blocked: blocked };
+        editSource:editSource, model:W.modelAvailable(), rules:!!state.ruleMode, blocked: blocked}), blocked: blocked };
   }
   function classSaveContext(cand) {
     var body = classContext(cand).body;
     var measurement = classState(cand).measurementContext;
-    if (!body.clarifications.length && !measurement) return null;
+    var rules = classState(cand).ruleContext;
+    if (!body.clarifications.length && !measurement && !rules) return null;
     var result = {clarifications:body.clarifications, run_id:body.run_id, checklist_version:body.checklist_version,
       code:body.code, zone:body.zone, photo_refs:body.photos};
     if (measurement) result.measurement_context = measurement;
+    if (rules) result.rule_context = rules;
     return result;
   }
   function classSaveWords(cand) {
@@ -1382,7 +1389,6 @@
   }
   function requestClass(cand, force) {
     if (!classSelected(cand) || (item(cand.code) || {}).measure || (classIsPrimary(cand) && taken())) return;
-    if (!W.modelAvailable()) return;
     var form = f;
     var context = classContext(cand);
     var requestedState = classState(cand);
@@ -1483,7 +1489,7 @@
     var text = state.status === "waiting_search" ? tx("walk.sheet.class_review.waiting_search")
       : state.status === "pending" ? tx("walk.sheet.class_review.pending")
       : state.status === "manual" ? tx("walk.sheet.class_review.manual_active")
-      : state.status === "ready" ? tx("walk.sheet.class_review.proposed", {level:state.level})
+      : state.status === "ready" ? tx(state.ruleContext ? "walk.rules.result" : "walk.sheet.class_review.proposed", {level:state.level})
       : state.status === "needs_fact" ? state.needFact
       : state.status === "not_established" ? tx("walk.sheet.class_review.not_established")
       : state.message || classContext(cand).blocked || tx("walk.sheet.class_review.check_hint");
@@ -1508,6 +1514,12 @@
     }
     if (state.answerQuestion) feedback.appendChild(el("p", "walk-form__hint", state.answerQuestion));
     if (state.reason) feedback.appendChild(el("p", "walk-form__hint", state.reason));
+    if (state.ruleOptions.length) {
+      feedback.appendChild(W.classReview.ruleForm(state, function () {
+        state.factsEdited = true;
+        requestClass(cand, true);
+      }));
+    }
     var zone = classIsPrimary(cand) ? f.zone : extraZone(cand);
     var unmatched = (f.savedClassFacts || []).filter(function (entry) {
       return entry.code === cand.code && entry.zone === zone && entry !== state.restoredEntry &&
@@ -1543,7 +1555,7 @@
     var manualLink = panel.querySelector("[data-class-manual]");
     if (manualLink) manualLink.hidden = dead;
     var check = panel.querySelector("[data-class-check]");
-    check.disabled = !W.modelAvailable() || state.status === "pending" || state.status === "waiting_search" || !!classContext(cand).blocked;
+    check.disabled = state.status === "pending" || state.status === "waiting_search" || !!classContext(cand).blocked;
     panel.querySelectorAll("[data-manual-class]").forEach(function (button) {
       var on = state.manualMode && state.level === button.dataset.manualClass;
       button.setAttribute("aria-pressed", String(on));
@@ -1602,7 +1614,7 @@
       redraw("footer");
     });
     label.appendChild(area);
-    label.appendChild(el("p", "walk-form__hint", tx("walk.sheet.text_model_review")));
+    label.appendChild(el("p", "walk-form__hint", tx(W.modelAvailable() ? "walk.sheet.text_model_review" : "walk.rules.text_review")));
     return label;
   }
   function measurementPanel(cand) {
@@ -1661,14 +1673,21 @@
     });
     label.appendChild(facts);
     box.appendChild(label);
-    var check = W.modelButton("walk-link", tx("walk.sheet.class_review.check"), function () {
+    var check = W.button("walk-link", tx(W.modelAvailable() && !state.ruleMode ? "walk.sheet.class_review.check" : "walk.rules.check"), function () {
       state.manualMode = false;
       requestClass(cand, true);
       redraw("item", "level", "footer");
     });
     check.setAttribute("data-class-check", "");
     box.appendChild(check);
-    if (!state.manualMode) {
+    if (W.modelAvailable() && state.status === "error" && !state.ruleMode) {
+      box.appendChild(W.button("walk-link", tx("walk.rules.fallback"), function () {
+        state.ruleMode = true;
+        requestClass(cand, true);
+        redraw("item", "level", "footer");
+      }));
+    }
+    if (!state.manualMode && (W.modelAvailable() || state.status === "error")) {
       var manualLink = W.button("walk-link", tx("walk.sheet.class_review.manual"), function () {
         W.classReview.enterManual(state, classContext(cand));
         syncClassSelections();
@@ -1677,7 +1696,7 @@
       });
       manualLink.setAttribute("data-class-manual", "");
       box.appendChild(manualLink);
-    } else {
+    } else if (state.manualMode) {
       var seg = el("div", "walk-seg");
       (item(cand.code) || {levels:[]}).levels.forEach(function (level) {
         var word = tx("walk.sheet.class_review.level." + level);
@@ -1914,7 +1933,7 @@
         if ((isAdvice() || !f.n) && was !== !!f.text.trim()) redraw("footer");
       });
       box.appendChild(area);
-      if (!f.n && !isAdvice() && !isMeasure()) box.appendChild(el("p", "walk-form__hint", tx("walk.sheet.text_model_review")));
+      if (!f.n && !isAdvice() && !isMeasure()) box.appendChild(el("p", "walk-form__hint", tx(W.modelAvailable() ? "walk.sheet.text_model_review" : "walk.rules.text_review")));
       var voice = W.voiceBar(area);
       if (voice) box.appendChild(voice);
       // Модель вписала рассуждение вместо находки (#970): пока текст её, а не
@@ -1948,7 +1967,7 @@
       area.setAttribute("aria-label", tx("walk.sheet.comment"));
       area.addEventListener("input", function () { f.comment = area.value; changed(); });
       box.appendChild(area);
-      if (!f.n && !isAdvice() && !isMeasure()) box.appendChild(el("p", "walk-form__hint", tx("walk.sheet.text_model_review")));
+      if (!f.n && !isAdvice() && !isMeasure()) box.appendChild(el("p", "walk-form__hint", tx(W.modelAvailable() ? "walk.sheet.text_model_review" : "walk.rules.text_review")));
       var voice = W.voiceBar(area);
       if (voice) box.appendChild(voice);
       var bar = W.translateBar(area);
@@ -2072,7 +2091,7 @@
             : state.status === "not_established" ? tx("walk.sheet.class_review.not_established")
             : state.message || tx(state.manualMode ? "walk.sheet.class_review.manual_active" : "walk.sheet.class_review.check_hint");
           box.appendChild(el("p", "walk-sheet__why", status));
-          var retry = W.modelAvailable() && !state.manualMode && ["idle", "error"].indexOf(state.status) !== -1;
+          var retry = !state.manualMode && ["idle", "error"].indexOf(state.status) !== -1;
           var action = W.button("walk-link", tx(retry ? "walk.sheet.class_review.check" : "walk.sheet.class_review.open"), function () {
             if (retry) requestClass(missingClass, true);
             node.querySelectorAll("[data-class-review]").forEach(function (panel) {

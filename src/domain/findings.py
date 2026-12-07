@@ -20,6 +20,7 @@ from typing import Any
 
 from .clarifications import MAX_LEVEL_WORDS, bound_class_context
 from .config import Settings
+from .criterion_rules import bound_rules
 from .engine import DOMAIN_KEY, option, run_audit, state_file
 from .errors import EngineError, ValidationError
 from .handover import guard_writable, while_open
@@ -249,6 +250,18 @@ def add_finding(
             if class_context is not None and "measurement_context" in class_context
             else None
         )
+        rules = (
+            bound_rules(
+                chat_id,
+                class_context["rule_context"],
+                code=code,
+                level=level,
+                words=words,
+                reading_c=reading_c,
+            )
+            if class_context is not None and "rule_context" in class_context
+            else None
+        )
         with tempfile.TemporaryDirectory(prefix=".clarification-", dir=path.parent) as temp:
             staged = replace(settings, state_dir=Path(temp))
             staged_path = state_file(chat_id, staged)
@@ -268,6 +281,8 @@ def add_finding(
             if measurement is not None:
                 event["measurement_context"] = measurement.data
                 event["measurement_scope_hash"] = measurement.context["scope_hash"]
+            if rules is not None:
+                event["rule_context"] = rules
             if class_context is not None:
                 block["finding_history"] = [*inspection.finding_history, event]
             result[DOMAIN_KEY] = block
@@ -390,6 +405,7 @@ def edit_finding(
             raise EditConflict("Исходная запись изменилась; перечитайте её")
         chain = None
         measurement = None
+        rules = None
         if class_context is not None:
             code = fields.get("code", source.code)
             zone = fields.get("zone", source.zone)
@@ -402,6 +418,15 @@ def edit_finding(
                 photos=final_photos if final_photos is not None else source.photos,
                 words=source.words if context_words is None else context_words,
             )
+            if "rule_context" in class_context:
+                rules = bound_rules(
+                    chat_id,
+                    class_context["rule_context"],
+                    code=code,
+                    level=fields.get("level", source.level),
+                    words=source.words if context_words is None else context_words,
+                    reading_c=source.reading_c if isinstance(reading_c, _Unset) else reading_c,
+                )
             if "measurement_context" in class_context:
                 measurement = bound_scope(
                     inspection, class_context["measurement_context"], code=code, zone=zone
@@ -466,6 +491,8 @@ def edit_finding(
                 event["clarifications"] = chain
                 if context_words is not None:
                     event["classification_words"] = context_words
+            if rules is not None:
+                event["rule_context"] = rules
             if measurement is not None:
                 event["measurement_context"] = measurement.data
                 event["measurement_scope_hash"] = measurement.context["scope_hash"]

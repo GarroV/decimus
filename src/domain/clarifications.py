@@ -52,9 +52,10 @@ def bound_class_context(
         "zone",
         "photo_refs",
     }
-    if not isinstance(value, dict) or set(value) not in (
-        required,
-        required | {"measurement_context"},
+    if (
+        not isinstance(value, dict)
+        or not required <= set(value)
+        or set(value) - required - {"measurement_context", "rule_context"}
     ):
         raise ValidationError("Недопустимый контекст уточнений")
     expected = {
@@ -67,7 +68,7 @@ def bound_class_context(
     if any(value.get(key) != expected[key] for key in expected):
         raise ValidationError("Контекст уточнений относится к другой записи")
     chain = clarification_chain(value["clarifications"], words=words, answers_in_words=True)
-    if (not chain and "measurement_context" not in value) or any(
+    if (not chain and not {"measurement_context", "rule_context"} & value.keys()) or any(
         pair["answer"] not in words for pair in chain
     ):
         raise ValidationError("Человеческие ответы должны сохраняться в исходных словах")

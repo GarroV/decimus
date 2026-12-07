@@ -619,8 +619,43 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "en": "Choose an item first. Its class will be checked against that item's criteria.",
     },
     "walk.sheet.class_review.choose_item_manual": {
-        "ru": "Сначала выберите пункт. Затем выберите класс вручную по его критериям.",
-        "en": "Choose the item first. Then select the class manually against its criteria.",
+        "ru": "Выберите пункт. Класс определим по методике; при необходимости уточним условия.",
+        "en": "Choose the item. Confirm conditions if needed; its class follows the methodology.",
+    },
+    "walk.rules.question": {
+        "ru": (
+            "Подтвердите наблюдаемые условия с учётом всех уточнений и исключений. "
+            "Класс определится по методике."
+        ),
+        "en": (
+            "Confirm observed conditions, including all qualifications and exceptions. "
+            "The methodology determines the class."
+        ),
+    },
+    "walk.rules.reason": {
+        "ru": "По критериям методики, без обращения к ИИ.",
+        "en": "Based on the methodology, without an AI call.",
+    },
+    "walk.rules.text_review": {
+        "ru": "Проверьте описание наблюдения. В отчёт попадут подтверждённые вами факты.",
+        "en": "Review the observation. The report will include the facts you confirm.",
+    },
+    "walk.rules.condition": {"ru": "Условия {n}", "en": "Conditions {n}"},
+    "walk.rules.yes": {"ru": "Да, наблюдаю", "en": "Yes, observed"},
+    "walk.rules.no": {"ru": "Нет", "en": "No"},
+    "walk.rules.unknown": {"ru": "Нужно проверить", "en": "Need to check"},
+    "walk.rules.check": {"ru": "Определить по методике", "en": "Check against methodology"},
+    "walk.rules.fallback": {"ru": "Продолжить по методике без ИИ", "en": "Continue without AI"},
+    "walk.rules.result": {"ru": "Класс по методике: {level}", "en": "Methodology class: {level}"},
+    "walk.rules.no_criteria": {
+        "ru": (
+            "Для определения класса не хватает критериев методики. "
+            "Администратору нужно заполнить условия всех допустимых классов в методологии."
+        ),
+        "en": (
+            "The methodology is missing class conditions. "
+            "An administrator must complete the criteria for every allowed class."
+        ),
     },
     "walk.sheet.class_review.check_hint": {
         "ru": "Проверьте факты и определите класс по критериям выбранного пункта.",

@@ -458,3 +458,77 @@ def test_invalid_add_context_does_not_create_finding(клиент: Клиент,
     )
     assert result.status_code in (400, 422)
     assert get_state(АУДИТОР).findings == []
+
+
+def test_rules_single_level_needs_no_key_and_is_rechecked_on_save(клиент, model, monkeypatch):
+    from src.domain import add_finding
+    from src.domain.errors import ValidationError
+    from src.recognize import selected_level
+
+    def forbidden():
+        raise AssertionError("Model configuration must not be loaded")
+
+    monkeypatch.setattr(selected_level, "load_recognize_settings", forbidden)
+    request = body() | {"method": "rules"}
+    response = post(клиент, request)
+    assert response.status_code == 200, response.get_json()
+    got = response.get_json()
+    assert got["via"] == "rules" and got["level"] == "D1" and model[0] == []
+    context = {
+        key: got[key] for key in ("run_id", "checklist_version", "code", "zone", "clarifications")
+    }
+    context.update(photo_refs=[], rule_context=got["rule_context"])
+    args = dict(
+        code=got["code"],
+        zone=got["zone"],
+        text=request["words"],
+        words=request["words"],
+        class_context=context,
+        zone_by_person=True,
+    )
+    for change in ({"level": "D2"}, {"level": "D1", "words": "Changed facts"}):
+        with pytest.raises(ValidationError):
+            add_finding(АУДИТОР, **(args | change))
+    from src.domain import state
+    from src.domain.handover import while_open
+
+    monkeypatch.setattr(state, "LOCK_TIMEOUT_SEC", 0.05)
+    with while_open(АУДИТОР):
+        saved = add_finding(АУДИТОР, level="D1", **args)
+    event = get_state(АУДИТОР).finding_history[-1]
+    assert saved.level == "D1" and event["rule_context"]["criteria_hash"] == got["criteria_hash"]
+
+
+def test_rules_multiple_classes_keep_unknowns_and_reject_stale_answers(
+    клиент, model, tmp_path, monkeypatch
+):
+    method(
+        tmp_path,
+        monkeypatch,
+        "## CLN05\nD1:\nSynthetic one-off\nD2:\nSynthetic repeated\nD3:\nSynthetic stop\n",
+    )
+    start_inspection(АУДИТОР, unit="rules", kind="planned", report_lang="ru")
+    request = body() | {"method": "rules"}
+    first = post(клиент, request).get_json()
+    assert first["status"] == "needs_fact" and first["level"] is None
+    options = first["rule_options"]
+    assert [option["level"] for option in options] == ["D3", "D2", "D1"]
+    facts = {options[0]["id"]: False, options[1]["id"]: True}
+    ready = post(
+        клиент, request | {"rule_answers": facts, "rule_criteria_hash": first["criteria_hash"]}
+    )
+    assert ready.status_code == 200 and ready.get_json()["level"] == "D2"
+    stale = post(клиент, request | {"rule_answers": facts, "rule_criteria_hash": "old"})
+    assert stale.status_code == 409 and model[0] == []
+
+
+def test_rules_incomplete_methodology_explains_missing_conditions(
+    клиент, model, tmp_path, monkeypatch
+):
+    method(tmp_path, monkeypatch, "## CLN05\nD3:\nSynthetic stopping condition\n")
+    start_inspection(АУДИТОР, unit="incomplete rules", kind="planned", report_lang="ru")
+    reply = post(клиент, body() | {"method": "rules"})
+    assert reply.status_code == 422
+    assert reply.get_json()["error"] == "criteria_unavailable"
+    assert "допустимых классов" in reply.get_json()["message"]
+    assert reply.get_json()["level"] is None and model[0] == []

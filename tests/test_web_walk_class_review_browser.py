@@ -50,50 +50,81 @@ def choose(page, index):
         confirm_assignment(page, index)
 
 
-@pytest.mark.parametrize("matches", [True, False])
-def test_no_key_search_uses_dictionary_and_manual_class_without_model(browser_page, matches):
+@pytest.mark.parametrize("mode", ["none", "single", "multi"])
+def test_no_key_search_and_methodology_classes_without_model(browser_page, mode):
     page = browser_page
     load(page)
-    page.evaluate("""matches => {
+    page.evaluate(
+        """mode => {
       const W=DecimusWalk, post=W.post;
       W.sheet.close(true);
       W.state.data.model_service={available:false,label:'Space key required'};
+      if (mode==='single') W.state.data.items[0].levels=['D1'];
       window.dictionaryCalls=[]; window.levelCalls=[];
       W.post=(url,body,...args)=>{
         if (url==='hint') {
           dictionaryCalls.push(body);
           return Promise.resolve({ok:true,
-            body:{via:'hint',candidates:matches?cards.slice(0,1):[]}});
+            body:{via:'hint',candidates:mode==='none'?[]:cards.slice(0,1)}});
         }
-        if (url==='suggest'||url==='level') throw Error('Model path used without a key');
+        if (url==='suggest') throw Error('Model search used without a key');
+        if (url==='level') {
+          if (body.method!=='rules') throw Error('Model class used without a key');
+          levelCalls.push(structuredClone(body));
+          const options=mode==='single'?[]:[
+            {id:'a'.repeat(64),level:'D2',text:'Synthetic whole station affected'},
+            {id:'b'.repeat(64),level:'D1',text:'Synthetic one surface affected'}];
+          const answers=body.rule_answers||{};
+          let level=mode==='single'?'D1':null;
+          if (answers['a'.repeat(64)]===true) level='D2';
+          if (answers['a'.repeat(64)]===false&&answers['b'.repeat(64)]===true) level='D1';
+          return Promise.resolve({ok:true,body:levelResult(body,{
+            via:'rules',status:level?'ready':'needs_fact',level,
+            need_fact:level?'':'Confirm the observed conditions',rule_options:options,
+            rule_answers:answers,rule_criteria_hash:'synthetic-criteria',
+            rule_context:level?{criteria_hash:'synthetic-criteria',answers,
+              words_hash:'synthetic',reading_c:null}:undefined})});
+        }
         return post(url,body,...args);
       };
       W.sheet.open({hint:'zone_a'});
-    }""", matches)
+    }""",
+        mode,
+    )
     assert page.locator(".walk-mark--find").is_enabled()
     page.locator(".walk-mark--find").click()
     page.wait_for_function("dictionaryCalls.length===1")
-    assert page.evaluate("dictionaryCalls[0]") == {
-        "zone_hint": "zone_a", "words": "Synthetic observation", "frames": 1,
-    }
-    if matches:
-        manual_hint = page.get_by_text("walk.sheet.class_review.choose_item_manual", exact=True)
-        assert manual_hint.is_visible()
-        page.locator(".walk-found__card").click()
-        assert page.locator("[data-class-check]").is_disabled()
-        assert page.get_by_role("button", name="Save", exact=True).is_disabled()
-        page.locator("[data-class-manual]").click()
-        page.locator('[data-manual-class="D1"]').click()
-        page.get_by_role("button", name="Save", exact=True).click()
-        page.wait_for_function("ops.length===1")
-        assert page.evaluate("[ops[0].code,ops[0].level,ops[0].photos]") == [
-            "SYN01", "D1", ["synthetic-ref"],
-        ]
-    else:
+    if mode == "none":
         assert page.locator(".walk-found__card").count() == 0
         assert page.get_by_role("button", name="walk.sheet.pick_manual", exact=True).is_enabled()
         assert page.evaluate("ops") == []
-    assert page.evaluate("levelCalls") == []
+        assert page.evaluate("levelCalls") == []
+        return
+    page.locator(".walk-found__card").click()
+    page.wait_for_function("levelCalls.length===1")
+    assert page.locator("[data-class-manual]").count() == 0
+    if mode == "multi":
+        assert page.get_by_role("button", name="Save", exact=True).is_disabled()
+        page.locator("[data-rule-condition]").nth(1).locator('[data-rule-answer="yes"]').click()
+        page.wait_for_function("levelCalls.length===2")
+        assert page.get_by_role("button", name="Save", exact=True).is_disabled()
+        page.locator(".walk-area--words").fill("Changed synthetic facts")
+        assert page.get_by_role("button", name="Save", exact=True).is_disabled()
+        page.locator("[data-class-check]").click()
+        page.wait_for_function("levelCalls.length===3")
+        assert page.evaluate("levelCalls[2].rule_answers") == {}
+        page.locator("[data-rule-condition]").nth(1).locator('[data-rule-answer="yes"]').click()
+        page.wait_for_function("levelCalls.length===4")
+        page.locator("[data-rule-condition]").first.locator('[data-rule-answer="no"]').click()
+        page.wait_for_function("levelCalls.length===5")
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("ops.length===1")
+    assert page.evaluate("[ops[0].code,ops[0].level,ops[0].photos]") == [
+        "SYN01",
+        "D1",
+        ["synthetic-ref"],
+    ]
+    assert page.evaluate("!!ops[0].class_context.rule_context")
 
 
 def resolve(page, index=0, **result):

@@ -43,27 +43,32 @@ def criteria_section(directory: Path, code: str) -> str:
 def item_criteria(chat_id: int, code: str) -> ItemCriteria:
     """Read code, allowed levels and criterion from the same pinned active edition."""
     with holding_notes(chat_id):
-        guard_writable(chat_id)
-        state = get_state(chat_id)
-        if state is None:
-            raise InspectionNotStarted("Проверка не начата")
-        if not state.checklist_version:
-            raise CriteriaUnavailable("Издание активной проверки не зафиксировано")
-        settings = settings_for(chat_id)
-        assert_checklist_version(chat_id, settings)
-        item = get_item(code, chat_id=chat_id)
-        if item.kind != "violation" or not item.levels:
-            raise ValidationError("Выбранный пункт не классифицируется как нарушение")
-        criteria = criteria_section(settings.data_dir, item.code)
-        if not criteria:
-            raise CriteriaUnavailable("Критерии выбранного пункта отсутствуют")
-        return ItemCriteria(
-            code=item.code,
-            levels=tuple(item.levels),
-            criteria=criteria,
-            criteria_hash=hashlib.sha256(criteria.encode()).hexdigest(),
-            run_id=state.run_id,
-            checklist_version=state.checklist_version,
-            lang=state.ui_lang,
-            title=item.question(state.ui_lang),
-        )
+        return read_item_criteria(chat_id, code)
+
+
+def read_item_criteria(chat_id: int, code: str) -> ItemCriteria:
+    """Caller holds notes or inspection state; do not reacquire a non-reentrant lock."""
+    guard_writable(chat_id)
+    state = get_state(chat_id)
+    if state is None:
+        raise InspectionNotStarted("Проверка не начата")
+    if not state.checklist_version:
+        raise CriteriaUnavailable("Издание активной проверки не зафиксировано")
+    settings = settings_for(chat_id)
+    assert_checklist_version(chat_id, settings)
+    item = get_item(code, chat_id=chat_id)
+    if item.kind != "violation" or not item.levels:
+        raise ValidationError("Выбранный пункт не классифицируется как нарушение")
+    criteria = criteria_section(settings.data_dir, item.code)
+    if not criteria:
+        raise CriteriaUnavailable("Критерии выбранного пункта отсутствуют")
+    return ItemCriteria(
+        code=item.code,
+        levels=tuple(item.levels),
+        criteria=criteria,
+        criteria_hash=hashlib.sha256(criteria.encode()).hexdigest(),
+        run_id=state.run_id,
+        checklist_version=state.checklist_version,
+        lang=state.ui_lang,
+        title=item.question(state.ui_lang),
+    )

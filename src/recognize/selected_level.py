@@ -38,7 +38,7 @@ class UnconfirmedReading(ValidationError):
 
 @dataclass(frozen=True)
 class PreparedLevel:
-    ask: AskArgs
+    ask: AskArgs | None
     item: ItemCriteria
     levels: tuple[str, ...]
     context: dict[str, Any]
@@ -60,6 +60,7 @@ def prepare_selected_level(
     clarifications: Any = None,
     measurement_set_id: str | None = None,
     measurement_set_revision: str | None = None,
+    use_model: bool = True,
 ) -> PreparedLevel:
     if (
         not isinstance(selection_revision, str)
@@ -151,17 +152,21 @@ def prepare_selected_level(
             "Категорию и время не угадывай, при нехватке фактов задай уточнение.\n"
             + json.dumps(measurement.data, ensure_ascii=False)
         )
-    ask = level_request(
-        note,
-        code=item.code,
-        levels=item.levels,
-        criteria=item.criteria,
-        lang=item.lang,
-        settings=settings or load_recognize_settings(),
-        photos=photos,
-        allow_no_violation=True,
-        clarifications=chain,
-        title=item.title,
+    ask = (
+        level_request(
+            note,
+            code=item.code,
+            levels=item.levels,
+            criteria=item.criteria,
+            lang=item.lang,
+            settings=settings or load_recognize_settings(),
+            photos=photos,
+            allow_no_violation=True,
+            clarifications=chain,
+            title=item.title,
+        )
+        if use_model
+        else None
     )
     return PreparedLevel(ask, item, item.levels, context)
 
@@ -187,6 +192,8 @@ def finish_selected_level(prepared: PreparedLevel, answer: ModelAnswer) -> dict[
 
 
 def evaluate_selected_level(prepared: PreparedLevel) -> dict[str, Any]:
+    if prepared.ask is None:
+        raise RecognizeError("Модельный запрос не подготовлен")
     return finish_selected_level(prepared, prepared.ask.call())
 
 

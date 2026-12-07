@@ -1102,6 +1102,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/coverage_exempt.py` | Где источник данных рейтингов Додо не обслуживает — и потому его пустота не дыра (D704, D706) |
 | `src/domain/coverage_rules.py` | Когда пара «страна × источник» данных рейтингов считается дырой (D704, D706, #1444) |
 | `src/domain/criteria.py` | One criteria extractor, with a consistent active-inspection edition snapshot |
+| `src/domain/criterion_rules.py` | Criterion confirmations and severity without a model, from the pinned methodology |
 | `src/domain/dates.py` | Разбор даты из живой фразы аудитора (задача #220) |
 | `src/domain/demo.py` | Открытое демо: учётки ролей и переключатели — контракт между посевом и входом |
 | `src/domain/dodois.py` | Входы в Dodo IS по странам (D640b, #951): правила без базы и сети |
