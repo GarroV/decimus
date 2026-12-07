@@ -711,13 +711,12 @@ def render_section(
         )
     calendar = replace(calendar, rs_options=options[RS], rko_options=options[RKO])
     period_view = data.get("period_cards")
-    months: dict[date, list[source_periods.PeriodTile]] = {}
-    if isinstance(period_view, source_periods.PeriodView):
-        for tile in period_view.tiles:
-            for month in tile.months:
-                bounds = context_window if period_context and context_window else selection.period
-                if bounds.begin.replace(day=1) <= month <= bounds.end:
-                    months.setdefault(month, []).append(tile)
+    bounds = context_window if period_context and context_window else selection.period
+    months = (
+        ratings_words.period_months(period_view.tiles, bounds)
+        if isinstance(period_view, source_periods.PeriodView)
+        else ()
+    )
     visible_countries = auth.current_reach().countries
 
     def country_href(code: str, topic: str = key) -> str:
@@ -735,7 +734,7 @@ def render_section(
         personal_scope=scope,
         actual_period=actual_period,
         period_context=period_context,
-        period_months=tuple(sorted(months.items())),
+        period_months=months,
         context_period_title=_period_title(
             context_window if period_context else selection.period, found, lang
         ),

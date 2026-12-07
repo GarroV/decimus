@@ -11,7 +11,7 @@
 <div class="rt-overview">
   <div class="rt-pair">{% for data in overview_sources %}{% set source=data.src %}
     <section class="pk-block rt-overview-card">
-      <header class="pk-block__head"><h2 class="pk-block__title">{{ t('ratings.sec.' ~ source.kind) }}</h2><a href="{{ section_url(source.kind) }}">{{ t('ratings.d746.open_source', source=t('ratings.' ~ source.kind)) }} →</a></header>
+      <header class="pk-block__head"><h2 class="pk-block__title"><a href="{{ section_url(source.kind) }}">{{ t('ratings.sec.' ~ source.kind) }} <span aria-hidden="true">→</span></a></h2></header>
       <div class="rt-overview-card__score">{{ num(source.avg) }} {{ dlt(source.avg_delta) }}</div>
       <dl class="rt-overview-facts">
         <div><dt>{{ t('ratings.src.viol') }}</dt><dd>{% if data.violation_data and data.violation_data.has_data %}<a href="{{ section_url('violations',kind=source.kind) }}">{{ data.violation_data.total_cases }}</a>{% else %}—{% endif %}</dd></div>

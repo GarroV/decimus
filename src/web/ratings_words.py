@@ -5,13 +5,32 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 from src.ratings.periods import KIND_MONTH, KIND_QUARTER, ReportPeriod
+from src.ratings.source_periods import PeriodTile
 
 from .texts import t
 
 _ROMAN = ("I", "II", "III", "IV")
+
+
+def period_months(
+    tiles: Sequence[PeriodTile], bounds: ReportPeriod
+) -> tuple[tuple[date, tuple[PeriodTile, ...]], ...]:
+    """Show each period once; month filters still use the source's month membership.
+
+    A boundary week is displayed in its last visible month. This affects only
+    the selector's grouping, never the periods or facts used for the ratings.
+    """
+    groups: dict[date, list[PeriodTile]] = {}
+    first = bounds.begin.replace(day=1)
+    for tile in tiles:
+        visible = [month for month in tile.months if first <= month <= bounds.end]
+        if visible:
+            groups.setdefault(visible[-1], []).append(tile)
+    return tuple((month, tuple(rows)) for month, rows in sorted(groups.items()))
 
 
 def month_name(month: date, lang: str) -> str:
