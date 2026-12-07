@@ -386,3 +386,15 @@ def test_глубина_рассуждения_из_окружения() -> None
     assert глубина("default") == "", "default — не передавать параметр вовсе"
     with pytest.raises(RecognizeConfigError, match="RECOGNIZE_REASONING_EFFORT"):
         глубина("быстро")
+
+
+@pytest.fixture(autouse=True)
+def _explicit_hq_model_scope():
+    """These provider tests exercise an explicitly HQ-funded service call.
+
+    Scope rejection is tested separately in test_space_model_keys without this fixture.
+    """
+    from src.domain.model_usage import usage_scope
+
+    with usage_scope(tenant="HQ"):
+        yield

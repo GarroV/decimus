@@ -12,6 +12,7 @@
 {% block page_heading %}<header class="page-heading"><h1 class="shead__title">{{ t('users.tab.spaces') }}</h1></header>{% endblock %}
 {% block body %}
 <div class="sadmin">{{ admin_nav() }}<section class="sadmin__main partner-people">
+  {% if space_model_problems %}<aside class="note note--warn"><ul>{% for code, state in space_model_problems %}<li><a href="{{ link(space_code=code) }}#space-model-key">{{ code }}</a> — {{ t('space_key.probe.' ~ state) }}</li>{% endfor %}</ul></aside>{% endif %}
   {% if not partner_spaces_known %}<div class="note note--warn">{{ t('users.spaces.unknown') }}</div>
   {% elif partner_spaces %}
     <div class="partner-people__toolbar">

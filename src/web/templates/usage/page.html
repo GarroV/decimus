@@ -35,7 +35,11 @@
 {% block page_class %} page--split{% endblock %}
 {% block body %}
   <div class="sadmin">{{ admin_nav() }}<div class="sadmin__main">
-
+  <section class="sbox ubox" data-key-owner><div class="usec">
+    <h2 class="usec__title">{{ t('space_key.payers') }}</h2>
+    <p class="ssec__note">{{ t('space_key.estimate') }} <a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer">OpenAI Usage</a></p>
+    {% for row in key_owners %}<p>{{ t('space_key.payer.' ~ row.key) }}: {{ cost_cell(row.sum) }} · {{ number(row.sum.calls) }}</p>{% else %}<p>—</p>{% endfor %}
+  </div></section>
 
   <div class="sbox ubox">
     <div class="sbar sbar--registry jbar">

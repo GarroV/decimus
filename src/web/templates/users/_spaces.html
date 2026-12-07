@@ -132,7 +132,8 @@
 {% endmacro %}
 
 {% macro partner_settings(picked, manages, readiness=()) %}
-      {% if manages and space_frozen_known %}
+      {% include "users/_model_key.html" %}
+      {% if manages and space_frozen_known and picked.code != 'HQ' %}
         {% set замороженное = space_frozen.get(picked.code) %}
         <section class="ssec">
           <h3 class="ssec__title">{{ t('users.spaces.freeze.title') }}</h3>
@@ -151,12 +152,13 @@
         </section>
       {% endif %}
 
-      <section class="ssec" id="space-limits">
+      {% if picked.code != 'HQ' %}<section class="ssec" id="space-limits">
         <h3 class="ssec__title">{{ t('users.limits.title') }}</h3>
         {% if limits_view is none %}
           <p class="ssec__note">{{ t('users.limits.unknown') }}</p>
         {% else %}
-          {{ limit_summary(limits_view) }}
+          {% if space_model_key and space_model_key.own %}<p class="ssec__note">{{ t('space_key.own_note') }}</p>
+          {% elif space_model_key and space_model_key.access.hq_allowed %}{{ limit_summary(limits_view) }}{% endif %}
           {% if manages %}
             <form method="post" action="{{ users_url }}/spaces/limits?lang={{ lang }}" class="sform">
               <input type="hidden" name="code" value="{{ picked.code }}">
@@ -165,7 +167,7 @@
                        value="{{ limits_view.limits.inspections_per_unit if limits_view.limits.inspections_per_unit is not none else '' }}"
                        placeholder="{{ t('users.limits.none') }}">
                 <small class="sform__hint">{{ t('users.limits.inspections_hint') }}</small></label>
-              <label><span class="sform__label">{{ t('users.limits.spend_cap') }}</span>
+              <label{% if not space_model_key or space_model_key.own or not space_model_key.access.hq_allowed %} hidden{% endif %}><span class="sform__label">{{ t('space_key.hq_cap') }}</span>
                 <input class="sinput" name="spend" type="number" min="0" step="0.01" inputmode="decimal"
                        value="{{ limits_view.limits.monthly_spend_usd if limits_view.limits.monthly_spend_usd is not none else '' }}"
                        placeholder="{{ t('users.limits.none') }}">
@@ -186,7 +188,7 @@
             <p class="ssec__note">{{ t('users.limits.readonly') }}</p>
           {% endif %}
         {% endif %}
-      </section>
+      </section>{% endif %}
       {% if readiness %}
       <section class="ssec" data-readiness>
         <h3 class="ssec__title">{{ t('readiness.title') }}</h3>

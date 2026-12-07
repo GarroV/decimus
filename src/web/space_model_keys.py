@@ -1,0 +1,155 @@
+"""Ключ OpenAI пространства: собственный счёт партнёра и явный допуск к ключу УК."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from flask import Flask, abort, g, request
+
+from src.db import model_key, service_keys, spaces, web_throttle
+from src.db.errors import DbError
+from src.domain import service_keys as registry
+from src.domain.tenants import HQ_TENANT, canonical_tenant
+from src.recognize.client import verify_key
+from src.recognize.errors import ModelKeyRejected, ModelUnavailable
+
+from . import access_policy, administration, auth, guard, reauth, users_page
+from .journal import TARGET_OVERRIDE
+from .origin import refuse_foreign_origin
+from .users_view import TAB_SPACES
+
+
+@dataclass(frozen=True)
+class View:
+    tenant: str
+    own: service_keys.KeyStatus | None
+    access: model_key.Access
+    known: bool
+    may_fund: bool
+    notice: str = ""
+    env_masked: str | None = None
+
+    @property
+    def probe(self) -> str:
+        if self.own and self.access.checked_key_version == self.own.set_at:
+            return self.access.probe_state or "none"
+        return "none"
+
+
+def _scope() -> access_policy.Scope | None:
+    account = auth.current_account()
+    return access_policy.scope_of(getattr(account, "role", None), getattr(account, "tenant", None))
+
+
+def _may_manage(tenant: str) -> bool:
+    scope = _scope()
+    return scope is not None and (
+        scope.kind == access_policy.SUPER
+        or (scope.kind == access_policy.PARTNER_ADMIN and scope.tenant == tenant)
+    )
+
+
+def context(tenant: str | None) -> dict[str, Any]:
+    if tenant is None or not _may_manage(tenant):
+        return {"space_model_key": None}
+    own = None
+    policy = model_key.Access()
+    known = True
+    try:
+        own = service_keys.status(model_key.secret_name(tenant))
+        policy = model_key.access(tenant)
+    except DbError:
+        known = False
+    scope = _scope()
+    return {
+        "space_model_key": View(
+            tenant,
+            own,
+            policy,
+            known,
+            bool(scope and scope.kind == access_policy.SUPER and tenant != HQ_TENANT),
+            getattr(g, "model_key_notice", ""),
+            ("••••" + os.environ["OPENAI_API_KEY"][-4:])
+            if tenant == HQ_TENANT and os.environ.get("OPENAI_API_KEY") and not own
+            else None,
+        )
+    }
+
+
+def summary() -> tuple[tuple[str, str], ...]:
+    scope = _scope()
+    if scope is None or scope.kind != access_policy.SUPER:
+        return ()
+    try:
+        return model_key.problems()
+    except DbError:
+        return ()
+
+
+def _answer(tenant: str, key: str, status: int = 200) -> Any:
+    g.model_key_notice = key
+    return users_page.render(users_page.Show(tab=TAB_SPACES, space=tenant), code=status)
+
+
+def install(app: Flask) -> None:
+    @app.post("/users/spaces/model-key/<action>")
+    @guard.action("space.model_key.manage", object_in_route=True, hidden=True)
+    def space_model_key(action: str) -> Any:
+        if action not in {"save", "delete", "check", "funding"}:
+            abort(404)
+        scope = _scope()
+        if scope is None or scope.kind not in {access_policy.SUPER, access_policy.PARTNER_ADMIN}:
+            abort(404)
+        tenant = canonical_tenant(request.form.get("code") or scope.tenant)
+        if not _may_manage(tenant):
+            abort(403)
+        refused = guard.permit("space.model_key.manage", tenant)
+        if refused is not None:
+            return refused
+        if not spaces.space_exists(tenant):
+            abort(404)
+        if action == "funding" and (scope.kind != access_policy.SUPER or tenant == HQ_TENANT):
+            abort(403)
+        refuse_foreign_origin()
+        account = auth.current_account()
+        assert account is not None  # noqa: S101 — authenticated route
+        setattr(g, TARGET_OVERRIDE, f"space={tenant};model-key={action}")
+        if not account.has_second_factor or not account.passed_second_step:
+            return _answer(tenant, "space_key.factor", 403)
+        back = administration.url(TAB_SPACES, space_code=tenant)
+        recheck = reauth.require_fresh(back, max_age=timedelta(minutes=registry.STEP_UP_MINUTES))
+        if recheck is not None:
+            return recheck
+        admitted = web_throttle.admit_service_key_action(tenant=scope.tenant, login=account.login)
+        if not admitted.admitted:
+            return _answer(tenant, "space_key.rate", 429)
+        try:
+            if action == "save":
+                value = (request.form.get("secret_api_key") or "").strip()
+                if not registry.is_acceptable(value):
+                    return _answer(tenant, "space_key.invalid", 400)
+                verify_key(value)
+                model_key.save(tenant, value, by=account.login)
+                notice = "space_key.saved"
+            elif action == "check":
+                from src.health.space_model_keys import check_one
+
+                state = check_one(tenant)
+                return _answer(tenant, f"space_key.probe.{state}", 200 if state == "ok" else 400)
+            elif action == "delete":
+                model_key.remove(tenant, by=account.login)
+                notice = "space_key.removed"
+            else:
+                model_key.allow_hq(tenant, request.form.get("allowed") == "1", by=account.login)
+                notice = "space_key.funding_saved"
+        except ModelKeyRejected:
+            return _answer(tenant, "space_key.rejected", 400)
+        except ModelUnavailable:
+            return _answer(tenant, "space_key.probe.unavailable", 503)
+        except DbError:
+            return _answer(tenant, "space_key.unavailable", 503)
+        web_throttle.note_service_key_ok(tenant=scope.tenant, login=account.login)
+        return _answer(tenant, notice)

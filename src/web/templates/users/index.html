@@ -92,7 +92,7 @@
     {% endif %}
   {% endif %}
 
-  {{ own_limit_note(own_limits) }}
+  {% if not own_model_key %}{{ own_limit_note(own_limits) }}{% endif %}
   {# Исход действия без открытой панели — над списком, иначе он потерялся бы. #}
   {% if show.flash and not split_open and tab == 'people' %}
     <div class="note {{ 'note--ok' if show.flash.ok else 'note--warn' }}"><div class="note__text">{{ t(show.flash.key, **show.flash.params) }}</div></div>

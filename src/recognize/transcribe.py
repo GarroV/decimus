@@ -19,11 +19,11 @@ from pathlib import Path
 
 from openai import OpenAI, OpenAIError, omit
 
-from src.db import model_usage
+from src.db import model_key, model_usage
 from src.domain.model_usage import KIND_TRANSCRIBE, build_call
 
-from .config import RecognizeSettings, load_recognize_settings
-from .errors import TranscriptionFailed
+from .config import RecognizeSettings, load_recognize_settings, model_tenant
+from .errors import SpaceModelUnavailable, TranscriptionFailed
 from .provider_errors import safe_provider_error
 from .spend_cap import ensure_within_cap, note_call
 
@@ -98,7 +98,7 @@ def _reencode(audio: bytes, ffmpeg: str) -> bytes:
         return data
 
 
-def _note(model: str, usage: object | None, *, ok: bool) -> None:
+def _note(model: str, usage: object | None, *, ok: bool, key_owner: str = "hq") -> None:
     """Учесть расшифровку (D537): токены, если провайдер их отдал, иначе секунды звука."""
     seconds = getattr(usage, "seconds", None)
     call = build_call(
@@ -108,6 +108,7 @@ def _note(model: str, usage: object | None, *, ok: bool) -> None:
         input_tokens=getattr(usage, "input_tokens", None),
         output_tokens=getattr(usage, "output_tokens", None),
         audio_seconds=float(seconds) if isinstance(seconds, int | float) else None,
+        key_owner=key_owner,
     )
     model_usage.record(call)
     note_call(call)
@@ -139,7 +140,7 @@ def transcribe(
             f"{MAX_AUDIO_BYTES // 1024 // 1024} МБ). Не разобрано, попросите написать текстом"
         )
     # Месячный потолок расхода пространства (D759): достигнут — ни перекодировки, ни вызова.
-    ensure_within_cap()
+    ensure_within_cap(key_owner=cfg.key_owner)
     wav = _reencode(audio, cfg.ffmpeg)
     if (len(wav) - _WAV_HEADER_BYTES) / _WAV_BYTES_PER_SECOND > MAX_AUDIO_SECONDS:
         raise TranscriptionFailed(
@@ -159,13 +160,23 @@ def transcribe(
             language=lang or omit,
         )
     except OpenAIError as exc:
-        _note(cfg.transcribe_model, None, ok=False)
+        _note(cfg.transcribe_model, None, ok=False, key_owner=cfg.key_owner)
+        if cfg.key_owner == "space":
+            state = "rejected" if getattr(exc, "status_code", None) in {401, 403} else "unavailable"
+            model_key.note_failure(model_tenant(), cfg.api_key, state)
+            raise SpaceModelUnavailable(
+                "Ключ пространства недоступен: проверьте ключ и баланс OpenAI "
+                "у администратора пространства. / The space key is unavailable. "
+                "Ask your space administrator to check the key and OpenAI balance."
+            ) from None
         raise TranscriptionFailed(
             f"Транскрипция не ответила ({safe_provider_error(exc)})"
         ) from None
 
     text = result.text.strip()
-    _note(cfg.transcribe_model, getattr(result, "usage", None), ok=bool(text))
+    _note(
+        cfg.transcribe_model, getattr(result, "usage", None), ok=bool(text), key_owner=cfg.key_owner
+    )
     if not text:
         raise TranscriptionFailed(
             "Транскрипция вернула пустой текст. Голосовое, возможно, без речи — "

@@ -16,7 +16,7 @@ from typing import Any
 from flask import current_app
 
 from src.bot import start_options
-from src.db import queries, reach, spaces
+from src.db import model_key, queries, reach, service_keys, spaces
 from src.db.errors import DbError
 from src.domain.permissions import role_may
 from src.domain.tenants import canonical_tenant
@@ -61,6 +61,13 @@ def space_facts(tenant: str) -> SpaceFacts:
         countries=has_countries,
         units=units,
         checklist=None if checklists is None else bool(checklists),
+        model_key=_read(
+            "ключ пространства",
+            lambda: (
+                bool(service_keys.status(model_key.secret_name(код)))
+                or model_key.access(код).hq_allowed
+            ),
+        ),
     )
 
 

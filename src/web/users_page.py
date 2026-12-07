@@ -132,7 +132,8 @@ def _spaces(круг: Scope | None) -> tuple[tuple[Any, ...], bool, bool]:
         строки = tuple(
             s
             for s in partner_spaces.overview()
-            if s.code != HQ_TENANT and (ведёт or s.code == круг.tenant)
+            if (s.code != HQ_TENANT or круг.kind == access_policy.SUPER)
+            and (ведёт or s.code == круг.tenant)
         )
     except DbError as exc:
         note_target_mismatch(exc)
@@ -393,8 +394,15 @@ def _limits_context(
     в виде, экран говорит об этом словами, а не рисует нули.
     """
     свой = None
+    own_key = False
     if круг is not None and круг.kind == access_policy.PARTNER_ADMIN and круг.tenant:
         свой = space_limits_view.build(canonical_tenant(круг.tenant))
+        from src.db import model_key, service_keys
+
+        try:
+            own_key = service_keys.status(model_key.secret_name(круг.tenant)) is not None
+        except DbError:
+            pass
     выбранное = None
     if вкладка == TAB_SPACES and pick is not None:
         выбранное = space_limits_view.build(pick.code)
@@ -402,6 +410,7 @@ def _limits_context(
         "limits_view": выбранное,
         "limits_asked": вкладка == TAB_SPACES and pick is not None,
         "own_limits": свой,
+        "own_model_key": own_key,
     }
 
 
@@ -412,10 +421,16 @@ def _space_context(
     известны: bool,
     вкладка: str,
 ) -> dict[str, Any]:
+    from . import space_model_keys
+
     pick = _space_pick(show, пространства)
     замороженные, заморозка_известна = _frozen(круг, вкладка)
     события, события_всего, события_известны = _partner_events(круг, вкладка)
     return {
+        **space_model_keys.context(
+            pick.code if pick is not None and вкладка == TAB_SPACES else None
+        ),
+        "space_model_problems": space_model_keys.summary() if вкладка == TAB_SPACES else (),
         "space_frozen": замороженные,
         "space_frozen_known": заморозка_известна,
         "partner_events": события,

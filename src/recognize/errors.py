@@ -40,6 +40,14 @@ class TranscriptionFailed(RecognizeError):
     """
 
 
+class ModelScopeMissing(ModelUnavailable, TranscriptionFailed):
+    """Платный вызов без достоверного пространства запрещён."""
+
+
+class SpaceModelUnavailable(ModelUnavailable, TranscriptionFailed):
+    """Нет доступного ключа пространства; запасная оплата УК не включается."""
+
+
 #: Что видит человек, когда месячный потолок расхода пространства исчерпан (D759). Текст
 #: двуязычный: на веб и в бот он попадает ключом из `texts`, а здесь — для журналов,
 #: MCP и мест, где показывают текст исключения как есть.

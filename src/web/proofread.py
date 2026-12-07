@@ -136,7 +136,7 @@ def suggest(
     try:
         previews = _previews(frames)
         # Расход модели (D537): подбор на экране — свой вид вызова, проверка — по номеру в базе.
-        with usage_scope(kind=KIND_SUGGEST, inspection_ref=str(head.id)):
+        with usage_scope(kind=KIND_SUGGEST, inspection_ref=str(head.id), tenant=head.tenant_code):
             offer = propose(
                 said,
                 previews,

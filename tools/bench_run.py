@@ -46,6 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.domain.model_usage import usage_scope
 from src.recognize.classify import classify
 from src.recognize.config import (
     NO_CHAT,
@@ -102,6 +103,7 @@ ZONE_HINT_REFERENCE = "reference"
 ZONE_HINT_MODES = (ZONE_HINT_NONE, ZONE_HINT_REFERENCE)
 
 
+@usage_scope(tenant="HQ")
 def run_case(
     case: BenchCase,
     model: str,
@@ -257,6 +259,7 @@ def _print_progress(done: int, total: int, started: float) -> None:
     print(f"[{done}/{total}] {elapsed:.0f}s", flush=True)
 
 
+@usage_scope(tenant="HQ")
 def run_models(
     cases: list[BenchCase],
     models: tuple[str, ...],

@@ -135,7 +135,10 @@ def test_без_потолка_и_у_ук_расход_не_проверяетс
     seen: list[str] = []
     ensure_within_cap("GE", read=_read("100000", None, seen))
     ensure_within_cap("HQ", read=_read("100000", "1", seen))
-    ensure_within_cap(None, read=_read("100000", "1", seen))  # дверь не назвала пространство
+    from src.recognize.errors import ModelScopeMissing
+
+    with pytest.raises(ModelScopeMissing):
+        ensure_within_cap(None, read=_read("100000", "1", seen))
     assert seen == ["GE"]
 
 

@@ -11,6 +11,10 @@ from __future__ import annotations
 
 #: Код действия → (русская подпись, английская). Маршруты веба.
 _WEB: dict[str, tuple[str, str]] = {
+    "space_model_key": (
+        "Настройки ключа модели пространства изменены",
+        "Space model key settings changed",
+    ),
     "country_contact_save": ("Контакт страны сохранён", "Country contact saved"),
     "country_contact_delete": ("Контакт страны удалён", "Country contact deleted"),
     "unit_profile_save": ("Контакты пиццерии изменены", "Pizzeria contacts changed"),

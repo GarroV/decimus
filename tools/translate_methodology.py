@@ -52,7 +52,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.domain.checklist_store import VERSIONS_DIR  # noqa: E402
-from src.domain.model_usage import KIND_TRANSLATE  # noqa: E402
+from src.domain.model_usage import KIND_TRANSLATE, usage_scope  # noqa: E402
 from src.domain.models import REPORT_LANGS  # noqa: E402
 from src.mcp.checklist import Outcome, Store, apply_edit, current_version  # noqa: E402
 from src.mcp.errors import ChecklistError  # noqa: E402
@@ -286,8 +286,10 @@ def translate_all(
 
 def model_translator(settings: RecognizeSettings | None = None) -> Translator:
     """Переводчик на дешёвой модели настроек (`merge_model`), как `recognize/translate.py`."""
-    cfg = settings or load_recognize_settings()
+    with usage_scope(tenant="HQ"):
+        cfg = settings or load_recognize_settings()
 
+    @usage_scope(tenant="HQ")
     def run(batch: Sequence[Item], lang: str) -> Mapping[str, str]:
         # Класс отрезается ДО модели и ставится обратно ПОСЛЕ: пометка не слова.
         prefixes: dict[str, str] = {}

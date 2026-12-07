@@ -29,11 +29,11 @@ from openai.types.responses.response_format_text_json_schema_config_param import
     ResponseFormatTextJSONSchemaConfigParam,
 )
 
-from src.db import model_usage
+from src.db import model_key, model_usage
 from src.domain.model_usage import KIND_RECOGNIZE, build_call
 
-from .config import RecognizeSettings
-from .errors import ModelKeyRejected, ModelUnavailable
+from .config import RecognizeSettings, model_tenant
+from .errors import ModelKeyRejected, ModelUnavailable, SpaceModelUnavailable
 from .provider_errors import safe_provider_error
 from .spend_cap import ensure_within_cap, note_call
 from .timing import measure
@@ -145,7 +145,7 @@ def _usage(raw_usage: Any) -> dict[str, int]:
     return usage
 
 
-def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool) -> None:
+def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool, key_owner: str = "hq") -> None:
     """Учесть вызов (D537). Сбой учёта в журнал процесса, ответ человеку он не меняет."""
     call = build_call(
         kind,
@@ -153,6 +153,7 @@ def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool) -> None:
         ok=ok,
         input_tokens=usage.get("input"),
         output_tokens=usage.get("output"),
+        key_owner=key_owner,
     )
     model_usage.record(call)
     note_call(call)
@@ -190,7 +191,7 @@ def ask_model(
     Перед запросом — месячный потолок расхода пространства (D759): достигнут — вызова нет,
     `ModelLimitReached` (вид `ModelUnavailable`: дверь уходит на ручной выбор).
     """
-    ensure_within_cap()
+    ensure_within_cap(key_owner=settings.key_owner)
     client = _new_client(settings)
     text_format = ResponseFormatTextJSONSchemaConfigParam(
         type="json_schema",
@@ -234,12 +235,20 @@ def ask_model(
                 max_output_tokens=MAX_OUTPUT_TOKENS,
             )
     except OpenAIError as exc:
-        _note(kind, used_model, {}, ok=False)
+        _note(kind, used_model, {}, ok=False, key_owner=settings.key_owner)
+        if settings.key_owner == "space":
+            state = "rejected" if getattr(exc, "status_code", None) in {401, 403} else "unavailable"
+            model_key.note_failure(model_tenant(), settings.api_key, state)
+            raise SpaceModelUnavailable(
+                "Ключ пространства отклонён или недоступен. Проверьте ключ и баланс OpenAI "
+                "у администратора пространства. / The space key is rejected or unavailable. "
+                "Ask your space administrator to check the key and OpenAI balance."
+            ) from None
         raise ModelUnavailable(f"Модель не ответила ({safe_provider_error(exc)})") from None
     raw_usage = response.usage
     usage = _usage(raw_usage)
     if getattr(response, "status", None) == "incomplete":
-        _note(kind, used_model, usage, ok=False)
+        _note(kind, used_model, usage, ok=False, key_owner=settings.key_owner)
         raise ModelUnavailable(
             f"Ответ модели обрезан потолком в {MAX_OUTPUT_TOKENS} токенов — разбор не принят"
         )
@@ -248,13 +257,13 @@ def ask_model(
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as exc:
-        _note(kind, used_model, usage, ok=False)
+        _note(kind, used_model, usage, ok=False, key_owner=settings.key_owner)
         raise ModelUnavailable(
             f"Ответ модели не разобран как JSON, хотя запрошена строгая схема: {exc}"
         ) from None
     if not isinstance(payload, dict):
-        _note(kind, used_model, usage, ok=False)
+        _note(kind, used_model, usage, ok=False, key_owner=settings.key_owner)
         raise ModelUnavailable("Ответ модели — не объект, хотя запрошена строгая схема")
 
-    _note(kind, used_model, usage, ok=True)
+    _note(kind, used_model, usage, ok=True, key_owner=settings.key_owner)
     return ModelAnswer(payload=payload, usage=usage)

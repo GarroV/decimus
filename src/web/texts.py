@@ -54,6 +54,7 @@ from .texts_registry import REGISTRY_TEXTS
 from .texts_second_factor import SECOND_FACTOR_TEXTS
 from .texts_service_keys import SERVICE_KEYS_TEXTS
 from .texts_settings import SETTINGS_TEXTS
+from .texts_space_model_keys import TEXTS as SPACE_MODEL_KEY_TEXTS
 from .texts_technical import TECHNICAL_TEXTS
 from .texts_training import TRAINING_TEXTS
 from .texts_trips import TRIP_TEXTS
@@ -2089,3 +2090,4 @@ TEXTS.update(CONTACT_TEXTS)
 TEXTS.update(BATCH_LETTER_TEXTS)
 
 TEXTS.update(METHODOLOGY_TECHNICAL_TEXTS)
+TEXTS.update(SPACE_MODEL_KEY_TEXTS)

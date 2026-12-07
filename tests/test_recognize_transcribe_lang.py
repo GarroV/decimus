@@ -62,3 +62,15 @@ def test_without_language_the_model_detects_it_itself(sent: dict[str, Any]) -> N
     transcribe_module.transcribe(b"ogg", settings=SETTINGS)
 
     assert "language" not in sent or sent["language"] is transcribe_module.omit
+
+
+@pytest.fixture(autouse=True)
+def _explicit_hq_model_scope():
+    """These provider tests exercise an explicitly HQ-funded service call.
+
+    Scope rejection is tested separately in test_space_model_keys without this fixture.
+    """
+    from src.domain.model_usage import usage_scope
+
+    with usage_scope(tenant="HQ"):
+        yield

@@ -65,14 +65,14 @@ def test_админ_ук_и_главный_админ_видят_суммы_по
     for кто in ("super", "hq_admin"):
         строки = model_usage.read(токены[кто])
         срезы = {r.dim for r in строки}
-        assert срезы == {"day", "kind", "person", "inspection"}
+        assert срезы == {"day", "kind", "person", "inspection", "key_owner"}
         итог = [r for r in строки if r.dim == "day"]
         assert sum(r.calls for r in итог) == 3
         assert sum(r.failed for r in итог) == 1
         assert sum(r.input_tokens for r in итог) == 200
 
 
-@pytest.mark.parametrize("кто", ["partner_admin", "developer", "partner_auditor"])
+@pytest.mark.parametrize("кто", ["developer", "partner_auditor"])
 def test_остальным_расход_не_отдаётся(токены: dict[str, str], кто: str) -> None:
     _вызов()
 

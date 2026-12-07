@@ -518,6 +518,12 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0146_history_no_score.sql": (
         "sql1:96c3c4b243af90d76c6c29a81878199792ae57c6a0e096b372b741f8ed411f7f"
     ),
+    "0148_space_model_keys.sql": (
+        "sql1:dcdf619abe7b377ca84112534be1c3538e4ed6af5379b35e75bb6ece88b9966e"
+    ),
+    "0147_technical_review_freeze.sql": (
+        "sql1:2e4813495166f18ed9298bc88464b30d32fdf03d4657deb3dd7947e9c5401f7c"
+    ),
 }
 
 

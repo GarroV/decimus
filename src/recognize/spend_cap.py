@@ -4,8 +4,9 @@
 `ensure_within_cap` ДО платного запроса: расход пространства с начала календарного месяца
 (UTC) уже не меньше потолка — вызова нет, человек получает `ModelLimitReached`, а ручной
 ввод без модели продолжается. Пространство берётся из контекста обращения
-(`domain.model_usage.current_scope`): дверь, не назвавшая пространства (служебный вызов,
-замер), не проверяется. Пространство УК потолка не имеет никогда.
+(`domain.model_usage.current_scope`): вызов без пространства запрещён. Пространство УК
+и вызовы с собственным ключом
+партнёра потолка УК не имеют.
 
 **Расход — оценка по `model_prices.json`**, та же, что на экране «Расход модели»: модель без
 цены в сумму не входит (потолок её не видит — цену нужно завести вместе с моделью), кэш
@@ -32,7 +33,7 @@ import psycopg
 
 from src.db import space_limits
 from src.db.errors import AccessError, DbError
-from src.domain.model_usage import ModelCall, current_scope
+from src.domain.model_usage import ModelCall
 from src.domain.space_limits import (
     LEVEL_OVER,
     effective,
@@ -42,6 +43,7 @@ from src.domain.space_limits import (
 )
 from src.domain.tenants import canonical_tenant
 
+from .config import model_tenant
 from .errors import ModelLimitReached
 from .pricing import Price, estimate_cost
 
@@ -124,7 +126,7 @@ def note_call(call: ModelCall, prices: dict[str, Price] | None = None) -> None:
     Кэш не отстаёт от вызовов этого процесса: между чтениями из базы сумма растёт сама.
     Нет записи в кэше (или вызов без пространства, цены, токенов) — ничего не делает.
     """
-    if not call.tenant:
+    if not call.tenant or call.key_owner == "space":
         return
     cost = estimate_cost(
         call.model,
@@ -170,15 +172,16 @@ def ensure_within_cap(
     clock: Callable[[], float] = time.monotonic,
     read: Callable[[str], Spend] | None = None,
     reserve: Decimal = Decimal(0),
+    key_owner: str = "hq",
 ) -> None:
     """Отказ `ModelLimitReached`, если потолок расхода пространства достигнут.
 
-    `tenant` не задан — берётся из контекста обращения; нет и там — проверки нет.
+    `tenant` не задан — берётся из контекста обращения; нет и там — отказ.
     `reserve` — оценка стоимости пачки, которая сейчас уйдёт к провайдеру: расход плюс запас
     не должен дойти до потолка (`ESTIMATED_CALL_USD` на вызов). `clock` и `read` — швы для теста.
     """
-    код = tenant if tenant is not None else current_scope().tenant
-    if not код or is_hq(код):
+    код = tenant if tenant is not None else model_tenant()
+    if is_hq(код) or key_owner == "space":
         return
     spend = _cached(canonical_tenant(код), clock=clock, read=read or month_spend)
     if (

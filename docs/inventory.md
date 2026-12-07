@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 253 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 254 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -271,6 +271,7 @@
 | `/users/spaces/countries` | POST | `space_countries` | `src/web/users_screen.py` |
 | `/users/spaces/freeze` | POST | `freeze_space` | `src/web/users_screen.py` |
 | `/users/spaces/limits` | POST | `space_limits_save` | `src/web/users_screen.py` |
+| `/users/spaces/model-key/<action>` | POST | `space_model_key` | `src/web/space_model_keys.py` |
 | `/users/spaces/unfreeze` | POST | `unfreeze_space` | `src/web/users_screen.py` |
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
@@ -486,7 +487,7 @@
 | `MCP_TRUSTED_PROXY_ADDR` | `src/mcp/config.py` | да |
 | `MIGROS_RELAY_URL` | `src/ratings/aggregators/migros.py` | да |
 | `OAUTH_SMOKE_PASSWORD` | `tools/oauth_smoke.py` | да |
-| `OPENAI_API_KEY` | `src/recognize/config.py` | да |
+| `OPENAI_API_KEY` | `src/db/model_key.py`, `src/recognize/config.py` | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
 | `RATE_WINDOW_SHARED` | `src/db/rate_window.py` | да |
@@ -720,6 +721,7 @@
 | `0145_moldova.sql` | — |
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
+| `0148_space_model_keys.sql` | `model_key_access` |
 <!-- map:end -->
 
 ## Makefile
