@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from flask import Flask, abort, g, request
@@ -79,12 +79,49 @@ def context(tenant: str | None) -> dict[str, Any]:
     }
 
 
-def summary() -> tuple[tuple[str, str], ...]:
+@dataclass(frozen=True)
+class Summary:
+    tenant: str
+    own: bool
+    key_state: str
+    policy: model_key.Access
+    cost: float | None
+    cap: object
+
+
+def summary(spaces_rows: tuple[Any, ...] = ()) -> tuple[Summary, ...]:
     scope = _scope()
     if scope is None or scope.kind != access_policy.SUPER:
         return ()
+    from src.db import model_usage
+
+    from . import space_limits_view, usage_view
+
     try:
-        return model_key.problems()
+        statuses = service_keys.statuses()
+        start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        rows = []
+        for space in spaces_rows:
+            if space.code == HQ_TENANT:
+                continue
+            own = statuses.get(model_key.secret_name(space.code))
+            policy = model_key.access(space.code)
+            probe = policy.probe_state if own and policy.checked_key_version == own.set_at else None
+            usage = usage_view.totals(
+                model_usage.read(auth.current_session_token(), start=start, tenant=space.code)
+            )
+            limits = space_limits_view.build(space.code)
+            rows.append(
+                Summary(
+                    space.code,
+                    bool(own),
+                    probe or "none",
+                    policy,
+                    usage.cost,
+                    limits.limits.monthly_spend_usd if limits is not None else None,
+                )
+            )
+        return tuple(rows)
     except DbError:
         return ()
 
@@ -143,7 +180,22 @@ def install(app: Flask) -> None:
                 model_key.remove(tenant, by=account.login)
                 notice = "space_key.removed"
             else:
-                model_key.allow_hq(tenant, request.form.get("allowed") == "1", by=account.login)
+                raw_until = (request.form.get("until") or "").strip()
+                try:
+                    until = date.fromisoformat(raw_until) if raw_until else None
+                except ValueError:
+                    return _answer(tenant, "space_key.until_invalid", 400)
+                change = model_key.allow_hq(
+                    tenant, request.form.get("allowed") == "1", by=account.login, until=until
+                )
+                if change is not None:
+                    setattr(
+                        g,
+                        TARGET_OVERRIDE,
+                        f"space={tenant};model-key=funding;"
+                        f"before={change.before},{change.before_until};"
+                        f"after={change.after},{change.after_until}",
+                    )
                 notice = "space_key.funding_saved"
         except ModelKeyRejected:
             return _answer(tenant, "space_key.rejected", 400)

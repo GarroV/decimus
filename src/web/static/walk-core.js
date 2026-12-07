@@ -106,6 +106,36 @@
     return b;
   };
 
+  W.modelAvailable = function () {
+    var model = W.state.data && W.state.data.model_service;
+    return !model || model.available;
+  };
+  W.modelButton = function (cls, text, onClick) {
+    var b = W.button(cls, text, function () {
+      if (W.modelAvailable() && onClick) onClick();
+    });
+    if (!W.modelAvailable()) {
+      b.disabled = true;
+      b.title = W.state.data.model_service.label;
+    }
+    b.setAttribute("data-model-action", "");
+    return b;
+  };
+  W.modelNotice = function () {
+    var model = W.state.data && W.state.data.model_service;
+    if (!model || model.available) return null;
+    var note = W.el("aside", "walk-form__note walk-form__note--info", model.label + " ");
+    note.setAttribute("data-model-notice", "");
+    if (model.settings_url) {
+      var link = W.el("a", "walk-link", model.help);
+      link.href = model.settings_url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      note.appendChild(link);
+    } else note.appendChild(document.createTextNode(model.help));
+    return note;
+  };
+
   /** Значок-контур 24×24 (штрих, цвет — от текста). Декоративный: смысл несёт подпись рядом. */
   var ICONS = {
     camera: ["M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z",

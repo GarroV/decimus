@@ -11,7 +11,7 @@ import hmac
 import logging
 import os
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 
 import psycopg
 
@@ -50,6 +50,25 @@ class Access:
     probe_state: str | None = None
     checked_at: datetime | None = None
     checked_key_version: datetime | None = None
+    hq_until: date | None = None
+
+    @property
+    def active_hq(self) -> bool:
+        return self.hq_allowed and (
+            self.hq_until is None or self.hq_until >= datetime.now(UTC).date()
+        )
+
+    @property
+    def ending_soon(self) -> bool:
+        return bool(
+            self.active_hq
+            and self.hq_until is not None
+            and self.hq_until <= datetime.now(UTC).date() + timedelta(days=7)
+        )
+
+    @property
+    def expired(self) -> bool:
+        return self.hq_allowed and not self.active_hq
 
 
 def secret_name(tenant: str) -> str:
@@ -65,7 +84,7 @@ def access(tenant: str) -> Access:
     try:
         with connection(check_environment().dsn) as conn:
             row = conn.execute(
-                "select hq_allowed, probe_state, checked_at, checked_key_version "
+                "select hq_allowed, probe_state, checked_at, checked_key_version, hq_until "
                 "from model_key_access where tenant_code=%s",
                 (canonical_tenant(tenant),),
             ).fetchone()
@@ -82,7 +101,7 @@ def effective(tenant: str) -> Credential:
         own = service_keys.stored(name, strict=True)
         if own:
             return Credential(own, "space")
-        if not access(tenant).hq_allowed:
+        if not access(tenant).active_hq:
             raise AccessError("Подключите ключ OpenAI в настройках пространства")
     value = (stored_key() or os.environ.get("OPENAI_API_KEY") or "").strip()
     return Credential(value, "hq")
@@ -97,7 +116,7 @@ def save(tenant: str, value: str, *, by: str) -> None:
                 "insert into model_key_access(tenant_code,hq_allowed,updated_by,probe_state,"
                 "checked_at,checked_key_version) select %s,%s,%s,'ok',now(),set_at "
                 "from vault.secrets where name=%s on conflict(tenant_code) do update set "
-                "hq_allowed=excluded.hq_allowed,updated_by=excluded.updated_by,updated_at=now(),"
+                "hq_allowed=excluded.hq_allowed,hq_until=null,updated_by=excluded.updated_by,updated_at=now(),"
                 "probe_state='ok',checked_at=now(),checked_key_version=excluded.checked_key_version",
                 (canonical_tenant(tenant), name == NAME, by, name),
             )
@@ -117,7 +136,7 @@ def remove(tenant: str, *, by: str) -> None:
                 conn.execute(
                     "insert into model_key_access(tenant_code,hq_allowed,updated_by) "
                     "values(%s,false,%s) on conflict(tenant_code) do update set "
-                    "hq_allowed=false,updated_by=excluded.updated_by,updated_at=now(),"
+                    "hq_allowed=false,hq_until=null,updated_by=excluded.updated_by,updated_at=now(),"
                     "probe_state=null,checked_at=null,checked_key_version=null",
                     (canonical_tenant(tenant), by),
                 )
@@ -126,16 +145,33 @@ def remove(tenant: str, *, by: str) -> None:
     service_keys._forget(name)
 
 
-def allow_hq(tenant: str, allowed: bool, *, by: str) -> None:
+@dataclass(frozen=True)
+class FundingChange:
+    before: bool
+    before_until: date | None
+    after: bool
+    after_until: date | None
+
+
+def allow_hq(tenant: str, allowed: bool, *, by: str, until: date | None = None) -> FundingChange:
     secret_name(tenant)
     try:
         with service_keys._managing() as conn:
             conn.execute(
-                "insert into model_key_access(tenant_code,hq_allowed,updated_by) values(%s,%s,%s) "
-                "on conflict(tenant_code) do update set hq_allowed=excluded.hq_allowed,"
-                "updated_by=excluded.updated_by,updated_at=now()",
-                (canonical_tenant(tenant), allowed, by),
+                "insert into model_key_access(tenant_code,hq_allowed,updated_by) "
+                "values(%s,false,%s) on conflict(tenant_code) do nothing",
+                (canonical_tenant(tenant), by),
             )
+            old = conn.execute(
+                "select hq_allowed,hq_until from model_key_access where tenant_code=%s for update",
+                (canonical_tenant(tenant),),
+            ).fetchone()
+            conn.execute(
+                "update model_key_access set hq_allowed=%s,hq_until=%s,"
+                "updated_by=%s,updated_at=now() where tenant_code=%s",
+                (allowed, until if allowed else None, by, canonical_tenant(tenant)),
+            )
+        return FundingChange(bool(old[0]), old[1], allowed, until if allowed else None)
     except psycopg.Error as exc:
         raise AccessError(f"Не удалось изменить допуск к ключу ({type(exc).__name__})") from None
 

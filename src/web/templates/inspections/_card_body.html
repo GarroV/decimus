@@ -134,6 +134,7 @@
    не примет. Пункт можно найти и вручную — подбор для этого не нужен. #}
 {% macro composer(c, panel=False) %}
   {% set head = c.head %}
+  {% set model = model_service(head.tenant_code) %}
   <form class="pf find-compose" method="post" enctype="multipart/form-data" hidden
         id="compose-{{ head.id }}" data-proofread-form="add" data-save-error="{{ t('proofread.save_error') }}"{% if panel %} data-panel-form{% endif %}
         data-suggest-url="{{ url('/inspections/' ~ head.id ~ '/suggest') }}?lang={{ lang }}"
@@ -143,7 +144,8 @@
       <textarea class="input" name="text" maxlength="1000" rows="3" placeholder="{{ t('proofread.what.hint') }}"></textarea></label>
     <div class="pf__row"><span class="field-label">{{ t('proofread.photos') }}</span>{{ photo_editor(c, None, drop=True) }}</div>
     <div class="pf__bar">
-      <button class="btn btn--sm" type="button" data-suggest><span>{{ t('proofread.suggest') }}</span></button>
+      <button class="btn btn--sm" type="button" data-suggest{% if not model.available %} disabled title="{{ model.label }}"{% endif %}><span>{{ t('proofread.suggest') }}</span></button>
+      {% if not model.available %}<span class="field-note">{{ model.label }} {% if model.settings_url %}<a href="{{ model.settings_url }}">{{ model.help }}</a>{% else %}{{ model.help }}{% endif %}</span>{% endif %}
       <span class="field-note" data-suggest-status role="status" aria-live="polite"></span>
     </div>
     <div class="suggest" data-suggest-list hidden></div>

@@ -22,7 +22,7 @@ from openai import OpenAI, OpenAIError, omit
 from src.db import model_key, model_usage
 from src.domain.model_usage import KIND_TRANSCRIBE, build_call
 
-from .config import RecognizeSettings, load_recognize_settings, model_tenant
+from .config import RecognizeSettings, authorize, load_recognize_settings, model_tenant
 from .errors import SpaceModelUnavailable, TranscriptionFailed
 from .provider_errors import safe_provider_error
 from .spend_cap import ensure_within_cap, note_call
@@ -140,6 +140,7 @@ def transcribe(
             f"{MAX_AUDIO_BYTES // 1024 // 1024} МБ). Не разобрано, попросите написать текстом"
         )
     # Месячный потолок расхода пространства (D759): достигнут — ни перекодировки, ни вызова.
+    authorize(cfg)
     ensure_within_cap(key_owner=cfg.key_owner)
     wav = _reencode(audio, cfg.ffmpeg)
     if (len(wav) - _WAV_HEADER_BYTES) / _WAV_BYTES_PER_SECOND > MAX_AUDIO_SECONDS:

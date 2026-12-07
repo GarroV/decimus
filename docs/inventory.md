@@ -487,7 +487,7 @@
 | `MCP_TRUSTED_PROXY_ADDR` | `src/mcp/config.py` | да |
 | `MIGROS_RELAY_URL` | `src/ratings/aggregators/migros.py` | да |
 | `OAUTH_SMOKE_PASSWORD` | `tools/oauth_smoke.py` | да |
-| `OPENAI_API_KEY` | `src/db/model_key.py`, `src/recognize/config.py` | да |
+| `OPENAI_API_KEY` | `src/db/model_key.py`, `src/recognize/config.py`, `src/web/space_model_keys.py` | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
 | `RATE_WINDOW_SHARED` | `src/db/rate_window.py` | да |
@@ -722,6 +722,7 @@
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
 | `0148_space_model_keys.sql` | `model_key_access` |
+| `0149_model_key_pilot_expiry.sql` | — |
 <!-- map:end -->
 
 ## Makefile

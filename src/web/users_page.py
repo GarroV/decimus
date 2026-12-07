@@ -430,7 +430,9 @@ def _space_context(
         **space_model_keys.context(
             pick.code if pick is not None and вкладка == TAB_SPACES else None
         ),
-        "space_model_problems": space_model_keys.summary() if вкладка == TAB_SPACES else (),
+        "space_model_problems": space_model_keys.summary(пространства)
+        if вкладка == TAB_SPACES
+        else (),
         "space_frozen": замороженные,
         "space_frozen_known": заморозка_известна,
         "partner_events": события,

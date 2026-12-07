@@ -158,7 +158,7 @@
           <p class="ssec__note">{{ t('users.limits.unknown') }}</p>
         {% else %}
           {% if space_model_key and space_model_key.own %}<p class="ssec__note">{{ t('space_key.own_note') }}</p>
-          {% elif space_model_key and space_model_key.access.hq_allowed %}{{ limit_summary(limits_view) }}{% endif %}
+          {% elif space_model_key and space_model_key.access.active_hq %}{{ limit_summary(limits_view) }}{% endif %}
           {% if manages %}
             <form method="post" action="{{ users_url }}/spaces/limits?lang={{ lang }}" class="sform">
               <input type="hidden" name="code" value="{{ picked.code }}">
@@ -167,7 +167,7 @@
                        value="{{ limits_view.limits.inspections_per_unit if limits_view.limits.inspections_per_unit is not none else '' }}"
                        placeholder="{{ t('users.limits.none') }}">
                 <small class="sform__hint">{{ t('users.limits.inspections_hint') }}</small></label>
-              <label{% if not space_model_key or space_model_key.own or not space_model_key.access.hq_allowed %} hidden{% endif %}><span class="sform__label">{{ t('space_key.hq_cap') }}</span>
+              <label{% if not space_model_key or space_model_key.own or not space_model_key.access.active_hq %} hidden{% endif %}><span class="sform__label">{{ t('space_key.hq_cap') }}</span>
                 <input class="sinput" name="spend" type="number" min="0" step="0.01" inputmode="decimal"
                        value="{{ limits_view.limits.monthly_spend_usd if limits_view.limits.monthly_spend_usd is not none else '' }}"
                        placeholder="{{ t('users.limits.none') }}">

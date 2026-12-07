@@ -32,7 +32,7 @@ from openai.types.responses.response_format_text_json_schema_config_param import
 from src.db import model_key, model_usage
 from src.domain.model_usage import KIND_RECOGNIZE, build_call
 
-from .config import RecognizeSettings, model_tenant
+from .config import RecognizeSettings, authorize, model_tenant
 from .errors import ModelKeyRejected, ModelUnavailable, SpaceModelUnavailable
 from .provider_errors import safe_provider_error
 from .spend_cap import ensure_within_cap, note_call
@@ -191,6 +191,7 @@ def ask_model(
     Перед запросом — месячный потолок расхода пространства (D759): достигнут — вызова нет,
     `ModelLimitReached` (вид `ModelUnavailable`: дверь уходит на ручной выбор).
     """
+    authorize(settings)
     ensure_within_cap(key_owner=settings.key_owner)
     client = _new_client(settings)
     text_format = ResponseFormatTextJSONSchemaConfigParam(

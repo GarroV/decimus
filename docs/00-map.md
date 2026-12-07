@@ -226,7 +226,7 @@ Flask-приложение управляющей компании и партн
 «Подключения» (состояние подключений, D638) и «Ключи и API» (ключи сервисов и ключи API, D650), подключение
 Claude входом через сайт (OAuth).
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,space_model_keys,model_availability,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/access_policy.py` | Кто кого ведёт на экране «Пользователи» (#585, D362, D364) — одно правило на экран |
@@ -251,6 +251,7 @@ Claude входом через сайт (OAuth).
 | `src/web/journal_screen.py` | Экраны журналов (D462): «Журнал» главного админа и «Журнал входов» человека |
 | `src/web/landing.py` | Посадочная страница продукта (D524): что такое Decimus, «Войти» и «Открыть демо» |
 | `src/web/login_alert.py` | Сообщение владельцу о каждом входе главного админа в админку (D720) |
+| `src/web/model_availability.py` | Подсказка о ключе и ссылка на настройки без значения секрета |
 | `src/web/notifications.py` | Колокольчик и красные точки: уведомления в приложении (#1129, D604, D614) |
 | `src/web/oauth.py` | Сервер авторизации OAuth для подключения нейросетей к MCP (D417, D695) |
 | `src/web/onboarding.py` | «Начало работы» партнёра (D756, D759 п.6): какие шаги у роли и что из них сделано |
@@ -274,6 +275,7 @@ Claude входом через сайт (OAuth).
 | `src/web/service_keys_screen.py` | Блок «Наши ключи к внешним сервисам» на «Ключах и API»: проверить, заменить, удалить (D576) |
 | `src/web/settings_screen.py` | Экран «Настройки» (`/settings`): настройки своего профиля — всё подключение в одном месте |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_model_keys.py` | Ключ OpenAI пространства: собственный счёт партнёра и явный допуск к ключу УК |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/ui_lang.py` | Язык сайта: из профиля учётки, `?lang=` — разовый перекрёсток (D447) |
@@ -437,7 +439,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 9 | _card.html, _connections.html, _key_refusal.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, index.html, … (+1) |
+| `src/web/templates/users/` | 10 | _card.html, _connections.html, _key_refusal.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, … (+2) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
@@ -759,6 +761,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
 | `0148_space_model_keys.sql` | (нет описания) |
+| `0149_model_key_pilot_expiry.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1172,6 +1175,7 @@ Telegram, ни HTTP, ни SQL.
 <!-- map:begin files src/recognize/*.py -->
 | Файл | Что делает |
 |---|---|
+| `src/recognize/availability.py` | Доступность ИИ для интерфейса: только метаданные, без чтения значения ключа |
 | `src/recognize/classify.py` | T031: разбор комментария аудитора в предложения записей |
 | `src/recognize/client.py` | T031: единственное место, где блок разговаривает с провайдером модели |
 | `src/recognize/config.py` | Настройки разбора |

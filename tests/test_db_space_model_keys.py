@@ -95,3 +95,22 @@ def test_usage_session_isolation_and_hq_cap_excludes_own_key(store):
     assert sum(r.input_tokens for r in model_usage.read(tokens["HQ"]) if r.dim == "day") == 777
     spend = space_limits.month_spend("RS", datetime(2026, 1, 1, tzinfo=UTC))
     assert sum(r.input_tokens for r in spend) == 222
+
+
+def test_expiry_applies_without_background_job_and_own_key_clears_it(store):
+    from datetime import timedelta
+
+    today = datetime.now(UTC).date()
+    model_key.save("HQ", "hq-test-1111", by="hq")
+    past = today - timedelta(days=1)
+    change = model_key.allow_hq("RS", True, by="hq", until=past)
+    assert not change.before and change.after_until == past
+    assert model_key.access("RS").expired
+    with pytest.raises(AccessError):
+        model_key.effective("RS")
+    change = model_key.allow_hq("RS", True, by="hq", until=today)
+    assert change.before and change.before_until == past
+    assert model_key.effective("RS").owner == "hq"
+    model_key.save("RS", "own-test-2222", by="partner")
+    assert not model_key.access("RS").hq_allowed
+    assert model_key.access("RS").hq_until is None

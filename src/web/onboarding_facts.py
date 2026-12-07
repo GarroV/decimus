@@ -65,7 +65,7 @@ def space_facts(tenant: str) -> SpaceFacts:
             "ключ пространства",
             lambda: (
                 bool(service_keys.status(model_key.secret_name(код)))
-                or model_key.access(код).hq_allowed
+                or model_key.access(код).active_hq
             ),
         ),
     )

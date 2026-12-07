@@ -1533,7 +1533,7 @@
     var manualLink = panel.querySelector("[data-class-manual]");
     if (manualLink) manualLink.hidden = dead;
     var check = panel.querySelector("[data-class-check]");
-    check.disabled = state.status === "pending" || state.status === "waiting_search" || !!classContext(cand).blocked;
+    check.disabled = !W.modelAvailable() || state.status === "pending" || state.status === "waiting_search" || !!classContext(cand).blocked;
     panel.querySelectorAll("[data-manual-class]").forEach(function (button) {
       var on = state.manualMode && state.level === button.dataset.manualClass;
       button.setAttribute("aria-pressed", String(on));
@@ -1651,7 +1651,7 @@
     });
     label.appendChild(facts);
     box.appendChild(label);
-    var check = W.button("walk-link", tx("walk.sheet.class_review.check"), function () {
+    var check = W.modelButton("walk-link", tx("walk.sheet.class_review.check"), function () {
       state.manualMode = false;
       requestClass(cand, true);
       redraw("item", "level", "footer");
@@ -2028,8 +2028,8 @@
           box.appendChild(el("p", "walk-sheet__why", tx(blocked)));
           return box;
         }
-        var go = W.hinted(W.button("walk-mark walk-mark--find", f.finding ? tx("walk.sheet.finding_short") : tx("walk.sheet.find"), find), "find");
-        go.disabled = !!blocked || !!f.finding;
+        var go = W.hinted(W.modelButton("walk-mark walk-mark--find", f.finding ? tx("walk.sheet.finding_short") : tx("walk.sheet.find"), find), "find");
+        go.disabled = !W.modelAvailable() || !!blocked || !!f.finding;
         box.appendChild(go);
         if (blocked) box.appendChild(el("p", "walk-sheet__why", tx(blocked)));
         return box;
@@ -2120,7 +2120,7 @@
     if (stale()) {
       var again = el("p", "walk-form__note walk-form__note--info");
       again.appendChild(document.createTextNode(tx("walk.sheet.found_stale") + " "));
-      again.appendChild(W.button("walk-link", tx("walk.sheet.find_again"), find));
+      again.appendChild(W.modelButton("walk-link", tx("walk.sheet.find_again"), find));
       box.appendChild(again);
     }
     box.appendChild(W.button("walk-link", tx("walk.sheet.pick_manual"), itemMenu));
@@ -2598,6 +2598,8 @@
     head.appendChild(el("h2", "walk-sheet__title", titleText()));
     node.appendChild(head);
     var body = el("div", "walk-sheet__body");
+    var modelNotice = W.modelNotice();
+    if (modelNotice) body.appendChild(modelNotice);
     if (f.restored) body.appendChild(el("p", "walk-form__note walk-form__note--info", tx("walk.sheet.restored")));
     parts = {};
     ORDER.forEach(function (name) {

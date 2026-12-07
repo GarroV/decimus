@@ -12,7 +12,21 @@
 {% block page_heading %}<header class="page-heading"><h1 class="shead__title">{{ t('users.tab.spaces') }}</h1></header>{% endblock %}
 {% block body %}
 <div class="sadmin">{{ admin_nav() }}<section class="sadmin__main partner-people">
-  {% if space_model_problems %}<aside class="note note--warn"><ul>{% for code, state in space_model_problems %}<li><a href="{{ link(space_code=code) }}#space-model-key">{{ code }}</a> — {{ t('space_key.probe.' ~ state) }}</li>{% endfor %}</ul></aside>{% endif %}
+  {% if space_model_problems %}
+  <details class="sbox">
+    <summary class="sbar">{{ t('space_key.overview') }}</summary>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('users.spaces.col.space') }}</th><th>{{ t('space_key.title') }}</th><th>{{ t('space_key.funding') }}</th><th>{{ t('space_key.usage') }}</th><th>{{ t('space_key.hq_cap') }}</th></tr></thead>
+      <tbody>{% for row in space_model_problems %}<tr>
+        <td><a href="{{ link(space_code=row.tenant) }}#space-model-key">{{ row.tenant }}</a></td>
+        <td>{{ t('space_key.probe.' ~ row.key_state) if row.own else t('space_key.none') }}</td>
+        <td>{{ t('space_key.expired', date=row.policy.hq_until) if row.policy.expired else (t('space_key.pilot_until', date=row.policy.hq_until) if row.policy.active_hq and row.policy.hq_until else (t('space_key.hq') if row.policy.active_hq else t('space_key.pilot_off'))) }}{% if row.policy.ending_soon %}<br>{{ t('space_key.ending', date=row.policy.hq_until) }}{% endif %}</td>
+        <td>{{ '$%.2f'|format(row.cost) if row.cost is not none else '—' }} · {{ t('space_key.cost_estimate') }}</td>
+        <td>{{ '$%.2f'|format(row.cap) if row.policy.active_hq and not row.own and row.cap is not none else '—' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
   {% if not partner_spaces_known %}<div class="note note--warn">{{ t('users.spaces.unknown') }}</div>
   {% elif partner_spaces %}
     <div class="partner-people__toolbar">

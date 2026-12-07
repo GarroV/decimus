@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from src.db import model_key
 from src.db.errors import DbError
 from src.domain.model_usage import current_scope
-from src.domain.tenants import canonical_tenant
+from src.domain.tenants import HQ_TENANT, canonical_tenant
 
 from .errors import ModelScopeMissing, RecognizeConfigError, SpaceModelUnavailable
 
@@ -121,6 +121,7 @@ class RecognizeSettings:
     #: Пусто — параметр в запрос не передаётся (глубину выберет провайдер).
     reasoning_effort: str = DEFAULT_REASONING_EFFORT
     key_owner: str = "hq"
+    bound_tenant: str | None = None
 
 
 def _number(env: Mapping[str, str], name: str, default: float) -> float:
@@ -175,7 +176,8 @@ def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSe
     src = os.environ if env is None else env
     if env is None:
         try:
-            credential = model_key.effective(model_tenant())
+            tenant = model_tenant()
+            credential = model_key.effective(tenant)
         except DbError:
             raise SpaceModelUnavailable(
                 "Подключите действующий ключ OpenAI в настройках пространства. / "
@@ -184,11 +186,13 @@ def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSe
         api_key, key_owner = credential.value, credential.owner
     else:
         api_key, key_owner = resolve_api_key(env), "hq"
+        tenant = None
     return RecognizeSettings(
         model=(src.get(MODEL_VAR) or "").strip() or DEFAULT_MODEL,
         transcribe_model=(src.get(TRANSCRIBE_MODEL_VAR) or "").strip() or DEFAULT_TRANSCRIBE_MODEL,
         api_key=api_key,
         key_owner=key_owner,
+        bound_tenant=tenant,
         timeout=_number(src, TIMEOUT_VAR, DEFAULT_TIMEOUT),
         min_confidence=_number(src, MIN_CONFIDENCE_VAR, DEFAULT_MIN_CONFIDENCE),
         max_candidates=int(_number(src, MAX_CANDIDATES_VAR, DEFAULT_MAX_CANDIDATES)),
@@ -196,3 +200,23 @@ def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSe
         merge_model=(src.get(MERGE_MODEL_VAR) or "").strip() or DEFAULT_MERGE_MODEL,
         reasoning_effort=_reasoning_effort(src),
     )
+
+
+def authorize(settings: RecognizeSettings) -> None:
+    """Перепроверить пространство и допуск перед платным вызовом уже собранных настроек."""
+    tenant = model_tenant()
+    if settings.bound_tenant is None:
+        # Явно собранные настройки — шов служебного тестового клиента.
+        return
+    if settings.bound_tenant != tenant:
+        raise ModelScopeMissing("Пространство ключа изменилось. / Key space has changed.")
+    if tenant != HQ_TENANT and settings.key_owner == "hq":
+        try:
+            allowed = model_key.access(tenant).active_hq
+        except DbError:
+            allowed = False
+        if not allowed:
+            raise SpaceModelUnavailable(
+                "Пилот на ключе УК недоступен. Подключите собственный ключ OpenAI. / "
+                "Company funding is unavailable. Connect your own OpenAI key."
+            )

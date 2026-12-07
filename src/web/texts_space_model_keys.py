@@ -1,6 +1,54 @@
 """Ключи моделей и плательщик пространства: RU/EN, без значений секретов."""
 
 TEXTS = {
+    "space_key.overview": {"ru": "Ключи и пилоты пространств", "en": "Space keys and pilots"},
+    "space_key.pilot_until": {"ru": "Пилот до {date}", "en": "Pilot through {date}"},
+    "space_key.pilot_off": {"ru": "Пилот выключен", "en": "Pilot disabled"},
+    "space_key.cost_estimate": {"ru": "оценка", "en": "estimate"},
+    "space_key.ai.required": {
+        "ru": "Нужен ключ OpenAI пространства.",
+        "en": "A space OpenAI key is required.",
+    },
+    "space_key.ai.expired": {
+        "ru": "Пилот на ключе УК завершён. Нужен собственный ключ OpenAI.",
+        "en": "The company-funded pilot has ended. Connect your own OpenAI key.",
+    },
+    "space_key.ai.rejected": {
+        "ru": "OpenAI отклонил ключ пространства.",
+        "en": "OpenAI rejected the space key.",
+    },
+    "space_key.ai.unavailable": {
+        "ru": "Не удалось проверить настройки ключа пространства.",
+        "en": "Space key settings could not be checked.",
+    },
+    "space_key.ai.manage": {"ru": "Настроить ключ", "en": "Set up key"},
+    "space_key.ai.contact": {
+        "ru": "Обратитесь к администратору пространства.",
+        "en": "Contact your space administrator.",
+    },
+    "space_key.until": {"ru": "Пилот действует до", "en": "Pilot ends on"},
+    "space_key.until_note": {
+        "ru": (
+            "Включая выбранный день по UTC. Пусто — без срока. "
+            "После этой даты оплата УК отключится."
+        ),
+        "en": (
+            "Through this UTC date. Leave blank for no end date. Company funding stops afterwards."
+        ),
+    },
+    "space_key.until_invalid": {
+        "ru": "Укажите корректную дату окончания пилота.",
+        "en": "Enter a valid pilot end date.",
+    },
+    "space_key.expired": {
+        "ru": "Пилот на ключе УК закончился {date}. Для ИИ нужен собственный ключ.",
+        "en": "The company-funded pilot ended on {date}. AI requires your own key.",
+    },
+    "space_key.ending": {
+        "ru": "Пилот на ключе УК заканчивается {date}. Подключите собственный ключ заранее.",
+        "en": "The company-funded pilot ends on {date}. Connect your own key in advance.",
+    },
+} | {
     "space_key.hq_owner_note": {
         "ru": "Вызовы оплачиваются со счёта управляющей компании.",
         "en": "Requests are billed to the management company account.",

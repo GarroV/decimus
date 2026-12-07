@@ -856,6 +856,8 @@
     var zones = S.data.zones;
     var zone = current();
     root.appendChild(renderTop(zones));
+    var modelNotice = W.modelNotice();
+    if (modelNotice) root.appendChild(modelNotice);
     var technical = W.technical && W.technical.entry();
     if (technical) root.appendChild(technical);
     var history = W.split && W.split.historyPanel();

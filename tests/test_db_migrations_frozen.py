@@ -524,6 +524,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0147_technical_review_freeze.sql": (
         "sql1:2e4813495166f18ed9298bc88464b30d32fdf03d4657deb3dd7947e9c5401f7c"
     ),
+    "0149_model_key_pilot_expiry.sql": (
+        "sql1:c82f67e92903497758228b931e6b67a5e9cfd26a1d63e4034eb5b16db9c8bdfe"
+    ),
 }
 
 

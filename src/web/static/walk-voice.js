@@ -60,7 +60,7 @@
 
     var el = W.el;
     var bar = el("div", "walk-voice");
-    var go = W.button("walk-link walk-voice__go", "");
+    var go = W.modelButton("walk-link walk-voice__go", "");
     var error = el("p", "walk-form__error walk-voice__error");
     error.setAttribute("role", "alert");
     error.hidden = true;
@@ -73,7 +73,7 @@
     function label() {
       go.textContent = "";
       go.classList.toggle("is-rec", state === "recording");
-      go.disabled = state === "starting" || state === "busy";
+      go.disabled = !W.modelAvailable() || state === "starting" || state === "busy";
       if (state === "recording") {
         go.appendChild(el("span", "walk-voice__dot"));
         go.appendChild(document.createTextNode(W.tx("walk.voice.stop", { time: clock(session.seconds()) })));

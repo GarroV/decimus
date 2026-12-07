@@ -345,6 +345,8 @@ def _register_context(app: Flask, conf: Settings) -> None:
     @app.context_processor
     def _context() -> dict[str, Any]:
         lang = _lang(conf)
+        from .model_availability import context as model_service
+
         account = auth.current_account()
         return {
             "lang": lang,
@@ -352,6 +354,7 @@ def _register_context(app: Flask, conf: Settings) -> None:
             # Языки отчёта: подписи на них в шаблонах (`lang.name.<код>`), не язык сайта.
             "report_langs": REPORT_LANGS,
             "action_plans_enabled": action_plans_enabled,
+            "model_service": model_service,
             "t": lambda key, **params: t(key, lang, **params),
             # Ссылка источника проверки: небезопасный адрес — пусто, выводится текстом.
             "safe_link": safe_link,

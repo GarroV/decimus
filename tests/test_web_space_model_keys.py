@@ -163,3 +163,15 @@ def test_second_factor_required_before_key_verification(screen, monkeypatch):
     )
     assert response.status_code == 403
     assert calls == []
+
+
+def test_invalid_pilot_date_is_not_saved(screen):
+    login, calls = screen
+    client = login("HQ", "superadmin")
+    response = client.post(
+        "/users/spaces/model-key/funding",
+        data={"code": "RS", "allowed": "1", "until": "not-a-date"},
+        headers={"Origin": СВОЙ},
+    )
+    assert response.status_code == 400
+    assert calls == []
