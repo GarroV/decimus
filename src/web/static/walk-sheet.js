@@ -802,6 +802,11 @@
 
   function find(reading) {
     if (findBlocker() || f.finding) return;
+    if (typeof reading === "number" && !W.modelAvailable()) {
+      f.findError = W.state.data.model_service.label;
+      redraw("item", "footer");
+      return;
+    }
     if (recognizing() && f.code) f.savedClassFacts = classFactDrafts();
     var form = f;
     var runId = f.run_id;
@@ -822,9 +827,13 @@
     f.preview = null;
     f.hintCodes = null;
     f.pending = asked;
-    if (fixed === null && asked.words) preview(mine, asked, body.zone_hint);
+    var model = W.modelAvailable();
+    if (model && fixed === null && asked.words) preview(mine, asked, body.zone_hint);
+    // The dictionary search needs neither a key nor photo interpretation.
+    var searchUrl = model ? W.urls.suggest : W.urls.hint;
+    var searchBody = model ? body : {zone_hint:body.zone_hint, words:asked.words, frames:asked.photos.length};
     form.searchesInFlight = (form.searchesInFlight || 0) + 1;
-    W.post(W.urls.suggest, body).then(function (res) {
+    W.post(searchUrl, searchBody).then(function (res) {
       if (f !== form || W.state.data.run_id !== runId || f.findId !== mine) return;
       if (!res.ok) throw new Error((res.body && res.body.message) || tx("walk.error"));
       f.finding = false;
@@ -1373,6 +1382,7 @@
   }
   function requestClass(cand, force) {
     if (!classSelected(cand) || (item(cand.code) || {}).measure || (classIsPrimary(cand) && taken())) return;
+    if (!W.modelAvailable()) return;
     var form = f;
     var context = classContext(cand);
     var requestedState = classState(cand);
@@ -2028,8 +2038,8 @@
           box.appendChild(el("p", "walk-sheet__why", tx(blocked)));
           return box;
         }
-        var go = W.hinted(W.modelButton("walk-mark walk-mark--find", f.finding ? tx("walk.sheet.finding_short") : tx("walk.sheet.find"), find), "find");
-        go.disabled = !W.modelAvailable() || !!blocked || !!f.finding;
+        var go = W.hinted(W.button("walk-mark walk-mark--find", f.finding ? tx("walk.sheet.finding_short") : tx("walk.sheet.find"), find), "find");
+        go.disabled = !!blocked || !!f.finding;
         box.appendChild(go);
         if (blocked) box.appendChild(el("p", "walk-sheet__why", tx(blocked)));
         return box;
@@ -2062,7 +2072,7 @@
             : state.status === "not_established" ? tx("walk.sheet.class_review.not_established")
             : state.message || tx(state.manualMode ? "walk.sheet.class_review.manual_active" : "walk.sheet.class_review.check_hint");
           box.appendChild(el("p", "walk-sheet__why", status));
-          var retry = !state.manualMode && ["idle", "error"].indexOf(state.status) !== -1;
+          var retry = W.modelAvailable() && !state.manualMode && ["idle", "error"].indexOf(state.status) !== -1;
           var action = W.button("walk-link", tx(retry ? "walk.sheet.class_review.check" : "walk.sheet.class_review.open"), function () {
             if (retry) requestClass(missingClass, true);
             node.querySelectorAll("[data-class-review]").forEach(function (panel) {
@@ -2113,14 +2123,14 @@
     var fromList = (f.found || []).some(function (c) { return f.picked ? c === f.picked : isPrimary(c); });
     if (manual && !fromList) list.appendChild(proposal({ code: f.code, level: f.level, zone: f.zone, resolution: { zone: f.zone } }));
     if (list.childNodes.length) box.appendChild(list);
-    if (f.found && f.found.length && !f.code) box.appendChild(el("p", "walk-form__hint", tx("walk.sheet.class_review.choose_item")));
+    if (f.found && f.found.length && !f.code) box.appendChild(el("p", "walk-form__hint", tx(W.modelAvailable() ? "walk.sheet.class_review.choose_item" : "walk.sheet.class_review.choose_item_manual")));
     if (f.code && !f.zone && item(f.code) && !isAdvice() && !isMeasure()) box.appendChild(whereRow());
     if (f.found && !f.found.length && !hasNoViolation()) box.appendChild(el("p", "walk-form__note", tx("walk.sheet.found_none")));
     if (f.question && !recognizing()) box.appendChild(questionBox());
     if (stale()) {
       var again = el("p", "walk-form__note walk-form__note--info");
       again.appendChild(document.createTextNode(tx("walk.sheet.found_stale") + " "));
-      again.appendChild(W.modelButton("walk-link", tx("walk.sheet.find_again"), find));
+      again.appendChild(W.button("walk-link", tx("walk.sheet.find_again"), find));
       box.appendChild(again);
     }
     box.appendChild(W.button("walk-link", tx("walk.sheet.pick_manual"), itemMenu));

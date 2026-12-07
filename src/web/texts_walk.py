@@ -618,6 +618,10 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Сначала выберите пункт. Класс определим по его критериям после выбора.",
         "en": "Choose an item first. Its class will be checked against that item's criteria.",
     },
+    "walk.sheet.class_review.choose_item_manual": {
+        "ru": "Сначала выберите пункт. Затем выберите класс вручную по его критериям.",
+        "en": "Choose the item first. Then select the class manually against its criteria.",
+    },
     "walk.sheet.class_review.check_hint": {
         "ru": "Проверьте факты и определите класс по критериям выбранного пункта.",
         "en": "Check the facts, then determine the class for the selected item.",
