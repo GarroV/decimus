@@ -161,10 +161,9 @@ def test_ретранслятор_отдаёт_поиск_и_карточку(
     assert [(p.point_key, p.score, p.votes, p.is_open) for p in найдено] == [
         ("dodo_kwls7", 4.6, 870, True)
     ]
-    # Беларусь — на `.uz` с 07.11.2026: `eda.yandex.by` отвечает 502 отовсюду.
     assert _адреса(зовы) == [
-        "https://eda.yandex.uz" + migros_relay.YANDEX_SEARCH,
-        "https://eda.yandex.uz/api/v2/catalog/dodo_kwls7?latitude=53.9&longitude=27.5667",
+        "https://eda.yandex.by" + migros_relay.YANDEX_SEARCH,
+        "https://eda.yandex.by/api/v2/catalog/dodo_kwls7?latitude=53.9&longitude=27.5667",
     ]
     assert json.loads(зовы[0][1] or b"") == ТЕЛО
 
@@ -199,7 +198,7 @@ def test_зона_по_умолчанию_не_шлёт_параметр_хос�
 
     yandex_eda.search(Заглушка(), 1.0, 2.0, "XX", {})  # type: ignore[arg-type]
     assert all("host=" not in url for url in адреса)
-    for страна, lat, lng in (("AM", 40.18, 44.51), ("BY", 53.9, 27.5), ("KG", 42.87, 74.57)):
+    for страна, lat, lng in (("AM", 40.18, 44.51), ("KG", 42.87, 74.57)):
         адреса.clear()
         yandex_eda.search(Заглушка(), lat, lng, страна, {})  # type: ignore[arg-type]
         assert all("host=uz" in url for url in адреса) and len(адреса) == 2, страна
@@ -296,7 +295,10 @@ def test_без_адреса_ходит_напрямую(monkeypatch: pytest.Mon
             return {}
 
     assert yandex_eda.search(Заглушка(), 1.0, 2.0, "BY", {}) == []  # type: ignore[arg-type]
-    assert адреса == ["https://eda.yandex.uz" + yandex_eda.SEARCH]
+    assert адреса == [
+        "https://eda.yandex.by" + yandex_eda.SEARCH,
+        "https://eda.yandex.uz" + yandex_eda.SEARCH,
+    ]
 
 
 def test_без_адреса_сбой_без_переписанной_причины(monkeypatch: pytest.MonkeyPatch) -> None:

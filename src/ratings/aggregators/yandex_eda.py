@@ -4,11 +4,10 @@
 отдаёт заведения, что доставляют на эту точку, ВКЛЮЧАЯ закрытые сейчас
 (`available: false`). Своя точка пиццерии в своей зоне доставки всегда — если
 её нет в выдаче, её нет на Яндекс Еде (сверено на Бресте 11.10.2026).
-Хост зависит от страны (#1429): Армению `.by` не знает (отвечает пустой выдачей),
-её Додо находится на `.uz`. Беларусь с 07.11.2026 тоже на `.uz`: `eda.yandex.by` отвечает
-502 отовсюду, а `.uz` по координатам Минска находит те же пиццерии с оценкой. KG — тоже
-`.uz`: Додо там на Яндекс Еде нет, `.uz` отвечает пустой выдачей, а мёртвый `.by` давал
-ошибку на каждую пиццерию. Таблица `HOSTS`.
+Основной хост зависит от страны (`HOSTS`): Беларусь — `.by`, Армения и Кыргызстан —
+`.uz`. При пустой выдаче, ошибке или отсутствии оценки пробуется второй хост.
+Результаты объединяются по slug, оценка с рабочего хоста имеет приоритет над пустой.
+Кэш карточек раздельный по хостам: пустая карточка одного не закрывает второй.
 Карточка `GET /api/v2/catalog/{slug}?latitude&longitude` — оценка из 5,
 число оценок и координаты точки. Нужен заголовок `x-platform: desktop_web`.
 
@@ -32,7 +31,8 @@ GAP_SEC = 4.0
 SCALE = 5
 #: Зона Яндекс Еды по стране; по умолчанию `.by`. Эти же зоны разрешает ретранслятор.
 DEFAULT_ZONE = "by"
-HOSTS = {"BY": "uz", "AM": "uz", "KG": "uz"}
+HOSTS = {"BY": "by", "AM": "uz", "KG": "uz"}
+ZONES = ("by", "uz")
 SEARCH = "/eats/v1/full-text-search/v1/search"
 CARD = "/api/v2/catalog/{slug}?latitude={lat}&longitude={lng}"
 HEADERS = {"x-platform": "desktop_web"}
@@ -104,12 +104,34 @@ def search(
     http: Http, lat: float, lng: float, country: str, cache: MutableMapping[str, object]
 ) -> list[Found]:
     relay = relay_base()
-    try:
-        return _search(http, lat, lng, cache, relay, zone_of(country))
-    except AggregatorError as exc:
-        if not relay:
-            raise
-        raise AggregatorError(reason(exc)) from exc
+    primary = zone_of(country)
+    found: dict[str, Found] = {}
+    errors: list[AggregatorError] = []
+    for zone in (primary, *(zone for zone in ZONES if zone != primary)):
+        try:
+            points = _search(http, lat, lng, cache, relay, zone)
+        except AggregatorError as exc:
+            errors.append(exc)
+            continue
+        for point in points:
+            previous = found.get(point.point_key)
+            if previous is None or (not _rated(previous) and _rated(point)):
+                found[point.point_key] = point
+        if found and all(_rated(point) for point in found.values()):
+            return list(found.values())
+    if found:
+        return list(found.values())
+    if errors:
+        # Пустой ответ второго хоста не превращает ошибку первого в «точки нет».
+        exc = errors[0]
+        if relay:
+            raise AggregatorError(reason(exc)) from exc
+        raise exc
+    return []
+
+
+def _rated(point: Found) -> bool:
+    return point.score is not None and 0 <= point.score <= point.scale
 
 
 def _search(
@@ -125,7 +147,7 @@ def _search(
     found = []
     body = {"text": "Додо", "location": {"latitude": lat, "longitude": lng}}
     for slug, is_open in places(http.post(search_url, body, HEADERS)).items():
-        key = f"{KEY}:{slug}"
+        key = f"{KEY}:{zone}:{slug}"
         if key not in cache:
             card_url = (
                 f"{relay}/yandex/catalog/{slug}?latitude={lat}&longitude={lng}{host_arg}"
