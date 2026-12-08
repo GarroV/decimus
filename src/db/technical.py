@@ -105,6 +105,8 @@ def freeze_review(cur: Any, inspection_id: str, tenant: str) -> None:
     row = cur.fetchone()
     if row and row[0]:
         state = reconcile(cur, inspection_id, tenant, row[0])
+        if state is None:
+            return
         for check in state.get("checks", []):
             check.pop("candidate_evidence", None)
         if state == row[0]:
