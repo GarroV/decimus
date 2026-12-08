@@ -20,7 +20,5 @@ def test_demo_has_unique_weekly_windows_through_current_week(today: date) -> Non
         assert all(r.period_from.weekday() == 0 for r in weeks)
         assert all(r.period_to - r.period_from == timedelta(days=6) for r in weeks)
         assert weeks[-1].period_from <= today <= weeks[-1].period_to
-        assert all(
-            a.period_to + timedelta(days=1) == b.period_from for a, b in pairwise(weeks)
-        )
+        assert all(a.period_to + timedelta(days=1) == b.period_from for a, b in pairwise(weeks))
         assert len([r for r in rows if r.dodo_id == unit and r.kind == "rs"]) == 6
