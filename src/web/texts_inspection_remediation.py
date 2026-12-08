@@ -1,6 +1,8 @@
 """Подписи чек-листа исправлений принятой проверки, RU/EN."""
 
 REPAIR_TEXTS = {
+    "repair.open": {"ru": "Работа с нарушением", "en": "Work on finding"},
+    "repair.collapse": {"ru": "Свернуть", "en": "Collapse"},
     "repair.title": {"ru": "Исправления", "en": "Corrections"},
     "repair.link": {"ru": "Исправление", "en": "Correction"},
     "repair.progress": {"ru": "Закрыто {closed} из {total}", "en": "{closed} of {total} closed"},

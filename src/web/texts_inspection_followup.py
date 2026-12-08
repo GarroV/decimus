@@ -1,10 +1,11 @@
 """Подписи файлов проведённой работы и обсуждения проверки, RU/EN."""
 
 WORK_TEXTS = {
+    "work.saved": {"ru": "Сохранено", "en": "Saved"},
     "work.hq": {"ru": "УК", "en": "HQ"},
     "work.partner": {"ru": "Партнёр", "en": "Partner"},
     "work.size": {"ru": "{kb} КБ", "en": "{kb} KB"},
-    "work.title": {"ru": "Работа по проверке", "en": "Follow-up work"},
+    "work.title": {"ru": "Экшн-план и обсуждение", "en": "Action plan and discussion"},
     "work.help": {
         "ru": (
             "Сохраните готовый экшн-план, подтверждения работ или обсудите результат. "
