@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from flask import Flask
+
 from src.db.errors import DbError
 from src.db.reach import Reach
 from src.db.technical import confirm_review as confirm_review
 from src.report.technical import history_matrix
+
+from .config import Settings
 
 
 def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[str, Any]:
@@ -16,8 +20,8 @@ def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[
     from src.domain.models import localized
 
     visits = queries.list_inspections(reach=reach, unit=unit.name, limit=6)
-    details = [queries.get_inspection(visit.id, reach=reach) for visit in reversed(visits)]
-    details = [detail for detail in details if detail is not None]
+    loaded = [queries.get_inspection(visit.id, reach=reach) for visit in reversed(visits)]
+    details = [detail for detail in loaded if detail is not None]
     if details:
         checklist = details[-1].inspection.checklist_code
         details = [detail for detail in details if detail.inspection.checklist_code == checklist]
@@ -55,7 +59,7 @@ def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[
     return {"matrix": matrix, "cooling": cooling, "zone": zone}
 
 
-def install(app: Any, conf: Any) -> None:
+def install(app: Flask, conf: Settings) -> None:
     from flask import abort, render_template, request
 
     from src.db import directory
