@@ -82,7 +82,7 @@ def test_file_discussion_history_and_country_boundary(
     assert download.status_code == 200 and download.data == data
     assert download.headers["Content-Disposition"].startswith("attachment;")
     assert download.headers["Cache-Control"] == "private, no-store"
-    assert "Работа по проверке" in hq.get(f"/inspections/{inspection}").text
+    assert "Экшн-план и обсуждение" in hq.get(f"/inspections/{inspection}").text
 
     ge = client("GE")
     assert (

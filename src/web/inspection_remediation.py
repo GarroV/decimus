@@ -31,7 +31,7 @@ def card_context(detail: Any) -> dict[str, Any]:
     try:
         states = store.states(head.id, reach=reach, as_admin=admin)
         items = [f for f in detail.findings if f.id in states]
-        chosen = request.values.get("repair") or (items[0].id if items else None)
+        chosen = request.values.get("repair")
         active = next((f for f in items if f.id == chosen), None)
         page = evidence.Page()
         history = store.EventPage()

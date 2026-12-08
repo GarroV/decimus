@@ -9,6 +9,7 @@
   Формулировки — на языке РЕЧИ той проверки, подписи — на языке интерфейса.
 #}
 {% from "inspections/_card_parts.html" import loss_zone_list, level_chips with context %}
+{% from "inspections/_repairs.html" import repair_controls with context %}
 
 {#
   Правка прямо в записях на вычитке (D535). Отдельного режима «Исправить» нет:
@@ -219,7 +220,7 @@
   </div>
   {% endif %}
   {% if finding.id in c.repairs %}
-  <p class="field-note"><a href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}&amp;repair={{ finding.id }}#repair-{{ finding.id }}">{{ t('repair.link') }} · {{ t('repair.status.' ~ c.repairs[finding.id].status) }}</a></p>
+    {{ repair_controls(c, finding, panel) }}
   {% endif %}
   {% if can_proof %}
     {#- Пиктограммы у строки: правка (D535; у D0, R, без класса её нет — D624) и удаление (любой класс). -#}
@@ -321,6 +322,7 @@
     <div class="ov-card__head">
       <div class="ov-card__title">{{ t('card.findings.title') }}</div>
       {{ level_chips(c) }}
+      {% if c.repairs_visible and c.repairs_known and c.repair_items %}<span class="field-note" data-repair-progress>{{ t('repair.progress', closed=c.repairs_closed, total=c.repair_items|length) }}</span>{% endif %}
       {% if can_proof %}{{ photos_toggle(violations, photos) }}{% endif %}
       {% if can_proof %}
         <button class="hbtn hbtn--primary" type="button" data-proofread-add aria-controls="compose-{{ head.id }}" aria-expanded="false">{{ icon('plus') }}<span>{{ t('proofread.add') }}</span></button>
@@ -330,6 +332,7 @@
     {% if can_proof %}
       {{ composer(c, panel) }}
     {% endif %}
+    {% if c.repairs_visible and not c.repairs_known %}<p class="ov-card__empty" role="alert">{{ t('work.error.load') }}</p>{% endif %}
     {% if violations %}
       {#
         Кадры записи (D219) — под раскрытием: развернул запись — видишь фото.
@@ -425,7 +428,6 @@
 
   {% include "inspections/_split_history.html" %}
 
-  {% include "inspections/_repairs.html" %}
   {% include "inspections/_work.html" %}
   {% include "inspections/_walk_log.html" %}
 
