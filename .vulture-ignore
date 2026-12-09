@@ -867,3 +867,6 @@ _.is_default
 # Фикстура pytest с `autouse=True` (tests/test_db_technical_snapshot.py):
 # включает обязательное техническое завершение каждому тесту файла.
 technical_completion_enabled
+
+# Маршрут Flask (`src/web/technical_condition.py`) — регистрирует декоратор, по имени не зовёт никто.
+technical_screen
