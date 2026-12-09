@@ -28,11 +28,13 @@ RISK = "risk"
 COMPARE = "compare"
 INSPECTIONS = "inspections"
 OVERVIEW = "overview"
+MATRIX = "matrix"
 VIOLATIONS = "violations"
 
 #: Разделы в порядке подменю.
 SECTIONS: tuple[str, ...] = (
     OVERVIEW,
+    MATRIX,
     RS,
     RKO,
     CLIENTS,

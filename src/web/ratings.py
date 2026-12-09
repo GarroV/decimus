@@ -34,6 +34,7 @@ from src.domain.permissions import role_may
 from src.domain.tenants import HQ_TENANT, may_manage_ratings
 from src.ratings import compare as rcompare
 from src.ratings import maps as rmaps
+from src.ratings import matrix as rating_matrix
 from src.ratings import report, sheet_sync, source_periods, violations_view
 from src.ratings import risk_sources as rsrc
 from src.ratings import summary as score_summary
@@ -61,6 +62,7 @@ from . import (
     ratings_calendar,
     ratings_clients,
     ratings_freshness,
+    ratings_matrix,
     ratings_nav,
     ratings_platforms,
     ratings_risk,
@@ -440,6 +442,25 @@ def _section_data(
 ) -> dict[str, object]:
     """Данные только открытого раздела (D660): остальные не читаются."""
     sel, lang, codes = frame.selection, frame.lang, frame.codes
+    if key == ratings_nav.MATRIX:
+        mode = rating_matrix.view(request.args.get("matrix_view"))
+        try:
+            view = ratings_matrix.load(
+                tuple(c for c in frame.found.countries if c.code in codes),
+                sel.period,
+                date.today(),
+                mode=mode,
+                is_hq=auth.current_tenant() == HQ_TENANT,
+            )
+        except DbError:
+            logger.warning("Weekly rating matrix unavailable", exc_info=True)
+            view = None
+        return {
+            "no_countries": not codes,
+            "matrix": view,
+            "matrix_mode": mode,
+            "matrix_tone": rating_matrix.score_tone,
+        }
     if key == ratings_nav.INSPECTIONS:
         return {
             "no_countries": not codes,
@@ -641,7 +662,9 @@ def render_section(
     # Имена пиццерий и стран ведут на их экраны (#1603): справочник читается только там, где
     # на экране есть пиццерии с именами.
     targets = (
-        unit_links.by_code() if key in (ratings_nav.RS, ratings_nav.RKO, ratings_nav.RISK) else {}
+        unit_links.by_code()
+        if key in (ratings_nav.RS, ratings_nav.RKO, ratings_nav.RISK, ratings_nav.MATRIX)
+        else {}
     )
     clients_view = data.get("clients")
     clients_status = clients_view.status if isinstance(clients_view, ratings_clients.View) else None
@@ -660,6 +683,8 @@ def render_section(
             selected = replace(selection, group=slice_group, value=slice_value)
         if topic == ratings_nav.VIOLATIONS:
             extra.setdefault("kind", current_kind)
+        if topic == ratings_nav.MATRIX:
+            extra.setdefault("matrix_view", rating_matrix.view(request.args.get("matrix_view")))
         if period_window:
             parsed = parse_period(period_window, rs_periods=found.rs_periods)
             if parsed is not None:

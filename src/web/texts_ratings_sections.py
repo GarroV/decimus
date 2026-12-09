@@ -7,6 +7,77 @@
 from __future__ import annotations
 
 SECTION_TEXTS: dict[str, dict[str, str]] = {
+    "ratings.sec.matrix": {"ru": "Сводная таблица", "en": "Weekly matrix"},
+    "ratings.help.matrix": {
+        "ru": (
+            "РКО по неделям: страны и пиццерии, собираемость отчётов ресторана и доставки. "
+            "Средние считаются по пиццериям с данными; пропуски не равны нулю."
+        ),
+        "en": (
+            "Weekly CER scores by country and pizzeria, with restaurant and delivery report "
+            "collection. Averages use pizzerias with data; missing values are not zero."
+        ),
+    },
+    "ratings.matrix.views": {"ru": "Виды сводной таблицы", "en": "Matrix views"},
+    "ratings.matrix.view.countries": {"ru": "Качество общее", "en": "Country scores"},
+    "ratings.matrix.view.units": {"ru": "Качество по пиццериям", "en": "Pizzeria scores"},
+    "ratings.matrix.view.restaurant": {
+        "ru": "Собираемость в ресторане",
+        "en": "Restaurant reports",
+    },
+    "ratings.matrix.view.delivery": {"ru": "Собираемость в доставке", "en": "Delivery reports"},
+    "ratings.matrix.failed": {
+        "ru": "Не удалось загрузить сводную таблицу. Обновите страницу.",
+        "en": "The matrix could not be loaded. Refresh the page.",
+    },
+    "ratings.matrix.empty": {
+        "ru": "За выбранный период данных для этой таблицы нет.",
+        "en": "No data for this view in the selected period.",
+    },
+    "ratings.matrix.unit": {"ru": "Пиццерия", "en": "Pizzeria"},
+    "ratings.matrix.average": {"ru": "Средний балл", "en": "Average score"},
+    "ratings.matrix.mean_reports": {
+        "ru": "Средняя собираемость",
+        "en": "Average reports per pizzeria",
+    },
+    "ratings.matrix.without_reports": {
+        "ru": "Пиццерий без отчётов",
+        "en": "Pizzerias with zero reports",
+    },
+    "ratings.matrix.coverage": {"ru": "Доля пиццерий с отчётами", "en": "Pizzerias with reports"},
+    "ratings.matrix.participants": {
+        "ru": "Пиццерий с данными собираемости: {n}",
+        "en": "Pizzerias with collection data: {n}",
+    },
+    "ratings.matrix.unassigned": {"ru": "Не назначен", "en": "Unassigned"},
+    "ratings.matrix.no_value": {"ru": "Нет данных", "en": "No data"},
+    "ratings.matrix.scale": {"ru": "Шкала ячеек", "en": "Cell scale"},
+    "ratings.matrix.zero": {"ru": "Нет отчётов", "en": "Zero reports"},
+    "ratings.matrix.positive": {"ru": "Есть отчёты", "en": "Has reports"},
+    "ratings.matrix.scroll": {
+        "ru": "Сводная таблица с горизонтальной и вертикальной прокруткой",
+        "en": "Weekly matrix with horizontal and vertical scrolling",
+    },
+    "ratings.matrix.score_hint": {
+        "ru": "РКО по неделям. Нажмите оценку страны, чтобы открыть её подробности.",
+        "en": "Weekly CER scores. Select a country score to open its details.",
+    },
+    "ratings.matrix.unit_hint": {
+        "ru": "РКО по неделям. Нажмите пиццерию, чтобы открыть её рейтинг.",
+        "en": "Weekly CER scores. Select a pizzeria to open its rating.",
+    },
+    "ratings.matrix.collection_hint": {
+        "ru": "Количество отчётов по пиццериям и неделям.",
+        "en": "Report counts by pizzeria and week.",
+    },
+    "ratings.matrix.coverage_hint": {
+        "ru": (
+            "Доля считается среди пиццерий с сохранёнными данными. "
+            "Прочерк означает отсутствие данных."
+        ),
+        "en": "The share uses pizzerias with saved collection data. A dash means data is missing.",
+    },
+    "ratings.matrix.foot": {"ru": "Строк: {n} · недель: {w}", "en": "Rows: {n} · weeks: {w}"},
     "ratings.sec.nav": {"ru": "Разделы рейтингов", "en": "Ratings sections"},
     "ratings.tip.label": {"ru": "Пояснение", "en": "Explanation"},
     "ratings.sec.pick": {"ru": "Раздел", "en": "Section"},
