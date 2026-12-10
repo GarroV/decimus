@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 253 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 254 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -184,6 +184,7 @@
 | `/prescriptions/<prescription_id>` | GET | `order` | `src/web/prescriptions.py` |
 | `/prescriptions/files/<reply_id>` | GET | `order_file_legacy` | `src/web/prescriptions.py` |
 | `/quality` | GET | `quality` | `src/web/quality_page.py` |
+| `/quality/aggregator` | POST | `quality_manual_save` | `src/web/quality_inputs.py` |
 | `/ratings` | GET | `ratings` | `src/web/ratings.py` |
 | `/ratings/<any(overview,matrix,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_section` | `src/web/ratings.py` |
 | `/ratings/aggregators/absent` | POST | `aggregators_absent` | `src/web/aggregators_actions.py` |
@@ -720,6 +721,7 @@
 | `0145_moldova.sql` | — |
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
+| `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
 <!-- map:end -->
 
 ## Makefile

@@ -6,7 +6,335 @@
 
 from __future__ import annotations
 
+from .texts_quality_explain import QUALITY_EXPLAIN_TEXTS
+
 QUALITY_TEXTS: dict[str, dict[str, str]] = {
+    **QUALITY_EXPLAIN_TEXTS,
+    "quality.visual.map_zoom": {"ru": "Увеличить диапазон данных", "en": "Zoom to data"},
+    "quality.visual.map_full": {"ru": "Полная шкала 0–5", "en": "Full scale 0–5"},
+    "quality.visual.switch": {
+        "ru": "Варианты страницы",
+        "en": "Page variants",
+    },
+    "quality.visual.variant.overview": {
+        "ru": "Вариант 1 · Обзор",
+        "en": "Variant 1 · Overview",
+    },
+    "quality.visual.variant.compare": {
+        "ru": "Вариант 2 · Сравнение",
+        "en": "Variant 2 · Compare",
+    },
+    "quality.visual.variant.map": {
+        "ru": "Вариант 3 · Карта",
+        "en": "Variant 3 · Map",
+    },
+    "quality.visual.overview_intro": {
+        "ru": "Сначала состояние страны, затем причины и пиццерии, которым нужно внимание.",
+        "en": "Country health first, followed by the causes and pizzerias needing attention.",
+    },
+    "quality.visual.compare_intro": {
+        "ru": (
+            "Сравните страны на одинаковых шкалах. Нажмите на страну, чтобы разобрать её "
+            "показатели."
+        ),
+        "en": ("Compare countries on identical scales. Select a country to explore its results."),
+    },
+    "quality.visual.map_intro": {
+        "ru": (
+            "Клиентский опыт и стандарты на одном поле. Цвет и форма показывают состояние аудита."
+        ),
+        "en": ("Customer experience and standards on one map. Colour and shape show audit health."),
+    },
+    "quality.visual.lko": {
+        "ru": "Клиентский опыт",
+        "en": "Customer experience",
+    },
+    "quality.visual.rs": {
+        "ru": "Стандарты · РС",
+        "en": "Standards · RS",
+    },
+    "quality.visual.audit": {
+        "ru": "Аудит девелопера",
+        "en": "Developer audit",
+    },
+    "quality.visual.state.risk": {
+        "ru": "Есть слабый блок",
+        "en": "A weak area needs action",
+    },
+    "quality.visual.state.missing": {
+        "ru": "Картина неполная",
+        "en": "Incomplete picture",
+    },
+    "quality.visual.state.watch": {
+        "ru": "Требуется внимание",
+        "en": "Needs attention",
+    },
+    "quality.visual.state.good": {
+        "ru": "Показатели устойчивы",
+        "en": "Indicators are stable",
+    },
+    "quality.visual.missing_sources": {
+        "ru": "Нужно проверить полноту источников",
+        "en": "Check source coverage",
+    },
+    "quality.visual.verdict.risk": {
+        "ru": ("Хотя бы один блок ниже 4 из 5. Начните с него, даже если общий рейтинг высокий."),
+        "en": (
+            "At least one area is below 4 out of 5. Start there, even if the overall "
+            "rating is high."
+        ),
+    },
+    "quality.visual.verdict.missing": {
+        "ru": (
+            "Высокие оценки ещё не дают полной картины: часть данных отсутствует или ЛКО "
+            "собран не полностью."
+        ),
+        "en": (
+            "High scores do not yet provide a complete picture: some inputs are missing or "
+            "customer experience is only partly covered."
+        ),
+    },
+    "quality.visual.verdict.watch": {
+        "ru": (
+            "Один из блоков ниже ориентира 4,5. Посмотрите, какие пиццерии влияют на результат."
+        ),
+        "en": "An area is below the 4.5 guide. Explore which pizzerias affect the result.",
+    },
+    "quality.visual.verdict.good": {
+        "ru": (
+            "Все три блока не ниже 4,5, данные для расчёта есть. Проверьте отдельные "
+            "пиццерии: среднее может скрывать отклонения."
+        ),
+        "en": (
+            "All three areas are at least 4.5 and calculation inputs are present. Check "
+            "individual pizzerias: averages can hide weak spots."
+        ),
+    },
+    "quality.visual.score": {
+        "ru": "Общий рейтинг",
+        "en": "Overall rating",
+    },
+    "quality.visual.out_of": {
+        "ru": "из 5",
+        "en": "out of 5",
+    },
+    "quality.visual.delta": {
+        "ru": "к предыдущему периоду",
+        "en": "vs previous period",
+    },
+    "quality.visual.no_delta": {
+        "ru": "Нет сопоставимого предыдущего итога",
+        "en": "No comparable previous total",
+    },
+    "quality.visual.coverage": {
+        "ru": "Итог рассчитан: {n} из {total} пиццерий",
+        "en": "Total available: {n} of {total} pizzerias",
+    },
+    "quality.visual.partial": {
+        "ru": "Неполный ЛКО: {n}",
+        "en": "Partial customer experience: {n}",
+    },
+    "quality.visual.carried": {
+        "ru": "Есть данные из истории: {n}",
+        "en": "Using historical inputs: {n}",
+    },
+    "quality.visual.restricted": {
+        "ru": "Аудит недоступен вашей роли; общий рейтинг не показан.",
+        "en": "Your role cannot access audits; the overall rating is hidden.",
+    },
+    "quality.visual.lko_hint": {
+        "ru": "РКО, отзывы клиентов, карты и агрегаторы",
+        "en": "RKO, customer feedback, maps and aggregators",
+    },
+    "quality.visual.rs_hint": {
+        "ru": "Регулярная проверка стандартов",
+        "en": "Regular standards checks",
+    },
+    "quality.visual.audit_hint": {
+        "ru": "Оценка действует до подтверждённых исправлений",
+        "en": "Score remains until fixes are verified",
+    },
+    "quality.visual.action": {
+        "ru": "С чего начать",
+        "en": "Where to start",
+    },
+    "quality.visual.action_hint": {
+        "ru": "Сначала слабые блоки, затем пробелы в данных.",
+        "en": "Weak areas first, then gaps in data.",
+    },
+    "quality.visual.unit_partial": {
+        "ru": "Часть источников отсутствует",
+        "en": "Some sources are missing",
+    },
+    "quality.visual.unit_detail": {
+        "ru": "Показатели пиццерий",
+        "en": "Pizzeria details",
+    },
+    "quality.visual.no_issues": {
+        "ru": (
+            "Слабых блоков по предложенным ориентирам не найдено. Доступны показатели "
+            "каждой пиццерии."
+        ),
+        "en": (
+            "No weak areas under the proposed guides. Individual pizzeria results are available."
+        ),
+    },
+    "quality.visual.others": {
+        "ru": "Другие страны",
+        "en": "Other countries",
+    },
+    "quality.visual.focus": {
+        "ru": "Страна в фокусе",
+        "en": "Country in focus",
+    },
+    "quality.visual.details": {
+        "ru": "Все показатели и источники",
+        "en": "All indicators and sources",
+    },
+    "quality.visual.guide": {
+        "ru": (
+            "Визуальные ориентиры — предложение: <4 слабый блок; 4–4,49 внимание; ≥4,5 "
+            "устойчиво. Это не классы нарушений и не буквы аудита."
+        ),
+        "en": (
+            "Proposed visual guides: <4 weak area; 4–4.49 attention; ≥4.5 stable. These "
+            "are not violation classes or audit grades."
+        ),
+    },
+    "quality.visual.method": {
+        "ru": "Как читать результат",
+        "en": "How to read the result",
+    },
+    "quality.visual.compare_title": {
+        "ru": "На одной шкале",
+        "en": "On the same scale",
+    },
+    "quality.visual.compare_missing": {
+        "ru": "Нет оценки:",
+        "en": "No score:",
+    },
+    "quality.visual.compare_selected": {
+        "ru": "В фокусе",
+        "en": "In focus",
+    },
+    "quality.visual.map_title": {
+        "ru": "Карта здоровья стран",
+        "en": "Country health map",
+    },
+    "quality.visual.map_x": {
+        "ru": "Клиентский опыт · ЛКО / 5",
+        "en": "Customer experience · / 5",
+    },
+    "quality.visual.map_y": {
+        "ru": "Стандарты · РС / 5",
+        "en": "Standards · RS / 5",
+    },
+    "quality.visual.map_high": {
+        "ru": "Оба блока ≥4",
+        "en": "Both areas ≥4",
+    },
+    "quality.visual.map_low": {
+        "ru": "Оба блока <4",
+        "en": "Both areas <4",
+    },
+    "quality.visual.map_lko": {
+        "ru": "Проверить клиентский опыт",
+        "en": "Review customer experience",
+    },
+    "quality.visual.map_rs": {
+        "ru": "Проверить стандарты",
+        "en": "Review standards",
+    },
+    "quality.visual.map_no_axes": {
+        "ru": "Без координат: нет ЛКО или РС",
+        "en": "Not plotted: customer experience or RS missing",
+    },
+    "quality.visual.map_legend": {
+        "ru": "Аудит:",
+        "en": "Audit:",
+    },
+    "quality.visual.legend.good": {
+        "ru": "≥4,5",
+        "en": "≥4.5",
+    },
+    "quality.visual.legend.watch": {
+        "ru": "4–4,49",
+        "en": "4–4.49",
+    },
+    "quality.visual.legend.risk": {
+        "ru": "<4",
+        "en": "<4",
+    },
+    "quality.visual.legend.missing": {
+        "ru": "Нет данных / доступа",
+        "en": "No data / access",
+    },
+    "quality.visual.select_country": {
+        "ru": "Выберите страну",
+        "en": "Select a country",
+    },
+    "quality.visual.weakest": {
+        "ru": "Самый низкий блок:",
+        "en": "Lowest area:",
+    },
+    "quality.visual.empty": {
+        "ru": "Нет стран в доступном охвате.",
+        "en": "No countries in your scope.",
+    },
+    "quality.visual.map_note": {
+        "ru": (
+            "Положение не учитывает аудит и полноту данных: они показаны отдельно. "
+            "Диапазон осей подписан; полная шкала доступна по ссылке. Размер точки одинаков."
+        ),
+        "en": (
+            "Position excludes audit and coverage, shown separately. Axis ranges are labelled; "
+            "the full scale is available above. Marker size is constant."
+        ),
+    },
+    "quality.visual.compare_note": {
+        "ru": (
+            "Шкала от 0 до 5. Страны с пропусками остаются в списке; по неполным данным "
+            "места не присваиваются."
+        ),
+        "en": (
+            "Scale runs from 0 to 5. Countries with missing data stay in the list; "
+            "incomplete data is not ranked."
+        ),
+    },
+    "quality.visual.no_score": {
+        "ru": "Нет полного итога",
+        "en": "No complete total",
+    },
+    "quality.manual.title": {"ru": "Ручные оценки агрегаторов", "en": "Manual aggregator ratings"},
+    "quality.manual.hint": {
+        "ru": (
+            "Ручная оценка действует только в выбранном месяце и имеет приоритет над "
+            "сборщиком. Пустое поле снимает ручную оценку. История изменений сохраняется."
+        ),
+        "en": (
+            "A manual rating applies only to the selected month and overrides collection."
+            " Clear the field to withdraw it. Changes are retained in history."
+        ),
+    },
+    "quality.manual.current": {"ru": "В расчёте", "en": "Used in calculation"},
+    "quality.manual.observation": {"ru": "Ручная оценка и дата", "en": "Manual rating and date"},
+    "quality.manual.date": {"ru": "Дата оценки", "en": "Observation date"},
+    "quality.manual.scale": {"ru": "Шкала", "en": "Scale"},
+    "quality.manual.save": {"ru": "Сохранить", "en": "Save"},
+    "quality.manual.add": {"ru": "Добавить оценку площадки", "en": "Add a platform rating"},
+    "quality.manual.saved": {
+        "ru": "Оценка сохранена. Таблица пересчитана.",
+        "en": "Rating saved. The table has been recalculated.",
+    },
+    "quality.manual.conflict": {
+        "ru": "Оценку уже изменили. Проверьте актуальное значение и сохраните снова.",
+        "en": "The rating has changed. Check the current value and save again.",
+    },
+    "quality.manual.failed": {
+        "ru": "Оценка не сохранена: база недоступна.",
+        "en": "Rating was not saved: the database is unavailable.",
+    },
+    "quality.agg.manual": {"ru": "есть ручные оценки", "en": "includes manual ratings"},
     "quality.latest_data": {
         "ru": "Последний месяц с сохранёнными данными Dodo IS: {month}.",
         "en": "Latest month with saved Dodo IS data: {month}.",
@@ -56,8 +384,8 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "en": "A row is a country or pizzeria per month. Under a number — change vs last month.",
     },
     "quality.tip.overall": {
-        "ru": "Рейтинг из 5 — сумма «оценка × вес». Как считается — на странице страны.",
-        "en": "Rating out of 5 = sum of score × weight. How — on the country page.",
+        "ru": "Рейтинг: 50% ЛКО + 25% РС + 25% аудита. Веса предварительные.",
+        "en": "Rating: 50% experience + 25% RS + 25% audit. Provisional weights.",
     },
     "quality.tip.rko": {
         "ru": "РКО за месяц — все недели, задевшие месяц.",
@@ -68,20 +396,26 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "en": "Red — RKO or RS below 80. Amber — below 90 or worse than last month.",
     },
     "quality.tip.audit": {
-        "ru": "Проверка — последняя проверка decimus в месяце.",
-        "en": "Inspection — the last decimus inspection in the month.",
+        "ru": "Аудит переносится; после подтверждения всех исправлений — 100%.",
+        "en": "Audit carries forward; all repairs confirmed means 100%.",
+    },
+    "quality.audit.corrected": {"ru": "исправления подтверждены", "en": "repairs confirmed"},
+    "quality.total.coverage": {
+        "ru": "рейтинг есть у {n} из {total} пиццерий",
+        "en": "rated pizzerias: {n} of {total}",
     },
     "quality.tip.maps_head": {
         "ru": (
             "Карта за месяц — среднее оценок, поставленных в этом месяце (удалённые не "
-            "считаются). Пиццерия — средневзвешенное карт по числу оценок, страна — по числу "
-            "оценок всех пиццерий. Если оценок нет или их меньше 10% от среднего за 3 прошлых "
+            "считаются). Все площадки Pointer учитываются по числу оценок; страна — простое "
+            "среднее пиццерий. Если оценок нет или их меньше 10% от среднего за 3 прошлых "
             "месяца — берётся прошлый месяц."
         ),
         "en": (
             "A map's value for the month is the mean of the ratings given in that month "
             "(deleted ones do not count). A pizzeria is the mean of its maps weighted by "
-            "rating counts, a country is weighted by the rating counts of all its pizzerias. "
+            "rating counts across all Pointer platforms; a country is the simple mean "
+            "of its pizzerias. "
             "If there are no ratings or fewer than 10% of the average of the previous 3 "
             "months, the previous month is taken."
         ),
@@ -128,10 +462,28 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.col.rko": {"ru": "РКО, из 100", "en": "RKO, of 100"},
     "quality.col.rko_adj": {"ru": "РКО adj, из 5", "en": "RKO adj, of 5"},
-    "quality.col.rs": {"ru": "РС", "en": "RS"},
+    "quality.col.rs": {"ru": "Из 100", "en": "Out of 100"},
+    "quality.col.rs_adj": {"ru": "Из 5", "en": "Out of 5"},
+    "quality.col.audit_adj": {"ru": "Из 5", "en": "Out of 5"},
+    "quality.col.lko": {"ru": "ЛКО, из 5 · 50%", "en": "Customer experience, of 5 · 50%"},
+    "quality.group.rs": {"ru": "РС · 25%", "en": "RS · 25%"},
+    "quality.group.audit": {"ru": "Аудит девелопера · 25%", "en": "Developer audit · 25%"},
+    "quality.col.agg_coverage": {"ru": "Охват заказов", "en": "Order coverage"},
+    "quality.cell.carried": {"ru": "перенос: {month}", "en": "from {month}"},
+    "quality.method.provisional": {
+        "ru": (
+            "Веса 50% ЛКО / 25% РС / 25% аудит предварительные. Без нового значения "
+            "переносится предыдущее; без истории блока итог не рассчитывается."
+        ),
+        "en": (
+            "Weights of 50% customer experience / 25% RS / 25% audit are provisional. "
+            "Missing values carry forward; without a block's history no total is "
+            "calculated."
+        ),
+    },
     "quality.col.checks": {"ru": "Проверок в нед.", "en": "Checks/wk"},
     "quality.col.kr": {"ru": "Оценка", "en": "Score"},
-    "quality.col.maps": {"ru": "Оценка (G/Y)", "en": "Score (G/Y)"},
+    "quality.col.maps": {"ru": "Оценка", "en": "Score"},
     "quality.col.aggs": {"ru": "Оценка", "en": "Score"},
     "quality.col.share_agg": {"ru": "Агрегаторы", "en": "Aggregators"},
     "quality.col.share_app": {"ru": "Приложение и сайт", "en": "App and site"},
@@ -148,7 +500,7 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Нет данных за {month} ({n}): ",
         "en": "No data for {month} ({n}): ",
     },
-    "quality.col.audit": {"ru": "Проверка", "en": "Inspection"},
+    "quality.col.audit": {"ru": "Из 100", "en": "Out of 100"},
     # --- страна
     "quality.col.score": {"ru": "Оценка", "en": "Score"},
     "quality.col.orders": {"ru": "Заказов", "en": "Orders"},
@@ -202,8 +554,8 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         ),
     },
     "quality.overall.sum": {
-        "ru": "Итог — сумма «вес × оценка» по компонентам.",
-        "en": "The total is the sum of weight × score over the components.",
+        "ru": "ЛКО — сумма «вес × оценка» по его компонентам.",
+        "en": "Customer experience is the sum of weight × score across its components.",
     },
     "quality.overall.missing": {
         "ru": (
@@ -217,13 +569,36 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.overall.country": {
         "ru": (
-            "Итог и веса страны (строка «Вся страна») считаются по её строке: сначала средние "
-            "и доли страны, потом эти же правила — не среднее итогов пиццерий{inc}."
+            "Рейтинг страны — простое среднее готовых рейтингов пиццерий. "
+            "Оценки и веса компонентов также усредняются по пиццериям. "
+            "Отсутствующие значения не считаются нулём. Заказы и выручка суммируются."
         ),
         "en": (
-            "The country's total and weights (the “Whole country” row) are computed from its "
-            "own row: first the country's means and shares, then the same rules — not the "
-            "mean of the pizzerias' totals{inc}."
+            "The country rating is the simple mean of calculated pizzeria ratings. "
+            "Component scores and weights are also averaged across pizzerias. "
+            "Missing values are not zero. Orders and revenue are summed."
+        ),
+    },
+    "quality.overall.blocks": {
+        "ru": (
+            "Рейтинг качества = 50% ЛКО + 25% (РС ÷ 20) + 25% (аудит ÷ 20). Веса "
+            "предварительные; методика букв A–D здесь не меняется."
+        ),
+        "en": (
+            "Quality rating = 50% customer experience + 25% (RS ÷ 20) + 25% (audit ÷ 20)."
+            " Weights are provisional; A–D grading is unchanged."
+        ),
+    },
+    "quality.overall.carry": {
+        "ru": (
+            "При отсутствии нового блока берётся последнее доступное значение. Аудит "
+            "становится 100% после подтверждения исправления всех нарушений проверяющим; "
+            "прошлые месяцы учитывают события только до своего конца."
+        ),
+        "en": (
+            "A missing block uses its latest available value. Audit becomes 100% once a "
+            "reviewer confirms every finding fixed; historical months only use events "
+            "before month end."
         ),
     },
     "quality.overall.incomplete": {

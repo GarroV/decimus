@@ -130,8 +130,8 @@ def test_ljubljana_1_september_total_and_weights_by_hand() -> None:
 
     assert (v["w_rko"], v["w_maps"]) == (w_rko, D("0.2"))
     assert v["w_kr"] == w_kr and v["w_aggs"] == w_aggs
-    assert abs((v["total"] or D(0)) - expected) < D("1e-9")
-    assert round(v["total"] or D(0), 2) == D("4.52")
+    assert abs((v["lko"] or D(0)) - expected) < D("1e-9")
+    assert round(v["lko"] or D(0), 2) == D("4.52")
     assert unit.overall is not None and not unit.overall.incomplete
 
 
@@ -146,8 +146,8 @@ def test_ljubljana_1_without_aggregator_rating_has_incomplete_total() -> None:
         + D("0.2") * D("4.40")
     ) / weights
 
-    assert v["w_aggs"] == 0 and v["w_sum"] == weights < 1
-    assert abs((v["total"] or D(0)) - expected) < D("1e-9")
+    assert v["w_aggs"] == 0 and v["lko_w_sum"] == weights < 1
+    assert abs((v["lko"] or D(0)) - expected) < D("1e-9")
     assert unit.overall is not None and unit.overall.incomplete
 
 
@@ -157,14 +157,11 @@ def test_country_total_comes_from_the_country_row_not_from_unit_totals() -> None
 
     country = quality_data._country("SI", [a, b], "EUR", quality_data.DODOIS_OK)
     row = country.values
-    expected, _ = quality_data.overall_values(
-        rko=row["rko"], checks=row["checks"], kr=row["kr"], maps=row["maps"],
-        aggs=row["aggs"], orders=country.orders,
-    )  # fmt: skip
 
     assert row["aggs"] == D("4.5")  # у b оценки агрегаторов нет: средняя — по a
-    assert row["total"] == expected.score
-    assert country.overall is not None and country.overall.score == row["total"]
+    assert row["total"] is None
+    assert row["lko"] == (a.values["lko"] + b.values["lko"]) / 2
+    assert row["audit"] is None
     assert row["rko_adj"] == (row["rko"] or 0) / 20
 
 
