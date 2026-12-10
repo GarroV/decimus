@@ -1,0 +1,160 @@
+/* Questionnaire layout uses existing Forma controls, typography and colours. */
+.extra-app {
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 24px auto;
+  overflow-wrap: anywhere;
+}
+.extra-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0;
+  min-width: 0;
+  flex: 1;
+}
+.extra-field .input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.extra-field textarea.input {
+  height: auto;
+  min-height: 72px;
+  resize: vertical;
+}
+.extra-group,
+.extra-template {
+  display: block;
+  padding: 20px;
+  margin: 20px 0;
+}
+.extra-item {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.extra-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.extra-nav .btn,
+.extra-app > .btn,
+.extra-app .row .btn,
+.extra-bar .btn,
+.extra-template > .btn {
+  width: auto;
+  display: inline-flex;
+  min-height: 36px;
+}
+.extra-bar .btn {
+  flex: 0 1 auto;
+}
+.extra-item h4 {
+  margin: 0 0 12px;
+  font-size: inherit;
+  font-weight: 600;
+}
+.extra-pre {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  max-width: 80ch;
+}
+.extra-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.extra-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+.extra-image {
+  display: block;
+  max-width: 100%;
+}
+.extra-image img {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+}
+.extra-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  z-index: 3;
+}
+.extra-guidance {
+  margin: 12px 0;
+}
+.extra-guidance summary {
+  cursor: pointer;
+}
+.extra-message {
+  position: sticky;
+  top: 56px;
+  z-index: 4;
+  background: var(--surface);
+  white-space: pre-wrap;
+}
+.extra-item > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 36px;
+}
+.extra-item > summary .tag {
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.extra-item > summary::after {
+  content: "›";
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.extra-item[open] > summary::after {
+  transform: rotate(90deg);
+}
+.extra-item > summary > span:first-child {
+  flex: 1;
+}
+.extra-item[open] > summary {
+  margin-bottom: 16px;
+}
+.extra-progress {
+  font-weight: 600;
+}
+.walk .extra-app {
+  margin: 12px 0;
+}
+.walk .extra-group,
+.walk .extra-template {
+  padding: 12px;
+}
+@media (max-width: 600px) {
+  .extra-group,
+  .extra-template {
+    padding: 12px;
+  }
+  .extra-app .row {
+    flex-wrap: wrap;
+  }
+  .extra-image img {
+    width: 120px;
+    height: 120px;
+  }
+}

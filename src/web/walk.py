@@ -390,6 +390,7 @@ def identify(
     header_only: bool = False,
     kind: str = walk_rate.OTHER,
     new_inspection: bool = False,
+    allow_additional: bool = False,
 ) -> int | tuple[Response, int]:
     """Чей это запрос — номер чата или готовый отказ.
 
@@ -426,6 +427,12 @@ def identify(
         return jsonify({"error": "closed", "texts": texts_for(ui_lang)}), 403
     try:
         if conf.bot_token is not None and walk_access.role_is_closed(chat_id):
+            if allow_additional:
+                from .additional_checklists import mini_visible
+
+                if mini_visible(chat_id):
+                    _act_for(HQ_TENANT)
+                    return chat_id
             # Учётка своя, но её роли поле закрыто (D420): объяснить словами.
             logger.info("Обход: роли учётки чата %s поле закрыто — отказ", log_id(chat_id))
             lang = walk_settings.chosen_lang(chat_id) or ui_lang
@@ -519,9 +526,16 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
 
     @app.post(DATA_PATH, endpoint=DATA_ENDPOINT)
     def walk_data() -> tuple[Response, int]:
-        who = identify(conf, ui_lang)
+        who = identify(conf, ui_lang, allow_additional=True)
         if not isinstance(who, int):
             return who
+        if conf.bot_token is not None and walk_access.role_is_closed(who):
+            lang = walk_settings.chosen_lang(who) or ui_lang
+            app_data = walk_settings.app_block(who, lang)
+            app_data["sections"] = []
+            answer = jsonify(state="none", lang=lang, texts=texts_for(lang), app=app_data)
+            answer.headers["Cache-Control"] = "no-store"
+            return answer, 200
         return respond(who, ui_lang)
 
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
@@ -534,3 +548,6 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
     walk_translate.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_voice.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_start.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond, bot=bot)
+    from .additional_checklists import install_mini
+
+    install_mini(app, conf=conf, ui_lang=ui_lang, identify=identify)

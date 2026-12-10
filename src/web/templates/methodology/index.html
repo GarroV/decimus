@@ -177,6 +177,7 @@
 {% endmacro %}
 
 {% block body %}
+{% if may('additional.manage') %}<nav class="row mt-gap"><a class="btn btn--ghost" href="{{ url_for('additional_builder', lang=lang) }}">{{ t('additional.title') }}</a></nav>{% endif %}
   <div class="mx-shell{% if picking %} mx-shell--pick{% endif %}">
   <aside class="mx-rail" aria-label="{{ t('methodology.rail.title') }}">
     {# Блок «Бот» — отдельно от списка (D223): весь доступ виден сразу, а

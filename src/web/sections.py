@@ -74,6 +74,7 @@ SECTIONS: tuple[Section, ...] = (
     # ── Проверки (D499) ──
     Section(key="overview", path="/overview", built=True, icon="home"),
     Section(key="registry", path="/inspections", built=True, icon="task"),
+    Section(key="additional", path="/additional", built=True, hq_only=True, icon="check"),
     # Сетка месяца с проверками по дням (D497); «Где нужно проверить» снят.
     Section(key="calendar", path="/calendar", built=True, icon="cal"),
     # «Действия» (D526): экшн-планы и предписания — один раздел у УК и партнёра,

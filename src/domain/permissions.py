@@ -53,6 +53,7 @@ class Action:
 #: Разделы веба (`src/web/sections.py`) — чтение. Ключи совпадают с реестром
 #: разделов; сверку держит `tests/test_permissions_table.py`.
 _VIEWS: tuple[Action, ...] = (
+    Action("view.additional", "view", hq_only=True, writes=False),
     Action("view.overview", "view", writes=False),
     Action("view.registry", "view", writes=False),
     # Экран пиццерии (D508): УК листает страны, партнёр попадает на него с «Главной»
@@ -78,6 +79,9 @@ _VIEWS: tuple[Action, ...] = (
 )
 
 ACTIONS: tuple[Action, ...] = (
+    Action("additional.read", "additional", hq_only=True, writes=False),
+    Action("additional.conduct", "additional", hq_only=True),
+    Action("additional.manage", "additional", hq_only=True),
     # Проверки
     Action("inspection.read", "inspection", writes=False),
     Action("inspection.followup", "inspection"),
@@ -188,6 +192,9 @@ _ALL_VIEWS_PARTNER = frozenset(
 #: Работа с проверками в УК: проводить, вычитывать, принимать, править, снимать,
 #: переносить, письма, предписания, экшн-планы (D440 — и у девелопера).
 _HQ_WORK = _codes(
+    "additional.read",
+    "additional.conduct",
+    "additional.manage",
     "inspection.remediation.review",
     "inspection.read",
     "inspection.followup",
@@ -248,6 +255,8 @@ _PARTNER_AUDITOR = _ALL_VIEWS_PARTNER | _codes(
 
 #: Чтение всей сети (D429, D440): гость и основа ОСБ.
 _GUEST = _codes(
+    "additional.read",
+    "view.additional",
     "inspection.read",
     "ratings.read",
     "view.overview",
@@ -273,6 +282,9 @@ MATRIX: Mapping[tuple[str, str], frozenset[str]] = {
     (SIDE_HQ, "developer"): _HQ_WORK | _CHECKLISTS | _ALL_VIEWS_HQ | _codes("inspection.import"),
     # Контроль (D420): только рейтинги и свои люди (D360) — без смены ролей.
     (SIDE_HQ, "control"): _codes(
+        "additional.read",
+        "additional.conduct",
+        "view.additional",
         "ratings.read",
         "ratings.manage",
         "people.manage",

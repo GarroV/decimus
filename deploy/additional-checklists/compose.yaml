@@ -1,0 +1,72 @@
+name: decimus-additional-1210
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: Dockerfile
+  image: decimus-additional-1210:review
+  env_file: ../../stand.env
+  volumes:
+    - ../../src:/app/src:ro
+    - ../../tools:/app/tools:ro
+    - ../../demo:/app/demo:ro
+    - additional-state:/app/state
+    - additional-methodology:/app/methodology
+  mem_limit: 768m
+  pids_limit: 512
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:16.14-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    env_file: ../../stand.env
+    volumes: [additional-db:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:15436:5432"]
+    labels:
+      backup.pgdump: "true"
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U additional_owner -d additional"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  migrate:
+    <<: *app
+    restart: "no"
+    profiles: [tools]
+    command: [python, -m, src.db.migrate]
+  web:
+    <<: *app
+    environment:
+      DATABASE_ADMIN_URL: ""
+      POSTGRES_PASSWORD: ""
+      WEB_WALK_UPSTREAM: http://walk:8269
+    command: [python, -m, src.web]
+    ports: ["127.0.0.1:8336:8268"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8267/login', timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 40s
+  web-link:
+    image: alpine/socat:1.8.0.0@sha256:a6be4c0262b339c53ddad723cdd178a1a13271e1137c65e27f90a08c16de02b8
+    network_mode: service:web
+    command: ["TCP-LISTEN:8268,fork,reuseaddr", "TCP:127.0.0.1:8267"]
+    restart: unless-stopped
+  walk:
+    <<: *app
+    environment:
+      DATABASE_ADMIN_URL: ""
+      POSTGRES_PASSWORD: ""
+      WEB_HOST: 0.0.0.0
+      WEB_LISTEN_NETWORK: "1"
+      WEB_PORT: "8269"
+    command: [python, -m, src.web.walk_main]
+    healthcheck:
+      test: [CMD, python, tools/walk_healthcheck.py]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 40s
+volumes:
+  additional-db:
+  additional-state:
+  additional-methodology:

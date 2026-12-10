@@ -119,14 +119,14 @@ ONBOARDING_TEXTS: dict[str, dict[str, str]] = {
         (
             "Чек-лист для проверок",
             "Проверка идёт по чек-листу. Эталон управляющей компании доступен сразу, свой чек-лист "
-            "можно вести в «Методике».",
-            "Открыть «Методику»",
+            "можно вести в «Конструкторе чек-листов».",
+            "Открыть конструктор чек-листов",
         ),
         (
             "A checklist for inspections",
             "An inspection follows a checklist. The management company's reference checklist is "
-            "available at once; you can keep your own in “Methodology”.",
-            "Open “Methodology”",
+            "available at once; you can keep your own in “Checklist builder”.",
+            "Open “Checklist builder”",
         ),
     ),
     **_step(
@@ -182,7 +182,7 @@ ONBOARDING_TEXTS: dict[str, dict[str, str]] = {
     "tour.group.work": {"ru": "Проверки", "en": "Inspections"},
     "tour.group.stats": {"ru": "Статистика", "en": "Statistics"},
     "tour.group.admin": {
-        "ru": "Методика и администрирование",
+        "ru": "Конструктор чек-листов и администрирование",
         "en": "Methodology and administration",
     },
     "tour.tabbar.title": {"ru": "Разделы", "en": "Sections"},

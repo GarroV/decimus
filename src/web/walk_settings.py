@@ -123,6 +123,8 @@ def web_settings_url() -> str | None:
 
 def app_block(chat_id: int, lang: str) -> dict[str, Any]:
     """Что знает о человеке главная и настройки."""
+    from .additional_checklists import mini_visible
+
     return {
         "me": chat_id,
         "lang": lang,
@@ -132,6 +134,7 @@ def app_block(chat_id: int, lang: str) -> dict[str, Any]:
         "version": build_version(),
         "settings_url": web_settings_url(),
         "sections": ["audit"],
+        "additional": mini_visible(chat_id),
     }
 
 

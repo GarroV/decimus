@@ -273,5 +273,9 @@ DEMO_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Демо: выдуманные данные, раз в час возвращаются к исходному виду",
         "en": "Demo: made-up data, resets every hour",
     },
+    "demo.banner.persistent": {
+        "ru": "Тестовый стенд. Результаты сохраняются.",
+        "en": "Review stand. Results are retained.",
+    },
     "demo.banner.switch": {"ru": "Сменить роль", "en": "Switch role"},
 }

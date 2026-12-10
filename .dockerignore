@@ -12,6 +12,10 @@ examples/
 # Секреты — .env читается снаружи через compose, в образ не идёт никогда.
 .env
 .env.*
+stand.env
+source.xlsx
+mapping.json
+source.tgz
 !.env.example
 
 # Разработческое, тесту образа не нужно.

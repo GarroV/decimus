@@ -30,6 +30,8 @@ from .server_limits import SlowGate, walk_proxy_slots
 from .texts import UI_LANGS
 from .texts_walk import WALK_TEXTS
 from .walk_auth import (
+    ADDITIONAL_ENDPOINT,
+    ADDITIONAL_PATH,
     APP_ENDPOINT,
     APP_PATH,
     BATCH_ENDPOINT,
@@ -171,3 +173,4 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
     route(APP_PATH, APP_ENDPOINT, "POST")
     route(START_PATH, START_ENDPOINT, "POST")
     route(TECHNICAL_PATH, TECHNICAL_ENDPOINT, "POST")
+    route(ADDITIONAL_PATH, ADDITIONAL_ENDPOINT, "POST", max_body=MAX_UPLOAD_BYTES + 65536)

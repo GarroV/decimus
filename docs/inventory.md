@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 253 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 258 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -57,7 +57,11 @@
 | `/actions/requests/<request_id>/submit` | POST | `plan_submit` | `src/web/plan_rows.py` |
 | `/actions/requests/<request_id>/template.xlsx` | GET | `plan_template` | `src/web/action_plans.py` |
 | `/actions/requests/<request_id>/upload` | POST | `plans_upload` | `src/web/action_plans.py` |
+| `/additional` | GET | `additional` | `src/web/additional_checklists.py` |
+| `/additional/api` | POST | `additional_api` | `src/web/additional_checklists.py` |
+| `/additional/images/<asset_id>` | GET | `additional_image` | `src/web/additional_checklists.py` |
 | `/admin` | GET | `methodology` | `src/web/app.py` |
+| `/admin/additional` | GET | `additional_builder` | `src/web/additional_checklists.py` |
 | `/admin/bot/<code>` | POST | `methodology_bot` | `src/web/app.py` |
 | `/admin/checklists` | GET | `checklists` | `src/web/app.py` |
 | `/admin/checklists` | POST | `checklists_create` | `src/web/app.py` |
@@ -239,6 +243,7 @@
 | `/space/peek` | POST | `space_peek` | `src/web/peek.py` |
 | `/static/<path:filename>` | GET | `static` | (библиотека) |
 | `/tg/walk` | GET | `walk_page` | `src/web/walk_proxy.py` |
+| `/tg/walk/additional` | POST | `walk_additional` | `src/web/walk_proxy.py` |
 | `/tg/walk/app` | POST | `walk_app` | `src/web/walk_proxy.py` |
 | `/tg/walk/batch` | POST | `walk_batch` | `src/web/walk_proxy.py` |
 | `/tg/walk/data` | POST | `walk_data` | `src/web/walk_proxy.py` |
@@ -275,12 +280,13 @@
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
 
-**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 16 маршрутов
+**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 17 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
 | `/static/<path:filename>` | GET | `static` | (библиотека) |
 | `/tg/walk` | GET | `walk_page` | `src/web/walk.py` |
+| `/tg/walk/additional` | POST | `walk_additional` | `src/web/additional_checklists.py` |
 | `/tg/walk/app` | POST | `walk_app` | `src/web/walk_settings.py` |
 | `/tg/walk/batch` | POST | `walk_batch` | `src/web/walk_batch.py` |
 | `/tg/walk/data` | POST | `walk_data` | `src/web/walk.py` |
@@ -519,6 +525,7 @@
 | `WEB_CHANNEL_TIMEOUT_SEC` | `src/web/server_limits.py` | да |
 | `WEB_CONNECTION_LIMIT` | `src/web/server_limits.py` | да |
 | `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_technical_preview.py` | да |
+| `WEB_DEMO_PERSISTENT` | `src/web/texts.py` | да |
 | `WEB_DEMO_URL` | `src/domain/demo.py` | да |
 | `WEB_FRONT_KEY` | `src/web/config.py` | да |
 | `WEB_HOST` | `src/web/config.py` | да |
@@ -720,6 +727,7 @@
 | `0145_moldova.sql` | — |
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
+| `0148_additional_checklists.sql` | `additional_templates`, `additional_versions`, `additional_runs`, `additional_assets` |
 <!-- map:end -->
 
 ## Makefile

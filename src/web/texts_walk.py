@@ -1069,3 +1069,4 @@ WALK_TEXTS["walk.measurement.target_changed"] = {
 
 
 WALK_TEXTS.update(TECHNICAL_UI_TEXTS)
+WALK_TEXTS["walk.app.additional"] = {"ru": "Другие чек-листы", "en": "Other checklists"}

@@ -70,6 +70,7 @@ from . import (
     action_plans,
     actions_screen,
     actor_labels,
+    additional_checklists,
     aggregators_actions,
     assets,
     auth,
@@ -172,6 +173,7 @@ MAX_BODY_BYTES = 256 * 1024
 #: Разделы, под которые в этом модуле зарегистрированы настоящие экраны.
 #: Список сверяется с реестром при сборке — расхождение роняет приложение.
 SCREENS = (
+    "additional",
     "overview",
     "registry",
     "country",
@@ -299,6 +301,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     dodois_connect.install(app, conf)
     _register_methodology(app, conf)
     _mount_checklists(app, conf)
+    additional_checklists.install(app, conf)
     _install_foreign_checklist_gate(app, conf)
     # Мини-апп обхода пишет в идущие проверки, а админка их только читает:
     # адреса обхода передаются отдельному сервису со своим томом на запись.

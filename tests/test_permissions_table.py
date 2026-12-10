@@ -25,9 +25,12 @@ from src.web.sections import OWN_SECTIONS, SECTIONS
 # «Страна» открыта и партнёру (D508): экран пиццерии, в пределах его стран.
 # «Действия» — один раздел у УК и партнёра (D526): разделов «только УК» среди видов нет.
 # «ОСБ» (D599) — страница только УК: партнёру её нет.
-ВИДЫ_ПАРТНЁРА = ВИДЫ_ВСЕ - {"view.osb"}
+ВИДЫ_ПАРТНЁРА = ВИДЫ_ВСЕ - {"view.osb", "view.additional"}
 
 РАБОТА_УК = {
+    "additional.read",
+    "additional.conduct",
+    "additional.manage",
     "inspection.read",
     "inspection.followup",
     "inspection.remediation.review",
@@ -84,6 +87,8 @@ from src.web.sections import OWN_SECTIONS, SECTIONS
 }
 
 ГОСТЬ_УК = {
+    "additional.read",
+    "view.additional",
     "inspection.read",
     "ratings.read",
     "view.overview",
@@ -107,6 +112,9 @@ from src.web.sections import OWN_SECTIONS, SECTIONS
     (SIDE_HQ, "developer"): РАБОТА_УК | (ВИДЫ_ВСЕ - {"view.osb"}) | {"inspection.import"},
     # Контроль: рейтинги и свои люди, роли не меняет (D420, D360).
     (SIDE_HQ, "control"): {
+        "additional.read",
+        "additional.conduct",
+        "view.additional",
         "ratings.read",
         "ratings.manage",
         "people.manage",

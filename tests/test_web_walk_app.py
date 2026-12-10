@@ -1,6 +1,6 @@
 """D373: мини-апп как приложение аудитора — настройки.
 
-Ядро здесь — права: контролю мини-апп закрыт (D420, F-024), без подписи и без
+Ядро здесь — права: контролю обычный обход закрыт (D420, F-024), без подписи и без
 привязанной учётки действий нет. Подключения Claude (MCP) в мини-аппе нет (D626):
 токен выпускается только в вебе, поэтому и `mcp_issue`, и поле `mcp` в ответе
 проверяются на отсутствие.
@@ -124,15 +124,20 @@ def test_выпуска_токена_и_действий_круга_больше
     assert _действие(client, АУДИТОР, op=op, id=КОЛЛЕГА).status_code == 400
 
 
-def test_контролю_мини_апп_закрыт_словами(база: База, monkeypatch: pytest.MonkeyPatch) -> None:
-    """F-024, D420: контроль с привязанным ботом не работает в поле — ни чтением, ни записью."""
+def test_контролю_открыты_только_дополнительные_чеклисты(
+    база: База, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Control gets an internal questionnaire entry without ordinary audit data or writes."""
     client = _клиент(monkeypatch)
 
     данные = client.post(walk.DATA_PATH, data=подписать(КОНТРОЛЬ), content_type="text/plain")
     запись = _действие(client, КОНТРОЛЬ, op="lang", lang="en")
 
-    assert данные.status_code == 403 and данные.get_json()["error"] == "role"
-    assert "проверок" in данные.get_json()["message"]
+    assert данные.status_code == 200
+    assert данные.get_json()["state"] == "none"
+    assert данные.get_json()["app"]["sections"] == []
+    assert данные.get_json()["app"]["additional"] is True
+    assert "zones" not in данные.get_json()
     assert запись.status_code == 403 and база.язык == {}
 
 

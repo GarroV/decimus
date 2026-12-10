@@ -22,6 +22,7 @@ import os
 from collections.abc import Mapping
 
 from .errors import WebTextError
+from .texts_additional import ADDITIONAL_TEXTS
 from .texts_administration import ADMINISTRATION_TEXTS
 from .texts_batch_letter import BATCH_LETTER_TEXTS
 from .texts_connections import CONNECTIONS_TEXTS
@@ -316,7 +317,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "section.registry.title": {"ru": "Проверки", "en": "Inspections"},
     "section.country.title": {"ru": "Страны", "en": "Countries"},
     "section.calendar.title": {"ru": "Календарь", "en": "Calendar"},
-    "section.admin.title": {"ru": "Методика", "en": "Methodology"},
+    "section.admin.title": {"ru": "Конструктор чек-листов", "en": "Checklist builder"},
+    "section.additional.title": {"ru": "Дополнительные чек-листы", "en": "Additional checklists"},
     # Слово владельца (D286): вкладка, где заводят людей и привязывают бота.
     "section.users.title": {"ru": "Пользователи", "en": "Users"},
     # --- вход, выход, отказ (T323) -----------------------------------------
@@ -2039,6 +2041,8 @@ def t(key: str, lang: str, /, **params: object) -> str:
     языка, не хватает параметра. Показать управляющей компании «Проверок:
     {count}» хуже, чем упасть на тесте.
     """
+    if key == "demo.banner" and os.environ.get("WEB_DEMO_PERSISTENT") == "1":
+        key = "demo.banner.persistent"
     entry = TEXTS.get(key)
     if entry is None:
         raise WebTextError(f"Текста «{key}» нет в каталоге src/web/texts.py")
@@ -2089,3 +2093,4 @@ TEXTS.update(CONTACT_TEXTS)
 TEXTS.update(BATCH_LETTER_TEXTS)
 
 TEXTS.update(METHODOLOGY_TECHNICAL_TEXTS)
+TEXTS.update(ADDITIONAL_TEXTS)

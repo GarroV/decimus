@@ -78,6 +78,8 @@ APP_ENDPOINT = "walk_app"
 #: Начало проверки из мини-аппа (D392): мастер с полями вместо чата.
 START_ENDPOINT = "walk_start"
 TECHNICAL_ENDPOINT = "walk_technical"
+ADDITIONAL_ENDPOINT = "walk_additional"
+ADDITIONAL_PATH = "/tg/walk/additional"
 #: Пути тех же адресов. Здесь, а не в `walk.py`: их вешают и сервис обхода
 #: (`walk.py`, `walk_write.py`), и админка, передающая ему запросы
 #: (`walk_proxy.py`), — две копии путей разошлись бы молча.
@@ -113,6 +115,7 @@ ENDPOINTS = frozenset(
         APP_ENDPOINT,
         START_ENDPOINT,
         TECHNICAL_ENDPOINT,
+        ADDITIONAL_ENDPOINT,
     }
 )
 

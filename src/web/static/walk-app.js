@@ -40,6 +40,7 @@
     if (A.route !== null) return;
     var d = data();
     A.route = d.state === "active" && !d.sealed ? "walk" : "home";
+    if (app().additional && new URLSearchParams(window.location.search).get("screen") === "additional") A.route = "additional";
     if (A.route === "walk" && d.technical && d.technical.enabled &&
         new URLSearchParams(window.location.search).get("screen") === "technical") A.route = "technical";
     A.syncBack();
@@ -48,6 +49,7 @@
   A.showsWalk = function () { return A.route === "walk" && data().state === "active"; };
 
   A.go = function (route) {
+    if (A.route === "additional" && route !== "additional" && W.additional && !W.additional.canLeave()) return;
     A.route = route;
     if (route !== "start") A.wiz = null;
     A.syncBack();
@@ -141,6 +143,9 @@
     (app().sections || ["audit"]).forEach(function (code) {
       if (SECTIONS[code]) root.appendChild(SECTIONS[code]());
     });
+    if (app().additional) {
+      root.appendChild(W.button("walk-link", tx("walk.app.additional"), function () { A.go("additional"); }));
+    }
   }
 
   /* ── настройки ─────────────────────────────────────────────────────── */
@@ -572,6 +577,7 @@
   var SCREENS = { home: home, start: startScreen, settings: settings, help: help };
 
   A.render = function (root) {
+    if (A.route === "additional" && W.additional) { W.additional.render(root); return; }
     (SCREENS[A.route] || home)(root);
   };
 
