@@ -145,7 +145,11 @@
       })
       .then(function (html) {
         if (!html) return;
-        var fresh = new DOMParser().parseFromString(html, "text/html").querySelector(".split__list");
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var fresh = doc.querySelector(".split__list");
+        var reviewSlot = document.querySelector("[data-registry-review-slot]");
+        var freshReviewSlot = doc.querySelector("[data-registry-review-slot]");
+        if (reviewSlot && freshReviewSlot) reviewSlot.innerHTML = freshReviewSlot.innerHTML;
         var list = document.querySelector(".split__list");
         if (!fresh || !list) return;
         list.innerHTML = fresh.innerHTML;

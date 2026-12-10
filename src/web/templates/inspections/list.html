@@ -14,8 +14,8 @@
 
   Сверху — фильтры одной строкой (страна, город, пиццерия, результат, буква, вид,
   период, поиск); они действуют на весь экран (D795): график баллов во времени,
-  строку итога и список принятых по месяцам. «Ждут приёмки» (D199) — кнопка у
-  заголовка, открывает боковую панель: мимо периода и отбора (кроме страны и
+  строку итога и список принятых по месяцам. Заметный баннер приёмки над
+  фильтрами открывает всю доступную очередь. Панель: мимо периода и отбора (кроме страны и
   города), давно ждущие первыми, у каждой строки — сколько она ждёт. «Где не
   проведено» — по галочке «Пиццерии без проверки» в фильтрах (D532): вместо
   графика и списка показан только он.
@@ -44,10 +44,6 @@
         {% if tip_rows %}{{ info_tip(t('tip.counts'), '', tip_rows, 'registry') }}{% endif %}
       </div>
     </div>
-    {#- «Ждут приёмки» (D795): кнопка у заголовка вместо блока в списке; нет ожидающих — нет кнопки. -#}
-    {% if review_rows and not filters.unchecked %}
-    <a class="sbtn rg-review" href="{{ select_url(review='1', inspection='') }}" data-drawer-open>{{ t('registry.review.button') }} <span class="sbadge sbadge--warn">{{ review_rows|length }}</span></a>
-    {% endif %}
 </header>{% endblock %}
 
 {% block split_assets %}<script src="{{ url_for('static', filename='registry-filters.js') }}" data-swap-safe defer></script><link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='decimus-registry.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='decimus-registry-chart.css') }}"><script src="{{ url_for('static', filename='registry-chart.js') }}" data-swap-safe defer></script><script src="{{ url_for('static', filename='proofread.js') }}" data-swap-safe defer></script><script src="{{ url_for('static', filename='letter.js') }}" data-swap-safe defer></script>{% endblock %}
@@ -72,6 +68,18 @@
 {% endblock %}
 
 {% block body %}
+<div data-registry-review-slot>
+{% if review_total %}
+<section class="rg-review-banner" aria-labelledby="registry-review-title" data-review-banner>
+  <span class="rg-review-banner__icon" aria-hidden="true">{{ icon('task') }}</span>
+  <div class="rg-review-banner__body">
+    <h2 class="rg-review-banner__title" id="registry-review-title">{{ t('registry.review.banner.title') }} <span class="sbadge sbadge--warn">{{ review_total }}</span></h2>
+    <p class="rg-review-banner__text">{{ t('registry.review.banner.text') }}</p>
+  </div>
+  <a class="sbtn sbtn--primary rg-review-banner__action" href="{{ review_all_url }}">{{ t('registry.review.banner.open') }}</a>
+</section>
+{% endif %}
+</div>
 <details class="rg-fold" open data-registry-fold><summary class="rg-fold__sum">{{ t('registry.filters.title') }}{% if filters_changed %} · {{ filters_changed }}{% endif %}</summary>
 <div class="rg-filters rg-fold__body" role="group" aria-label="{{ t('registry.filters.title') }}">
       {% for chip in picks %}{{ pick(chip) }}{% endfor %}

@@ -161,6 +161,15 @@ _CHART: dict[str, dict[str, str]] = {
     "registry.result.none": {"ru": "Без балла", "en": "Without a score"},
     # --- кнопка и панель «Ждут приёмки» ---
     "registry.review.button": {"ru": "Ждут приёмки", "en": "Awaiting review"},
+    "registry.review.banner.title": {
+        "ru": "Проверки ждут приёмки",
+        "en": "Inspections awaiting acceptance",
+    },
+    "registry.review.banner.text": {
+        "ru": "Эти проверки ещё не приняты и не входят в историю результатов.",
+        "en": "These inspections have not been accepted and are not yet included in results.",
+    },
+    "registry.review.banner.open": {"ru": "Открыть проверки", "en": "Open inspections"},
     # --- итог под графиком ---
     "registry.sum.main": {
         "ru": "проверок: {total}, из них без балла: {unscored} · пиццерий: {units}",
