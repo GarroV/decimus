@@ -160,6 +160,7 @@ def test_legacy_finish_returns_ready_then_freezes_same_report(stand):
     reviewed = client.post(endpoint, json={"op": "finish_prepare"})
     assert reviewed.status_code == 200, reviewed.text
     assert reviewed.json["status"] == "ready"
+    assert reviewed.json["data"]["run_id"] == active["run_id"]
     done = client.post(
         endpoint,
         json={
@@ -180,3 +181,23 @@ def test_legacy_finish_returns_ready_then_freezes_same_report(stand):
         ).status_code
         == 400
     )
+
+
+def test_legacy_information_and_its_photo_survive_new_score(stand):
+    client = visitor(stand)
+    active = begin(client)
+    _, photo = observation(stand, client, active)
+    synced = client.post("/api/current/legacy-sync", json=identity(active), headers=HEADERS)
+    assert synced.status_code == 200
+    from src.domain import set_info
+
+    set_info(active["chat"], "INF01", "Legacy information", photos=[photo["ref"]])
+    loaded = client.get("/api/current/state").json
+    assert loaded["draft"]["run"]["information"]["INF01"] == "Legacy information"
+    scored = client.post("/api/current/score", json=identity(loaded), headers=HEADERS)
+    assert scored.status_code == 200, scored.text
+    field = scored.json["score"]["info"]["INF01"]
+    assert field["text"] == "Legacy information"
+    assert field["photos"] == [photo["ref"]]
+    markup = stand.report_html(loaded, scored.json["score"])
+    assert "Legacy information" in markup

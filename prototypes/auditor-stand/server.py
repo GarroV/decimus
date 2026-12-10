@@ -283,6 +283,11 @@ def reconcile_legacy(active, method):
     raw = json.loads(state_file(active["chat"], check_environment()).read_text())
     points = {(p["code"], p["zone"]): p for p in catalogue(method)["points"]}
     old = active["draft"]["run"].get("records", [])
+    active["draft"]["run"]["information"] = {
+        code: value.get("text", "") if isinstance(value, dict) else str(value)
+        for code, value in raw.get("info", {}).items()
+        if code in {f["code"] for f in catalogue(method)["information"]}
+    }
     pending = [r for r in old if not (r.get("analysis") or {}).get("confirmed")]
     by_number = {r.get("server_n"): r for r in old if r.get("server_n") and r not in pending}
     updated = []
@@ -640,8 +645,11 @@ def commit_records(active, method, partial=False):
         for code, text in draft.get("information", {}).items():
             if code not in {f["code"] for f in catalogue(method)["information"]}:
                 raise ValueError("Неизвестное информационное поле.")
-            if text:
-                source.setdefault("info", {})[code] = {"text": str(text), "photos": []}
+            previous_info = source.setdefault("info", {}).get(code, {})
+            source["info"][code] = {
+                **(previous_info if isinstance(previous_info, dict) else {}),
+                "text": str(text),
+            }
         write_json(target, source)
         for words, answer, point, refs in grouped.values():
             previous = original_rows.get((point["code"], point["zone"]), {})
@@ -736,6 +744,28 @@ def report_html(active, score):
             + images
             + "</article>"
         )
+    information = []
+    titles = {field["code"]: field["title"] for field in catalogue(method)["information"]}
+    for code, value in score.get("info", {}).items():
+        text = value.get("text", "") if isinstance(value, dict) else str(value)
+        photos = value.get("photos", []) if isinstance(value, dict) else []
+        if not text and not photos:
+            continue
+        pictures = "".join(
+            '<img src="data:image/jpeg;base64,'
+            + base64.b64encode(upload_file(ref, check_environment()).read_bytes()).decode()
+            + '">'
+            for ref in photos
+        )
+        information.append(
+            "<article><h3>"
+            + esc(titles.get(code, code))
+            + "</h3><p>"
+            + esc(text)
+            + "</p>"
+            + pictures
+            + "</article>"
+        )
     return (
         '<!doctype html><html lang="ru"><meta charset="utf-8"><style>@page{size:A4;margin:18mm;@bottom-center{content:"Тестовый стенд DECIMUS · " counter(page)}}body{font:12px Arial,sans-serif;color:#202838}h1{font-size:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #dce3ed;padding:8px;text-align:left}article{border-top:1px solid #dce3ed;margin-top:16px;padding-top:10px;break-inside:avoid}img{max-width:230px;max-height:200px;margin:5px}.notice{background:#fff6df;padding:12px;line-height:1.5}</style><h1>'  # noqa: E501 — static HTML
         + esc(meta["unit"])
@@ -757,6 +787,7 @@ def report_html(active, score):
         + table
         + "</table>"
         + "".join(findings)
+        + "".join(information)
         + "</html>"
     )
 
@@ -897,7 +928,9 @@ def legacy_app(chat, method):
                     "counts": score["counts"],
                 },
                 report_langs=[{"code": "ru", "label": "Русский"}],
-                data=legacy.test_client().post(DATA_PATH, data="").get_json(),
+                data=legacy.test_client()
+                .post(DATA_PATH, data="", environ_overrides={"stand.sid": sid})
+                .get_json(),
             )
         if body["op"] == "finish_submit":
             if (
@@ -913,13 +946,25 @@ def legacy_app(chat, method):
             put_meta(sid, meta)
         return jsonify(
             status="completed" if active["finished"] else "ready",
-            data=legacy.test_client().post(DATA_PATH, data="").get_json(),
+            data=legacy.test_client()
+            .post(DATA_PATH, data="", environ_overrides={"stand.sid": sid})
+            .get_json(),
         )
 
     legacy.view_functions[APP_ENDPOINT] = native_finish
 
     @legacy.after_request
     def return_link(response):
+        if response.is_json:
+            payload = response.get_json()
+            data = payload.get("data", payload) if isinstance(payload, dict) else None
+            if isinstance(data, dict) and "texts" in data:
+                data["texts"]["walk.finish.native.completed"] = (
+                    "Проверка завершена. PDF доступен в новой версии стенда."
+                )
+                if read_meta(request.environ["stand.sid"])["active"][method]["finished"]:
+                    data["sealed"] = True
+                response.set_data(app.json.dumps(payload))
         if request.path == "/static/walk-core.js":
             response.direct_passthrough = False
             response.set_data(
@@ -935,7 +980,8 @@ def legacy_app(chat, method):
                 + method
                 + '">Вернуться в новую версию</a> · '
                 + NAMES[method]
-                + "</nav><style>body.walk{padding-top:44px}#walk{height:calc(100svh - 44px)}</style>"  # noqa: E501 — static HTML
+                + "</nav><style>body.walk{padding-top:44px}#walk{height:calc(100svh - 44px)}"
+                + ".walk-finish__body>.walk-link:last-child{display:none}</style>"
             )
             response.set_data(
                 re.sub(r"(<body[^>]*>)", lambda match: match[0] + banner, data, count=1)
