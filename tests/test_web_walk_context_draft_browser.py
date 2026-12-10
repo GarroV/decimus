@@ -11,6 +11,7 @@ from test_web_walk_write import Клиент, клиент  # noqa: F401
 
 
 def navigation(page):
+    page.evaluate("document.documentElement.lang='ru'")
     source = (
         (STATIC / "walk.js")
         .read_text()

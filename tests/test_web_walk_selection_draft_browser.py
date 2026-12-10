@@ -7,7 +7,7 @@ import pytest
 from playwright.sync_api import expect
 from test_web_proofread_browser import ROOT, browser_page  # noqa: F401
 from test_web_walk_candidate_identity_browser import load_sheet, row_for_zone
-from test_web_walk_photo_assignment_browser import PHOTOS, box, candidates, confirm, save_two
+from test_web_walk_photo_assignment_browser import PHOTOS, box, candidates, save_two
 
 
 @pytest.fixture(autouse=True)
@@ -38,8 +38,6 @@ def begin(page, *, cards=None, width=390):
     load_sheet(page, cards or candidates(), photos=PHOTOS, confirm=False)
     storage_boundary(page)
     row_for_zone(page, "Zone B").locator(".walk-found__also").click()
-    confirm(page, 0)
-    confirm(page, 1)
 
 
 def styles(page):
@@ -86,7 +84,7 @@ def test_selected_findings_keep_separate_confirmed_photos_and_human_facts(
     for index in range(2):
         assert box(page, index).locator(f'[data-frame-index="{index}"]').is_checked()
         assert not box(page, index).locator(f'[data-frame-index="{1 - index}"]').is_checked()
-        assert box(page, index).locator("[data-photo-confirm]").is_checked()
+        assert box(page, index).locator("[data-photo-confirm]").count() == 0
     assert page.locator("[data-finding-text]").input_value() == "Auditor primary observation"
     assert page.locator("[data-extra-text]").input_value() == "Auditor additional observation"
     # Model output is never revived as a confirmed class by a stored draft.
@@ -183,20 +181,18 @@ def test_changed_draft_evidence_keeps_selection_but_requires_fresh_photo_review(
         assert page.get_by_role("button", name="Remove frame 1", exact=True).count() == 0
 
 
-def test_partly_reviewed_photo_mapping_does_not_become_confirmed_on_reload(browser_page):
+def test_explicit_photo_selection_survives_reload_without_secondary_confirmation(browser_page):
     page = browser_page
     begin(page)
     box(page, 1).locator('[data-frame-index="1"]').uncheck()
     box(page, 1).locator('[data-frame-index="0"]').check()
     reopen(page, reload=True)
-    assert box(page, 0).locator("[data-photo-confirm]").is_checked()
+    assert page.locator("[data-photo-confirm]").count() == 0
     assert box(page, 1).locator('[data-frame-index="0"]').is_checked()
     assert not box(page, 1).locator('[data-frame-index="1"]').is_checked()
-    assert not box(page, 1).locator("[data-photo-confirm]").is_checked()
     expect(page.get_by_role("button", name="Save 2", exact=True)).to_be_disabled()
     check_classes(page)
-    expect(page.get_by_role("button", name="Save 2", exact=True)).to_be_disabled()
-    confirm(page, 1)
+    expect(page.get_by_role("button", name="Save 2", exact=True)).to_be_enabled()
     operations = save_two(page)
     assert [op["photos"] for op in operations] == [[PHOTOS[0]], [PHOTOS[0]]]
 
@@ -276,8 +272,6 @@ def test_reselected_primary_and_explicit_human_zone_keep_their_own_photo_identit
     page.locator(".walk-where").get_by_role("button", name="Zone A", exact=True).click()
     row_for_zone(page, "Zone B").locator(".walk-found__card").click()
     row_for_zone(page, "Zone A").locator(".walk-found__also").click()
-    confirm(page, 0)
-    confirm(page, 1)
     reopen(page, reload=True)
     assert (
         row_for_zone(page, "Zone A").locator(".walk-found__also").get_attribute("aria-pressed")
@@ -322,10 +316,9 @@ def test_manual_primary_and_selected_additional_record_restore_as_two_findings(b
     page.get_by_role("button", name="walk.sheet.pick_manual", exact=True).click()
     page.evaluate("manualMenu.onPick('SYN01')")
     box(page, 0).locator('[data-frame-index="0"]').check()
-    confirm(page, 0)
     reopen(page, reload=True)
     assert page.locator('.walk-found__also[aria-pressed="true"]').count() == 1
-    assert page.locator("[data-photo-confirm]:checked").count() == 2
+    assert page.locator("[data-photo-confirm]").count() == 0
     check_classes(page)
     operations = save_two(page)
     assert [op["zone"] for op in operations] == ["zone_a", "zone_b"]

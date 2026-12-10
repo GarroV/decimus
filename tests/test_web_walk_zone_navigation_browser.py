@@ -57,6 +57,7 @@ def test_contextual_measurement_uses_active_catalogue_and_saves_in_physical_zone
 ):
     requests = bridge(page, клиент)
     bootstrap(page, sheet=True)
+    page.evaluate("document.documentElement.lang='ru'")
     page.evaluate("DecimusWalk.sheet.close(true)")
     source = (
         (STATIC / "walk.js")

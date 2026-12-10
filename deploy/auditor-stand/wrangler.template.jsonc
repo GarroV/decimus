@@ -1,0 +1,9 @@
+{
+  "name": "decimus-auditor-stand",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "vpc_services": [{ "binding": "EDGE", "service_id": "<VPC_SERVICE_ID>" }],
+  "vars": { "ORIGIN_HOST": "<STAND_ORIGIN_HOST>" }
+}
