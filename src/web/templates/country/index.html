@@ -14,6 +14,8 @@
 {% from "country/_batch.html" import batch_panel with context %}
 {% from "inspections/_row.html" import inspection_row with context %}
 {% from "inspections/_panel.html" import inspection_panel with context %}
+{% block page_class %} page--pick page--country{% endblock %}
+{% block page_heading %}<header class="page-heading"><h1 class="shead__title">{% if partner_country_name %}{{ t('home.partner.units') }} · {{ partner_country_name }}{% else %}{{ t('section.country.title') }}{% endif %}</h1></header>{% endblock %}
 {% block title %}{{ t('section.country.title') }}{% endblock %}
 {% block pick_assets %}
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}">

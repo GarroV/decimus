@@ -204,11 +204,14 @@ def render(
     # не срез — она по полному охвату вошедшего.
     срез = кластеры.get(кластер) or девелоперы.get(девелопер)
     reach = replace(full_reach, countries=срез) if срез else full_reach
+    partner_scope = auth.current_tenant() != HQ_TENANT
     страна = request.args.get("country", "").strip().upper()[:2]
     # Страна вне охвата из адреса не сужает экран: иначе рейтинги показали бы
     # её, а проверки (их держит охват в запросе) — пустоту, без объяснения.
     if reach.countries is not None and страна not in reach.countries:
         страна = ""
+    if partner_scope and not страна and reach.countries and len(reach.countries) == 1:
+        страна = reach.countries[0]
     selection = overview_data.Selection(
         country=страна,
         sort=request.args.get("sort", "score").strip()[:8],
@@ -272,16 +275,25 @@ def render(
     )
     # Страна — выпадающим списком в панели фильтров (D471): страны выборки (охват и
     # кластер), пустое значение — все. Одна страна — выбирать нечего, списка нет.
+    country_choices = (
+        tuple((code, dict(snapshot.countries).get(code, 0)) for code in full_reach.countries)
+        if partner_scope and full_reach.countries is not None
+        else snapshot.countries
+    )
     выбор_страны = (
         pick(
             label="",
             empty_title=t("home.country.all", lang),
             current=selection.country,
-            values=snapshot.countries,
-            href=lambda значение: select(country=значение),
+            values=country_choices,
+            href=lambda значение: (
+                select(country=значение, cluster="", developer="")
+                if partner_scope
+                else select(country=значение)
+            ),
             title=lambda код: country_title(код, lang),
         )
-        if len(snapshot.countries) > 1
+        if len(country_choices) > 1
         else None
     )
     выбор_кластера = (
@@ -318,6 +330,11 @@ def render(
     )
     return render_template(
         "overview/index.html",
+        partner_scope=partner_scope,
+        partner_title=country_title(страна, lang) if partner_scope and страна else "",
+        partner_details=_url("country", code=страна, lang=lang, **period.params())
+        if partner_scope and страна
+        else _url("country_index", lang=lang, **period.params()),
         data=snapshot,
         selection=selection,
         period=period,

@@ -218,10 +218,10 @@ def test_рс_плитки_страны_топ_и_боттом_из_сводки
     html = получить(monkeypatch, "/ratings/rs")
 
     метки = re.findall(r'<div class="pk-tile__label">(.*?)</div>', html)
-    assert метки == ["Средняя", "Нарушений", "Хард", "С оценкой"]
+    assert метки == ["Средняя", "Нарушений", "Критические нарушения", "С оценкой"]
     assert _пиццерий_с_оценкой(html) == "4"  # из `rs_units`
     assert "пиццерий: 4" not in html
-    assert "пиццерий с хардом: 2" in html
+    assert "Пиццерий: 2" in html
     строка = re.search(r'<th scope="row"><a[^>]*>Сербия</a></th>(.*?)</tr>', html, re.S)
 
     assert строка
@@ -481,9 +481,9 @@ def test_work_sections_have_no_business_settings(
     assert main is not None
     assert screen.t("ratings.manage", lang) not in main.group(1)
     assert not re.search(r'<a\b[^>]*href="[^"]*/administration', main.group(1))
-    # Only the personal country preference may write from a work screen.
+    # The country picker uses GET; work screens have no settings write forms.
     post_actions = re.findall(r'<form\b[^>]*method="post"[^>]*action="([^"]+)"', main.group(1))
-    assert post_actions == ["/country/filter"]
+    assert post_actions == []
 
 
 def test_нет_дат_периодов_одна_тихая_строка_без_блока(monkeypatch: pytest.MonkeyPatch) -> None:
