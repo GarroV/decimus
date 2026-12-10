@@ -104,6 +104,10 @@ def build(
             any((value := u.values.get(k)) is not None and value < TARGET for k in visible)
             for u in country.units
         ),
+        "risk_units": sum(
+            any((value := u.values.get(k)) is not None and value < LOW for k in visible)
+            for u in country.units
+        ),
         "audit_below100": sum(
             (value := u.values.get("audit")) is not None and value < 100 for u in country.units
         )

@@ -109,6 +109,11 @@ def build(
         total = country.values.get("total") if audit else None
         old = before.get(code)
         explanation = quality_evidence.build(country, old, lang, audit)
+        # Средний рейтинг страны не должен скрывать слабую отдельную пиццерию.
+        if explanation["risk_units"]:
+            state = "risk"
+        elif state == "good" and explanation["low_units"]:
+            state = "watch"
         for block in blocks:
             block.update(explanation["block_info"][block["key"]])
         previous = old.values.get("total") if old and audit else None

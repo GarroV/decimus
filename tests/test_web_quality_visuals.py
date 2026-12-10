@@ -101,3 +101,20 @@ def test_map_zoom_does_not_move_measurements_and_full_scale_is_available(чте�
     zero = replace(countries["PL"], values=countries["PL"].values | {"lko": D(0), "rs_adj": D(0)})
     plotted = quality_visuals.build({"PL": zero}, *args[1:])["focus"]
     assert plotted["plottable"] and plotted["cx"] == 70 and plotted["cy"] == 350
+
+
+def test_country_mean_does_not_hide_a_weak_pizzeria(чтения: None) -> None:
+    countries = quality_data.load_period(Reach("HQ", None, ("PL",)), ("PL",), (MONTH,))
+    country = countries["PL"]
+    first = replace(country.units[0], values=country.units[0].values | {"rs_adj": D("2")})
+    countries["PL"] = replace(
+        country,
+        units=(first, *country.units[1:]),
+        values=country.values | {"rs_adj": D("4.8"), "audit_adj": D("4.8"), "total": D("4.8")},
+    )
+    focus = quality_visuals.build(
+        countries, {}, "PL", "ru", True, lambda c, _: c, lambda c: f"?country={c}"
+    )["focus"]
+    assert focus["total"] == "4.80"
+    assert focus["state"] == "risk"
+    assert focus["explain"]["risk_units"] == 1

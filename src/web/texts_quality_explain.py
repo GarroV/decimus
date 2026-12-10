@@ -1,6 +1,13 @@
 """Пояснения метрик и методики страницы качества; язык интерфейса — параметр."""
 
 QUALITY_EXPLAIN_TEXTS: dict[str, dict[str, str]] = {
+    "quality.explain.why_risk_units": {
+        "ru": "Блок ниже 4 есть у {n} из {total} пиццерий; средний итог не снимает этот сигнал.",
+        "en": (
+            "{n} of {total} pizzerias have an area below 4; "
+            "the country mean does not clear this signal."
+        ),
+    },
     "quality.explain.sources_title": {
         "ru": "Исходные показатели · {country}",
         "en": "Source indicators · {country}",
@@ -149,12 +156,12 @@ QUALITY_EXPLAIN_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.explain.status_rule": {
         "ru": (
-            "Статус проверяет блоки, а не только итог: слабый блок важнее среднего; при "
-            "пропусках — «Картина неполная»."
+            "Статус проверяет блоки каждой пиццерии: ниже 4 — слабый блок важнее среднего. "
+            "Затем проверяется полнота данных; при полной картине блок ниже 4,5 даёт «Внимание»."
         ),
         "en": (
-            "Status checks areas, not just the total: a weak area takes priority over the "
-            "mean; gaps produce an incomplete picture."
+            "Status checks each pizzeria: an area below 4 takes priority over the mean. "
+            "Coverage is checked next; with complete data, an area below 4.5 needs attention."
         ),
     },
     "quality.explain.rko_rule": {

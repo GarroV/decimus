@@ -33,7 +33,7 @@
     {% for b in c.blocks if b.tone in ['risk', 'watch'] %}<li>{{ b.title }}: <strong>{{ b.text }}/5</strong> — {{ t('quality.visual.state.' ~ b.tone)|lower }}.</li>{% endfor %}
     {% if c.partial %}<li>{{ t('quality.explain.why_partial', n=c.partial, total=c.units) }}</li>{% endif %}
     {% for b in c.blocks if b.coverage < c.units %}<li>{{ t('quality.explain.why_missing', block=b.title, n=b.coverage, total=c.units) }}</li>{% endfor %}
-    {% if c.explain.low_units %}<li>{{ t('quality.explain.why_low_units', n=c.explain.low_units, total=c.units) }}</li>{% endif %}
+    {% if c.explain.low_units %}<li>{{ t('quality.explain.why_risk_units' if c.explain.risk_units else 'quality.explain.why_low_units', n=c.explain.risk_units or c.explain.low_units, total=c.units) }}</li>{% endif %}
     {% if c.carried %}<li>{{ t('quality.visual.carried', n=c.carried) }}</li>{% endif %}
     {% if not show_audit %}<li>{{ t('quality.visual.restricted') }}</li>{% endif %}
     {% if c.state == 'good' %}<li>{{ t('quality.visual.verdict.good') }}</li>{% endif %}
