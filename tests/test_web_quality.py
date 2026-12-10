@@ -258,9 +258,9 @@ def test_country_without_dodois_says_it_is_not_connected(ук: FlaskClient) -> N
     assert "Sofia-1" in html
 
 
-def test_no_composite_score_or_ranking_anywhere(ук: FlaskClient) -> None:
-    """D677/D719: ни ЛКО, ни ЭС, ни «Общего рейтинга», ни мест — на обоих языках."""
-    banned = ("ЭС", "Лучший клиентский", "Эталон стандартов", "Общий рейтинг")
+def test_no_country_ranking_or_obsolete_labels(ук: FlaskClient) -> None:
+    """D804: рейтинг трёх блоков доступен; мест стран и прежних ярлыков нет."""
+    banned = ("ЭС", "Лучший клиентский", "Эталон стандартов")
     for url in (
         "/quality?month=2026-09",
         "/quality?country=PL&month=2026-09",
@@ -308,6 +308,9 @@ def test_units_sort_by_column_with_missing_values_last(ук: FlaskClient) -> Non
     desc = ук.get("/quality?country=PL&month=2026-09&sort=rko&dir=desc").get_data(as_text=True)
     asc = ук.get("/quality?country=PL&month=2026-09&sort=rko&dir=asc").get_data(as_text=True)
 
+    # Сортируется таблица; приоритеты управленческого обзора от неё не зависят.
+    desc = desc.split('id="quality-details"', 1)[1]
+    asc = asc.split('id="quality-details"', 1)[1]
     assert desc.index("Warsaw-1") < desc.index("Krakow-1")  # РКО 90.89 против 80
     assert asc.index("Krakow-1") < asc.index("Warsaw-1")
     assert "aria-sort" in desc

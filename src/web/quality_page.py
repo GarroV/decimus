@@ -3,9 +3,9 @@
 Вопрос экрана: «как работают пиццерии сети — рейтинги, оценки клиентов, агрегаторы, каналы,
 выручка, наша проверка — и что за период стало хуже». Рейтинг объединяет ЛКО, РС и аудит
 с предварительными весами 50/25/25; страна усредняет пиццерии (D804), мест нет.
-Каркас — общий шаблон `_pick_page.html` без левого столбца (D750, D751): один заголовок
-страницы, под ним строка фильтров `strip` — «Страна» (выпадающий список) и «Период» (общий
-календарь `_period.html`); ниже таблица стран или страна целиком — строки пиццерий и блоки.
+Каркас — `_pick_page.html` без левого столбца (D750, D751). Три варианта страницы:
+обзор страны, сравнение на общих шкалах и координатная карта. Подробные таблицы
+и ввод агрегаторов — в раскрытии. Представления готовит `quality_visuals`.
 
 Состояние в адресе: `/quality?country=<код>&from=<дата>&to=<дата>&sort=<столбец>&dir=desc`.
 Период по умолчанию — текущий месяц (идёт, помечен); старый `?month=ГГГГ-ММ` открывает этот
@@ -42,6 +42,7 @@ from . import (
     auth,
     guard,
     quality_inputs,
+    quality_visuals,
     ratings_freshness,
     registry_period,
     registry_view,
@@ -563,6 +564,9 @@ def render(lang: str) -> str:
     desc = request.args.get("dir") == "desc"
     base = section("quality").path
     keep_lang = request.args.get("lang", "")
+    variant = request.args.get("variant", "overview")
+    variant = variant if variant in quality_visuals.VARIANTS else "overview"
+    full_scale = request.args.get("map_scale") == "full"
     #: Контроль проверок decimus не видит (D420, `inspection.read`): без права ни чтения
     #: проверок, ни столбца «Проверка».
     show_audit = guard.may("inspection.read")
@@ -574,6 +578,8 @@ def render(lang: str) -> str:
             "sort": sort_key if sort_key != "name" else "",
             "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
             "lang": keep_lang,
+            "variant": variant,
+            "map_scale": "full" if full_scale else "",
             **period.params(),
             **changes,
         }
@@ -667,6 +673,8 @@ def render(lang: str) -> str:
             "sort": sort_key if sort_key != "name" else "",
             "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
             "lang": keep_lang,
+            "variant": variant,
+            "map_scale": "full" if full_scale else "",
         }.items()
         if v
     }
@@ -677,6 +685,17 @@ def render(lang: str) -> str:
     return render_template(
         "quality/index.html",
         failed=False,
+        variant=variant,
+        variants=[
+            {"key": v, "href": select(variant=v), "title": t(f"quality.visual.variant.{v}", lang)}
+            for v in quality_visuals.VARIANTS
+        ],
+        visual=quality_visuals.build(
+            now, before, code, lang, show_audit, country_title, link, full_scale=full_scale
+        ),
+        map_scale_href=select(map_scale="" if full_scale else "full"),
+        map_full_scale=full_scale,
+        details_open=request.args.get("details") == "1",
         view=view,
         network=network,
         no_data=_no_data_links(now, lang, link) if not code else [],

@@ -1,0 +1,17 @@
+<div class="qa-brief qa-signal--{{ focus.state }}">
+  <div class="qa-brief__message">
+    <h2>{{ focus.title }}</h2>
+    <p class="qa-verdict">{{ focus.status }}</p>
+    <p>{{ t('quality.visual.verdict.' ~ focus.state) }}</p>
+    <div class="qa-evidence">
+      {% if focus.partial %}<span>{{ t('quality.visual.partial', n=focus.partial) }}</span>{% endif %}
+      {% if focus.carried %}<span>{{ t('quality.visual.carried', n=focus.carried) }}</span>{% endif %}
+    </div>
+  </div>
+  {{ score(focus) }}
+</div>
+{{ blocks(focus) }}
+<div class="qa-overview-bottom">
+  {{ issues(focus) }}
+  <aside class="qa-others"><h3>{{ t('quality.visual.others') }}</h3>{{ country_links(visual.countries) }}</aside>
+</div>

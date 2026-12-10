@@ -1,0 +1,18 @@
+{% from 'quality/_visual_parts.html' import blocks, score, issues, country_links with context %}
+{% set focus = visual.focus %}
+<section class="qa-proposal qa-proposal--{{ variant }}" aria-label="{{ t('quality.visual.variant.' ~ variant) }}">
+  <p class="qa-intro">{{ t('quality.visual.' ~ variant ~ '_intro') }}</p>
+  {% if not focus %}<p>{{ t('quality.visual.empty') }}</p>{% else %}
+    {% if variant == 'overview' %}
+      {% include 'quality/_overview.html' %}
+    {% elif variant == 'compare' %}
+      {% include 'quality/_comparison.html' %}
+    {% else %}
+      {% include 'quality/_map.html' %}
+    {% endif %}
+  {% endif %}
+  <details class="qa-method"><summary>{{ t('quality.visual.method') }}</summary>
+    <p>{{ t('quality.visual.guide') }}</p>
+    <p>{{ t('quality.method.provisional') }}</p>
+  </details>
+</section>

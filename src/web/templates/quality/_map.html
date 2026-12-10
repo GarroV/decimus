@@ -1,0 +1,37 @@
+<div class="qa-map-layout">
+  <section class="qa-map">
+    <header class="qa-map-heading"><h2>{{ t('quality.visual.map_title') }}</h2><a href="{{ map_scale_href }}">{{ t('quality.visual.map_zoom' if map_full_scale else 'quality.visual.map_full') }}</a></header>
+    <svg viewBox="0 0 760 430" role="group" aria-label="{{ t('quality.visual.map_title') }}">
+      <rect class="qa-map__field" x="70" y="50" width="620" height="300"/>
+      <rect class="qa-map__zone" x="{{ visual.threshold_x }}" y="50" width="{{ 690 - visual.threshold_x }}" height="{{ visual.threshold_y - 50 }}"/>
+      {% for i in range(6) %}
+        <line class="qa-map__grid" x1="{{ 70 + i * 124 }}" y1="50" x2="{{ 70 + i * 124 }}" y2="350"/>
+        <line class="qa-map__grid" x1="70" y1="{{ 350 - i * 60 }}" x2="690" y2="{{ 350 - i * 60 }}"/>
+        <text class="qa-map__tick" x="{{ 70 + i * 124 }}" y="370" text-anchor="middle">{{ '%g'|format(visual.ticks[i]) }}</text>
+        <text class="qa-map__tick" x="55" y="{{ 355 - i * 60 }}" text-anchor="end">{{ '%g'|format(visual.ticks[i]) }}</text>
+      {% endfor %}
+      <path class="qa-map__threshold" d="M{{ visual.threshold_x }} 50V350 M70 {{ visual.threshold_y }}H690"/>
+      {% if visual.low < 4 %}
+      <text class="qa-map__caption" x="82" y="72">{{ t('quality.visual.map_lko') }}</text>
+      <text class="qa-map__caption" x="82" y="335">{{ t('quality.visual.map_low') }}</text>
+      <text class="qa-map__caption" x="680" y="335" text-anchor="end">{{ t('quality.visual.map_rs') }}</text>
+      {% else %}<text class="qa-map__caption" x="82" y="72">{{ t('quality.visual.map_high') }}</text>{% endif %}
+      <text class="qa-map__axis" x="380" y="410" text-anchor="middle">{{ t('quality.visual.map_x') }}</text>
+      <text class="qa-map__axis" transform="translate(20 200) rotate(-90)" text-anchor="middle">{{ t('quality.visual.map_y') }}</text>
+      {% for c in visual.countries if c.plottable and not c.selected %}{% include 'quality/_map_point.html' %}{% endfor %}
+      {% for c in visual.countries if c.plottable and c.selected %}{% include 'quality/_map_point.html' %}{% endfor %}
+    </svg>
+    <div class="qa-map-legend"><span>{{ t('quality.visual.map_legend') }}</span>{% for state in ['good','watch','risk','missing'] %}<span class="qa-signal--{{ state }}"><i class="qa-map-key"></i>{{ t('quality.visual.legend.' ~ state) }}</span>{% endfor %}</div>
+    <p class="qa-muted">{{ t('quality.visual.map_note') }}</p>
+    {% if visual.countries|rejectattr('plottable')|list %}<p>{{ t('quality.visual.map_no_axes') }}: {% for c in visual.countries if not c.plottable %}<a href="{{ c.href }}">{{ c.title }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </section>
+  <aside class="qa-map-focus qa-signal--{{ focus.state }}"><p class="qa-muted">{{ t('quality.visual.focus') }}</p><h2>{{ focus.title }}</h2>
+    <p class="qa-verdict">{{ focus.status }}</p>
+    {{ score(focus) }}
+    {{ blocks(focus) }}
+    {% if focus.partial %}<p>{{ t('quality.visual.partial', n=focus.partial) }}</p>{% endif %}
+    {% if focus.carried %}<p>{{ t('quality.visual.carried', n=focus.carried) }}</p>{% endif %}
+    <a href="{{ focus.detail_href }}">{{ t('quality.visual.unit_detail') }}</a>
+  </aside>
+</div>
+{{ country_links(visual.countries) }}

@@ -2,7 +2,8 @@
   Экран «Качество»: рабочая страница здоровья по странам и пиццериям за период (docs/21-quality.md,
   D677, D750, D751). Каркас — `_pick_page.html` без левого столбца (`pick_norail`): один заголовок
   страницы со значками «?»; под ним строка фильтров `strip` (D751) — «Страна» (список) и «Период»
-  (общий календарь `_period.html`); ниже таблица стран или страна целиком — строки пиццерий и блоки. Ни одного вычисления — всё приходит из `quality_page.py`.
+  (общий календарь `_period.html`); ниже три представления и раскрываемые таблицы.
+  Оценки приходят из `quality_data`, визуальные ориентиры — `quality_visuals`.
 #}{% extends "_pick_page.html" %}
 {% from "_info_tip.html" import info_tip, fresh_tip %}
 {% from "_period.html" import period_picker with context %}
@@ -46,6 +47,9 @@
 {% if failed %}
   <section class="pk-block"><div class="qa-body"><p class="note note--warn" role="status">{{ t('quality.failed') }}</p></div></section>
 {% else %}
+  <nav class="qa-variants" aria-label="{{ t('quality.visual.switch') }}">
+    {% for v in variants %}<a href="{{ v.href }}"{% if v.key == variant %} aria-current="page"{% endif %}>{{ v.title }}</a>{% endfor %}
+  </nav>
   {% call strip() %}
     {% call field(t('quality.filters.country')) %}
       <select class="pickselect" data-pick-nav aria-label="{{ t('quality.filters.country') }}">
@@ -63,6 +67,10 @@
       <a href="{{ latest_data_href }}">{{ t('quality.latest_open') }}</a>
     </p>
   {% endif %}
+  {% include 'quality/_visual.html' %}
+  <details class="qa-details" id="quality-details"{% if details_open or manual_result %} open{% endif %}>
+  <summary>{{ t('quality.visual.details') }}</summary>
+  <div class="qa-details__body">
   <p class="note qa-note">{{ t('quality.method.provisional') }}</p>
   {% if not view %}
     <section class="pk-block">
@@ -163,5 +171,7 @@
       {% else %}{% call pick_empty() %}{{ t('quality.nothing') }}{% endcall %}{% endif %}
     {% endcall %}
   {% endif %}
+  </div>
+  </details>
 {% endif %}
 {% endblock %}

@@ -75,6 +75,7 @@ def install(app: Flask) -> None:
                 country=value.country,
                 month=value.month.strftime("%Y-%m"),
                 manual_result=result,
+                variant=request.args.get("variant", "overview"),
                 lang=request.args.get("lang", ""),
             ),
             code=303,

@@ -8,7 +8,7 @@
       <thead><tr><th>{{ t('quality.col.unit') }}</th><th>{{ t('quality.col.aggregator') }}</th><th>{{ t('quality.manual.current') }}</th><th>{{ t('quality.manual.observation') }}</th></tr></thead>
       <tbody>{% for r in manual_rows %}<tr>
         <td>{{ r.unit_name }}</td><td>{{ r.name }}</td><td>{{ r.current }}{% if r.current_on %}<br><span class="qa-dim">{{ r.current_on }}</span>{% endif %}</td>
-        <td><form method="post" action="{{ url_for('quality_manual_save', lang=lang) }}" class="qa-manual-form">
+        <td><form method="post" action="{{ url_for('quality_manual_save', lang=lang, variant=variant) }}" class="qa-manual-form">
           <input type="hidden" name="country" value="{{ code }}"><input type="hidden" name="month" value="{{ manual_month }}">
           <input type="hidden" name="unit" value="{{ r.unit }}"><input type="hidden" name="aggregator" value="{{ r.aggregator }}"><input type="hidden" name="revision" value="{{ r.revision }}">
           <input name="score" value="{{ r.score }}" inputmode="decimal" aria-label="{{ t('quality.col.score') }} · {{ r.unit_name }} · {{ r.name }}" placeholder="—" maxlength="12">
@@ -19,7 +19,7 @@
       </tr>{% endfor %}</tbody>
     </table></div>
     <details><summary>{{ t('quality.manual.add') }}</summary>
-      <form method="post" action="{{ url_for('quality_manual_save', lang=lang) }}" class="qa-manual-form">
+      <form method="post" action="{{ url_for('quality_manual_save', lang=lang, variant=variant) }}" class="qa-manual-form">
         <input type="hidden" name="country" value="{{ code }}"><input type="hidden" name="month" value="{{ manual_month }}"><input type="hidden" name="revision" value="0">
         <select name="unit" required aria-label="{{ t('quality.col.unit') }}">{% for u in view.units %}<option value="{{ u.dodo_id }}">{{ u.name }}</option>{% endfor %}</select>
         <select name="aggregator" required aria-label="{{ t('quality.col.aggregator') }}">{% for key,name in manual_platforms %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>
