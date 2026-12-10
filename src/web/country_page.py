@@ -246,6 +246,9 @@ def render(
         "folded": folded and not unit_key,
         # Партнёр с одной страной выбора страны не видит (D508).
         "single_country": not уК and len(все_страны) <= 1,
+        "partner_country_name": country_title(code or "", lang)
+        if not уК and len(все_страны) == 1
+        else "",
         "added": request.args.get("added") == "1",
         "profile_failed": request.args.get("profile_failed") == "1",
         "alias_taken": request.args.get("alias_taken") == "1",
