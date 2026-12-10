@@ -192,7 +192,7 @@
     event.preventDefault();
     var url = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
     new FormData(form).forEach(function (value, name) {
-      if (typeof value === "string" && value !== "") url.searchParams.set(name, value);
+      if (typeof value === "string" && (value !== "" || name === "countries")) url.searchParams.set(name, value);
     });
     go(url.href, true);
   });

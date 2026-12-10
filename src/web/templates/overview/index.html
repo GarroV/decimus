@@ -22,7 +22,7 @@
 {% block title %}{{ t('section.overview.title') }}{% endblock %}
 {% block page_heading %}<header class="page-heading">
 <div class="shead__main">
-      <h1 class="shead__title">{{ t('section.overview.title') }}</h1>
+      <h1 class="shead__title">{{ t('section.overview.title') }}{% if partner_title %} · {{ partner_title }}{% endif %}</h1>
     </div>
 </header>{% endblock %}
 
@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-home.css') }}">
   <script src="{{ url_for('static', filename='home.js') }}" data-swap-safe defer></script>
 {% endblock %}
-{% block page_class %} page--split page--home{% endblock %}
+{% block page_class %} page--split page--home{% if partner_scope %} page--partner-home{% endif %}{% endblock %}
 
 {% macro delta(value, digits='%+.1f') -%}
   {%- if value is not none -%}
@@ -55,6 +55,7 @@
   {# Период — наверху и на весь экран (interface-logic п. 3, 7): в блоке «Фильтры»
         справа его не находили. #}
   <div class="sbar sbar--registry hm-period">
+    {% if partner_scope %}{% if country_pick %}<div class="hm-partner-country"><span>{{ t('home.partner.countries') }}</span>{{ pick(country_pick) }}</div>{% endif %}<a class="hm-partner-details" href="{{ partner_details }}">{{ t('home.partner.details') }}</a>{% endif %}
     {{ period_picker(period, period_title, period_prev, period_next, period_quick, url(current_path), dict(hidden_params, lang=lang)) }}
   </div>
 
@@ -108,10 +109,11 @@
   {% endif %}
 
   {# ── Верх (D557): фильтры слева, справа — большой блок кластеров: РС, РКО, карты, агрегаторы. #}
-  <div class="hm-top">
+  {% if not partner_scope or ratings_block.columns or ratings_block.failed or ratings_block.maps_failed or ratings_block.aggs_failed %}
+  <div class="hm-top{% if partner_scope %} hm-top--partner{% endif %}">
     {# ── Фильтры (D557): слева вверху, сужают данные по географии, личные задания остаются. На телефоне —
           свёрнутым блоком «Фильтры» (флажок без JS). #}
-    <aside class="hm-filters" aria-label="{{ t('home.filters.title') }}">
+    {% if not partner_scope %}<aside class="hm-filters" aria-label="{{ t('home.filters.title') }}">
       <input class="hm-filters__flag" type="checkbox" id="hm-filters-flag">
       <label class="hm-filters__toggle" for="hm-filters-flag">{{ t('home.filters.title') }}</label>
       <div class="hm-filters__body">
@@ -128,7 +130,7 @@
             {{ pick(developer_pick) }}
           </div>
         {% endif %}
-        {% if country_pick %}
+        {% if country_pick and not partner_scope %}
           <div class="hm-field">
             <span class="hm-field__label">{{ t('home.filters.country') }}</span>
             {{ pick(country_pick) }}
@@ -138,7 +140,7 @@
         {% if only_country and country_url %}<a class="hm-more hm-filters__open" href="{{ country_url(only_country) }}">{{ t('home.countries.open', country=country_title(only_country)) }} →</a>{% endif %}
         <p class="hm-filters__note">{{ t('home.filters.note') }}</p>
       </div>
-    </aside>
+    </aside>{% endif %}
     {# ── 3. Рейтинги (D418, D583, D584): РС, РКО, карты и агрегаторы — колонки по срезу. Числа берёт
           та же функция, что у страницы «Рейтингов», ссылка ведёт туда же. Отказ — строка. #}
     <section class="hm-card hm-ratings">
@@ -204,6 +206,7 @@
     </section>
 
   </div>
+  {% endif %}
 
   {# ── Второй ряд (D557): проверки за период, топ нарушений, потери по процессам. #}
   <div class="hm-grid hm-grid--3">
