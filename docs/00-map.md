@@ -432,8 +432,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |
 | `src/web/templates/prescriptions/` | 1 | not_found.html |
-| `src/web/templates/quality/` | 1 | index.html |
-| `src/web/templates/ratings/` | 15 | _macros.html, _period.html, _period_tiles.html, _s_agg.html, _s_clients.html, _s_compare.html, _s_maps.html, _s_overview.html, … (+7) |
+| `src/web/templates/quality/` | 2 | _manual.html, index.html |
+| `src/web/templates/ratings/` | 16 | _macros.html, _period.html, _period_tiles.html, _s_agg.html, _s_clients.html, _s_compare.html, _s_maps.html, _s_matrix.html, … (+8) |
 | `src/web/templates/settings/` | 5 | _ai.html, confirm.html, continue.html, index.html, security.html |
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
@@ -444,7 +444,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 101 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+93) |
+| `src/web/static/` | 102 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+94) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -540,7 +540,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Учётки, экшн-планы, предписания, рейтинги
 
-<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,action_plans,plan_backfill,plan_file,plan_flow,plan_notify,plan_rows,agg_store,dodois_logins,country_contacts,country_report_langs,inspection_timeline,inspection_followup,inspection_remediation,mailing_cc,mailing_templates,prescription_notice,api_access,busy_lock,job_lock,journals,maps_store,maps_reviews_store,model_key,model_usage,walk_log,notifications,service_keys,health_store,coverage_store,oauth_store,prescriptions,prescriptions_write,rate_window,ratings,ratings_read,ratings_violations,ratings_sync,second_factor,secret_crypto,web_access,user_deletion,web_own_profile,web_throttle,web_unlock,learning_store,training_names,training_read,quality_read,performance,dodois_metrics,dodois_metrics_store,customer_ratings,source_units}.py -->
+<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,action_plans,plan_backfill,plan_file,plan_flow,plan_notify,plan_rows,agg_store,dodois_logins,country_contacts,country_report_langs,inspection_timeline,inspection_followup,inspection_remediation,mailing_cc,mailing_templates,prescription_notice,api_access,busy_lock,job_lock,journals,maps_store,maps_reviews_store,model_key,model_usage,walk_log,notifications,service_keys,health_store,coverage_store,oauth_store,prescriptions,prescriptions_write,rate_window,ratings,ratings_read,ratings_violations,ratings_sync,second_factor,secret_crypto,web_access,user_deletion,web_own_profile,web_throttle,web_unlock,learning_store,training_names,training_read,quality_manual,quality_read,performance,dodois_metrics,dodois_metrics_store,customer_ratings,source_units}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/action_plans.py` | Экшн-планы: запрос, версии файла, приём и возврат (волна 2, D263–D274); строки плана (#1168) |
@@ -581,6 +581,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/prescription_notice.py` | Чтение для сборки предписания: английские формулировки записей проверки (шаг 3) |
 | `src/db/prescriptions.py` | Предписания: черновик, согласование ОСБ, отправка через Gmail, ответ партнёра, закрытие |
 | `src/db/prescriptions_write.py` | Предписания: запись — черновик, согласование, отправка, закрытие (УК), ответ партнёра |
+| `src/db/quality_manual.py` | Ручные оценки агрегаторов: месячный приоритет над сборщиком и история изменений |
 | `src/db/quality_read.py` | Чтения для экрана «Качество» (docs/21-quality.md): РКО, РС и проверки по месяцам |
 | `src/db/rate_window.py` | Общее скользящее окно частоты запросов (F-110, миграция `0082`) |
 | `src/db/ratings.py` | Запись рейтингов РС/РКО: журнал загрузок и строки схемы `ratings` (0039) |
@@ -759,6 +760,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0145_moldova.sql` | (нет описания) |
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
+| `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1133,6 +1135,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/plan_due.py` | Срок ответа партнёра планом исправлений — один на письмо, бот и веб (D617) |
 | `src/domain/public_urls.py` | Публичные адреса админки и MCP — для подключения Claude через OAuth (D417) |
 | `src/domain/quality.py` | Расчёты страницы «Качество» (docs/21-quality.md): средние КР, карт и агрегаторов, доли заказов, веса и итоговый рейтинг по методике аналитика (D719) |
+| `src/domain/quality_manual.py` | Проверка месячного наблюдения агрегатора до записи в базу |
 | `src/domain/repeat_rule.py` | Правило «пункт уже был нарушением в прошлой проверке» (D191, D255) |
 | `src/domain/report_deadline.py` | Срок отправки отчёта партнёру и название события в календаре проверяющего (D740) |
 | `src/domain/report_langs.py` | Языки отчёта по странам (D415): перечень — данные, а не код |

@@ -51,3 +51,6 @@
 /* Подпись у календаря в строке фильтров (D751: сама строка — общий `strip`, `decimus-web.css`). */
 .qa-filter__note { font-size: var(--fs-meta); color: var(--ink-3); max-width: 36ch; }
 @media (max-width: 719px) { .qa-filter__note { max-width: none; } }
+.qa-manual-form { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+.qa-manual-form input[name="score"] { width:5rem; }
+.qa-manual-form input[type="date"] { width:9rem; }

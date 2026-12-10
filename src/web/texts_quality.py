@@ -7,6 +7,36 @@
 from __future__ import annotations
 
 QUALITY_TEXTS: dict[str, dict[str, str]] = {
+    "quality.manual.title": {"ru": "Ручные оценки агрегаторов", "en": "Manual aggregator ratings"},
+    "quality.manual.hint": {
+        "ru": (
+            "Ручная оценка действует только в выбранном месяце и имеет приоритет над "
+            "сборщиком. Пустое поле снимает ручную оценку. История изменений сохраняется."
+        ),
+        "en": (
+            "A manual rating applies only to the selected month and overrides collection."
+            " Clear the field to withdraw it. Changes are retained in history."
+        ),
+    },
+    "quality.manual.current": {"ru": "В расчёте", "en": "Used in calculation"},
+    "quality.manual.observation": {"ru": "Ручная оценка и дата", "en": "Manual rating and date"},
+    "quality.manual.date": {"ru": "Дата оценки", "en": "Observation date"},
+    "quality.manual.scale": {"ru": "Шкала", "en": "Scale"},
+    "quality.manual.save": {"ru": "Сохранить", "en": "Save"},
+    "quality.manual.add": {"ru": "Добавить оценку площадки", "en": "Add a platform rating"},
+    "quality.manual.saved": {
+        "ru": "Оценка сохранена. Таблица пересчитана.",
+        "en": "Rating saved. The table has been recalculated.",
+    },
+    "quality.manual.conflict": {
+        "ru": "Оценку уже изменили. Проверьте актуальное значение и сохраните снова.",
+        "en": "The rating has changed. Check the current value and save again.",
+    },
+    "quality.manual.failed": {
+        "ru": "Оценка не сохранена: база недоступна.",
+        "en": "Rating was not saved: the database is unavailable.",
+    },
+    "quality.agg.manual": {"ru": "есть ручные оценки", "en": "includes manual ratings"},
     "quality.latest_data": {
         "ru": "Последний месяц с сохранёнными данными Dodo IS: {month}.",
         "en": "Latest month with saved Dodo IS data: {month}.",
@@ -56,8 +86,8 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "en": "A row is a country or pizzeria per month. Under a number — change vs last month.",
     },
     "quality.tip.overall": {
-        "ru": "Рейтинг из 5 — сумма «оценка × вес». Как считается — на странице страны.",
-        "en": "Rating out of 5 = sum of score × weight. How — on the country page.",
+        "ru": "Рейтинг: 50% ЛКО + 25% РС + 25% аудита. Веса предварительные.",
+        "en": "Rating: 50% experience + 25% RS + 25% audit. Provisional weights.",
     },
     "quality.tip.rko": {
         "ru": "РКО за месяц — все недели, задевшие месяц.",
@@ -68,20 +98,26 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "en": "Red — RKO or RS below 80. Amber — below 90 or worse than last month.",
     },
     "quality.tip.audit": {
-        "ru": "Проверка — последняя проверка decimus в месяце.",
-        "en": "Inspection — the last decimus inspection in the month.",
+        "ru": "Аудит переносится; после подтверждения всех исправлений — 100%.",
+        "en": "Audit carries forward; all repairs confirmed means 100%.",
+    },
+    "quality.audit.corrected": {"ru": "исправления подтверждены", "en": "repairs confirmed"},
+    "quality.total.coverage": {
+        "ru": "рейтинг есть у {n} из {total} пиццерий",
+        "en": "rated pizzerias: {n} of {total}",
     },
     "quality.tip.maps_head": {
         "ru": (
             "Карта за месяц — среднее оценок, поставленных в этом месяце (удалённые не "
-            "считаются). Пиццерия — средневзвешенное карт по числу оценок, страна — по числу "
-            "оценок всех пиццерий. Если оценок нет или их меньше 10% от среднего за 3 прошлых "
+            "считаются). Все площадки Pointer учитываются по числу оценок; страна — простое "
+            "среднее пиццерий. Если оценок нет или их меньше 10% от среднего за 3 прошлых "
             "месяца — берётся прошлый месяц."
         ),
         "en": (
             "A map's value for the month is the mean of the ratings given in that month "
             "(deleted ones do not count). A pizzeria is the mean of its maps weighted by "
-            "rating counts, a country is weighted by the rating counts of all its pizzerias. "
+            "rating counts across all Pointer platforms; a country is the simple mean "
+            "of its pizzerias. "
             "If there are no ratings or fewer than 10% of the average of the previous 3 "
             "months, the previous month is taken."
         ),
@@ -128,10 +164,28 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.col.rko": {"ru": "РКО, из 100", "en": "RKO, of 100"},
     "quality.col.rko_adj": {"ru": "РКО adj, из 5", "en": "RKO adj, of 5"},
-    "quality.col.rs": {"ru": "РС", "en": "RS"},
+    "quality.col.rs": {"ru": "Из 100", "en": "Out of 100"},
+    "quality.col.rs_adj": {"ru": "Из 5", "en": "Out of 5"},
+    "quality.col.audit_adj": {"ru": "Из 5", "en": "Out of 5"},
+    "quality.col.lko": {"ru": "ЛКО, из 5 · 50%", "en": "Customer experience, of 5 · 50%"},
+    "quality.group.rs": {"ru": "РС · 25%", "en": "RS · 25%"},
+    "quality.group.audit": {"ru": "Аудит девелопера · 25%", "en": "Developer audit · 25%"},
+    "quality.col.agg_coverage": {"ru": "Охват заказов", "en": "Order coverage"},
+    "quality.cell.carried": {"ru": "перенос: {month}", "en": "from {month}"},
+    "quality.method.provisional": {
+        "ru": (
+            "Веса 50% ЛКО / 25% РС / 25% аудит предварительные. Без нового значения "
+            "переносится предыдущее; без истории блока итог не рассчитывается."
+        ),
+        "en": (
+            "Weights of 50% customer experience / 25% RS / 25% audit are provisional. "
+            "Missing values carry forward; without a block's history no total is "
+            "calculated."
+        ),
+    },
     "quality.col.checks": {"ru": "Проверок в нед.", "en": "Checks/wk"},
     "quality.col.kr": {"ru": "Оценка", "en": "Score"},
-    "quality.col.maps": {"ru": "Оценка (G/Y)", "en": "Score (G/Y)"},
+    "quality.col.maps": {"ru": "Оценка", "en": "Score"},
     "quality.col.aggs": {"ru": "Оценка", "en": "Score"},
     "quality.col.share_agg": {"ru": "Агрегаторы", "en": "Aggregators"},
     "quality.col.share_app": {"ru": "Приложение и сайт", "en": "App and site"},
@@ -148,7 +202,7 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Нет данных за {month} ({n}): ",
         "en": "No data for {month} ({n}): ",
     },
-    "quality.col.audit": {"ru": "Проверка", "en": "Inspection"},
+    "quality.col.audit": {"ru": "Из 100", "en": "Out of 100"},
     # --- страна
     "quality.col.score": {"ru": "Оценка", "en": "Score"},
     "quality.col.orders": {"ru": "Заказов", "en": "Orders"},
@@ -202,8 +256,8 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         ),
     },
     "quality.overall.sum": {
-        "ru": "Итог — сумма «вес × оценка» по компонентам.",
-        "en": "The total is the sum of weight × score over the components.",
+        "ru": "ЛКО — сумма «вес × оценка» по его компонентам.",
+        "en": "Customer experience is the sum of weight × score across its components.",
     },
     "quality.overall.missing": {
         "ru": (
@@ -217,13 +271,36 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.overall.country": {
         "ru": (
-            "Итог и веса страны (строка «Вся страна») считаются по её строке: сначала средние "
-            "и доли страны, потом эти же правила — не среднее итогов пиццерий{inc}."
+            "Рейтинг страны — простое среднее готовых рейтингов пиццерий. "
+            "Оценки и веса компонентов также усредняются по пиццериям. "
+            "Отсутствующие значения не считаются нулём. Заказы и выручка суммируются."
         ),
         "en": (
-            "The country's total and weights (the “Whole country” row) are computed from its "
-            "own row: first the country's means and shares, then the same rules — not the "
-            "mean of the pizzerias' totals{inc}."
+            "The country rating is the simple mean of calculated pizzeria ratings. "
+            "Component scores and weights are also averaged across pizzerias. "
+            "Missing values are not zero. Orders and revenue are summed."
+        ),
+    },
+    "quality.overall.blocks": {
+        "ru": (
+            "Рейтинг качества = 50% ЛКО + 25% (РС ÷ 20) + 25% (аудит ÷ 20). Веса "
+            "предварительные; методика букв A–D здесь не меняется."
+        ),
+        "en": (
+            "Quality rating = 50% customer experience + 25% (RS ÷ 20) + 25% (audit ÷ 20)."
+            " Weights are provisional; A–D grading is unchanged."
+        ),
+    },
+    "quality.overall.carry": {
+        "ru": (
+            "При отсутствии нового блока берётся последнее доступное значение. Аудит "
+            "становится 100% после подтверждения исправления всех нарушений проверяющим; "
+            "прошлые месяцы учитывают события только до своего конца."
+        ),
+        "en": (
+            "A missing block uses its latest available value. Audit becomes 100% once a "
+            "reviewer confirms every finding fixed; historical months only use events "
+            "before month end."
         ),
     },
     "quality.overall.incomplete": {

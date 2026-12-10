@@ -3,7 +3,7 @@
 D732, D733, #1562. Карта в «Качестве» считается по оценкам, поставленным за месяц
 (`domain/maps_month.py`), поэтому нужны сами оценки, а не общий счётчик карточки.
 
-**Что грузим.** Набор карт — `pointer.MAP_PROVIDERS`. Пара «связанный филиал × карта» сначала
+**Что грузим.** Все площадки из `maps.providers`. Пара «связанный филиал × карта» сначала
 заливается за `HISTORY_MONTHS` месяцев (с первого числа месяца, чтобы месяцы были полными), потом
 раз в сутки догружаются два последних месяца: так ловятся правки и удаления. Что уже легло,
 знает база (`maps.reviews_sync`): прерванная загрузка продолжается с места.
@@ -35,7 +35,7 @@ TOP_UP_MONTHS = 2
 
 
 def _provider_ids() -> tuple[int, ...]:
-    return tuple(p.id for p in pointer.MAP_PROVIDERS)
+    return tuple(key for key, _ in store.providers())
 
 
 @dataclass(frozen=True)
@@ -139,7 +139,7 @@ def reconcile() -> tuple[tuple[Mismatch, ...], int, int]:
 
 def report(mismatches: Sequence[Mismatch], unchecked: int, total: int, *, limit: int = 30) -> str:
     """Сверка словами для вывода команды и лога."""
-    names = {p.id: p.name for p in pointer.MAP_PROVIDERS}
+    names = dict(store.providers())
     lines = [
         f"Сверка оценок карт: карточек {total}, расходятся {len(mismatches)}, "
         f"сверить не с чем {unchecked}"

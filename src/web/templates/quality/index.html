@@ -40,7 +40,7 @@
   {% for c in columns if c.group %}<th class="qa-num{{ ' qa-edge' if c.edge else '' }}"{% if c.on %} aria-sort="{{ 'descending' if c.desc else 'ascending' }}"{% endif %}>{{ sort_link(c, c.label) }}</th>{% endfor %}
   </tr>
 {% endmacro %}
-{% macro tds(row_cells) %}{% for c in row_cells %}<td class="qa-num{% if c.tone %} qa-tone--{{ c.tone }}{% endif %}{% if c.edge %} qa-edge{% endif %}">{% if c.href %}<a href="{{ c.href }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{{ delta(c.delta) }}{% if c.incomplete %}<span class="qa-delta qa-incomplete">{{ t('quality.cell.incomplete', pct=c.incomplete) }}</span>{% endif %}</td>{% endfor %}{% endmacro %}
+{% macro tds(row_cells) %}{% for c in row_cells %}<td class="qa-num{% if c.tone %} qa-tone--{{ c.tone }}{% endif %}{% if c.edge %} qa-edge{% endif %}">{% if c.href %}<a href="{{ c.href }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{{ delta(c.delta) }}{% if c.note %}<span class="qa-delta qa-incomplete">{{ c.note }}</span>{% endif %}{% if c.incomplete %}<span class="qa-delta qa-incomplete">{{ t('quality.cell.incomplete', pct=c.incomplete) }}</span>{% endif %}</td>{% endfor %}{% endmacro %}
 
 {% block pick_work %}
 {% if failed %}
@@ -63,6 +63,7 @@
       <a href="{{ latest_data_href }}">{{ t('quality.latest_open') }}</a>
     </p>
   {% endif %}
+  <p class="note qa-note">{{ t('quality.method.provisional') }}</p>
   {% if not view %}
     <section class="pk-block">
     {% call block_bar(t('quality.block.network'), [], 'qnet', network|length) %}{% endcall %}
@@ -103,13 +104,15 @@
       <div class="qa-body"><ul class="qa-how">{% for line in view.overall %}<li>{{ line }}</li>{% endfor %}</ul></div>
     {% endcall %}
 
+    {% include 'quality/_manual.html' %}
+
     {% call pick_block(t('quality.block.aggs')) %}
-      {% if view.dodois_note or not view.aggs %}{% call pick_empty() %}{{ view.dodois_note or t('quality.nothing') }}{% endcall %}{% else %}
+      {% if not view.aggs %}{% call pick_empty() %}{{ view.dodois_note or t('quality.nothing') }}{% endcall %}{% else %}
       <div class="qa-scroll"><table class="qa-table qa-table--mid">
         <thead><tr><th>{{ t('quality.col.aggregator') }}</th><th class="qa-num">{{ t('quality.col.orders') }}</th><th class="qa-num">{{ t('quality.col.share') }}</th><th class="qa-num">{{ t('quality.col.agg_score') }}</th><th class="qa-num">{{ t('quality.col.agg_score5') }}</th></tr></thead>
         <tbody>
         {% for a in view.aggs %}
-          <tr><td>{{ a.name }}{% if a.no_collector %} <span class="qa-dim">· {{ t('quality.agg.no_collector') }}</span>{% elif a.no_score %} <span class="qa-dim">· {{ t('quality.agg.no_score') }}</span>{% endif %}</td>
+          <tr><td>{{ a.name }}{% if a.manual %} <span class="qa-dim">· {{ t('quality.agg.manual') }}</span>{% elif a.no_collector %} <span class="qa-dim">· {{ t('quality.agg.no_collector') }}</span>{% elif a.no_score %} <span class="qa-dim">· {{ t('quality.agg.no_score') }}</span>{% endif %}</td>
           <td class="qa-num">{{ a.orders }}</td><td class="qa-num">{{ a.share }}</td><td class="qa-num">{{ a.score }}</td><td class="qa-num">{{ a.score5 }}</td></tr>
         {% endfor %}
         </tbody>

@@ -18,6 +18,31 @@ from .config import check_environment
 from .errors import RatingsError
 from .pool import connection
 
+
+def providers() -> tuple[tuple[int, str], ...]:
+    """Справочник всех площадок для чтения страницы и фоновой загрузки отзывов."""
+    try:
+        with connection(check_environment().dsn) as conn:
+            rows = conn.execute("select id, name from maps.providers order by id").fetchall()
+    except psycopg.Error as exc:
+        raise RatingsError(f"Площадки карт не прочитались ({type(exc).__name__})") from exc
+    return tuple((int(key), str(name)) for key, name in rows)
+
+
+def save_providers(rows: Sequence[tuple[int, str]]) -> None:
+    """Обновить названия; прошлую историю исчезнувших из справочника площадок не удалять."""
+    try:
+        with connection(check_environment().dsn) as conn, conn.transaction():
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "insert into maps.providers(id,name) values (%s,%s) "
+                    "on conflict(id) do update set name=excluded.name",
+                    rows,
+                )
+    except psycopg.Error as exc:
+        raise RatingsError(f"Площадки карт не записались ({type(exc).__name__})") from exc
+
+
 _UPSERT_REVIEW = """
 insert into maps.reviews (id, company_uuid, provider_id, rating, published_at, is_deleted,
                           updated_at)

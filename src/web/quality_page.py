@@ -1,8 +1,8 @@
 """Экран «Качество»: рабочая страница здоровья по странам и пиццериям за период.
 
 Вопрос экрана: «как работают пиццерии сети — рейтинги, оценки клиентов, агрегаторы, каналы,
-выручка, наша проверка — и что за период стало хуже». Есть итоговый рейтинг и веса компонентов
-по методике аналитика (D719), мест нет (D677).
+выручка, наша проверка — и что за период стало хуже». Рейтинг объединяет ЛКО, РС и аудит
+с предварительными весами 50/25/25; страна усредняет пиццерии (D804), мест нет.
 Каркас — общий шаблон `_pick_page.html` без левого столбца (D750, D751): один заголовок
 страницы, под ним строка фильтров `strip` — «Страна» (выпадающий список) и «Период» (общий
 календарь `_period.html`); ниже таблица стран или страна целиком — строки пиццерий и блоки.
@@ -24,7 +24,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -41,6 +41,7 @@ from src.ratings.quality_data import CountryHealth
 from . import (
     auth,
     guard,
+    quality_inputs,
     ratings_freshness,
     registry_period,
     registry_view,
@@ -180,6 +181,7 @@ def _agg_rows(c: CountryHealth) -> list[dict[str, Any]]:
             "score5": num(a.score5),
             "no_collector": a.no_collector,
             "no_score": not a.no_collector and a.score is None,
+            "manual": a.manual,
         }
         for a in c.aggs
     ]
@@ -262,18 +264,40 @@ def _unit_rows(
     ordered = sorted_by(list(c.units), key, desc, lambda u: u.name.casefold(), lambda u: u.values)
     keys = [col.key for col in shown(show_audit, True)]
     audit_at = keys.index("audit") if "audit" in keys else None
+
+    def annotated(unit: quality_data.UnitHealth) -> tuple[Any, ...]:
+        row = cells(
+            unit.values,
+            prior[unit.dodo_id].values if unit.dodo_id in prior else None,
+            c.currency,
+            show_audit=show_audit,
+            in_progress=in_progress,
+        )
+        carried = dict(unit.carried)
+        row = tuple(
+            replace(
+                cell, note=t("quality.cell.carried", lang, month=month_title(carried[key], lang))
+            )
+            if key in carried
+            else cell
+            for key, cell in zip(keys, row, strict=True)
+        )
+        return tuple(
+            replace(
+                cell, note=" · ".join(filter(None, (cell.note, t("quality.audit.corrected", lang))))
+            )
+            if key == "audit" and unit.audit_corrected
+            else cell
+            for key, cell in zip(keys, row, strict=True)
+        )
+
     return [
         {
+            "dodo_id": u.dodo_id,
             "name": u.name,
             "href": unit_links.unit_href(targets.get(u.dodo_id), lang=lang),
             "cells": _audit_link(
-                cells(
-                    u.values,
-                    prior[u.dodo_id].values if u.dodo_id in prior else None,
-                    c.currency,
-                    show_audit=show_audit,
-                    in_progress=in_progress,
-                ),
+                annotated(u),
                 audit_at,
                 targets.get(u.dodo_id),
                 inspections.get(u.dodo_id, ""),
@@ -312,6 +336,7 @@ def _rko_tiers(lang: str) -> str:
 def _overall_rows(c: CountryHealth, lang: str) -> list[str]:
     """Блок «Как считается итог»: словами, числа порогов — из констант `quality`."""
     rows = [
+        t("quality.overall.blocks", lang),
         t("quality.overall.rko", lang, divisor=f"{q.RKO_DIVISOR:.0f}"),
         t("quality.overall.rko_weight", lang, tiers=_rko_tiers(lang)),
         t("quality.overall.maps", lang, w=_pct_whole(q.MAPS_WEIGHT)),
@@ -319,15 +344,8 @@ def _overall_rows(c: CountryHealth, lang: str) -> list[str]:
         t("quality.overall.sum", lang),
         t("quality.overall.missing", lang),
     ]
-    if c.overall is not None:
-        inc = (
-            t("quality.overall.incomplete", lang, w=_pct_whole(c.overall.weights.total))
-            if c.overall.incomplete
-            else ""
-        )
-        rows.append(t("quality.overall.country", lang, inc=inc))
-    else:
-        rows.append(t("quality.overall.country_none", lang))
+    rows.append(t("quality.overall.country", lang, inc=""))
+    rows.append(t("quality.overall.carry", lang))
     rows.append(t("quality.overall.table", lang))
     return rows
 
@@ -338,6 +356,33 @@ def _dodois_note(state: str, lang: str) -> str:
     if state == quality_data.DODOIS_NOT_COLLECTED:
         return t("quality.dodois.not_collected", lang)
     return ""
+
+
+def _country_cells(
+    c: CountryHealth,
+    before: CountryHealth | None,
+    lang: str,
+    *,
+    show_audit: bool,
+    in_progress: bool,
+    country: bool = True,
+) -> tuple[Any, ...]:
+    row = cells(
+        c.values,
+        before.values if before else None,
+        c.currency,
+        show_audit=show_audit,
+        in_progress=in_progress,
+        country=country,
+    )
+    coverage = c.values.get("total_coverage")
+    if c.values.get("total") is not None and coverage is not None and coverage < 1:
+        count = sum(u.values.get("total") is not None for u in c.units)
+        row = (
+            replace(row[0], note=t("quality.total.coverage", lang, n=count, total=len(c.units))),
+            *row[1:],
+        )
+    return row
 
 
 def _country_view(
@@ -356,10 +401,10 @@ def _country_view(
     ]
     by_source = sorted(c.revenue_by_source, key=lambda s: -c.revenue_by_source[s])
     return {
-        "total": cells(
-            c.values,
-            before.values if before else None,
-            c.currency,
+        "total": _country_cells(
+            c,
+            before,
+            lang,
             show_audit=show_audit,
             in_progress=in_progress,
         ),
@@ -389,7 +434,10 @@ def _country_view(
 
 
 def _has_values(c: CountryHealth) -> bool:
-    return any(v is not None for v in c.values.values())
+    return any(
+        c.values.get(key) is not None
+        for key in ("lko", "rs", "audit", "kr", "maps", "aggs", "rev_dine", "rev_delivery")
+    )
 
 
 def _network_rows(
@@ -414,10 +462,10 @@ def _network_rows(
             "title": country_title(c.code, lang),
             "href": href(c.code),
             "units": len(c.units),
-            "cells": cells(
-                c.values,
-                before[c.code].values if c.code in before else None,
-                c.currency,
+            "cells": _country_cells(
+                c,
+                before.get(c.code),
+                lang,
                 show_audit=show_audit,
                 in_progress=in_progress,
                 country=False,
@@ -623,6 +671,9 @@ def render(lang: str) -> str:
         if v
     }
     span = span_title(months, lang)
+    manual_rows = None
+    if code and len(months) == 1 and guard.may("ratings.manage"):
+        manual_rows = quality_inputs.rows(now[code], months[0])
     return render_template(
         "quality/index.html",
         failed=False,
@@ -658,6 +709,24 @@ def render(lang: str) -> str:
         ),
         show_audit=show_audit,
         freshness=ratings_freshness.build(lang, {}),
+        manual_rows=manual_rows,
+        manual_result=request.args.get("manual_result", ""),
+        manual_month=months[0].isoformat(),
+        manual_last=min(today, shift(months[0], 1) - timedelta(days=1)).isoformat(),
+        manual_platforms=(
+            sorted(
+                (
+                    quality_data.AGGREGATOR_NAMES
+                    | {
+                        quality_data.aggregator_id(a.name): a.name
+                        for u in now[code].units
+                        for a in u.aggs
+                    }
+                ).items()
+            )
+            if code
+            else []
+        ),
         section_path=base,
     )
 
@@ -665,6 +734,7 @@ def render(lang: str) -> str:
 def install(app: Flask, conf: Settings) -> None:
     """Повесить экран «Качество». Заслон раздела — общий (`view.quality`)."""
     path = section("quality").path
+    quality_inputs.install(app)
 
     @app.get(path, endpoint="quality")
     def quality() -> str:
