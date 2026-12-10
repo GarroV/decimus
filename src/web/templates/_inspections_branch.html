@@ -1,10 +1,17 @@
 {% set technical_current = request.path.endswith('/inspections/technical') %}
-<details class="sidenav__checks"{% if current_key == 'registry' %} open{% endif %}>
-  <summary class="sidenav__item{% if current_key == 'registry' %} sidenav__current{% endif %}" title="{{ title }}">
-    {{ icon(item.icon) }}<span class="sidenav__label">{{ title }}</span><span class="sidenav__branch-arrow" aria-hidden="true">{{ icon('cright') }}</span>
+{% set checks_current = current_key in ('registry', 'additional') %}
+{% set checks_title = t('section.registry.title') %}
+<details class="sidenav__checks"{% if checks_current %} open{% endif %}>
+  <summary class="sidenav__item{% if checks_current %} sidenav__current{% endif %}" title="{{ checks_title }}">
+    {{ icon('task') }}<span class="sidenav__label">{{ checks_title }}</span><span class="sidenav__branch-arrow" aria-hidden="true">{{ icon('cright') }}</span>
   </summary>
-  <nav class="sidenav__sub" aria-label="{{ title }}">
-    <a class="sidenav__subitem{% if current_key == 'registry' and not technical_current %} is-on{% endif %}" href="{{ url('/inspections') }}?lang={{ lang }}"{% if current_key == 'registry' and not technical_current %} aria-current="page"{% endif %}>{{ title }}</a>
+  <nav class="sidenav__sub" aria-label="{{ checks_title }}">
+    {% if may('view.registry') %}
+    <a class="sidenav__subitem{% if current_key == 'registry' and not technical_current %} is-on{% endif %}" href="{{ url('/inspections') }}?lang={{ lang }}"{% if current_key == 'registry' and not technical_current %} aria-current="page"{% endif %}>{{ checks_title }}</a>
     <a class="sidenav__subitem{% if technical_current %} is-on{% endif %}" href="{{ url('/inspections/technical') }}?lang={{ lang }}"{% if technical_current %} aria-current="page"{% endif %}>{{ t('technical.title') }}</a>
+    {% endif %}
+    {% if may('view.additional') %}
+    <a class="sidenav__subitem{% if current_key == 'additional' %} is-on{% endif %}" href="{{ url('/additional') }}?lang={{ lang }}"{% if current_key == 'additional' %} aria-current="page"{% endif %}>{{ t('section.additional.title') }}</a>
+    {% endif %}
   </nav>
 </details>

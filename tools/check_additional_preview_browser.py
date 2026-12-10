@@ -20,6 +20,7 @@ def main() -> None:
     parser.add_argument("--base", required=True)
     parser.add_argument("--chrome", required=True)
     parser.add_argument("--out", type=Path, default=Path(".review-shots/additional"))
+    parser.add_argument("--registry-only", action="store_true")
     args = parser.parse_args()
     target = urlsplit(args.base)
     if target.hostname != "muspelheim.tail48dfee.ts.net" or target.port != 9473:
@@ -49,7 +50,30 @@ def main() -> None:
                 "() => !document.querySelector("
                 "'#additional-app button:disabled, #walk button:disabled')"
             )
-            expect(page.locator(".extra-message")).to_have_text("Сохранено")
+            expect(message()).to_have_text("Сохранено")
+
+        def message():
+            return (
+                page.locator(".extra-drawer .extra-message")
+                if page.locator(".extra-drawer").count()
+                else page.locator(".extra-message")
+            )
+
+        def launch_web(template_id):
+            page.goto(base + "/additional?lang=ru")
+            page.locator('select[name="template_id"]').select_option(template_id)
+            with page.expect_response(
+                lambda r: (
+                    r.url.startswith(base + "/additional/api")
+                    and r.request.post_data_json.get("op") == "list"
+                    and r.ok
+                )
+            ):
+                page.get_by_role("button", name="Показать", exact=True).click()
+            page.wait_for_function(
+                "() => !document.querySelector('#additional-app button:disabled')"
+            )
+            page.get_by_role("button", name="Начать проверку", exact=True).click()
 
         def login(role):
             page.goto(base + "/demo?lang=ru")
@@ -57,6 +81,14 @@ def main() -> None:
             page.wait_for_url("**/overview*")
 
         login("admin")
+        if args.registry_only:
+            from check_additional_registry_preview import check_registry
+
+            result = check_registry(context, page, base, args.out)
+            assert not errors, errors
+            browser.close()
+            print(json.dumps({**result, "js_errors": errors}))
+            return
         boot = api({"op": "boot"}).json()
         for old in api({"op": "boot", "editor": True}).json()["templates"]:
             if old["definition"]["title"].startswith("QA:") and not old["archived"]:
@@ -88,10 +120,7 @@ def main() -> None:
             t for t in api({"op": "boot"}).json()["templates"] if t["definition"]["title"] == title
         )
         page.screenshot(path=str(args.out / "builder-desktop.png"), full_page=True)
-        page.goto(base + "/additional?lang=ru")
-        page.locator(".extra-template").filter(
-            has=page.get_by_role("heading", name=title, exact=True)
-        ).get_by_role("button", name="Начать").click()
+        launch_web(custom["id"])
         page.get_by_label("Объект проверки").fill("QA: синтетический объект")
         page.get_by_role("button", name="Начать", exact=True).click()
         expect(page.locator(".extra-progress")).to_contain_text("0 / 1")
@@ -102,7 +131,7 @@ def main() -> None:
         point.get_by_role("button", name="Есть проблема", exact=True).click()
         page.get_by_label("Комментарий / детали").fill("Тестовое наблюдение")
         point.get_by_label("Фото / скриншоты проверки").set_input_files(upload)
-        expect(page.locator(".extra-message")).to_have_text("Есть несохранённые изменения")
+        expect(message()).to_have_text("Есть несохранённые изменения")
         page.get_by_role("button", name="Сохранить", exact=True).click()
         saved()
         run_id = urlsplit(page.url).query.split("additional_run=")[1].split("&")[0]
@@ -136,8 +165,7 @@ def main() -> None:
         assert api({"op": "archive", "id": draft["id"], "revision": draft["revision"] + 1}).ok
 
         # Real source reference images remain reachable; mobile layout is bounded.
-        page.goto(base + "/additional?lang=ru")
-        page.get_by_role("button", name="Начать", exact=True).first.click()
+        launch_web(source["id"])
         page.get_by_label("Объект проверки").fill("QA: проверка интеграции")
         page.get_by_label("Агрегатор").fill("Wolt")
         page.get_by_label("Тип интеграции").fill("Прямая")

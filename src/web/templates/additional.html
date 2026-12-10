@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ t('additional.constructor' if editor else 'additional.title') }}{% endblock %}
 {% block page_heading %}<header class="page-heading"><h1 class="ov-head__title">{{ t('additional.constructor' if editor else 'additional.title') }}</h1></header>{% endblock %}
+{% block page_class %}{% if not editor %} page--split{% endif %}{% endblock %}
+{% block head %}{% if not editor %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-split.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='additional-registry.css') }}">{% endif %}{% endblock %}
 {% block body %}
+{% if editor %}
 <nav class="extra-nav" aria-label="{{ t('additional.constructor') }}">
 {% if editor %}<a class="btn btn--ghost" href="{{ url_for('methodology', lang=lang) }}">{{ t('additional.scored') }}</a>{% endif %}
 <a class="btn btn--ghost" href="{{ url_for('additional', lang=lang) }}">{{ t('additional.results') }}</a>
 {% if may('additional.manage') %}<a class="btn btn--ghost" href="{{ url_for('additional_builder', lang=lang) }}">{{ t('additional.templates') }}</a>{% endif %}
 </nav>
+{% endif %}
 <main id="additional-app" data-api="{{ url_for('additional_api', lang=lang) }}" data-image="{{ url_for('additional_image', asset_id='ASSET') }}" data-editor="{{ '1' if editor else '0' }}"></main>
 <link rel="stylesheet" href="{{ url_for('static', filename='additional.css') }}">
+{% if not editor %}<script src="{{ url_for('static', filename='additional-registry.js') }}" defer></script>{% endif %}
 <script src="{{ url_for('static', filename='additional.js') }}" defer></script>
 {% endblock %}

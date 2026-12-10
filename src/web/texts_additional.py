@@ -1,6 +1,27 @@
 """UI for internal questionnaires; questionnaire content carries its own language."""
 
 _PAIRS = {
+    "checklist": ("Чек-лист", "Checklist"),
+    "period": ("Период", "Period"),
+    "period.all": ("Весь период", "All time"),
+    "period.month": ("Этот месяц", "This month"),
+    "period.days30": ("Последние 30 дней", "Last 30 days"),
+    "period.custom": ("Выбрать даты", "Custom dates"),
+    "date_from": ("С", "From"),
+    "date_to": ("По", "To"),
+    "apply": ("Показать", "Show"),
+    "reset": ("Сбросить", "Reset"),
+    "new_run": ("Начать проверку", "Start checklist"),
+    "close": ("Закрыть", "Close"),
+    "author": ("Сотрудник", "Employee"),
+    "object": ("Объект", "Subject"),
+    "date": ("Дата", "Date"),
+    "empty_filtered": ("За выбранный период проверок нет", "No runs for the selected period"),
+    "empty_hint": ("Выберите другой чек-лист или период.", "Choose another checklist or period."),
+    "err.period": (
+        "Проверьте даты: начало периода должно быть не позже окончания.",
+        "Check the dates: the start must not be later than the end.",
+    ),
     "title": ("Дополнительные чек-листы", "Additional checklists"),
     "constructor": ("Конструктор чек-листов", "Checklist builder"),
     "scored": ("Проверки пиццерий", "Pizzeria inspections"),

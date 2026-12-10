@@ -5,7 +5,9 @@ from __future__ import annotations
 import copy
 import math
 import re
+from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 STATUSES = ("ok", "issue", "not_checked", "na")
 KINDS = ("status", "text", "number")
@@ -132,3 +134,34 @@ def missing(spec: dict[str, Any], answers: dict[str, Any]) -> list[str]:
 
 def snapshot(spec: dict[str, Any]) -> dict[str, Any]:
     return copy.deepcopy(definition(spec, publish=True))
+
+
+def period_bounds(
+    date_from: Any = "", date_to: Any = "", *, zone: str = "UTC"
+) -> tuple[datetime | None, datetime | None]:
+    """Inclusive calendar dates in the stand's zone; end is the next midnight."""
+
+    def parse(value: Any) -> date | None:
+        if value == "":
+            return None
+        if not isinstance(value, str):
+            raise Refused("period")
+        try:
+            day = date.fromisoformat(value)
+        except ValueError as exc:
+            raise Refused("period") from exc
+        if day.isoformat() != value:
+            raise Refused("period")
+        return day
+
+    first, last = parse(date_from), parse(date_to)
+    if first and last and first > last:
+        raise Refused("period")
+    tz = ZoneInfo(zone)
+    try:
+        return (
+            datetime.combine(first, time.min, tzinfo=tz) if first else None,
+            datetime.combine(last + timedelta(days=1), time.min, tzinfo=tz) if last else None,
+        )
+    except OverflowError as exc:
+        raise Refused("period") from exc

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+import os
 from typing import Any
 
 import psycopg
@@ -90,6 +91,8 @@ def _dispatch(
             conduct=conduct,
             templates=store.catalogue(editor=bool(body.get("editor")) and manage),
             runs=store.runs(actor=actor if mini else None),
+            filter_templates=store.filter_templates() if not mini else [],
+            time_zone=os.environ.get("TZ") or "UTC",
         )
     if op == "list":
         try:
@@ -103,6 +106,8 @@ def _dispatch(
                 status=body.get("status", ""),
                 q=body.get("q", ""),
                 offset=offset,
+                date_from=body.get("date_from", ""),
+                date_to=body.get("date_to", ""),
             )
         )
     if op == "edit":

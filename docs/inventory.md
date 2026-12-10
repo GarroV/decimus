@@ -440,7 +440,7 @@
 | `CHECKLIST_DIR` | `engine/audit.py` | нет — подставляется кодом в окружение подпроцесса движка (src/domain/engine.py) |
 | `CHECKLIST_FALLBACK_DIR` | `engine/audit.py`, `src/report/engine_call.py` | нет — подставляется кодом в окружение подпроцесса движка (src/report/engine_call.py) |
 | `COMPOSE_PROFILES` | `tools/mcp_healthcheck.py` | да |
-| `DATABASE_ADMIN_URL` | `src/db/migrate.py`, `tools/seed_web_demo.py` | да |
+| `DATABASE_ADMIN_URL` | `src/db/migrate.py`, `tools/seed_additional_preview.py`, `tools/seed_web_demo.py` | да |
 | `DATABASE_APP_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_URL` | `src/db/config.py`, `tools/seed_web_demo.py` | да |
@@ -515,7 +515,7 @@
 | `TECHNICAL_COMPLETION_POLICY` | `src/db/technical.py`, `src/domain/technical.py` | да |
 | `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
 | `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
-| `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
+| `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/additional_checklists.py` и ещё 2 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
@@ -524,7 +524,7 @@
 | `WEB_BOT_USERNAME` | `src/web/config.py` | да |
 | `WEB_CHANNEL_TIMEOUT_SEC` | `src/web/server_limits.py` | да |
 | `WEB_CONNECTION_LIMIT` | `src/web/server_limits.py` | да |
-| `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_technical_preview.py` | да |
+| `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_additional_preview.py`, `tools/seed_technical_preview.py` | да |
 | `WEB_DEMO_PERSISTENT` | `src/web/texts.py` | да |
 | `WEB_DEMO_URL` | `src/domain/demo.py` | да |
 | `WEB_FRONT_KEY` | `src/web/config.py` | да |

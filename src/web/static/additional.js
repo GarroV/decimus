@@ -27,6 +27,12 @@
     var tr = function (k) {
       return (S.boot && S.boot.texts[k]) || k;
     };
+    var webRegistry = !options.mini && !options.editor;
+    var registry = webRegistry
+      ? window.DecimusAdditionalRegistry(root, tr)
+      : null;
+    if (registry) S.filter = registry.readFilter();
+    S.currentURL = location.href;
     function request(body, binary) {
       var headers = {},
         form = body instanceof FormData;
@@ -75,7 +81,9 @@
         });
     }
     function message() {
-      var p = root.querySelector(".extra-message");
+      var p =
+        root.querySelector(".extra-drawer .extra-message") ||
+        root.querySelector(".extra-message");
       if (p) {
         p.textContent = S.error || S.notice || (S.dirty ? tr("unsaved") : "");
         p.className =
@@ -148,6 +156,15 @@
         S.boot = b;
         S.route = "list";
         var id = new URLSearchParams(location.search).get("additional_run");
+        if (registry) {
+          S.boot.runs = [];
+          render();
+          listRuns(function () {
+            if (id) openRun(id, false);
+            else render();
+          });
+          return;
+        }
         if (id) {
           act({ op: "run", id: id }, function (v) {
             S.run = v.run;
@@ -173,18 +190,32 @@
         render();
       });
     }
-    function openRun(id) {
+    function setLocation(id, push) {
+      var url = registry.locationFor(S.filter, id);
+      history[push ? "pushState" : "replaceState"](null, "", url);
+      S.currentURL = url.href;
+    }
+    function openRun(id, push) {
       leave(function () {
         act({ op: "run", id: id }, function (b) {
           S.run = b.run;
           S.route = "run";
           S.onlyIssues = false;
+          if (registry) setLocation(id, push !== false);
           render();
         });
       });
     }
-    function goList() {
+    function goList(push) {
       leave(function () {
+        if (registry) {
+          S.restoreFocus = S.run && S.run.id;
+          S.run = null;
+          S.route = "list";
+          setLocation(null, push !== false);
+          listRuns();
+          return;
+        }
         S.route = "list";
         var url = new URL(location.href);
         url.searchParams.delete("additional_run");
@@ -424,15 +455,18 @@
       return row && (row.status || (item.kind !== "status" && row.value));
     }
     function runScreen() {
-      var url = new URL(location.href);
+      var url = registry
+        ? registry.locationFor(S.filter, S.run.id)
+        : new URL(location.href);
       url.searchParams.set("additional_run", S.run.id);
       if (options.mini) url.searchParams.set("screen", "additional");
       history.replaceState(null, "", url);
+      S.currentURL = url.href;
       var r = S.run,
         frozen = !!r.finished_at,
         own = r.author_id === S.boot.actor && S.boot.conduct,
         editable = own && !frozen;
-      root.appendChild(el("h2", null, r.definition.title));
+      if (!registry) root.appendChild(el("h2", null, r.definition.title));
       root.appendChild(
         el(
           "p",
@@ -586,7 +620,12 @@
               S.run = b.run;
               S.dirty = false;
               S.notice = tr("saved");
-              render();
+              if (registry && finish)
+                listRuns(function () {
+                  S.notice = tr("saved");
+                  render();
+                });
+              else render();
             },
           );
         }
@@ -618,7 +657,7 @@
     function launchScreen() {
       var t = S.template,
         l = S.launch;
-      root.appendChild(el("h2", null, t.definition.title));
+      if (!registry) root.appendChild(el("h2", null, t.definition.title));
       root.appendChild(el("p", "extra-pre", t.definition.description));
       field(root, "subject", l, "subject", false, true).maxLength = 300;
       if (t.definition.context_label) {
@@ -775,30 +814,85 @@
           });
       }
     }
-    function listRuns() {
+    function listRuns(after) {
       act(
         {
           op: "list",
           q: S.filter.q || "",
           status: S.filter.status || "",
           offset: S.offset,
+          template_id: S.filter.template_id || "",
+          date_from: S.filter.date_from || "",
+          date_to: S.filter.date_to || "",
         },
         function (b) {
           S.boot.runs = b.runs;
-          render();
+          if (after) after();
+          else render();
         },
       );
     }
     function render() {
+      if (registry) registry.remember();
       S.epoch = (S.epoch || 0) + 1;
       S.urls.forEach(URL.revokeObjectURL);
       S.urls = [];
       root.replaceChildren();
       root.classList.add("extra-app");
+      root.classList.toggle("extra-app--registry", webRegistry);
       if (!S.boot) {
         root.appendChild(el("p", null, "…"));
         root.appendChild(el("p", "extra-message"));
         message();
+        return;
+      }
+      if (registry) {
+        var actions = {
+          open: openRun,
+          close: function () {
+            goList();
+          },
+          launch: launch,
+          start: function () {
+            var chosen = S.boot.templates.find(function (t) {
+              return t.id === S.filter.template_id;
+            });
+            if (chosen || S.boot.templates.length === 1)
+              launch(chosen || S.boot.templates[0]);
+            else {
+              S.route = "choose";
+              render();
+            }
+          },
+          filter: function (filter) {
+            S.filter = filter;
+            S.offset = 0;
+            setLocation(null, true);
+            listRuns();
+          },
+          page: function (delta) {
+            S.offset += delta;
+            listRuns();
+          },
+        };
+        registry.renderList(S, actions);
+        registry.drawer(S, actions, function (body) {
+          var pageRoot = root;
+          root = body;
+          root.appendChild(el("p", "extra-message"));
+          if (S.route === "run") runScreen();
+          else launchScreen();
+          root = pageRoot;
+        });
+        if (S.route === "list" && S.restoreFocus) {
+          var focus = root.querySelector(
+            '[data-run="' + CSS.escape(S.restoreFocus) + '"]',
+          );
+          if (focus) focus.focus({ preventScroll: true });
+          S.restoreFocus = null;
+        }
+        message();
+        buttonsBusy();
         return;
       }
       if (S.route !== "list") button(root, "back", goList);
@@ -815,6 +909,25 @@
         e.returnValue = "";
       }
     });
+    if (registry)
+      window.addEventListener("popstate", function () {
+        if (S.busy || (S.dirty && !window.confirm(tr("leave")))) {
+          history.pushState(null, "", S.currentURL);
+          return;
+        }
+        S.dirty = false;
+        S.error = "";
+        S.notice = "";
+        S.filter = registry.readFilter();
+        S.offset = 0;
+        var id = new URLSearchParams(location.search).get("additional_run");
+        S.route = "list";
+        S.run = null;
+        listRuns(function () {
+          if (id) openRun(id, false);
+          else render();
+        });
+      });
     var api = {
       render: function (target) {
         root = target;

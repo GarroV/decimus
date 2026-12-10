@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from typing import Any
 
@@ -69,6 +70,17 @@ def catalogue(*, editor: bool = False) -> list[dict[str, Any]]:
                 }
             )
         return result
+
+
+def filter_templates() -> list[dict[str, Any]]:
+    """Keep historical checklist kinds selectable after they leave the launch catalogue."""
+    with connection(check_environment().dsn) as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "select t.id::text, v.definition->>'title' as title from additional_templates t "
+            "join additional_versions v on v.template_id=t.id and v.revision=t.published_revision "
+            "order by lower(v.definition->>'title'),t.id limit 200"
+        )
+        return list(cur.fetchall())
 
 
 def edit_template(body: dict[str, Any], actor: str) -> str:
@@ -190,7 +202,10 @@ def runs(
     status: str = "",
     q: str = "",
     offset: int = 0,
+    date_from: str = "",
+    date_to: str = "",
 ) -> list[dict[str, Any]]:
+    first, until = rules.period_bounds(date_from, date_to, zone=os.environ.get("TZ") or "UTC")
     with connection(check_environment().dsn) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
             "select id::text,template_id::text,definition->>'title' as title,subject,context,"
@@ -198,6 +213,8 @@ def runs(
             "where (%(actor)s::text is null or author_id=%(actor)s) and "
             "(%(template)s::uuid is null or template_id=%(template)s::uuid) and "
             "(%(status)s='' or (%(status)s='finished')=(finished_at is not null)) and "
+            "(%(first)s::timestamptz is null or started_at >= %(first)s) and "
+            "(%(until)s::timestamptz is null or started_at < %(until)s) and "
             "(subject ilike %(q)s or context ilike %(q)s or author_name ilike %(q)s) "
             "order by started_at desc,id limit 50 offset %(offset)s",
             {
@@ -206,6 +223,8 @@ def runs(
                 "status": status,
                 "q": "%" + rules.text(q, 100) + "%",
                 "offset": min(max(offset, 0), 10000),
+                "first": first,
+                "until": until,
             },
         )
         return list(cur.fetchall())

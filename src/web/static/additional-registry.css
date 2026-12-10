@@ -1,0 +1,177 @@
+/* Registry layout over the shared split-panel components and Forma controls. */
+.extra-app.extra-app--registry {
+  max-width: none;
+  margin: 12px 0;
+}
+.extra-registry-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-block);
+}
+.extra-registry-filter {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.extra-registry-filters > .extra-registry-filter:first-child {
+  flex: 2 1 240px;
+}
+.extra-registry-filter .input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.extra-registry-range {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 8px;
+}
+.extra-registry-controls,
+.extra-registry-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.extra-registry-new {
+  margin-left: auto;
+}
+.extra-registry-list {
+  border: 1px solid var(--line);
+  border-radius: var(--r-block);
+  overflow: hidden;
+  margin-top: 16px;
+}
+.extra-registry-head,
+.extra-registry-row {
+  display: grid;
+  grid-template-columns:
+    110px minmax(140px, 1.2fr) minmax(150px, 1.3fr) minmax(110px, 0.9fr)
+    95px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+}
+.extra-registry-head {
+  font-size: 12px;
+  color: var(--ink-3);
+  background: var(--surface-2);
+}
+.extra-registry-row {
+  border-top: 1px solid var(--line);
+  min-height: 58px;
+  box-sizing: border-box;
+}
+.extra-row-title,
+.extra-row-author {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.extra-row-title {
+  font-weight: var(--w-medium);
+}
+.extra-row-author,
+.extra-row-date {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.extra-row-status {
+  justify-self: start;
+}
+.extra-registry-pages {
+  margin-top: 12px;
+}
+dialog.extra-drawer {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.extra-drawer::backdrop {
+  background: transparent;
+}
+.extra-drawer .sdrawer__scrim {
+  border: 0;
+  padding: 0;
+  cursor: default;
+}
+.extra-drawer .sdrawer__panel {
+  width: min(680px, 96vw);
+}
+.extra-drawer .sdrawer__close {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 26px;
+  cursor: pointer;
+}
+.extra-drawer .extra-message {
+  top: 54px;
+}
+.extra-drawer .extra-group {
+  padding: 12px;
+  margin: 16px 0;
+}
+@media (max-width: 760px) {
+  .extra-registry-head {
+    display: none;
+  }
+  .extra-registry-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title status" "subject subject" "date author";
+    gap: 6px 12px;
+    padding: 12px;
+  }
+  .extra-row-title {
+    grid-area: title;
+    font-size: 13px;
+  }
+  .extra-row-subject {
+    grid-area: subject;
+  }
+  .extra-row-date {
+    grid-area: date;
+  }
+  .extra-row-author {
+    grid-area: author;
+    text-align: right;
+  }
+  .extra-row-status {
+    grid-area: status;
+  }
+  .extra-drawer .sdrawer__panel {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .extra-registry-filters {
+    gap: 10px;
+  }
+  .extra-registry-filters > .extra-registry-filter:first-child {
+    flex-basis: 100%;
+  }
+  .extra-registry-filters .extra-registry-filter {
+    flex-basis: 140px;
+  }
+  .extra-registry-filters .extra-registry-range {
+    flex-basis: 100%;
+  }
+  .extra-registry-controls {
+    flex: 1 1 auto;
+  }
+  .extra-registry-filters .sbtn {
+    min-height: 36px;
+  }
+}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC
+from html.parser import HTMLParser
 from typing import Any
 
 import pytest
@@ -130,3 +132,62 @@ def test_import_preserves_source_questions_without_treating_observations_as_answ
     result = build(rows, {"title": "Sample", "groups": [{"row": 5, "items": [6]}]})
     assert result["groups"][0]["items"][0]["example"] == "Example observation"
     assert rules.missing(result, {}) == ["source_6"]
+
+
+def test_period_uses_inclusive_dates_and_calendar_midnights_across_dst() -> None:
+    first, until = rules.period_bounds("2026-03-29", "2026-03-29", zone="Europe/Belgrade")
+    assert first is not None and until is not None
+    assert first.isoformat() == "2026-03-29T00:00:00+01:00"
+    assert until.isoformat() == "2026-03-30T00:00:00+02:00"
+    assert (until.astimezone(UTC) - first.astimezone(UTC)).total_seconds() == 23 * 3600
+
+
+@pytest.mark.parametrize(
+    ("first", "last"),
+    [
+        ("2026-12-11", "2026-12-10"),
+        ("bad", ""),
+        (None, ""),
+        ("20261210", ""),
+    ],
+)
+def test_invalid_period_is_refused(first: Any, last: Any) -> None:
+    with pytest.raises(rules.Refused, match="period"):
+        rules.period_bounds(first, last)
+
+
+@pytest.mark.parametrize("role", ["developer", "control"])
+def test_additional_navigation_is_under_checks_without_opening_control_audits(
+    monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    from web_harness import войти, подменить_двери, собрать
+
+    class Links(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__()
+            self.links: list[dict[str, Any]] = []
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            if tag == "a":
+                self.links.append(dict(attrs))
+
+    подменить_двери(monkeypatch, tenant=HQ_TENANT, role=role)
+    client = собрать(tenant="default").test_client()
+    войти(client)
+    result = client.get("/additional")
+    assert result.status_code == 200
+    html = result.get_data(as_text=True)
+    links = Links()
+    links.feed(html)
+    desktop = [
+        a
+        for a in links.links
+        if a.get("href", "").startswith("/additional?") and "sidenav__" in a.get("class", "")
+    ]
+    assert len(desktop) == 1
+    assert "sidenav__subitem" in desktop[0]["class"]
+    branch = html.split('<details class="sidenav__checks"', 1)[1].split("</details>", 1)[0]
+    assert " open" in branch.split(">", 1)[0]
+    assert ('href="/inspections?' in branch) == (role != "control")
+    assert ('href="/inspections/technical?' in branch) == (role != "control")
+    assert b"additional-registry.js" in result.data

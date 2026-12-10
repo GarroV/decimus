@@ -95,3 +95,48 @@ def test_assets_belong_to_the_run_and_partner_cannot_read(db_env: str) -> None:
             store.asset(image)
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             store.edit_template({"definition": spec()}, "partner")
+
+
+def test_registry_filters_template_and_inclusive_local_dates(
+    db_env: str, pg_dsn: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import psycopg
+
+    monkeypatch.setenv("TZ", "Europe/Belgrade")
+    with acting_space(HQ_TENANT):
+        template = store.edit_template({"definition": spec()}, "author")
+        other = store.edit_template(
+            {"definition": {**spec(), "title": "Other checklist"}}, "author"
+        )
+        store.publish(template, 1, "author")
+        store.publish(other, 1, "author")
+        times = [
+            "2026-12-09T22:59:59Z",
+            "2026-12-09T23:00:00Z",
+            "2026-12-10T22:59:59.999999Z",
+            "2026-12-10T23:00:00Z",
+        ]
+        ids = []
+        for i, stamp in enumerate(times):
+            run = store.start(
+                {"template_id": template, "subject": "Test " + str(i), "context": "A"},
+                "author",
+                "Author",
+            )
+            with psycopg.connect(pg_dsn) as conn:
+                conn.execute("update additional_runs set started_at=%s where id=%s", (stamp, run))
+            ids.append(run)
+        elsewhere = store.start(
+            {"template_id": other, "subject": "Other", "context": "A"}, "author", "Author"
+        )
+        with psycopg.connect(pg_dsn) as conn:
+            conn.execute(
+                "update additional_runs set started_at=%s where id=%s", (times[1], elsewhere)
+            )
+        got = store.runs(template_id=template, date_from="2026-12-10", date_to="2026-12-10")
+        assert {r["id"] for r in got} == set(ids[1:3])
+        assert store.runs(template_id=template, date_from="2030-01-01", date_to="2030-01-02") == []
+        store.archive(template, 1)
+        assert any(row["id"] == template for row in store.filter_templates())
+    with acting_space("partner-test"):
+        assert store.filter_templates() == []

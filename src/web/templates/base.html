@@ -192,8 +192,9 @@
             {% if not loop.first and item.group != loop.previtem.group %}<span class="sidenav__sep" aria-hidden="true"></span>{% endif %}
             {% if item.key == 'ratings' %}
               {% include '_ratings_branch.html' %}
-            {% elif item.key == 'registry' %}
+            {% elif item.key == 'registry' or (item.key == 'additional' and 'registry' not in sections|map(attribute='key')) %}
               {% include '_inspections_branch.html' %}
+            {% elif item.key == 'additional' %}
             {% elif item.path == current_path %}
               <span class="sidenav__current" aria-current="page" data-tour-group="{{ item.group }}" title="{{ title }}">{{ icon(item.icon) }}<span class="sidenav__label">{{ title }}</span>{{ section_dot(item.key) }}</span>
             {% elif item.key == current_key %}
@@ -342,6 +343,9 @@
     {#- Не больше пяти пунктов (D518, #686): девять разделов на 390px обрезали
         подписи. Сверх пяти — первые четыре и «Ещё» со списком остальных. -#}
     {%- set tabs = sections|selectattr('built')|list -%}
+    {%- if 'registry' in tabs|map(attribute='key') -%}
+      {%- set tabs = tabs|rejectattr('key', 'equalto', 'additional')|list -%}
+    {%- endif -%}
     {%- set main_tabs = tabs if tabs|length <= tabbar_max else tabs[:tabbar_max - 1] -%}
     {%- set more_tabs = [] if tabs|length <= tabbar_max else tabs[tabbar_max - 1:] -%}
     {%- macro tab(item, cls) -%}
@@ -351,12 +355,17 @@
          title="{{ t('section.' ~ item.key ~ '.title') }}">{{ icon(item.icon) }}<span>{{ t('section.' ~ item.key ~ '.title') }}</span>{{ section_dot(item.key) }}</a>
     {%- endmacro %}
     <nav class="tabbar" data-tour="tabbar" aria-label="{{ t('nav.sections') }}">
-      {% for item in main_tabs %}{% if item.key == 'registry' %}
+      {% for item in main_tabs %}{% if item.key in ('registry', 'additional') %}
       <details class="tabbar__more">
-        <summary class="tabbar__item{% if current_key == 'registry' %} is-current{% endif %}">{{ icon(item.icon) }}<span>{{ t('section.registry.title') }}</span></summary>
+        <summary class="tabbar__item{% if current_key in ('registry', 'additional') %} is-current{% endif %}">{{ icon('task') }}<span>{{ t('section.registry.title') }}</span></summary>
         <div class="tabbar__sheet">
+          {% if may('view.registry') %}
           {{ tab(item, 'tabbar__row') }}
           <a class="tabbar__row" href="{{ url('/inspections/technical') }}?lang={{ lang }}">{{ icon('task') }}<span>{{ t('technical.title') }}</span></a>
+          {% endif %}
+          {% if may('view.additional') %}
+          <a class="tabbar__row{% if current_key == 'additional' %} is-current{% endif %}" href="{{ url('/additional') }}?lang={{ lang }}">{{ icon('check') }}<span>{{ t('section.additional.title') }}</span></a>
+          {% endif %}
         </div>
       </details>
       {% else %}{{ tab(item, 'tabbar__item') }}{% endif %}{% endfor %}
