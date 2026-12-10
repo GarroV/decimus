@@ -68,7 +68,7 @@ def test_corrections_evidence_review_history_and_roles(
     assert "Нужно исправить" in html and "Закрыто 0 из 1" in html
     assert html.count("data-repair-work ") == 1  # Одна работа прямо у исходной находки.
     assert 'id="inspection-repairs"' not in html
-    assert "Добавить подтверждение" in html
+    assert "repair-compose" in html and "Прикрепить" in html
     folded = partner.get(f"/inspections/{inspection}").text
     assert "Работа с нарушением" in folded
     assert 'class="repair-work__body"' not in folded

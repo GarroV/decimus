@@ -87,7 +87,7 @@
     var region = section || root;
     var payload = new FormData(form);
     form.setAttribute("aria-busy", "true");
-    var buttons = Array.from(form.querySelectorAll("button[type=submit], [data-work-choose]"));
+    var buttons = Array.from(form.querySelectorAll("button[type=submit], [data-work-choose], [data-repair-clear]"));
     buttons.forEach(function (button) { button.disabled = true; });
     fetch(form.action, {
       method: "POST", body: payload, credentials: "same-origin", headers: { "X-Panel": "1" }
