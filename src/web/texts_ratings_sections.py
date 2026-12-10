@@ -7,6 +7,29 @@
 from __future__ import annotations
 
 SECTION_TEXTS: dict[str, dict[str, str]] = {
+    "ratings.countries.label": {"ru": "Страны", "en": "Countries"},
+    "ratings.countries.all": {"ru": "Все страны", "en": "All countries"},
+    "ratings.countries.selected": {"ru": "Выбрано: {n}", "en": "Selected: {n}"},
+    "ratings.countries.search": {"ru": "Найти страну", "en": "Find a country"},
+    "ratings.countries.choose_all": {"ru": "Выбрать все", "en": "Select all"},
+    "ratings.countries.clear": {"ru": "Снять выбор", "en": "Clear selection"},
+    "ratings.overview.metrics": {"ru": "РС и РКО", "en": "RS and CER"},
+    "ratings.overview.changes": {"ru": "Изменения рейтингов", "en": "Rating changes"},
+    "ratings.overview.breakdown": {"ru": "Разбивка рейтингов", "en": "Rating breakdown"},
+    "ratings.overview.countries": {"ru": "По странам", "en": "By country"},
+    "ratings.overview.units": {"ru": "По пиццериям", "en": "By pizzeria"},
+    "ratings.critical.explain": {
+        "ru": (
+            "Критические нарушения отбираются по правилам контроля. "
+            "Число показывает записи в списке. "
+            "Откройте его, чтобы увидеть пиццерии, формулировки и число случаев."
+        ),
+        "en": (
+            "Critical violations follow the control rules. "
+            "The number counts list entries. "
+            "Open the list for pizzerias, descriptions and case counts."
+        ),
+    },
     "ratings.sec.matrix": {"ru": "Сводная таблица", "en": "Weekly matrix"},
     "ratings.help.matrix": {
         "ru": (
@@ -105,8 +128,8 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
     "ratings.src.avg.sub": {"ru": "пиццерий: {n}", "en": "pizzerias: {n}"},
     "ratings.src.viol": {"ru": "Нарушений", "en": "Violations"},
     "ratings.src.viol.sub": {"ru": "на проверку {x}", "en": "per check {x}"},
-    "ratings.src.hard": {"ru": "Хард", "en": "Hard"},
-    "ratings.src.hard.sub": {"ru": "пиццерий с хардом: {n}", "en": "pizzerias with hard: {n}"},
+    "ratings.src.hard": {"ru": "Критические нарушения", "en": "Critical violations"},
+    "ratings.src.hard.sub": {"ru": "Пиццерий: {n}", "en": "Pizzerias: {n}"},
     "ratings.src.checked": {"ru": "Проверено", "en": "Checked"},
     "ratings.src.checked.of": {"ru": "{n} из {m}", "en": "{n} of {m}"},
     "ratings.src.checked.sub": {"ru": "работающих пиццерий", "en": "working pizzerias"},
@@ -117,11 +140,11 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
         "en": "Pizzeria page in the Dodo IS rating (opens in a new tab)",
     },
     "ratings.src.col.violations": {"ru": "Нарушений", "en": "Violations"},
-    "ratings.src.col.hard": {"ru": "Хард", "en": "Hard"},
+    "ratings.src.col.hard": {"ru": "Критические", "en": "Critical"},
     "ratings.src.col.units": {"ru": "Пиццерий", "en": "Pizzerias"},
     "ratings.src.top": {"ru": "Лучшие 10", "en": "Top 10"},
     "ratings.src.bottom": {"ru": "Худшие 10", "en": "Bottom 10"},
-    "ratings.src.hard.title": {"ru": "Хард-нарушения", "en": "Hard violations"},
+    "ratings.src.hard.title": {"ru": "Критические нарушения", "en": "Critical violations"},
     "ratings.agg.tiles": {"ru": "Площадки", "en": "Platforms"},
     "ratings.agg.tile.sub": {"ru": "привязано {n} из {m}", "en": "linked {n} of {m}"},
     "ratings.agg.by_country": {"ru": "Страна × площадка", "en": "Country × platform"},

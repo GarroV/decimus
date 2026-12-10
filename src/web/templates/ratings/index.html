@@ -22,15 +22,16 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-d746.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-trends.css') }}">
 {% if section_key == 'matrix' %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-matrix.css') }}">{% endif %}
+<script src="{{ url_for('static', filename='ratings-countries.js') }}" data-swap-safe defer></script>
 <script src="{{ url_for('static', filename='decimus-rt-d746.js') }}" data-swap-safe defer></script>
 <script src="{{ url_for('static', filename='decimus-rt.js') }}" data-swap-safe defer></script>{% endblock %}
 
 {% from "_info_tip.html" import fresh_tip %}
 {% from "ratings/_period.html" import period_lists with context %}
-{% from "_compact.html" import strip, scope_menu with context %}
+{% from "_compact.html" import strip with context %}
 {#- Адрес этого раздела с другим срезом или периодом; открытая страна «Агрегаторов» едет дальше. -#}
 {% macro href(group, value=none, period=selection.period.key, actual=actual_period) -%}
-  {{ url(ratings_path) }}/{{ section_key }}?group={{ group }}{% if value %}&amp;value={{ value|urlencode }}{% endif %}&amp;period={{ period|urlencode }}&amp;lang={{ lang }}{% if period_context %}&amp;period_context={{ period_context|urlencode }}{% endif %}&amp;scope={{ personal_scope.mode }}{% if actual %}&amp;actual_period={{ actual }}{% endif %}{% if section_key == 'violations' %}&amp;kind={{ src.kind }}{% endif %}{% if open_country %}&amp;country={{ open_country|urlencode }}{% endif %}{% if section_key == 'matrix' %}&amp;matrix_view={{ matrix_mode }}{% endif %}
+  {{ url(ratings_path) }}/{{ section_key }}?group={{ group }}{% if value %}&amp;value={{ value|urlencode }}{% endif %}&amp;period={{ period|urlencode }}&amp;lang={{ lang }}{% if period_context %}&amp;period_context={{ period_context|urlencode }}{% endif %}&amp;scope={{ personal_scope.mode }}{% if actual %}&amp;actual_period={{ actual }}{% endif %}{% if section_key == 'violations' %}&amp;kind={{ src.kind }}{% endif %}{% if open_country %}&amp;country={{ open_country|urlencode }}{% endif %}{% if section_key == 'matrix' %}&amp;matrix_view={{ matrix_mode }}{% endif %}{% if section_key == 'overview' %}&amp;overview_view={{ overview_view }}{% endif %}{% if personal_scope.query is not none %}&amp;countries={{ personal_scope.query|urlencode }}{% endif %}
 {%- endmacro %}
 
 {% block body %}
@@ -50,6 +51,9 @@
     <input type="hidden" name="group" value="{{ selection.group }}">
     <input type="hidden" name="lang" value="{{ lang }}">
     <input type="hidden" name="scope" value="{{ personal_scope.mode }}">
+    {% if personal_scope.query is not none %}<input type="hidden" name="countries" value="{{ personal_scope.query }}">{% endif %}
+    {% if section_key == 'overview' %}<input type="hidden" name="overview_view" value="{{ overview_view }}">{% endif %}
+    {% if selection.group == 'country' %}<input type="hidden" name="value" value="{{ selection.value }}">{% endif %}
     {% if section_key == 'violations' %}<input type="hidden" name="kind" value="{{ src.kind }}">{% endif %}
     {% if section_key == 'matrix' %}<input type="hidden" name="matrix_view" value="{{ matrix_mode }}">{% endif %}
     {% if open_country %}<input type="hidden" name="country" value="{{ open_country }}">{% endif %}
@@ -57,8 +61,8 @@
       <span class="rt-field__label">{{ t('ratings.group') }}</span>
       {# Срез — выпадающий список, а не ряд кнопок (D611): значение пункта — адрес среза. #}
       <select class="pickselect" data-pick-nav aria-label="{{ t('ratings.group') }}">
-        {% for g in (('imf', 'cluster', 'developer', 'country') if may_see_developers else ('imf', 'cluster', 'country')) %}
-        <option value="{{ href(g) }}"{% if selection.group == g %} selected{% endif %}>{{ t('ratings.group.' ~ g) }}</option>
+        {% for g in (('imf', 'cluster', 'developer') if may_see_developers else ('imf', 'cluster')) %}
+        <option value="{{ href(g) }}"{% if selection.group == g or (g == 'imf' and selection.group == 'country') %} selected{% endif %}>{{ t('ratings.group.' ~ g) }}</option>
         {% endfor %}
       </select>
     </div>
@@ -73,12 +77,6 @@
       {% if choices.developers %}<select class="input input--sm" name="value">
         {% for d in choices.developers %}<option value="{{ d }}"{% if d == selection.value %} selected{% endif %}>{{ d }}</option>{% endfor %}
       </select>{% else %}<span class="rt-head__meta">{{ t('ratings.empty.countries') }}</span>{% endif %}
-    </label>
-    {% elif selection.group == 'country' %}
-    <label class="rt-field rt-field--grow"><span class="rt-field__label">{{ t('ratings.group.country') }}</span>
-      <select class="input input--sm" name="value">
-        {% for c in choices.countries %}<option value="{{ c.code }}"{% if c.code == selection.value %} selected{% endif %}>{{ country_name(c.code) }}</option>{% endfor %}
-      </select>
     </label>
     {% endif %}
     <div class="rt-field">
@@ -109,15 +107,11 @@
   </form>
 
 
-  {% set scope_countries = [] %}
-  {% for c in personal_countries %}{% set _ = scope_countries.append((c.code, country_name(c.code))) %}{% endfor %}
-  {{ scope_menu(personal_scope.mode, section_url(section_key, scope_view='mine'), section_url(section_key, scope_view='all'), scope_countries, personal_scope.saved, personal_next) }}
+  {% include 'ratings/_country_picker.html' %}
   {% endcall %}
   {% if section_key in ('rs', 'rko') %}{% include 'ratings/_period_tiles.html' %}{% endif %}
   </div>
-  {% if country_card %}<nav class="rt-country-topics" aria-label="{{ t('ratings.d746.country_topics') }}">
-    {% for topic in ('overview','rs','rko','maps','agg','clients','violations') %}<a href="{{ country_topic_url(selected_country, topic) }}"{% if topic == section_key %} aria-current="page"{% endif %}>{{ t('ratings.sec.' ~ topic) }}</a>{% endfor %}
-  </nav>{% endif %}
+
 
   {% if notice %}<div class="note note--ok"><div><div class="note__title">{{ notice }}</div></div></div>{% endif %}
   {% if failure %}<div class="note note--error"><div><div class="note__title">{{ failure }}</div></div></div>{% endif %}

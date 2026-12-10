@@ -144,3 +144,53 @@
 .rt-d746 .pk-tile__head .pk-tile__label { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .rt-d746 .pk-tile__head .info-tip { flex:none; }
 .rt-periods-empty { margin:0; color:var(--ink-3); font-size:var(--fs-meta); }
+/* One country picker, with an explicit Apply step and no personal/all submenu. */
+.rt-country-filter { min-width:0; }
+.rt-country-picker { position:relative; }
+.rt-country-picker > summary { min-width:150px; max-width:240px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; list-style:none; }
+.rt-country-picker > summary::-webkit-details-marker { display:none; }
+.rt-country-picker > summary::after { content:'⌄'; color:var(--ink-3); }
+.rt-country-pop { position:absolute; z-index:40; right:0; top:calc(100% + 6px); width:300px; max-width:calc(100vw - 32px); box-sizing:border-box; padding:12px; border:1px solid var(--line-control); border-radius:var(--r-block); background:var(--surface); box-shadow:var(--sh-lg); }
+.rt-country-actions { display:flex; justify-content:space-between; gap:12px; padding:10px 0 6px; }
+.rt-country-actions button { appearance:none; border:0; background:none; padding:2px 0; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; }
+.rt-country-list { border:0; padding:0; margin:0; max-height:280px; overflow:auto; }
+.rt-country-list label { display:flex; align-items:center; gap:10px; padding:7px 4px; border-radius:var(--r-control); color:var(--ink); font-size:13px; cursor:pointer; }
+.rt-country-list label:hover { background:var(--surface-2); }
+.rt-country-list label[hidden] { display:none; }
+.rt-country-list input { accent-color:var(--accent); width:16px; height:16px; margin:0; flex-shrink:0; }
+.rt-country-footer { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:10px; margin-top:6px; border-top:1px solid var(--line); font-size:12px; color:var(--ink-3); }
+/* Compact overview: two score cards and a light comparison summary. */
+.rt-overview { gap:16px; }
+.rt-overview > .rt-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:12px; }
+.rt-overview-card { display:block; grid-row:auto; padding:14px 16px; }
+.rt-overview-card .pk-block__head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.rt-overview-card .pk-block__title { font-size:13px; line-height:1.4; }
+.rt-overview-card__score { font-size:26px; flex-shrink:0; white-space:nowrap; }
+.rt-overview-card__score .rt-delta { font-size:12px; margin-left:6px; }
+.rt-overview-facts { margin-top:12px; padding-top:10px; gap:12px; }
+.rt-overview-facts dt { font-size:12px; }
+.rt-overview-facts dd { font-size:16px; }
+.rt-overview-facts small { display:inline; margin-left:5px; white-space:nowrap; font-size:11px; }
+.rt-overview-summary { display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px; font-size:12px; color:var(--ink-2); }
+.rt-overview-summary strong { color:var(--ink); padding-left:4px; }
+.rt-overview-summary__meta { margin-left:auto; color:var(--ink-3); }
+.rt-overview-tabs { display:flex; gap:16px; border-bottom:1px solid var(--line); }
+.rt-overview-tabs a { padding:7px 0; color:var(--ink-2); font-size:13px; border-bottom:2px solid transparent; }
+.rt-overview-tabs a[aria-current] { color:var(--accent); border-bottom-color:var(--accent); font-weight:var(--w-semibold); }
+.rt-overview [data-overview-sort] > .pk-block__head { padding:12px 16px; }
+.rt-overview-scale { padding:8px 16px; font-size:11px; }
+.rt-overview-unit-country { display:block; font-size:11px; font-weight:var(--w-regular); color:var(--ink-3); margin-top:3px; }
+#critical-violations { scroll-margin-top:20px; }
+@media (max-width:719px) {
+ .rt-country-pop { position:fixed; top:120px; left:16px; right:16px; width:auto; max-width:none; }
+ .rt-country-list { max-height: min(320px, 48dvh); }
+ .rt-overview > .rt-pair { grid-template-columns:minmax(0,1fr); }
+ .rt-overview-card { padding:12px; }
+ .rt-overview-facts { gap:8px; }
+ .rt-overview-facts small { display:block; margin-left:0; }
+ .rt-overview-summary__meta { margin-left:0; }
+}
+.rt-country-list legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.rt-critical-label { display:flex; align-items:center; gap:5px; }
+.rt-overview [data-overview-sort] .pk-block__title { text-transform:none; letter-spacing:normal; font-size:14px; }
+.rt-country-pop > .input { width:100%; min-width:0; max-width:none; box-sizing:border-box; }
