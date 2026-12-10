@@ -136,7 +136,7 @@ Flask-приложение управляющей компании и партн
 Страница = модуль с маршрутами (`install` или `_register_*` в `app.py`) + шаблон в
 `src/web/templates/<раздел>/` + тексты в `texts_<раздел>.py`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,quality_page,quality_cells}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_cells}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/action_plans.py` | Экшн-планы в вебе: вкладка «Экшн-планы» раздела «Действия» (волна 2, D263–D274, D526) |
@@ -196,6 +196,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/ratings_calendar.py` | Период раздела «Рейтинги»: «‹ 2026 Q3 ›», по щелчку — календарь «с — по» |
 | `src/web/ratings_freshness.py` | Таблица свежести под значком «?» у заголовка «Рейтингов» (D659) |
 | `src/web/ratings_line.py` | График средних раздела «Рейтинги» (D396): линия по периодам рейтинга |
+| `src/web/ratings_matrix.py` | Presentation hierarchy for the weekly rating matrix, using existing rating scope |
 | `src/web/ratings_nav.py` | Разделы «Рейтингов» и подменю в общей навигации (D660) |
 | `src/web/ratings_platforms.py` | Разделы «Агрегаторы» и «Карты» (D660): охват пиццерий площадками |
 | `src/web/ratings_risk.py` | Раздел «Пиццерии в зоне риска» (D658): собирает источники и отдаёт общий список |
@@ -213,6 +214,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/to_inspect.py` | «Где не проведено» на «Проверках» (D399; D418, D466, D497 — переезды; D501 — вернулся сюда) |
 | `src/web/training_page.py` | Экран «Обучение»: обученность пиццерий по данным iSpring (D574, D575, D578, #906) |
+| `src/web/training_roles_view.py` | Разрез экрана «Обучение» по должностям: ячейки матрицы, воронка пиццерии, материалы |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_add.py` | Новая пиццерия из веб-админки: экран страны → «Добавить пиццерию» (#437, D240) |
 | `src/web/unit_card.py` | Карточка точки: где пиццерия сейчас, куда движется и что у неё не чинится |
@@ -1030,6 +1032,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/ratings/maps_link.py` | Связь филиала Pointer с пиццерией Dodo — по координатам |
 | `src/ratings/maps_reviews.py` | Оценки на картах поштучно: загрузка из Pointer `/reviews` и сверка со счётчиком карточки |
 | `src/ratings/matching.py` | Сопоставление пиццерии рейтинга без id (D323): нормализация, разбор, допуск опечаток |
+| `src/ratings/matrix.py` | Weekly RKO matrix: countries, pizzerias and saved restaurant/delivery collection |
 | `src/ratings/model.py` | Общие типы рейтингов РС и РКО: что разборщики отдают импортёру |
 | `src/ratings/periods.py` | Период отчёта: месяц, квартал, период рейтинга РС (спека «Словарь», решение плана 12) или произвольный отрезок «с — по» из календаря |
 | `src/ratings/pointer.py` | Клиент Pointer API: сети и филиалы с текущими оценками на картах |
@@ -1147,6 +1150,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/tenants.py` | Код тенанта управляющей компании и перевод старого кода (D234, #439) |
 | `src/domain/timing.py` | Server visit timestamps; elapsed time is derived once from the primary pair |
 | `src/domain/training_metrics.py` | Метрики экрана «Обучение» — определения в одном месте (D574, D575, #906; docs/20-training.md) |
+| `src/domain/training_roles.py` | Должности экрана «Обучение»: курс → должность по названию и нормы (docs/20-training.md) |
 | `src/domain/translation.py` | Поля методики, заполненные не на том языке, на котором их напечатают (T186) |
 | `src/domain/uncovered.py` | Накопитель непокрытых формулировок — случай, когда записи не появилось |
 | `src/domain/unit_change.py` | Сменить пиццерию начатой проверки (D628) |

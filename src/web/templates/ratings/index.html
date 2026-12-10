@@ -21,6 +21,7 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-d746.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-trends.css') }}">
+{% if section_key == 'matrix' %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-rt-matrix.css') }}">{% endif %}
 <script src="{{ url_for('static', filename='decimus-rt-d746.js') }}" data-swap-safe defer></script>
 <script src="{{ url_for('static', filename='decimus-rt.js') }}" data-swap-safe defer></script>{% endblock %}
 
@@ -29,7 +30,7 @@
 {% from "_compact.html" import strip, scope_menu with context %}
 {#- Адрес этого раздела с другим срезом или периодом; открытая страна «Агрегаторов» едет дальше. -#}
 {% macro href(group, value=none, period=selection.period.key, actual=actual_period) -%}
-  {{ url(ratings_path) }}/{{ section_key }}?group={{ group }}{% if value %}&amp;value={{ value|urlencode }}{% endif %}&amp;period={{ period|urlencode }}&amp;lang={{ lang }}{% if period_context %}&amp;period_context={{ period_context|urlencode }}{% endif %}&amp;scope={{ personal_scope.mode }}{% if actual %}&amp;actual_period={{ actual }}{% endif %}{% if section_key == 'violations' %}&amp;kind={{ src.kind }}{% endif %}{% if open_country %}&amp;country={{ open_country|urlencode }}{% endif %}
+  {{ url(ratings_path) }}/{{ section_key }}?group={{ group }}{% if value %}&amp;value={{ value|urlencode }}{% endif %}&amp;period={{ period|urlencode }}&amp;lang={{ lang }}{% if period_context %}&amp;period_context={{ period_context|urlencode }}{% endif %}&amp;scope={{ personal_scope.mode }}{% if actual %}&amp;actual_period={{ actual }}{% endif %}{% if section_key == 'violations' %}&amp;kind={{ src.kind }}{% endif %}{% if open_country %}&amp;country={{ open_country|urlencode }}{% endif %}{% if section_key == 'matrix' %}&amp;matrix_view={{ matrix_mode }}{% endif %}
 {%- endmacro %}
 
 {% block body %}
@@ -50,6 +51,7 @@
     <input type="hidden" name="lang" value="{{ lang }}">
     <input type="hidden" name="scope" value="{{ personal_scope.mode }}">
     {% if section_key == 'violations' %}<input type="hidden" name="kind" value="{{ src.kind }}">{% endif %}
+    {% if section_key == 'matrix' %}<input type="hidden" name="matrix_view" value="{{ matrix_mode }}">{% endif %}
     {% if open_country %}<input type="hidden" name="country" value="{{ open_country }}">{% endif %}
     <div class="rt-field">
       <span class="rt-field__label">{{ t('ratings.group') }}</span>
@@ -123,6 +125,7 @@
   {% if no_countries %}
     <div class="rt-empty">{{ t('ratings.empty.countries') }}</div>
   {% elif section_key == 'overview' %}{% include 'ratings/_s_overview.html' %}
+  {% elif section_key == 'matrix' %}{% include 'ratings/_s_matrix.html' %}
   {% elif section_key == 'violations' %}{% include 'ratings/_s_violations.html' %}
   {% elif section_key in ('rs', 'rko') %}{% include "ratings/_s_source.html" %}
   {% elif section_key == 'inspections' %}{% include '_inspection_timeline.html' %}

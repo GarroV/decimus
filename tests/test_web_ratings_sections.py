@@ -20,6 +20,7 @@ from src.web.ratings_risk import CombinedRisk
 
 РАЗДЕЛЫ = (
     "overview",
+    "matrix",
     "rs",
     "rko",
     "clients",
@@ -35,7 +36,7 @@ from src.web.ratings_risk import CombinedRisk
 
 def _подменю(html: str) -> list[tuple[str, bool]]:
     """Пункты подменю в порядке на странице: (раздел из адреса, текущий ли)."""
-    блок = re.search(r'<nav class="sidenav__sub".*?</nav>', html, flags=re.S)
+    блок = re.search(r'<nav class="sidenav__sub"[^>]*data-rt-subnav.*?</nav>', html, flags=re.S)
     assert блок, "подменю нет на странице"
     пункты = re.findall(r'<a class="sidenav__subitem([^"]*)" href="/ratings/(\w+)\?', блок.group(0))
     return [(раздел, "is-on" in классы) for классы, раздел in пункты]
@@ -367,7 +368,7 @@ def test_точка_свежести_в_подменю_и_строка_в_шап
     monkeypatch.setattr(screen.ratings_freshness, "read_rows", lambda now: rows)
     html = получить(monkeypatch, "/ratings/rs")
 
-    блок = re.search(r'<nav class="sidenav__sub".*?</nav>', html, flags=re.S)
+    блок = re.search(r'<nav class="sidenav__sub"[^>]*data-rt-subnav.*?</nav>', html, flags=re.S)
     assert блок
     assert re.search(r'РС\)</span><i class="rt-fdot rt-fdot--fresh"', блок.group(0))
     assert re.search(r'Карты</span><i class="rt-fdot rt-fdot--lag"', блок.group(0))

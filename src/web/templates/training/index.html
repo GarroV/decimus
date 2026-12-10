@@ -29,6 +29,8 @@
   <span class="tr-bar" role="img" aria-label="{{ '—' if pct is none else '%.1f'|format(pct) ~ '%' }}"><span class="tr-bar__fill" style="width: {{ 0 if pct is none else [pct, 100]|min|round(1) }}%"></span></span>
 {% endmacro %}
 
+{% macro mxcell(c) %}<span class="tr-cell tr-cell--{{ c.band }}"><b>{{ c.pct }}</b>{% if c.sub %}<small>{{ c.sub }}</small>{% endif %}</span>{% endmacro %}
+
 {% block pick_work %}
 {% if not view %}
   <section class="pk-block tr-empty">
@@ -63,9 +65,11 @@
   {% endcall %}
 
 
+  <p class="tr-norms">{{ t('training.norms') }}</p>
+
   {% call pick_tiles(5) %}
     {% for tile in tiles %}
-      {{ pick_tile(tile.label, tile.value, tile.sub, tile.hint) }}
+      {% call pick_tile(tile.label, '', tile.sub, tile.hint) %}<span class="tr-v{% if tile.band %} tr-v--{{ tile.band }}{% endif %}">{{ tile.value }}</span>{% endcall %}
     {% endfor %}
   {% endcall %}
 
@@ -74,23 +78,68 @@
   {% endif %}
 
   {% if rows %}
-    {% call pick_block(rows_title, '', rows|length) %}
-      <div class="tr-table">
+    {% call pick_block(rows_title, t('training.block.matrix_hint'), rows|length) %}
+      <div class="tr-mx-wrap">
+        <table class="tr-mx">
+          <thead><tr>
+            <th class="tr-mx__name">{{ t('training.col.name') }}</th>
+            <th>{{ t('training.col.all') }}</th>
+            {% for c in cols %}<th><a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.title }}</a></th>{% endfor %}
+            <th>{{ t('training.col.not_started') }}</th>
+          </tr></thead>
+          <tbody>
+            {% if total_row %}
+              <tr class="tr-mx__total">
+                <td class="tr-mx__name"><b>{{ total_row.title }}</b><small>{{ t('training.total') }}</small></td>
+                <td>{{ mxcell(total_row.all) }}</td>
+                {% for c in total_row.cells %}<td>{{ mxcell(c) }}</td>{% endfor %}
+                <td class="tr-num{% if total_row.not_started %} tr-num--warn{% endif %}">{{ total_row.not_started }}</td>
+              </tr>
+            {% endif %}
+            {% for r in rows %}
+              <tr class="tr-mx__row">
+                <td class="tr-mx__name"><a href="{{ r.href }}"><b>{{ r.title }}</b></a>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</td>
+                <td>{{ mxcell(r.all) }}</td>
+                {% for c in r.cells %}<td>{{ mxcell(c) }}</td>{% endfor %}
+                <td class="tr-num{% if r.not_started %} tr-num--warn{% endif %}">{{ r.not_started }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endcall %}
+  {% endif %}
+
+  {% if funnel %}
+    {% call pick_block(t('training.block.roles'), t('training.block.roles_hint'), funnel|length) %}
+      <div class="tr-legend">
+        <span><i class="tr-dot tr-dot--done"></i>{{ t('training.legend.done') }}</span>
+        <span><i class="tr-dot tr-dot--started"></i>{{ t('training.legend.started') }}</span>
+        <span><i class="tr-dot"></i>{{ t('training.legend.not_started') }}</span>
+      </div>
+      <div class="tr-table tr-table--roles">
         <div class="tr-table__head">
-          <span>{{ t('training.col.name') }}</span>
-          <span>{{ t('training.col.trained') }}</span>
-          <span class="tr-num">{{ t('training.col.assigned') }}</span>
-          <span class="tr-num">{{ t('training.col.overdue') }}</span>
+          <span>{{ t('training.col.role') }}</span>
+          <span>{{ t('training.col.funnel') }}</span>
+          <span class="tr-num">{{ t('training.col.trained') }}</span>
+          <span class="tr-num">{{ t('training.col.not_started') }}</span>
+          <span>{{ t('training.col.article') }}</span>
         </div>
-        {% for r in rows %}
-          <a class="tr-table__row" href="{{ r.href }}">
-            <span class="tr-name"><b>{{ r.title }}</b>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</span>
-            <span class="tr-trained">{{ bar(r.pct) }}<span class="tr-pct">{{ '—' if r.pct is none else '%.1f'|format(r.pct) ~ '%' }}</span></span>
-            <span class="tr-num">{{ r.assigned }}</span>
-            <span class="tr-num{% if r.overdue %} tr-num--warn{% endif %}">{{ r.overdue }}</span>
-          </a>
+        {% for f in funnel %}
+          <div class="tr-table__row">
+            <span class="tr-name"><b>{{ f.title }}</b></span>
+            <span class="tr-funnel" role="img" aria-label="{{ f.assigned }} → {{ f.started }} → {{ f.completed }}">
+              <span class="tr-funnel__st" style="width: {{ f.started_w }}%"></span>
+              <span class="tr-funnel__dn" style="width: {{ f.done_w }}%"></span>
+              <span class="tr-funnel__n">{{ f.assigned }} → {{ f.started }} → {{ f.completed }}</span>
+            </span>
+            <span class="tr-num">{{ mxcell(f.cell) }}</span>
+            <span class="tr-num{% if f.not_started %} tr-num--warn{% endif %}">{{ f.not_started }}</span>
+            <span><a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.article }} ↗</a></span>
+          </div>
         {% endfor %}
       </div>
+      <p class="pk-note tr-cut">{{ t('training.people_note') }}</p>
     {% endcall %}
   {% endif %}
 
@@ -99,6 +148,7 @@
       <div class="tr-table tr-table--courses">
         <div class="tr-table__head">
           <span>{{ t('training.block.courses') }}</span>
+          <span>{{ t('training.col.role') }}</span>
           <span class="tr-num">{{ t('training.col.assigned') }}</span>
           <span>{{ t('training.col.completed') }}</span>
           <span class="tr-num">{{ t('training.col.overdue') }}</span>
@@ -107,6 +157,7 @@
         {% for c in courses %}
           <div class="tr-table__row">
             <span class="tr-name"><b>{{ c.title }}</b></span>
+            <span class="tr-role">{{ c.role or '—' }}</span>
             <span class="tr-num">{{ c.assigned }}</span>
             <span class="tr-trained">{{ bar(c.pct) }}<span class="tr-pct">{{ c.pct_text }}</span></span>
             <span class="tr-num{% if c.overdue %} tr-num--warn{% endif %}">{{ c.overdue }}</span>
@@ -133,5 +184,14 @@
       </div>
     {% endcall %}
   {% endif %}
+  {% call pick_block(t('training.block.kb'), t('training.block.kb_hint'), articles|length) %}
+    <div class="tr-kb">
+      {% for a in articles %}
+        <a class="tr-kb__card{% if a.first %} tr-kb__card--first{% endif %}" href="{{ a.url }}" target="_blank" rel="noopener">
+          <small>{{ a.kicker }}</small><b>{{ a.title }}</b>
+        </a>
+      {% endfor %}
+    </div>
+  {% endcall %}
 {% endif %}
 {% endblock %}
