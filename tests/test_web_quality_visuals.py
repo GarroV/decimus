@@ -27,6 +27,12 @@ def test_variant_keeps_scope_period_and_detail_access(ук: FlaskClient, variant
     assert "country=PL" in html and "variant=map" in html
     # Чужая страна не появляется в новом сравнении и карте.
     assert "Russia" not in html
+    # Метрики и методика открыты без раскрытия подробной таблицы во всех вариантах.
+    visible = html.split('id="quality-details"', 1)[0]
+    assert 'class="qa-method-visible"' in visible
+    assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
+    assert "Pizzeria total =" in visible
+    assert "Average included customer experience weights" in visible
 
 
 @pytest.mark.parametrize("variant", quality_visuals.VARIANTS)
@@ -59,6 +65,7 @@ def test_weak_audit_is_visible_even_with_high_total_and_missing_data(чтени�
     assert focus["total"] == "4.70"
     assert focus["state"] == "risk"
     assert not focus["plottable"]
+    assert focus["explain"]["audit_below100"] == 1
 
 
 def test_zero_is_a_real_map_coordinate_and_partial_data_is_not_success(чтения: None) -> None:
@@ -68,6 +75,18 @@ def test_zero_is_a_real_map_coordinate_and_partial_data_is_not_success(чтен�
     focus = _model(чтения, score="5")["focus"]
     assert focus["complete"] < focus["units"]
     assert focus["state"] == "missing"
+
+
+def test_metric_weights_and_coverage_are_taken_from_the_source(чтения: None) -> None:
+    focus = _model(чтения)["focus"]
+    assert focus["explain"]["formula_weights"] == ["50%", "25%", "25%"]
+    metrics = {m["key"]: m for m in focus["explain"]["metrics"]}
+    assert metrics["rko"]["coverage"] == 2
+    assert metrics["rko"]["used"] == 2
+    assert metrics["rko"]["raw"] == "85.4"
+    assert metrics["kr"]["coverage"] == 1
+    assert metrics["aggs"]["coverage"] == 1
+    assert metrics["aggs"]["used"] == 1
 
 
 def test_map_zoom_does_not_move_measurements_and_full_scale_is_available(чтения: None) -> None:

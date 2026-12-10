@@ -13,6 +13,7 @@ from typing import Any
 
 from src.ratings.quality_data import CountryHealth, UnitHealth
 
+from . import quality_evidence
 from .quality_cells import num
 from .texts import t
 
@@ -24,7 +25,13 @@ def tone(value: Decimal | None) -> str:
     """Предварительная подсветка; пустое значение никогда не становится зелёным."""
     if value is None:
         return "missing"
-    return "risk" if value < 4 else "watch" if value < Decimal("4.5") else "good"
+    return (
+        "risk"
+        if value < quality_evidence.LOW
+        else "watch"
+        if value < quality_evidence.TARGET
+        else "good"
+    )
 
 
 def _blocks(values: Mapping[str, Decimal | None], lang: str, audit: bool) -> list[dict[str, Any]]:
@@ -101,6 +108,9 @@ def build(
         issues.sort(key=lambda u: (u["priority"], u["name"]))
         total = country.values.get("total") if audit else None
         old = before.get(code)
+        explanation = quality_evidence.build(country, old, lang, audit)
+        for block in blocks:
+            block.update(explanation["block_info"][block["key"]])
         previous = old.values.get("total") if old and audit else None
         movement = None if total is None or previous is None else total - previous
         href = link(code)
@@ -122,6 +132,7 @@ def build(
                 "partial": partial,
                 "carried": carried,
                 "issues": issues,
+                "explain": explanation,
                 "weakest": min(
                     (b for b in blocks if b["value"] is not None),
                     key=lambda b: b["value"],

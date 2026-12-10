@@ -2,6 +2,7 @@
   <div><h2>{{ t('quality.visual.compare_title') }}</h2><p>{{ t('quality.visual.compare_note') }}</p></div>
   <div class="qa-compare-focus"><span>{{ t('quality.visual.focus') }}</span><strong>{{ focus.title }} <b>{{ focus.total }}/5</b></strong><span>{{ focus.status }}</span></div>
 </header>
+{{ why(focus) }}
 <div class="qa-lanes">
 {% for b in focus.blocks %}
   <section class="qa-lane">
@@ -19,12 +20,7 @@
   </section>
 {% endfor %}
 </div>
+{% include 'quality/_evidence.html' %}
 <div class="qa-compare-bottom">
-  <section><h3>{{ focus.title }}: {{ focus.status|lower }}</h3>
-    <p>{{ t('quality.visual.verdict.' ~ focus.state) }}</p>
-    {% if focus.partial %}<p>{{ t('quality.visual.partial', n=focus.partial) }}</p>{% endif %}
-    {% if focus.carried %}<p>{{ t('quality.visual.carried', n=focus.carried) }}</p>{% endif %}
-    {% if not show_audit %}<p>{{ t('quality.visual.restricted') }}</p>{% endif %}
-  </section>
   {{ issues(focus) }}
 </div>

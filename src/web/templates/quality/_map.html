@@ -27,11 +27,11 @@
   </section>
   <aside class="qa-map-focus qa-signal--{{ focus.state }}"><p class="qa-muted">{{ t('quality.visual.focus') }}</p><h2>{{ focus.title }}</h2>
     <p class="qa-verdict">{{ focus.status }}</p>
+    {{ why(focus) }}
     {{ score(focus) }}
     {{ blocks(focus) }}
-    {% if focus.partial %}<p>{{ t('quality.visual.partial', n=focus.partial) }}</p>{% endif %}
-    {% if focus.carried %}<p>{{ t('quality.visual.carried', n=focus.carried) }}</p>{% endif %}
     <a href="{{ focus.detail_href }}">{{ t('quality.visual.unit_detail') }}</a>
   </aside>
 </div>
+{% include 'quality/_evidence.html' %}
 {{ country_links(visual.countries) }}

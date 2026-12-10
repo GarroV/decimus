@@ -16,10 +16,28 @@
       <h3>{{ b.title }} <small>{{ b.weight }}</small></h3>
       <p class="qa-block__value">{{ b.text }} <small>/ 5{% if b.raw %} <span>({{ b.raw }}%)</span>{% endif %}</small></p>
       {% if b.value is not none %}<meter min="0" max="5" low="4" high="4.5" optimum="5" value="{{ b.value }}" aria-label="{{ b.title }}: {{ b.text }} / 5"></meter>{% endif %}
-      <p class="qa-block__hint">{{ t('quality.visual.' ~ b.key ~ '_hint') }}</p>
+      <p class="qa-block__hint">{{ t('quality.explain.block_purpose.' ~ b.key) }}</p>
+      <p class="qa-block__coverage">{{ t('quality.explain.coverage', n=b.coverage, total=c.units) }}</p>
+      {% if b.history_n %}<p class="qa-block__history">{{ t('quality.explain.history', n=b.history_n, span=b.history_span) }}</p>{% endif %}
+      {% if b.key == 'audit' %}
+        {% if c.explain.audit_below100 %}<p class="qa-block__history">{{ t('quality.explain.audit_below', n=c.explain.audit_below100, total=c.units) }}</p>{% endif %}
+        {% if c.explain.audit_corrected %}<p class="qa-block__history">{{ t('quality.explain.audit_fixed', n=c.explain.audit_corrected) }}</p>{% endif %}
+      {% endif %}
     </section>
   {% endfor %}
   </div>
+{% endmacro %}
+
+{% macro why(c) %}
+  <ul class="qa-reasons">
+    {% for b in c.blocks if b.tone in ['risk', 'watch'] %}<li>{{ b.title }}: <strong>{{ b.text }}/5</strong> — {{ t('quality.visual.state.' ~ b.tone)|lower }}.</li>{% endfor %}
+    {% if c.partial %}<li>{{ t('quality.explain.why_partial', n=c.partial, total=c.units) }}</li>{% endif %}
+    {% for b in c.blocks if b.coverage < c.units %}<li>{{ t('quality.explain.why_missing', block=b.title, n=b.coverage, total=c.units) }}</li>{% endfor %}
+    {% if c.explain.low_units %}<li>{{ t('quality.explain.why_low_units', n=c.explain.low_units, total=c.units) }}</li>{% endif %}
+    {% if c.carried %}<li>{{ t('quality.visual.carried', n=c.carried) }}</li>{% endif %}
+    {% if not show_audit %}<li>{{ t('quality.visual.restricted') }}</li>{% endif %}
+    {% if c.state == 'good' %}<li>{{ t('quality.visual.verdict.good') }}</li>{% endif %}
+  </ul>
 {% endmacro %}
 
 {% macro issues(c) %}

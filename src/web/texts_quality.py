@@ -6,7 +6,10 @@
 
 from __future__ import annotations
 
+from .texts_quality_explain import QUALITY_EXPLAIN_TEXTS
+
 QUALITY_TEXTS: dict[str, dict[str, str]] = {
+    **QUALITY_EXPLAIN_TEXTS,
     "quality.visual.map_zoom": {"ru": "Увеличить диапазон данных", "en": "Zoom to data"},
     "quality.visual.map_full": {"ru": "Полная шкала 0–5", "en": "Full scale 0–5"},
     "quality.visual.switch": {

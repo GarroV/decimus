@@ -1,4 +1,4 @@
-{% from 'quality/_visual_parts.html' import blocks, score, issues, country_links with context %}
+{% from 'quality/_visual_parts.html' import blocks, score, issues, country_links, why with context %}
 {% set focus = visual.focus %}
 <section class="qa-proposal qa-proposal--{{ variant }}" aria-label="{{ t('quality.visual.variant.' ~ variant) }}">
   <p class="qa-intro">{{ t('quality.visual.' ~ variant ~ '_intro') }}</p>
@@ -11,8 +11,4 @@
       {% include 'quality/_map.html' %}
     {% endif %}
   {% endif %}
-  <details class="qa-method"><summary>{{ t('quality.visual.method') }}</summary>
-    <p>{{ t('quality.visual.guide') }}</p>
-    <p>{{ t('quality.method.provisional') }}</p>
-  </details>
 </section>
