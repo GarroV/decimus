@@ -8,6 +8,9 @@
 from __future__ import annotations
 
 HOME_TEXTS: dict[str, dict[str, str]] = {
+    "home.partner.countries": {"ru": "Ваши страны", "en": "Your countries"},
+    "home.partner.details": {"ru": "Пиццерии и проверки", "en": "Pizzerias and inspections"},
+    "home.partner.units": {"ru": "Пиццерии", "en": "Pizzerias"},
     "home.country.all": {"ru": "Все страны", "en": "All countries"},
     "home.countries.open": {"ru": "Открыть страну: {country}", "en": "Open the country: {country}"},
     "home.cluster.all": {"ru": "Все кластеры", "en": "All clusters"},

@@ -9,8 +9,7 @@
 {% else %}
   {% set grid = matrix.data %}
   {% set units = grid.mode != 'countries' %}
-  {% set names = (1 if matrix.show_developers else 0) + (2 if units else 1) %}
-  {% set width = (140 if matrix.show_developers else 0) + (312 if units else 144) %}
+  {% set names = 1 %}
   <div class="rm-caption">
     <span>{{ t('ratings.matrix.collection_hint' if grid.collection else 'ratings.matrix.unit_hint' if units else 'ratings.matrix.score_hint') }}</span>
     <div class="rm-legend" aria-label="{{ t('ratings.matrix.scale') }}">
@@ -21,15 +20,13 @@
       {% endif %}
     </div>
   </div>
-  <div class="rm-scroll{% if matrix.show_developers %} rm-with-developers{% endif %}{% if units %} rm-with-units{% endif %}" tabindex="0" role="region" aria-label="{{ t('ratings.matrix.scroll') }}" style="--rm-names:{{ width }}px">
+  <div class="rm-scroll" tabindex="0" role="region" aria-label="{{ t('ratings.matrix.scroll') }}" style="--rm-columns:{{ grid.weeks|length }}">
     <table class="rm-table" data-ratings-matrix data-matrix-view="{{ matrix_mode }}">
       <caption class="rm-sr-only">{{ t('ratings.matrix.view.' ~ matrix_mode) }} · {{ calendar.title }}</caption>
-      <colgroup>{% if matrix.show_developers %}<col class="rm-dev-col">{% endif %}<col class="rm-country-col">{% if units %}<col class="rm-unit-col">{% endif %}{% for week in grid.weeks %}<col class="rm-week-col">{% endfor %}</colgroup>
+      <colgroup><col class="rm-name-col">{% for week in grid.weeks %}<col class="rm-week-col">{% endfor %}</colgroup>
       <thead>
         <tr class="rm-months">
-          {% if matrix.show_developers %}<th class="rm-fixed rm-developer" rowspan="2" scope="col">{{ t('ratings.group.developer') }}</th>{% endif %}
-          <th class="rm-fixed rm-country" rowspan="2" scope="col">{{ t('ratings.col.country') }}</th>
-          {% if units %}<th class="rm-fixed rm-unit" rowspan="2" scope="col">{{ t('ratings.matrix.unit') }}</th>{% endif %}
+          <th class="rm-fixed rm-name" rowspan="2" scope="col">{{ t('ratings.matrix.unit' if units else 'ratings.col.country') }}</th>
           {% for month, count in grid.months %}<th scope="colgroup" colspan="{{ count }}"><a href="{{ section_url('matrix', period_window=month.strftime('%Y-%m')) }}">{{ month_title(month) }}</a></th>{% endfor %}
         </tr>
         <tr class="rm-weeks">{% for week in grid.weeks %}<th scope="col"><a href="{{ section_url('matrix', period_window=week.key) }}">{{ week.begin.strftime('%d.%m') }}<span>— {{ week.end.strftime('%d.%m') }}</span></a></th>{% endfor %}</tr>
@@ -41,12 +38,18 @@
           <tr><th class="rm-fixed rm-summary-label" colspan="{{ names }}" scope="row">{{ t('ratings.matrix.coverage') }}</th>{% for value in grid.coverage %}<td title="{{ t('ratings.matrix.participants', n=grid.participants[loop.index0]) }}">{{ ('%.1f'|format(value)|replace('.', ',' if lang == 'ru' else '.') ~ '%') if value is not none else '—' }}</td>{% endfor %}</tr>
         {% endif %}
       </tbody>
-      <tbody>
-        {% for item in matrix.rows %}{% set row = item.data %}
-          <tr{% if item.country_span %} class="rm-country-start"{% endif %}>
-            {% if matrix.show_developers and item.developer_span %}<th scope="rowgroup" rowspan="{{ item.developer_span }}" class="rm-fixed rm-developer rm-group">{{ row.developer or t('ratings.matrix.unassigned') }}</th>{% endif %}
-            {% if not units or item.country_span %}<th scope="{{ 'rowgroup' if units else 'row' }}"{% if units %} rowspan="{{ item.country_span }}"{% endif %} class="rm-fixed rm-country"><a href="{{ section_url('matrix', slice_group='country', slice_value=row.country, matrix_view='units') }}">{{ country_name(row.country) }}</a></th>{% endif %}
-            {% if units %}<th class="rm-fixed rm-unit" scope="row">{% if unit_href(row.unit) %}<a href="{{ unit_href(row.unit) }}">{{ row.unit_name }}</a>{% else %}<a href="{{ unit_url(row.unit, 'rko') }}" target="_blank" rel="noopener noreferrer">{{ row.unit_name }}</a>{% endif %}</th>{% endif %}
+      {% for group in matrix.groups %}
+      <tbody class="rm-country-body">
+        {% if units %}<tr class="rm-country-heading">
+          <th class="rm-fixed rm-name" scope="rowgroup"><a href="{{ section_url('matrix', slice_group='country', slice_value=group.country, matrix_view=matrix_mode) }}">{{ country_name(group.country) }}</a><span class="rm-group-count">{{ group.rows|length }}</span>{% if group.developer %}<small>{{ group.developer }}</small>{% endif %}</th>
+          <td colspan="{{ grid.weeks|length }}" aria-hidden="true"></td>
+        </tr>{% endif %}
+        {% for row in group.rows %}
+          <tr class="rm-data-row">
+            <th class="rm-fixed rm-name" scope="row" title="{{ row.unit_name if units else country_name(row.country) }}">
+              {% if units %}{% if unit_href(row.unit) %}<a href="{{ unit_href(row.unit) }}">{{ row.unit_name }}</a>{% else %}<a href="{{ unit_url(row.unit, 'rko') }}" target="_blank" rel="noopener noreferrer">{{ row.unit_name }}</a>{% endif %}
+              {% else %}<a href="{{ section_url('matrix', slice_group='country', slice_value=row.country, matrix_view='units') }}">{{ country_name(row.country) }}</a>{% if matrix.show_developers and row.developer %}<small>{{ row.developer }}</small>{% endif %}{% endif %}
+            </th>
             {% for value in row.values %}{% set week = grid.weeks[loop.index0] %}
               <td class="{{ ('rm-empty' if value is none else 'rm-bad' if value == 0 else 'rm-good') if grid.collection else 'rm-' ~ matrix_tone(value) }}">
                 {% if value is none %}<span aria-label="{{ t('ratings.matrix.no_value') }}">—</span>
@@ -59,6 +62,7 @@
           </tr>
         {% endfor %}
       </tbody>
+      {% endfor %}
     </table>
   </div>
   <p class="rm-foot">{{ t('ratings.matrix.foot', n=matrix.rows|length, w=grid.weeks|length) }}{% if grid.collection %} {{ t('ratings.matrix.coverage_hint') }}{% endif %}</p>
