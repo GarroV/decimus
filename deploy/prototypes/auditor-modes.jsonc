@@ -1,0 +1,11 @@
+{
+  "name": "decimus-auditor-preview",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "../../prototypes/inspection-modes",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

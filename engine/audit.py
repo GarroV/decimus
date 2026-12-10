@@ -964,6 +964,8 @@ def grade_rule(pct, counts, cfg):
             continue
         if "pct_at_least" in c and not pct >= c["pct_at_least"]:
             continue
+        if "min_process_loss_ratio" in c and counts.get("max_process_loss_ratio", 0) < c["min_process_loss_ratio"]:
+            continue
         return index, rule
     return -1, cfg["grades"]["fallback"]
 
@@ -1072,6 +1074,19 @@ def compute(st, cl_rows, zones, cfg):
                       **lang_fields("process", lambda lang: r.get(f"process_{lang}", "")),
                       **lang_fields("zone_name", lambda lang: zmap.get(f["zone"], {}).get(f"name_{lang}", f["zone"])),
                       "days": days, "due": due, "counted": counted, "cost": cost})
+
+    if cfg.get("scoring_model") == "process_proposal_20261201":
+        from process_score import compute as process_compute
+        result = process_compute(items, cl_rows, per_zone, cfg)
+        rule_index, grade = grade_rule(result["pct"], {**result["counts"], "max_process_loss_ratio": result["max_process_loss_ratio"]}, cfg)
+        return {**result, "meta": st["meta"],
+                "grade": grade["grade"],
+                "grade_rule": {"index": rule_index, "if": dict(grade.get("if") or {}),
+                               "better_if": better_rule_if(grade, cfg)},
+                **lang_fields("grade_label", lambda lang: grade.get(f"label_{lang}", "")),
+                "breakdown": {"start": cfg["start_pct"], "lines": [], "skipped": {},
+                              "total": result["pct"], "exact": False},
+                "info": {k: info_field(v) for k, v in (st.get("info") or {}).items()}}
 
     deductions = 0.0
     for code, z in per_zone.items():

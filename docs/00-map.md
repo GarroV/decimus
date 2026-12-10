@@ -1245,6 +1245,7 @@ Telegram, ни HTTP, ни SQL.
 |---|---|
 | `engine/audit.py` | Движок проверки пиццерии: чек-лист, фиксация нарушений, расчёт оценки |
 | `engine/manage.py` | Правка самого чек-листа: добавить, убрать, изменить вопрос; импорт из xlsx-шаблона IMF |
+| `engine/process_score.py` | Opt-in process proposal for the isolated methodology comparison stand |
 | `engine/report.py` | Собирает итоговый PDF-отчёт и черновик письма партнёру из inspection.json |
 | `engine/technical_report.py` | Technical evidence appendix from the frozen inspection input, without scoring |
 <!-- map:end -->

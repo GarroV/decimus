@@ -121,9 +121,9 @@ def test_server_technical_refusal_opens_section_and_preserves_finish_draft(page)
     }""")
     page.locator("#finish-field-INF06").fill("Saved human answer")
     page.get_by_role("button", name="Проверить итог", exact=True).click()
-    page.get_by_role("button", name="Заполнить технические параметры", exact=True).click()
+    page.get_by_role("button", name=WALK_TEXTS["walk.technical.fill"]["ru"], exact=True).click()
     assert page.locator(".walk-finish").count() == 0
-    assert page.evaluate("openedRoute") == "technical"
+    assert page.locator("#walk-important-overlay").is_visible()
     assert (
         page.evaluate("store['walk_fixture_finish_run-fixture'].fields.INF06")
         == "Saved human answer"

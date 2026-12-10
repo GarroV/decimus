@@ -1,0 +1,30 @@
+name: decimus-auditor-stand
+services:
+  app:
+    image: decimus-web
+    container_name: decimus-auditor-stand
+    restart: unless-stopped
+    working_dir: /app/prototypes/auditor-stand
+    command: [waitress-serve, --listen=0.0.0.0:8278, --threads=6, server:application]
+    env_file: .env
+    environment:
+      PYTHONPATH: /app
+      AUDIT_DATA_DIR: /stand-data/current
+      STAND_PROCESS_DATA_DIR: /stand-data/processes
+      STATE_DIR: /stand-state
+      TECHNICAL_COMPLETION_REQUIRED: '0'
+    volumes:
+      - ./app:/app:ro
+      - ./data:/stand-data:ro
+      - ./state:/stand-state
+    networks: [edge-decimus]
+    mem_limit: 1g
+    cpus: 1.5
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8278/healthz', timeout=5)"]
+      interval: 30s
+      timeout: 7s
+      retries: 3
+networks:
+  edge-decimus:
+    external: true
