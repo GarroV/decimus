@@ -80,7 +80,9 @@
   };
 
   W.txCount = function (key, count) {
-    var form = new Intl.PluralRules(document.documentElement.lang).select(count);
+    var form = new Intl.PluralRules(
+      document.documentElement.lang || (W.state.data && W.state.data.lang) || "en"
+    ).select(count);
     var specific = key + "." + form;
     var texts = W.state.data && W.state.data.texts;
     return W.tx(texts && texts[specific] ? specific : key, { count: count });
