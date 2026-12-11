@@ -169,12 +169,12 @@ def test_graph_tooltip_and_dense_top_on_the_ratings_inspections_page(
     assert "86.0" in html and "01.09.2026" in html
     # Больше восьми — «и ещё N»; на телефоне строк меньше, поэтому и N больше.
     assert "и ещё 2" in html and "и ещё 5" in html
-    # Плотный верх: «Мои страны / Все страны» — меню в строке фильтров, а не отдельный ряд;
+    # Плотный верх: выбор стран — меню в строке фильтров, а не отдельный ряд;
     # группировка применяется сразу, кнопка «Показать» — только без скриптов.
-    assert 'class="cstrip"' in html and 'class="cscope pick"' in html
+    assert 'class="cstrip"' in html and "data-country-picker" in html
     assert "rt-personal" not in html and "rt-controls" in html
     assert "<noscript><button" in html and "data-history-auto" in html
-    assert "Выбрать мои страны…" in html
+    assert "data-country-form" in html
     # Пояснение блока — под «?», а не абзацем над формой.
     assert 'class="pk-empty pk-empty--pad">Вся история' not in html
     assert "Вся история принятых проверок" in html

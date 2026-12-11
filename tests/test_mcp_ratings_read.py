@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.db import agg_store, maps_store
 from src.db import ratings_read as read
@@ -22,7 +23,6 @@ from src.mcp import ratings_read as tool
 from src.mcp import ratings_tools
 from src.mcp.catalogue import KIND_RATINGS, KIND_RATINGS_READ, find
 from src.mcp.errors import ToolError
-from src.mcp.rpc import handle
 from src.ratings import report
 from src.ratings.aggregators import queue
 from src.ratings.summary import group_average

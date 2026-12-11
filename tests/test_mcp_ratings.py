@@ -6,11 +6,11 @@ from datetime import datetime
 from typing import Any
 
 import pytest
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.mcp import ratings_tools
 from src.mcp.catalogue import KIND_RATINGS, find
 from src.mcp.errors import ToolError
-from src.mcp.rpc import handle
 from src.ratings.importer import ImportReport
 from src.ratings.model import RatingsFormatError
 

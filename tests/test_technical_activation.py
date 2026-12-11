@@ -31,6 +31,8 @@ def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Store, Path,
     store = replace(initial, live=initial.root / "current")
     monkeypatch.setenv("MCP_CHECKLIST_STORE", str(store.root))
     monkeypatch.setenv("AUDIT_DATA_DIR", str(store.live))
+    # Обязательное завершение приостановлено настройкой (8e583f83): здесь проверяется оно.
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
     source = tmp_path / "technical.json"
     source.write_text(
         json.dumps(
@@ -168,6 +170,7 @@ def test_demo_history_has_no_invented_confirmations_and_live_walk_is_enabled(
 ) -> None:
     from tools import seed_open_demo as seed
 
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
     monkeypatch.setenv("AUDIT_DATA_DIR", str(seed.seed_demo.DEMO_DATA_DIR))
     visit = seed.VISITS[0]
     unit = next(unit for unit in seed.UNITS if unit.name == visit.unit)

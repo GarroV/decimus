@@ -45,13 +45,14 @@ from typing import Any
 
 import pytest
 from mcp_checklist_harness import build_methodology
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.mcp import checklist_tools
 from src.mcp.checklist import Store, current_version, read_journal, tip_version
 from src.mcp.checklist_layout import read_meta
 from src.mcp.checklists import create
 from src.mcp.config import MIN_TOKEN_LENGTH, Settings
-from src.mcp.rpc import ETALON_READONLY_FOR_PARTNER, NAME_THE_CHECKLIST, handle
+from src.mcp.rpc import ETALON_READONLY_FOR_PARTNER, NAME_THE_CHECKLIST
 from src.mcp.server import _checklist_for, _checklist_source_for
 
 ПАРТНЁР = "GE"

@@ -78,7 +78,7 @@ _ЗАМЕР = """() => {
     const r = n.getBoundingClientRect(); const s = getComputedStyle(n);
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
   return {
-    review: box('.slist--review'), accepted: box('.slist--registry:not(.slist--review)'),
+    review: box('.rg-review-banner'), accepted: box('.rlist'),
     filters: box('.rg-fold'), open: document.querySelector('.rg-fold').open,
     sum: vis('.rg-fold__sum'), body: vis('.rg-fold__body'), search: vis('.rg-search'),
     sumText: document.querySelector('.rg-fold__sum').textContent.trim(),
@@ -94,8 +94,8 @@ def test_телефон_компактный_отбор_свёрнут(page) -> 
     # Act
     замер = page.evaluate(_ЗАМЕР)
 
-    # Assert — порядок блоков и свёрнутость
-    assert замер["filters"]["top"] < замер["review"]["top"] < замер["accepted"]["top"]
+    # Assert — порядок блоков и свёрнутость: плашка приёмки над отбором, список под ним
+    assert замер["review"]["top"] < замер["filters"]["top"] < замер["accepted"]["top"]
     assert замер["open"] is False
     assert замер["sum"] is True
     assert замер["filters"]["h"] < 80  # только строка «Отбор»: поля скрыты
@@ -119,9 +119,9 @@ def test_десктоп_компактный_отбор_над_списками(
     # Act
     замер = page.evaluate(_ЗАМЕР)
 
-    # Assert — компактные фильтры сверху, списки приёмки и истории друг под другом
-    assert замер["filters"]["top"] < замер["review"]["top"]
-    assert замер["review"]["top"] < замер["accepted"]["top"]
+    # Assert — плашка приёмки сверху, под ней компактные фильтры и список истории
+    assert замер["review"]["top"] < замер["filters"]["top"]
+    assert замер["filters"]["top"] < замер["accepted"]["top"]
     assert замер["sum"] is False
     assert замер["filters"]["h"] > 60  # поля раскрыты, хотя `<details>` не открыт
     assert замер["search"] is True
@@ -135,13 +135,13 @@ def test_у_строки_реестра_виден_фокус_с_клавиат�
     # Act — Tab до первой строки списка (фокус с клавиатуры, а не мышью)
     for _ in range(60):
         page.keyboard.press("Tab")
-        if page.evaluate("document.activeElement.classList.contains('srow')"):
+        if page.evaluate("document.activeElement.classList.contains('rrow__link')"):
             break
     стиль = page.evaluate(
-        "(() => { const s = getComputedStyle(document.activeElement);"
+        "(() => { const s = getComputedStyle(document.activeElement, '::after');"
         " return [s.outlineStyle, s.outlineWidth, s.outlineOffset]; })()"
     )
 
     # Assert — то же кольцо, что у ссылок меню: 2px сплошное, внутрь строки
-    assert page.evaluate("document.activeElement.classList.contains('srow')")
+    assert page.evaluate("document.activeElement.classList.contains('rrow__link')")
     assert стиль == ["solid", "2px", "-2px"]

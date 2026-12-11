@@ -416,6 +416,9 @@ def test_вкладка_рейтинги_во_вкладках_админист�
     "/settings/security/totp/remove",
     "/settings/security/backup/generate",
     "/settings/security/prove",
+    # Свои пометки онбординга (D756) и сообщение команде из «Обратной связи» (D761).
+    "/settings/onboarding",
+    "/feedback",
 }
 
 
@@ -453,7 +456,13 @@ def test_гость_не_пишет_ни_одним_адресом(
             # Вкладка Dodo IS (D641) — та же скрытая админка суперадмина, что «Подключения».
             ждём = (
                 404
-                if путь.startswith(("/administration/connections", "/administration/dodois"))
+                if путь.startswith(
+                    (
+                        "/administration/connections",
+                        "/administration/dodois",
+                        "/administration/feedback/chat",
+                    )
+                )
                 else 403
             )
             if ответ.status_code != ждём:

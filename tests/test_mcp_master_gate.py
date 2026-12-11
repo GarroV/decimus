@@ -12,11 +12,12 @@ from typing import Any
 
 import pytest
 from mcp_checklist_harness import build_methodology
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.mcp.checklist import Store, current_version
 from src.mcp.checklist_layout import for_code, point_prod_at
 from src.mcp.checklists import set_master
-from src.mcp.rpc import APPLIED_READONLY, MASTER_READONLY, PROD_POINTER_ADMINS_ONLY, handle
+from src.mcp.rpc import APPLIED_READONLY, MASTER_READONLY, PROD_POINTER_ADMINS_ONLY
 
 ГЛАВНЫЙ = "bizdev"
 СВОЙ = "rnd"

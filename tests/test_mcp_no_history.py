@@ -21,11 +21,11 @@ from typing import Any
 
 import pytest
 from mcp_checklist_harness import build_methodology
+from mcp_checklist_harness import handle_confirmed as handle
 from test_mcp_no_paths import ГОДНЫЕ
 
 from src.mcp.catalogue import KIND_RETRACTION, TOOLS
 from src.mcp.checklist import Store
-from src.mcp.rpc import handle
 
 #: Перебор идёт по объявленному признаку «ходит в базу», а не по виду
 #: инструмента. Инструмент методики, который тоже читает историю

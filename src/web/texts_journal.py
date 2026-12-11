@@ -66,6 +66,10 @@ _WEB: dict[str, tuple[str, str]] = {
     "do_move": ("Проверка перенесена", "Inspection moved"),
     "do_retract": ("Проверка снята", "Inspection retracted"),
     "do_suggest": ("Подобран пункт для нарушения", "Item matched for a violation"),
+    "do_technical_confirm": (
+        "Подтверждено техническое состояние",
+        "Technical condition confirmed",
+    ),
     "do_revise": ("Нарушение исправлено", "Finding revised"),
     "reset_second_factor": (
         "Сброшена вторая ступень входа у человека",
@@ -127,6 +131,11 @@ _WEB: dict[str, tuple[str, str]] = {
     "methodology_add": ("Добавлен пункт методики", "Methodology item added"),
     "methodology_bot": ("Доступ бота к чек-листу", "Bot access to checklist"),
     "methodology_disable": ("Пункт методики отключён", "Methodology item disabled"),
+    "methodology_important": ("Изменены важные проверки", "Important checks changed"),
+    "methodology_technical": (
+        "Изменено техническое состояние пункта методики",
+        "Methodology item technical condition changed",
+    ),
     "methodology_edit": ("Пункт методики изменён", "Methodology item edited"),
     "methodology_publish": ("Опубликована версия методики", "Methodology version published"),
     "methodology_restore": ("Пункт методики возвращён", "Methodology item restored"),
@@ -177,6 +186,10 @@ _WEB: dict[str, tuple[str, str]] = {
     ),
     "ratings_rule_add": ("Добавлено жёсткое правило", "Hard rule added"),
     "ratings_rule_remove": ("Удалено жёсткое правило", "Hard rule removed"),
+    "quality_manual_save": (
+        "Введена ручная оценка агрегатора",
+        "Aggregator rating entered manually",
+    ),
     "ratings_settings": ("Изменены настройки рейтингов", "Ratings settings changed"),
     "ratings_sheet_sync": ("Синхронизация таблицы рейтингов", "Ratings sheet sync"),
     "ratings_upload": ("Загружены рейтинги", "Ratings uploaded"),

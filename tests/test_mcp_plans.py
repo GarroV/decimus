@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.db import action_plans as plans
 from src.db import plan_flow as flow
@@ -21,7 +22,6 @@ from src.db.plan_rows import PlanRow
 from src.db.reach import Reach
 from src.mcp import plans as plans_tools
 from src.mcp.catalogue import TOOLS
-from src.mcp.rpc import handle
 
 REQUEST = "00000000-0000-0000-0000-0000000000a1"
 ROW = "00000000-0000-0000-0000-0000000000b1"

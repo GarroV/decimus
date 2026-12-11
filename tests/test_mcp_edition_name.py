@@ -28,7 +28,9 @@ from pathlib import Path
 import pytest
 from mcp_checklist_harness import build_edition, build_methodology
 
+from src.db import document_cache
 from src.db.models import FindingRow, InfoRow, InspectionDetail, InspectionRow
+from src.db.reach import Reach
 from src.domain.config import DATA_FILES, Settings
 from src.domain.edition import shelf, snapshot
 from src.domain.version import SEGMENT_BYTES, edition_of, is_one_segment
@@ -102,8 +104,14 @@ def _проверка(version: str) -> InspectionDetail:
 
 
 @pytest.fixture
-def нелатинское(tmp_path: Path) -> tuple[str, letters.Papers]:
-    """Издание с нелатинским именем набора, лежащее снимком в хранилище версий."""
+def нелатинское(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, letters.Papers]:
+    """Издание с нелатинским именем набора, лежащее снимком в хранилище версий.
+
+    Охват пространства и кэш документов живут в базе; здесь проверяется имя издания.
+    """
+    monkeypatch.setattr(letters, "reach_of", lambda tenant: Reach(tenant, None, None))
+    monkeypatch.setattr(document_cache, "load", lambda *a, **k: None)
+    monkeypatch.setattr(document_cache, "save", lambda *a, **k: None)
     издание = _издание(tmp_path / "издание")
     shutil.copytree(tmp_path / "издание", tmp_path / "store" / VERSIONS_DIR / издание)
     build_methodology(tmp_path / "live")

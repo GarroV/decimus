@@ -29,6 +29,7 @@ def _зовы(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
     monkeypatch.setattr(data, "retraction_available", lambda: True)
     monkeypatch.setattr(data.queries, "list_inspections", список)
+    monkeypatch.setattr(data.queries, "count_by_place", lambda **_kw: {})
     monkeypatch.setattr(data.queries, "get_inspection", карточка)
     return зовы
 

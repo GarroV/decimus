@@ -100,7 +100,8 @@ def test_кнопка_pdf_есть_при_сохранённом_отчёте(с
     html = с_отчётом.get(f"/inspections/{ПРОВЕРКА}?lang=en").get_data(as_text=True)
     assert f"/inspections/{ПРОВЕРКА}/report" in html
     # D554: значок — «скачать» (стрелка над полкой), а не лист, похожий на «документ».
-    кнопка = html.split(f"/inspections/{ПРОВЕРКА}/report", 1)[1].split("</a>", 1)[0]
+    # Меню языков отчёта: кнопка — сводка (`<summary>`) со значком, ссылки — внутри.
+    кнопка = html.split('<details class="pdf-menu"', 1)[1].split("</summary>", 1)[0]
     assert "M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 16.5h12" in кнопка
 
 
@@ -133,7 +134,7 @@ def test_отчёт_отдаётся_файлом_тем_самым(с_отчё�
     assert ответ.data == ОТЧЁТ
     заголовок = ответ.headers["Content-Disposition"]
     assert заголовок.startswith("attachment")
-    assert "2026-09-18.pdf" in заголовок
+    assert "2026-09-18" in заголовок and заголовок.rstrip('"').endswith(".pdf")
 
 
 def test_нет_отчёта_404_и_причина(без_отчёта: FlaskClient) -> None:
