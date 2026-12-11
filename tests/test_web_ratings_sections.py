@@ -20,6 +20,7 @@ from src.web.ratings_risk import CombinedRisk
 
 РАЗДЕЛЫ = (
     "overview",
+    "matrix",
     "rs",
     "rko",
     "clients",
@@ -35,7 +36,7 @@ from src.web.ratings_risk import CombinedRisk
 
 def _подменю(html: str) -> list[tuple[str, bool]]:
     """Пункты подменю в порядке на странице: (раздел из адреса, текущий ли)."""
-    блок = re.search(r'<nav class="sidenav__sub".*?</nav>', html, flags=re.S)
+    блок = re.search(r'<nav class="sidenav__sub"[^>]*data-rt-subnav.*?</nav>', html, flags=re.S)
     assert блок, "подменю нет на странице"
     пункты = re.findall(r'<a class="sidenav__subitem([^"]*)" href="/ratings/(\w+)\?', блок.group(0))
     return [(раздел, "is-on" in классы) for классы, раздел in пункты]
@@ -217,10 +218,10 @@ def test_рс_плитки_страны_топ_и_боттом_из_сводки
     html = получить(monkeypatch, "/ratings/rs")
 
     метки = re.findall(r'<div class="pk-tile__label">(.*?)</div>', html)
-    assert метки == ["Средняя", "Нарушений", "Хард", "С оценкой"]
+    assert метки == ["Средняя", "Нарушений", "Критические нарушения", "С оценкой"]
     assert _пиццерий_с_оценкой(html) == "4"  # из `rs_units`
     assert "пиццерий: 4" not in html
-    assert "пиццерий с хардом: 2" in html
+    assert "Пиццерий: 2" in html
     строка = re.search(r'<th scope="row"><a[^>]*>Сербия</a></th>(.*?)</tr>', html, re.S)
 
     assert строка
@@ -367,7 +368,7 @@ def test_точка_свежести_в_подменю_и_строка_в_шап
     monkeypatch.setattr(screen.ratings_freshness, "read_rows", lambda now: rows)
     html = получить(monkeypatch, "/ratings/rs")
 
-    блок = re.search(r'<nav class="sidenav__sub".*?</nav>', html, flags=re.S)
+    блок = re.search(r'<nav class="sidenav__sub"[^>]*data-rt-subnav.*?</nav>', html, flags=re.S)
     assert блок
     assert re.search(r'РС\)</span><i class="rt-fdot rt-fdot--fresh"', блок.group(0))
     assert re.search(r'Карты</span><i class="rt-fdot rt-fdot--lag"', блок.group(0))
@@ -480,9 +481,9 @@ def test_work_sections_have_no_business_settings(
     assert main is not None
     assert screen.t("ratings.manage", lang) not in main.group(1)
     assert not re.search(r'<a\b[^>]*href="[^"]*/administration', main.group(1))
-    # Only the personal country preference may write from a work screen.
+    # The country picker uses GET; work screens have no settings write forms.
     post_actions = re.findall(r'<form\b[^>]*method="post"[^>]*action="([^"]+)"', main.group(1))
-    assert post_actions == ["/country/filter"]
+    assert post_actions == []
 
 
 def test_нет_дат_периодов_одна_тихая_строка_без_блока(monkeypatch: pytest.MonkeyPatch) -> None:

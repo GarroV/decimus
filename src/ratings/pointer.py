@@ -44,12 +44,19 @@ class MapProvider:
     name: str
 
 
-#: Набор карт «Качества» (D733) — настройка, а не код расчёта: площадка (Tripadvisor и др.)
-#: добавляется строкой сюда, загрузка отзывов, расчёт и сверка подхватят её сами.
-MAP_PROVIDERS: tuple[MapProvider, ...] = (
-    MapProvider(GOOGLE, "Google"),
-    MapProvider(YANDEX, "Yandex"),
-)
+def providers(fetch: Fetch) -> tuple[MapProvider, ...]:
+    """Все площадки из справочника Pointer, без ограничения Google/Яндекс."""
+    found = []
+    for row in _pages(fetch, "/providers"):
+        key, name = row.get("id"), row.get("name_en") or row.get("name_ru")
+        if isinstance(key, int) and not isinstance(key, bool) and key > 0 and isinstance(name, str):
+            if 0 < len(name.strip()) <= 100:
+                found.append(MapProvider(key, name.strip()))
+    if not found:
+        raise PointerError("Pointer не вернул справочник площадок")
+    return tuple(found)
+
+
 #: Окно одного запроса отзывов, дней. Pointer ограничивает окно истории оценок 31 днём;
 #: для `/reviews` предел не проверялся (D732) — если Pointer ответит 400, уменьшить здесь.
 REVIEWS_WINDOW_DAYS = 400

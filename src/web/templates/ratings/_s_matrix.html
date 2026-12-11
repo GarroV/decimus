@@ -1,0 +1,69 @@
+{% set modes = ('countries', 'units', 'restaurant', 'delivery') %}
+<nav class="rm-views" aria-label="{{ t('ratings.matrix.views') }}">
+  {% for mode in modes %}<a href="{{ section_url('matrix', matrix_view=mode) }}"{% if matrix_mode == mode %} aria-current="page"{% endif %}>{{ t('ratings.matrix.view.' ~ mode) }}</a>{% endfor %}
+</nav>
+{% if matrix is none %}
+  <p class="rt-empty" role="status">{{ t('ratings.matrix.failed') }}</p>
+{% elif not matrix.data.weeks %}
+  <p class="rt-empty">{{ t('ratings.matrix.empty') }}</p>
+{% else %}
+  {% set grid = matrix.data %}
+  {% set units = grid.mode != 'countries' %}
+  {% set names = 1 %}
+  <div class="rm-caption">
+    <span>{{ t('ratings.matrix.collection_hint' if grid.collection else 'ratings.matrix.unit_hint' if units else 'ratings.matrix.score_hint') }}</span>
+    <div class="rm-legend" aria-label="{{ t('ratings.matrix.scale') }}">
+      {% if grid.collection %}
+        <span><i class="rm-bad"></i>{{ t('ratings.matrix.zero') }}</span><span><i class="rm-good"></i>{{ t('ratings.matrix.positive') }}</span>
+      {% else %}
+        {% for tone, label in (('perfect','100'),('good','95,5–99,9'),('mid','89,6–95,4'),('low','79,6–89,5'),('bad','≤ 79,5')) %}<span><i class="rm-{{ tone }}"></i>{{ label|replace(',', '.' if lang != 'ru' else ',') }}</span>{% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="rm-scroll" tabindex="0" role="region" aria-label="{{ t('ratings.matrix.scroll') }}" style="--rm-columns:{{ grid.weeks|length }}">
+    <table class="rm-table" data-ratings-matrix data-matrix-view="{{ matrix_mode }}">
+      <caption class="rm-sr-only">{{ t('ratings.matrix.view.' ~ matrix_mode) }} · {{ calendar.title }}</caption>
+      <colgroup><col class="rm-name-col">{% for week in grid.weeks %}<col class="rm-week-col">{% endfor %}</colgroup>
+      <thead>
+        <tr class="rm-months">
+          <th class="rm-fixed rm-name" rowspan="2" scope="col">{{ t('ratings.matrix.unit' if units else 'ratings.col.country') }}</th>
+          {% for month, count in grid.months %}<th scope="colgroup" colspan="{{ count }}"><a href="{{ section_url('matrix', period_window=month.strftime('%Y-%m')) }}">{{ month_title(month) }}</a></th>{% endfor %}
+        </tr>
+        <tr class="rm-weeks">{% for week in grid.weeks %}<th scope="col"><a href="{{ section_url('matrix', period_window=week.key) }}">{{ week.begin.strftime('%d.%m') }}<span>— {{ week.end.strftime('%d.%m') }}</span></a></th>{% endfor %}</tr>
+      </thead>
+      <tbody class="rm-summary">
+        <tr><th class="rm-fixed rm-summary-label" colspan="{{ names }}" scope="row">{{ t('ratings.matrix.mean_reports' if grid.collection else 'ratings.matrix.average') }}</th>{% for value in grid.average %}<td class="{{ 'rm-summary-value' if grid.collection else 'rm-' ~ matrix_tone(value) }}">{{ '%.2f'|format(value)|replace('.', ',' if lang == 'ru' else '.') if value is not none else '—' }}</td>{% endfor %}</tr>
+        {% if grid.collection %}
+          <tr><th class="rm-fixed rm-summary-label" colspan="{{ names }}" scope="row">{{ t('ratings.matrix.without_reports') }}</th>{% for value in grid.zero_reports %}<td>{{ value if value is not none else '—' }}</td>{% endfor %}</tr>
+          <tr><th class="rm-fixed rm-summary-label" colspan="{{ names }}" scope="row">{{ t('ratings.matrix.coverage') }}</th>{% for value in grid.coverage %}<td title="{{ t('ratings.matrix.participants', n=grid.participants[loop.index0]) }}">{{ ('%.1f'|format(value)|replace('.', ',' if lang == 'ru' else '.') ~ '%') if value is not none else '—' }}</td>{% endfor %}</tr>
+        {% endif %}
+      </tbody>
+      {% for group in matrix.groups %}
+      <tbody class="rm-country-body">
+        {% if units %}<tr class="rm-country-heading">
+          <th class="rm-fixed rm-name" scope="rowgroup"><a href="{{ section_url('matrix', slice_group='country', slice_value=group.country, matrix_view=matrix_mode) }}">{{ country_name(group.country) }}</a><span class="rm-group-count">{{ group.rows|length }}</span>{% if group.developer %}<small>{{ group.developer }}</small>{% endif %}</th>
+          <td colspan="{{ grid.weeks|length }}" aria-hidden="true"></td>
+        </tr>{% endif %}
+        {% for row in group.rows %}
+          <tr class="rm-data-row">
+            <th class="rm-fixed rm-name" scope="row" title="{{ row.unit_name if units else country_name(row.country) }}">
+              {% if units %}{% if unit_href(row.unit) %}<a href="{{ unit_href(row.unit) }}">{{ row.unit_name }}</a>{% else %}<a href="{{ unit_url(row.unit, 'rko') }}" target="_blank" rel="noopener noreferrer">{{ row.unit_name }}</a>{% endif %}
+              {% else %}<a href="{{ section_url('matrix', slice_group='country', slice_value=row.country, matrix_view='units') }}">{{ country_name(row.country) }}</a>{% if matrix.show_developers and row.developer %}<small>{{ row.developer }}</small>{% endif %}{% endif %}
+            </th>
+            {% for value in row.values %}{% set week = grid.weeks[loop.index0] %}
+              <td class="{{ ('rm-empty' if value is none else 'rm-bad' if value == 0 else 'rm-good') if grid.collection else 'rm-' ~ matrix_tone(value) }}">
+                {% if value is none %}<span aria-label="{{ t('ratings.matrix.no_value') }}">—</span>
+                {% else %}
+                  {% if units %}{% set target = unit_href(row.unit) or unit_url(row.unit, 'rko') %}{% else %}{% set target = section_url('rko', slice_group='country', slice_value=row.country, period_window=week.key) %}{% endif %}
+                  <a href="{{ target }}"{% if units and not unit_href(row.unit) %} target="_blank" rel="noopener noreferrer"{% endif %} aria-label="{{ country_name(row.country) }}{% if units %} · {{ row.unit_name }}{% endif %} · {{ week.begin.strftime('%d.%m.%Y') }} — {{ week.end.strftime('%d.%m.%Y') }} · {{ '%.0f'|format(value) if grid.collection else '%.2f'|format(value) }}">{{ ('%.0f' if grid.collection else '%.2f')|format(value)|replace('.', ',' if lang == 'ru' else '.') }}</a>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+  <p class="rm-foot">{{ t('ratings.matrix.foot', n=matrix.rows|length, w=grid.weeks|length) }}{% if grid.collection %} {{ t('ratings.matrix.coverage_hint') }}{% endif %}</p>
+{% endif %}

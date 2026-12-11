@@ -168,7 +168,7 @@ def test_quality_uses_same_calculation_customer_maps_and_native_scales(data, mon
         assert codes == ("RS",) and with_audit is False
         return {"RS": country}
 
-    monkeypatch.setattr(quality, "load_month", load)
+    monkeypatch.setattr(quality, "load_period", load)
     result = tool.quality_summary(tenant="PARTNER", month="2026-10")
     row = result["units"][0]
     assert row["values"]["kr"] == str(unit.values["kr"])
@@ -177,7 +177,9 @@ def test_quality_uses_same_calculation_customer_maps_and_native_scales(data, mon
     assert row["customer_ratings"]["dine_in_count"] == 2
     assert row["aggregators"][0]["scale"] == 10
     assert row["aggregators"][0]["score5"] == "4.5"
-    assert result["countries"][0]["values"]["total"] == str(country.values["total"])
+    assert result["countries"][0]["values"]["total"] is None
+    assert row["values"]["lko"] == str(unit.values["lko"])
+    assert "audit_adj" not in row["values"]
     assert row["currency"] == "RSD"
 
 

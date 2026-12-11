@@ -207,3 +207,16 @@
 
 /* D776: screens with filters use the full working area. */
 .pk-shell.pk-shell--solo { grid-template-columns: minmax(0, 1fr); }
+/* History uses a bounded result plot; volume sits beside it when space allows. */
+.ih-charts { display:grid; grid-template-columns:minmax(0, 3fr) minmax(230px, 1fr); align-items:start; }
+.ih-charts > .ih-chart { min-width:0; }
+.ih-charts > .ih-chart + .ih-chart { border-top:0; border-left:1px solid var(--line); }
+.ih-charts .ih-chart__head { padding:12px 16px 0; }
+.ih-charts .ih-plot--wide { max-width:960px; margin-inline:auto; }
+.ih-charts .ih-counts { padding:16px; }
+.ih-charts .ih-count__track { height:120px; }
+@media (max-width:1399px) {
+ .ih-charts { grid-template-columns:minmax(0,1fr); }
+ .ih-charts > .ih-chart + .ih-chart { border-left:0; border-top:1px solid var(--line); }
+ .ih-charts .ih-count__track { height:64px; }
+}

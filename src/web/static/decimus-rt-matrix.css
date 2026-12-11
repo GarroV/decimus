@@ -1,0 +1,55 @@
+/* Weekly spreadsheet view. All palette values belong to the existing forma tokens. */
+.rm-views { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.rm-views a { display: block; padding: 10px 12px; border-bottom: 2px solid transparent; color: var(--ink-2); font-size: 13px; }
+.rm-views a:hover { color: var(--ink); background: var(--surface-2); text-decoration: none; }
+.rm-views a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); font-weight: var(--w-semibold); }
+.rm-caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 20px; margin: 0 0 12px; color: var(--ink-2); font-size: 12px; }
+.rm-legend { display: flex; flex-wrap: wrap; gap: 10px; }
+.rm-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.rm-legend i { width: 13px; height: 13px; border: 1px solid var(--line); border-radius: 2px; }
+.rm-scroll { --rm-name-width: 216px; overflow: auto; max-height: calc(100dvh - 270px); min-height: 190px; border: 1px solid var(--line-control); border-radius: var(--r-control); isolation: isolate; }
+.rm-scroll:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+.rm-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: calc(var(--rm-name-width) + var(--rm-columns) * 92px); min-width: 100%; font-size: 12px; color: var(--ink); }
+.rm-name-col { width: var(--rm-name-width); }
+.rm-week-col { width: 92px; }
+.rm-table th, .rm-table td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 92px; padding: 9px 7px; text-align: center; vertical-align: middle; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.rm-table tr > :last-child { border-right: 0; }
+.rm-table > tbody:last-child tr:last-child > * { border-bottom: 0; }
+.rm-table th { font-weight: var(--w-medium); background: var(--surface-2); }
+.rm-table .rm-fixed { position: sticky; z-index: 3; text-align: left; overflow-wrap: anywhere; }
+.rm-table .rm-name { left: 0; width: var(--rm-name-width); min-width: var(--rm-name-width); max-width: var(--rm-name-width); }
+.rm-name small { display: block; color: var(--ink-3); font-weight: var(--w-regular); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-country-heading > * { background: var(--surface-3); border-top: 1px solid var(--line-control); padding-top: 5px; padding-bottom: 5px; }
+.rm-table .rm-country-heading .rm-name { font-weight: var(--w-semibold); }
+.rm-group-count { float: right; color: var(--ink-3); font-weight: var(--w-regular); padding-left: 6px; }
+.rm-table th a { color: inherit; }
+.rm-table td a { display: block; margin: -9px -7px; padding: 9px 7px; color: inherit; text-decoration: none; }
+.rm-table td a:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+.rm-table a:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.rm-table thead th { position: sticky; z-index: 5; }
+.rm-table .rm-months th { top: 0; height: 36px; padding-top: 0; padding-bottom: 0; background: var(--surface-head); font-weight: var(--w-semibold); }
+.rm-table .rm-months .rm-fixed { z-index: 7; }
+.rm-table .rm-weeks th { top: 36px; height: 50px; padding-top: 0; padding-bottom: 0; background: var(--surface-3); }
+.rm-weeks a { display: block; white-space: nowrap; }
+.rm-weeks span { display: block; font-size: 11px; color: var(--ink-2); }
+.rm-summary { font-weight: var(--w-semibold); }
+.rm-summary td { background: var(--surface-3); }
+.rm-summary tr:first-child > * { position: sticky; top: 86px; z-index: 4; }
+.rm-table .rm-summary tr:first-child .rm-summary-label { z-index: 6; }
+.rm-table .rm-summary-label { left: 0; min-width: var(--rm-name-width); width: var(--rm-name-width); background: var(--surface-head); }
+.rm-perfect { background: var(--ok) !important; color: var(--ink-inverse); }
+.rm-good { background: var(--ok-soft) !important; }
+.rm-mid { background: var(--warn-soft) !important; }
+.rm-low { background: color-mix(in srgb, var(--warn-mark) 28%, var(--surface)) !important; }
+.rm-bad { background: var(--err-soft) !important; }
+.rm-empty { background: var(--surface); color: var(--ink-3); }
+.rm-foot { color: var(--ink-3); font-size: 12px; line-height: 1.5; margin: 10px 0 0; }
+.rm-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 719px) {
+  .rm-views { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .rm-views a { font-size: 12px; padding: 9px 7px; }
+  .rm-scroll { max-height: 68dvh; }
+  .rm-scroll { --rm-name-width: 152px; }
+  .rm-table .rm-name { padding-left: 7px; padding-right: 7px; }
+  .rm-table .rm-summary-label { min-width: var(--rm-name-width); width: var(--rm-name-width); }
+}
