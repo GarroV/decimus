@@ -1,6 +1,8 @@
 """Подписи чек-листа исправлений принятой проверки, RU/EN."""
 
 REPAIR_TEXTS = {
+    "repair.open": {"ru": "Работа с нарушением", "en": "Work on finding"},
+    "repair.collapse": {"ru": "Свернуть", "en": "Collapse"},
     "repair.title": {"ru": "Исправления", "en": "Corrections"},
     "repair.link": {"ru": "Исправление", "en": "Correction"},
     "repair.progress": {"ru": "Закрыто {closed} из {total}", "en": "{closed} of {total} closed"},
@@ -28,6 +30,9 @@ REPAIR_TEXTS = {
     },
     "repair.file": {"ru": "Фото или документ", "en": "Photo or document"},
     "repair.add": {"ru": "Добавить подтверждение", "en": "Add evidence"},
+    "repair.add_short": {"ru": "Добавить", "en": "Add"},
+    "repair.attach": {"ru": "Прикрепить", "en": "Attach"},
+    "repair.remove_file": {"ru": "Убрать", "en": "Remove"},
     "repair.submit": {"ru": "Передать на проверку", "en": "Submit for review"},
     "repair.confirm": {
         "ru": "Подтвердить исправление и закрыть",

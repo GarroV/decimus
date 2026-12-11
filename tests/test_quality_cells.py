@@ -54,7 +54,7 @@ def test_audit_column_only_for_those_who_may_see_it() -> None:
     values = {c.key: D(1) for c in qc.COLUMNS}
 
     assert len(qc.cells(values, None, None, show_audit=True)) == len(qc.COLUMNS)
-    assert len(qc.cells(values, None, None, show_audit=False)) == len(qc.COLUMNS) - 1
+    assert len(qc.cells(values, None, None, show_audit=False)) == len(qc.COLUMNS) - 2
 
 
 def test_revenue_in_a_month_in_progress_has_no_movement_and_no_tint() -> None:
@@ -71,15 +71,15 @@ def test_groups_mark_first_column_of_each_group() -> None:
     edges = [c.edge for c in qc.cells(values, None, None, show_audit=True)]
 
     assert [k for k, e in zip((c.key for c in qc.COLUMNS), edges, strict=True) if e] == [
-        "rko",
+        "total",
         "rs",
+        "audit",
+        "rko",
         "kr",
         "maps",
         "aggs",
-        "total",
         "share_agg",
         "rev_dine",
-        "audit",
     ]
 
 
@@ -104,6 +104,12 @@ def test_network_columns_follow_the_analyst_prototype_order() -> None:
     keys = [c.key for c in qc.shown(show_audit=True, country=False)]
 
     assert keys == [
+        "total",
+        "lko",
+        "rs",
+        "rs_adj",
+        "audit",
+        "audit_adj",
         "rko",
         "rko_adj",
         "checks",
@@ -114,11 +120,11 @@ def test_network_columns_follow_the_analyst_prototype_order() -> None:
         "w_maps",
         "aggs",
         "w_aggs",
-        "total",
+        "agg_coverage",
         "share_agg",
         "share_app",
         "share_other",
-    ]  # без РС, выручки и проверки; оценка рядом со своим весом
+    ]
 
 
 def test_country_page_keeps_rs_revenue_and_audit() -> None:

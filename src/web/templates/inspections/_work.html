@@ -1,5 +1,5 @@
 {% if c.work_visible %}
-<section class="ov-card ov-card--wide inspection-work" id="inspection-work">
+<section class="ov-card ov-card--wide inspection-work" id="inspection-work" data-work-error="{{ t('work.error.save') }}" data-work-saved="{{ t('work.saved') }}">
   <div class="ov-card__head"><h2 class="ov-card__title">{{ t('work.title') }}</h2></div>
   <div class="ov-card__body">
     {% if not c.work_known %}
@@ -7,11 +7,11 @@
     {% else %}
       {% set files = c.work_page.entries|selectattr('file_name')|list %}
       {% set comments = c.work_page.entries|rejectattr('file_name')|list %}
-      <section class="iw-section" aria-label="{{ t('work.plans') }}">
+      <section class="iw-section" data-work-section="files" aria-label="{{ t('work.plans') }}">
         <div class="iw-head">
           <h3>{{ t('work.plans') }}</h3>
           {% if c.work_may_add %}
-          <form class="iw-upload" method="post" enctype="multipart/form-data"
+          <form data-work-form class="iw-upload" method="post" enctype="multipart/form-data"
                 action="{{ url('/inspections/' ~ head.id ~ '/work') }}?lang={{ lang }}"
                 data-work-upload data-work-pending="{{ t('work.uploading') }}"{% if panel %} data-panel-form{% endif %}>
             <button class="btn iw-upload__choose" type="button" data-work-choose>{{ icon('plus') }} {{ t('work.more') if files else t('work.attach') }}</button>
@@ -31,11 +31,11 @@
         </article>
         {% else %}<p class="muted iw-empty">{{ t('work.plans.empty') }}</p>{% endfor %}
       </section>
-      <section class="iw-section" aria-label="{{ t('work.comments') }}">
+      <section class="iw-section" data-work-section="comments" aria-label="{{ t('work.comments') }}">
         <h3>{{ t('work.comments') }}</h3>
         <p class="field-note">{{ t('work.comments.hint') }}</p>
         {% if c.work_may_add %}
-        <form class="iw-comment" method="post" action="{{ url('/inspections/' ~ head.id ~ '/work') }}?lang={{ lang }}"{% if panel %} data-panel-form{% endif %}>
+        <form data-work-form class="iw-comment" method="post" action="{{ url('/inspections/' ~ head.id ~ '/work') }}?lang={{ lang }}"{% if panel %} data-panel-form{% endif %}>
           <label class="iw-comment__field"><span class="sr-only">{{ t('work.body') }}</span>
             <textarea class="input" name="body" maxlength="5000" rows="2" required placeholder="{{ t('work.comment.placeholder') }}" aria-label="{{ t('work.body') }}"></textarea></label>
           <button class="btn" type="submit">{{ t('work.comment.add') }}</button>
@@ -49,10 +49,10 @@
         {% else %}<p class="muted iw-empty">{{ t('work.comments.empty') }}</p>{% endfor %}
       </section>
       {% if c.work_page.more %}
-      <p><a href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}&amp;work_before={{ c.work_page.entries[-1].id }}#inspection-work">{{ t('work.older') }}</a></p>
+      <p><a data-work-page href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}&amp;work_before={{ c.work_page.entries[-1].id }}#inspection-work">{{ t('work.older') }}</a></p>
       {% endif %}
       {% if request.args.get('work_before') %}
-      <p><a href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}#inspection-work">{{ t('work.latest') }}</a></p>
+      <p><a data-work-page href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}#inspection-work">{{ t('work.latest') }}</a></p>
       {% endif %}
     {% endif %}
   </div>

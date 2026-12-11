@@ -312,7 +312,7 @@ def _quality_values(
     row: quality.CountryHealth | quality.UnitHealth, *, currency: str | None = None
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
-        "values": {k: v for k, v in row.values.items() if k != "audit"},
+        "values": {k: v for k, v in row.values.items() if k not in {"audit", "audit_adj"}},
         "rating_source": row.rating_source,
         "currency": row.currency if isinstance(row, quality.CountryHealth) else currency,
         "orders": {**asdict(row.orders), "total": row.orders.total},
@@ -329,6 +329,7 @@ def _quality_values(
             customer_ratings=asdict(row.kr_parts) if row.kr_parts else None,
             maps=[{"provider": p, "score": s, "reviews": n} for p, s, n in row.maps],
             maps_carried_from=dict(row.maps_carried),
+            blocks_carried_from=dict(row.carried),
         )
     return cast(dict[str, Any], _json(result))
 
@@ -342,7 +343,7 @@ def quality_summary(
     limit: int = 50,
     offset: int = 0,
 ) -> dict[str, object]:
-    """РС/РКО, КР, Google/Яндекс, агрегаторы и итог ровно как на странице «Качество»."""
+    """Показатели «Качества» с переносом истории; аудит этим инструментом не читается."""
     selected = _month(month)
     _page(limit, offset, unit)
     periods = (selected, _shift(selected, -1), _shift(selected, -12))
@@ -350,7 +351,9 @@ def quality_summary(
         reach, codes = _scope(tenant, country)
         if not codes:
             return {"status": "no_countries", "countries": []}
-        loaded = [quality.load_month(reach, codes, period, with_audit=False) for period in periods]
+        loaded = [
+            quality.load_period(reach, codes, (period,), with_audit=False) for period in periods
+        ]
         countries, units = [], []
         for code in codes:
             rows = []
@@ -408,5 +411,6 @@ def quality_summary(
         "next_offset": offset + limit if offset + limit < len(units) else None,
         "source": "Same monthly calculation and cache as Quality. RS/RKO: 0–100; "
         "customer/maps/normalized aggregator/overall scores: 0–5; shares: 0–1. "
-        "Aggregators also include their native scale. Inspection details: get_inspection.",
+        "Aggregators also include their native scale. Audit is excluded; overall total is null. "
+        "Customer experience is in lko. Inspection details: get_inspection.",
     }

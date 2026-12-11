@@ -66,6 +66,12 @@ def test_corrections_evidence_review_history_and_roles(
     partner = client("GE", "auditor")
     html = partner.get(card).text
     assert "Нужно исправить" in html and "Закрыто 0 из 1" in html
+    assert html.count("data-repair-work ") == 1  # Одна работа прямо у исходной находки.
+    assert 'id="inspection-repairs"' not in html
+    assert "repair-compose" in html and "Прикрепить" in html
+    folded = partner.get(f"/inspections/{inspection}").text
+    assert "Работа с нарушением" in folded
+    assert 'class="repair-work__body"' not in folded
     assert "Подтвердить исправление и закрыть" not in html
     with psycopg.connect(pg_dsn) as conn:
         assert conn.execute("select count(*) from inspection_remediation").fetchone()[0] == 0

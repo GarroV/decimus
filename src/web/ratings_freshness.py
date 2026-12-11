@@ -140,6 +140,7 @@ def build(
 #: из тех, из которых они сделаны; у «Оценок клиентов» источника ещё нет — точки нет.
 RISK_SECTION = "risk"
 SECTION_SOURCES: dict[str, tuple[str, ...]] = {
+    "matrix": (fresh.KIND_RKO, fresh.KIND_SHEET),
     "rs": (fresh.KIND_RS,),
     "rko": (fresh.KIND_RKO,),
     "maps": (fresh.KIND_MAPS,),

@@ -7,6 +7,100 @@
 from __future__ import annotations
 
 SECTION_TEXTS: dict[str, dict[str, str]] = {
+    "ratings.countries.label": {"ru": "Страны", "en": "Countries"},
+    "ratings.countries.all": {"ru": "Все страны", "en": "All countries"},
+    "ratings.countries.selected": {"ru": "Выбрано: {n}", "en": "Selected: {n}"},
+    "ratings.countries.search": {"ru": "Найти страну", "en": "Find a country"},
+    "ratings.countries.choose_all": {"ru": "Выбрать все", "en": "Select all"},
+    "ratings.countries.clear": {"ru": "Снять выбор", "en": "Clear selection"},
+    "ratings.overview.metrics": {"ru": "РС и РКО", "en": "RS and CER"},
+    "ratings.overview.changes": {"ru": "Изменения рейтингов", "en": "Rating changes"},
+    "ratings.overview.breakdown": {"ru": "Разбивка рейтингов", "en": "Rating breakdown"},
+    "ratings.overview.countries": {"ru": "По странам", "en": "By country"},
+    "ratings.overview.units": {"ru": "По пиццериям", "en": "By pizzeria"},
+    "ratings.critical.explain": {
+        "ru": (
+            "Критические нарушения отбираются по правилам контроля. "
+            "Число показывает записи в списке. "
+            "Откройте его, чтобы увидеть пиццерии, формулировки и число случаев."
+        ),
+        "en": (
+            "Critical violations follow the control rules. "
+            "The number counts list entries. "
+            "Open the list for pizzerias, descriptions and case counts."
+        ),
+    },
+    "ratings.sec.matrix": {"ru": "Сводная таблица", "en": "Weekly matrix"},
+    "ratings.help.matrix": {
+        "ru": (
+            "РКО по неделям: страны и пиццерии, собираемость отчётов ресторана и доставки. "
+            "Средние считаются по пиццериям с данными; пропуски не равны нулю."
+        ),
+        "en": (
+            "Weekly CER scores by country and pizzeria, with restaurant and delivery report "
+            "collection. Averages use pizzerias with data; missing values are not zero."
+        ),
+    },
+    "ratings.matrix.views": {"ru": "Виды сводной таблицы", "en": "Matrix views"},
+    "ratings.matrix.view.countries": {"ru": "Качество общее", "en": "Country scores"},
+    "ratings.matrix.view.units": {"ru": "Качество по пиццериям", "en": "Pizzeria scores"},
+    "ratings.matrix.view.restaurant": {
+        "ru": "Собираемость в ресторане",
+        "en": "Restaurant reports",
+    },
+    "ratings.matrix.view.delivery": {"ru": "Собираемость в доставке", "en": "Delivery reports"},
+    "ratings.matrix.failed": {
+        "ru": "Не удалось загрузить сводную таблицу. Обновите страницу.",
+        "en": "The matrix could not be loaded. Refresh the page.",
+    },
+    "ratings.matrix.empty": {
+        "ru": "За выбранный период данных для этой таблицы нет.",
+        "en": "No data for this view in the selected period.",
+    },
+    "ratings.matrix.unit": {"ru": "Пиццерия", "en": "Pizzeria"},
+    "ratings.matrix.average": {"ru": "Средний балл", "en": "Average score"},
+    "ratings.matrix.mean_reports": {
+        "ru": "Средняя собираемость",
+        "en": "Average reports per pizzeria",
+    },
+    "ratings.matrix.without_reports": {
+        "ru": "Пиццерий без отчётов",
+        "en": "Pizzerias with zero reports",
+    },
+    "ratings.matrix.coverage": {"ru": "Доля пиццерий с отчётами", "en": "Pizzerias with reports"},
+    "ratings.matrix.participants": {
+        "ru": "Пиццерий с данными собираемости: {n}",
+        "en": "Pizzerias with collection data: {n}",
+    },
+    "ratings.matrix.unassigned": {"ru": "Не назначен", "en": "Unassigned"},
+    "ratings.matrix.no_value": {"ru": "Нет данных", "en": "No data"},
+    "ratings.matrix.scale": {"ru": "Шкала ячеек", "en": "Cell scale"},
+    "ratings.matrix.zero": {"ru": "Нет отчётов", "en": "Zero reports"},
+    "ratings.matrix.positive": {"ru": "Есть отчёты", "en": "Has reports"},
+    "ratings.matrix.scroll": {
+        "ru": "Сводная таблица с горизонтальной и вертикальной прокруткой",
+        "en": "Weekly matrix with horizontal and vertical scrolling",
+    },
+    "ratings.matrix.score_hint": {
+        "ru": "РКО по неделям. Нажмите оценку страны, чтобы открыть её подробности.",
+        "en": "Weekly CER scores. Select a country score to open its details.",
+    },
+    "ratings.matrix.unit_hint": {
+        "ru": "РКО по неделям. Нажмите пиццерию, чтобы открыть её рейтинг.",
+        "en": "Weekly CER scores. Select a pizzeria to open its rating.",
+    },
+    "ratings.matrix.collection_hint": {
+        "ru": "Количество отчётов по пиццериям и неделям.",
+        "en": "Report counts by pizzeria and week.",
+    },
+    "ratings.matrix.coverage_hint": {
+        "ru": (
+            "Доля считается среди пиццерий с сохранёнными данными. "
+            "Прочерк означает отсутствие данных."
+        ),
+        "en": "The share uses pizzerias with saved collection data. A dash means data is missing.",
+    },
+    "ratings.matrix.foot": {"ru": "Строк: {n} · недель: {w}", "en": "Rows: {n} · weeks: {w}"},
     "ratings.sec.nav": {"ru": "Разделы рейтингов", "en": "Ratings sections"},
     "ratings.tip.label": {"ru": "Пояснение", "en": "Explanation"},
     "ratings.sec.pick": {"ru": "Раздел", "en": "Section"},
@@ -34,8 +128,8 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
     "ratings.src.avg.sub": {"ru": "пиццерий: {n}", "en": "pizzerias: {n}"},
     "ratings.src.viol": {"ru": "Нарушений", "en": "Violations"},
     "ratings.src.viol.sub": {"ru": "на проверку {x}", "en": "per check {x}"},
-    "ratings.src.hard": {"ru": "Хард", "en": "Hard"},
-    "ratings.src.hard.sub": {"ru": "пиццерий с хардом: {n}", "en": "pizzerias with hard: {n}"},
+    "ratings.src.hard": {"ru": "Критические нарушения", "en": "Critical violations"},
+    "ratings.src.hard.sub": {"ru": "Пиццерий: {n}", "en": "Pizzerias: {n}"},
     "ratings.src.checked": {"ru": "Проверено", "en": "Checked"},
     "ratings.src.checked.of": {"ru": "{n} из {m}", "en": "{n} of {m}"},
     "ratings.src.checked.sub": {"ru": "работающих пиццерий", "en": "working pizzerias"},
@@ -46,11 +140,11 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
         "en": "Pizzeria page in the Dodo IS rating (opens in a new tab)",
     },
     "ratings.src.col.violations": {"ru": "Нарушений", "en": "Violations"},
-    "ratings.src.col.hard": {"ru": "Хард", "en": "Hard"},
+    "ratings.src.col.hard": {"ru": "Критические", "en": "Critical"},
     "ratings.src.col.units": {"ru": "Пиццерий", "en": "Pizzerias"},
     "ratings.src.top": {"ru": "Лучшие 10", "en": "Top 10"},
     "ratings.src.bottom": {"ru": "Худшие 10", "en": "Bottom 10"},
-    "ratings.src.hard.title": {"ru": "Хард-нарушения", "en": "Hard violations"},
+    "ratings.src.hard.title": {"ru": "Критические нарушения", "en": "Critical violations"},
     "ratings.agg.tiles": {"ru": "Площадки", "en": "Platforms"},
     "ratings.agg.tile.sub": {"ru": "привязано {n} из {m}", "en": "linked {n} of {m}"},
     "ratings.agg.by_country": {"ru": "Страна × площадка", "en": "Country × platform"},

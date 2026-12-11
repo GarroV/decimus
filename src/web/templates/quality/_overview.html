@@ -1,0 +1,14 @@
+<div class="qa-brief qa-signal--{{ focus.state }}">
+  <div class="qa-brief__message">
+    <h2>{{ focus.title }}</h2>
+    <p class="qa-verdict">{{ focus.status }}</p>
+    {{ why(focus) }}
+  </div>
+  {{ score(focus) }}
+</div>
+{{ blocks(focus) }}
+{% include 'quality/_evidence.html' %}
+<div class="qa-overview-bottom">
+  {{ issues(focus) }}
+  <aside class="qa-others"><h3>{{ t('quality.visual.others') }}</h3>{{ country_links(visual.countries) }}</aside>
+</div>

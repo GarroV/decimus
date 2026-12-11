@@ -28,11 +28,13 @@ RISK = "risk"
 COMPARE = "compare"
 INSPECTIONS = "inspections"
 OVERVIEW = "overview"
+MATRIX = "matrix"
 VIOLATIONS = "violations"
 
 #: Разделы в порядке подменю.
 SECTIONS: tuple[str, ...] = (
     OVERVIEW,
+    MATRIX,
     RS,
     RKO,
     CLIENTS,
@@ -94,6 +96,7 @@ def items(
     actual_period: str | None = None,
     period_context: str | None = None,
     violation_kind: str = RS,
+    countries: str | None = None,
 ) -> tuple[Item, ...]:
     """Подменю для вошедшего: пункты, адреса с текущим отбором, точки свежести."""
     result = []
@@ -109,6 +112,7 @@ def items(
                     selection,
                     lang,
                     **({"scope": scope} if scope else {}),
+                    **({"countries": countries} if countries is not None else {}),
                     **(
                         {"actual_period": key if key in (RS, RKO) else actual_period}
                         if actual_period

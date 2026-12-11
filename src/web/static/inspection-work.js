@@ -34,16 +34,35 @@
     var button = event.target.closest && event.target.closest("[data-work-choose]");
     if (!button) return;
     var input = button.form.querySelector("input[type=file]");
-    input.value = "";
+    if (!button.form.matches("[data-repair-evidence-form]")) input.value = "";
     input.click();
+  });
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-repair-clear]");
+    if (!button) return;
+    var input = button.form.querySelector("input[type=file]");
+    input.value = "";
+    input.dispatchEvent(new Event("change", {bubbles:true}));
   });
   document.addEventListener("change", function (event) {
     var input = event.target;
+    if (input.matches && input.matches("[data-repair-evidence-form] input[type=file]")) {
+      var selected = input.files && input.files[0];
+      input.form.querySelector("[data-repair-file-name]").textContent = selected ? selected.name : "";
+      input.form.querySelector("[data-repair-selection]").hidden = !selected;
+      return;
+    }
     if (!input.matches || !input.matches("[data-work-upload] input[type=file]")) return;
     if (!input.files || !input.files.length) return;
     var form = input.form;
     form.querySelector("[data-work-status]").textContent = form.dataset.workPending + " " + input.files[0].name;
     form.requestSubmit();
+  });
+  document.addEventListener("input", function (event) {
+    var area = event.target;
+    if (!area.matches || !area.matches("[data-repair-evidence-form] textarea")) return;
+    area.style.height = "auto";
+    area.style.height = Math.min(180, Math.max(40, area.scrollHeight + 2)) + "px";
   });
 
   // Развёрнутая формулировка закреплённого издания — рядом с пунктом,
