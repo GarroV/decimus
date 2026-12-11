@@ -25,6 +25,20 @@ services:
       interval: 30s
       timeout: 7s
       retries: 3
+  # Сборка React-интерфейса (apps/auditor) в app/apps/auditor/dist. Запускается вручную
+  # при обновлении исходников (профиль build) и в обычный запуск стенда не входит.
+  # node_modules остаются во временном томе и на хост не попадают.
+  bundle:
+    profiles: [build]
+    image: node:24-alpine
+    working_dir: /app/apps/auditor
+    command: [sh, -c, "npm ci --ignore-scripts && npm run build"]
+    volumes:
+      - ./app:/app
+      - bundle-modules:/app/apps/auditor/node_modules
+    networks: [edge-decimus]
+volumes:
+  bundle-modules:
 networks:
   edge-decimus:
     external: true
