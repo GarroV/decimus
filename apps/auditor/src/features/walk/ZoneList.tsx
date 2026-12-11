@@ -1,0 +1,46 @@
+import { pointsInZone } from "../../domain/catalogue";
+import { answerOf } from "../../domain/run";
+import { useI18n } from "../../i18n";
+import { useSession } from "../../session/SessionProvider";
+import { Card } from "../../shared/ui";
+import { useNav } from "../../shared/useNav";
+
+/** Список зон: в чек-листе — «отвечено / всего», в свободном режиме — число наблюдений. */
+export function ZoneList() {
+  const { t } = useI18n();
+  const { state, index } = useSession();
+  const nav = useNav();
+  const run = state.run;
+  if (!run) return null;
+  const isTrue = run.mode === "true";
+  return (
+    <Card>
+      {Object.entries(index.catalogue.zones).map(([id, title]) => {
+        const rows = pointsInZone(index, id);
+        const done = rows.filter((p) => answerOf(run, p.id)).length;
+        const notes = run.records.filter((r) => (r.analysis?.zone ?? r.zone) === id).length;
+        return (
+          <button
+            key={id}
+            type="button"
+            data-zone={id}
+            onClick={() => {
+              nav.openZone(id);
+            }}
+            className="flex w-full items-center justify-between gap-s6 border-b border-line bg-surface px-s6 py-s7 text-left last:border-b-0 hover:bg-surface-2"
+          >
+            <span>
+              <strong className="text-body font-semibold">{title}</strong>
+              <small className="mt-s2 block text-meta text-ink-2">
+                {t(isTrue ? "walk.zonePointsTrue" : "walk.zonePointsNormal", { n: isTrue ? rows.length : notes })}
+              </small>
+            </span>
+            <span className="text-dense text-ink-2">
+              {isTrue ? `${done}/${rows.length}` : notes} ›
+            </span>
+          </button>
+        );
+      })}
+    </Card>
+  );
+}
