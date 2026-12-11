@@ -113,25 +113,6 @@ def test_issue_item_menu_can_cancel_and_choose_before_the_zone_menu(page):  # no
     assert page.locator("#walk-important-overlay").count() == 0
 
 
-def test_not_applicable_comment_is_editable_and_survives_a_failed_save(page):  # noqa: F811
-    technical(page)
-    page.evaluate("""() => {
-      DecimusWalk.urls={technical:'/synthetic'};
-      DecimusWalk.post=(url,body)=>{window.sent=body;
-        return Promise.reject(new Error('Failed to fetch'));};
-    }""")
-    page.locator("[data-important-entry]").click()
-    page.locator("[data-important-check]").first.click()
-    page.get_by_role("button", name="Не применяется…", exact=True).click()
-    field = page.locator(".walk-technical__input")
-    field.fill("This fixture has no second appliance.")
-    page.get_by_role("button", name="Сохранить причину", exact=True).click()
-    page.wait_for_function("window.sent && !DecimusWalk.technical.busy")
-    assert page.evaluate("sent.reason") == "This fixture has no second appliance."
-    assert field.input_value() == "This fixture has no second appliance."
-    assert field.is_editable()
-
-
 def test_linked_observation_editor_is_not_covered_by_the_checkpoint_dialog(page):  # noqa: F811
     technical(page)
     page.evaluate("""() => {

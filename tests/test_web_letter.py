@@ -204,6 +204,7 @@ def test_выбранный_язык_доезжает_до_сборщика(
         *,
         lang: str | None,
         papers: Any,
+        reach: Any,
         template: int | None = None,
         bodies: Any = None,
     ) -> dict[str, object]:
@@ -231,6 +232,7 @@ def test_язык_по_умолчанию_это_язык_отчёта_пров�
         *,
         lang: str | None,
         papers: Any,
+        reach: Any,
         template: int | None = None,
         bodies: Any = None,
     ) -> dict[str, object]:

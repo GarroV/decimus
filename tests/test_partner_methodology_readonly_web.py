@@ -63,6 +63,24 @@ def склад(образец: Path, tmp_path: Path, monkeypatch: pytest.MonkeyP
         },
     ),
     "/admin/items/<code>": ("/admin/items/CLN01", {"question_ru": "Изменено"}),
+    "/admin/items/<code>/technical": (
+        "/admin/items/CLN01/technical",
+        {
+            "expected_version": "{tip}",
+            "check_id": "",
+            "title_ru": "Контроль поверхности",
+            "title_en": "Surface check",
+            "guidance_ru": "Осмотреть поверхность",
+            "guidance_en": "Inspect the surface",
+            "applicability_ru": "При наличии",
+            "applicability_en": "If present",
+            "zones": "fridge",
+            "required": "1",
+            "enabled": "1",
+            "requires_photo": "0",
+            "kind": "violation",
+        },
+    ),
     "/admin/items/<code>/disable": ("/admin/items/CLN01/disable", {"note": "проба"}),
     "/admin/items/<code>/restore": ("/admin/items/CLN02/restore", {"note": "проба"}),
     "/admin/zones": (
@@ -88,6 +106,10 @@ def склад(образец: Path, tmp_path: Path, monkeypatch: pytest.MonkeyP
 #: для них проверяется лишь неизменность. `/admin/checklists` (POST) — заведение.
 БЕЗ_КОНТРОЛЯ = {"/admin/checklists": {"code": "zz", "name_ru": "Новый", "name_en": "New"}}
 ПРИМЕНЕНИЕ = "/admin/checklists/<code>/apply"
+#: «Важные пункты» правят набор контрольных точек, а на этом образце их нет: запрос
+#: «годен и меняет» здесь невозможен (контроль — `test_methodology_technical_editor`),
+#: поэтому проверяется только то, что партнёр эталон не меняет.
+ВАЖНЫЕ = "/admin/important"
 
 
 def _маршруты_записи(app: Flask) -> set[str]:
@@ -100,7 +122,7 @@ def _маршруты_записи(app: Flask) -> set[str]:
 
 def test_каждый_маршрут_записи_проверен() -> None:
     """Новый правящий маршрут «Методики» обязан встать в этот заслон."""
-    известные = set(ПРАВКИ) | set(БЕЗ_КОНТРОЛЯ) | {ПРИМЕНЕНИЕ}
+    известные = set(ПРАВКИ) | set(БЕЗ_КОНТРОЛЯ) | {ПРИМЕНЕНИЕ, ВАЖНЫЕ}
     assert _маршруты_записи(собрать(tenant=УК)) == известные
 
 
@@ -192,6 +214,25 @@ def test_партнёр_не_меняет_эталон(
     elif адрес and not маршрут.startswith("/admin/checklists/") and маршрут != "/admin/bot/<code>":
         # Отказ назван словами, а не молчаливой пустой страницей.
         assert t("methodology.etalon_readonly", "ru") in ответ.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("роль", ["admin", "auditor"])
+def test_партнёр_не_правит_важные_пункты_эталона(склад: Store, клиент: Any, роль: str) -> None:
+    до = снимок(склад.root, кроме="am")
+
+    ответ = клиент(ПАРТНЁР, роль).post(
+        f"{ВАЖНЫЕ}?checklist=bizdev",
+        data={
+            "expected_version": tip_version(
+                Store(root=склад.root, live=склад.live, space="hq", code="bizdev")
+            )
+        },
+        headers=ЗАГОЛОВКИ,
+    )
+
+    assert снимок(склад.root, кроме="am") == до
+    if роль == "auditor":
+        assert ответ.status_code == 403
 
 
 # --- 3. партнёр на чек-листе другого партнёра -----------------------------------
@@ -301,13 +342,16 @@ def test_на_своём_чек_листе_формы_правки_есть(ск
     assert 'action="/admin/checklists/rnd/master' in страница.get_data(as_text=True)
 
 
-def test_перечень_партнёру_без_форм_для_эталона_и_заведения(склад: Store, клиент: Any) -> None:
+def test_перечень_партнёру_без_форм_для_эталона_но_с_заведением_своего(
+    склад: Store, клиент: Any
+) -> None:
     страница = клиент(ПАРТНЁР, "admin").get("/admin/checklists").get_data(as_text=True)
 
     assert 'action="/admin/checklists/rnd/state"' in страница
     assert 'action="/admin/checklists/bizdev/state"' not in страница
     assert 'action="/admin/checklists/spare/state"' not in страница
-    assert 'action="/admin/checklists"' not in страница
+    # Админ партнёра сам заводит свой чек-лист (D762).
+    assert 'action="/admin/checklists"' in страница
 
 
 def test_перечень_сотруднику_партнёра_без_форм(склад: Store, клиент: Any) -> None:
