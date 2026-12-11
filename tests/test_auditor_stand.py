@@ -201,3 +201,52 @@ def test_legacy_information_and_its_photo_survive_new_score(stand):
     assert field["photos"] == [photo["ref"]]
     markup = stand.report_html(loaded, scored.json["score"])
     assert "Legacy information" in markup
+
+
+def test_catalogue_json_for_the_react_interface_requires_access(stand):
+    anonymous = Client(stand.application, Response)
+    assert anonymous.get("/api/current/catalogue").status_code == 401
+    client = visitor(stand)
+    assert client.get("/api/unknown/catalogue").status_code == 404
+    reply = client.get("/api/current/catalogue")
+    assert reply.status_code == 200
+    expected = stand.catalogue("current")
+    assert reply.json["requirements"] == expected["requirements"]
+    assert len(reply.json["points"]) == len(expected["points"]) > 0
+    assert {p["id"] for p in reply.json["points"]} == {p["id"] for p in expected["points"]}
+    assert set(reply.json["zones"]) == set(expected["zones"])
+    assert all(isinstance(p["required"], bool) for p in reply.json["points"])
+
+
+def test_react_bundle_is_served_under_app_without_touching_old_pages(stand, tmp_path, monkeypatch):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>SPA shell</title>")
+    (dist / "assets" / "app.js").write_text("console.log(1)")
+    (tmp_path / "secret.txt").write_text("outside the bundle")
+    monkeypatch.setattr(stand, "APP_DIST", dist)
+    anonymous = Client(stand.application, Response)
+    # Files of the bundle are public; the shell asks for access instead of rendering.
+    assert anonymous.get("/app/assets/app.js").data == b"console.log(1)"
+    assert b"SPA shell" not in anonymous.get("/app/current").data
+    assert b'id="key"' in anonymous.get("/app/current").data
+    client = visitor(stand)
+    for route in ("/app/", "/app/current", "/app/processes/walk/hot_kitchen"):
+        reply = client.get(route)
+        assert reply.status_code == 200, route
+        assert b"SPA shell" in reply.data
+    assert client.get("/app").status_code in (301, 302, 308)
+    assert client.get("/app/assets/missing.js").status_code == 404
+    assert client.get("/app/../secret.txt").status_code in (308, 404)
+    assert client.get("/app/%2e%2e/secret.txt").status_code == 404
+    # The previous pages are unchanged.
+    assert b"const POINTS" in client.get("/current").data
+    assert b"const POINTS" in client.get("/processes").data
+
+
+def test_react_bundle_missing_build_is_explained(stand, tmp_path, monkeypatch):
+    monkeypatch.setattr(stand, "APP_DIST", tmp_path / "not-built")
+    client = visitor(stand)
+    reply = client.get("/app/")
+    assert reply.status_code == 503
+    assert "npm" in reply.text

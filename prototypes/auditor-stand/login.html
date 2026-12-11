@@ -26,7 +26,7 @@ cursor:pointer}p{line-height:1.5}#error{color:#b92c35}</style>
 <p id="error">
 </p>
 <script>async function enter(key){const r=await fetch('/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access:key})});
-if(r.ok){history.replaceState(null,'','/current');
+if(r.ok){history.replaceState(null,'',location.pathname.startsWith('/app')?location.pathname:'/current');
 location.reload()}else document.querySelector('#error').textContent='Не удалось открыть стенд. Проверьте доступ.'}document.querySelector('form').onsubmit=e=>{e.preventDefault();
 enter(document.querySelector('#key').value)};
 const key=new URLSearchParams(location.hash.slice(1)).get('access');

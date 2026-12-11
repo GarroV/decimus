@@ -22,7 +22,17 @@ from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, request, send_file, session
+from flask import (
+    Flask,
+    Response,
+    jsonify,
+    redirect,
+    request,
+    send_file,
+    send_from_directory,
+    session,
+)
+from werkzeug.security import safe_join
 from werkzeug.wrappers import Request
 
 from src.domain import start_inspection
@@ -43,6 +53,8 @@ METHODS = {
     "current": Path(os.environ["AUDIT_DATA_DIR"]),
     "processes": Path(os.environ["STAND_PROCESS_DATA_DIR"]),
 }
+# Собранный React-интерфейс аудитора (apps/auditor): раздаётся по /app/.
+APP_DIST = Path(os.environ.get("STAND_APP_DIST") or ROOT / "apps/auditor/dist")
 NAMES = {"current": "Текущая методология", "processes": "Проект оценки по процессам"}
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.environ["STAND_SESSION_SECRET"]
@@ -94,7 +106,9 @@ def authorized():
 
 @app.before_request
 def access():
-    if request.path in ("/healthz", "/unlock", "/", "/current", "/processes"):
+    if request.path in ("/healthz", "/unlock", "/", "/current", "/processes", "/app") or (
+        request.path.startswith("/app/")
+    ):
         return None
     if not authorized():
         return jsonify(error="Войдите на тестовый стенд."), 401
@@ -251,6 +265,32 @@ def index():
     return Response(source, mimetype="text/html")
 
 
+@app.get("/app")
+def app_root():
+    return redirect("/app/")
+
+
+@app.get("/app/")
+@app.get("/app/<path:name>")
+def app_bundle(name=""):
+    """Новый интерфейс: файлы бандла отдаются как есть, остальные адреса — оболочка SPA.
+
+    Без входа оболочка заменяется формой доступа; сами файлы бандла секретов не содержат.
+    """
+    candidate = safe_join(str(APP_DIST), name) if name else None
+    if candidate and os.path.isfile(candidate):
+        return send_from_directory(APP_DIST, name)
+    if "." in name.rsplit("/", 1)[-1]:
+        return "", 404
+    if not authorized():
+        return Response(LOGIN, mimetype="text/html")
+    if not (APP_DIST / "index.html").is_file():
+        return Response(
+            "Интерфейс не собран: выполните `npm ci && npm run build` в apps/auditor.", status=503
+        )
+    return send_from_directory(APP_DIST, "index.html", mimetype="text/html")
+
+
 @app.get("/stand-assets/<name>")
 def asset(name):
     if name != "stand.js":
@@ -345,6 +385,14 @@ def reconcile_legacy(active, method):
     active["digest"] = digest(active["chat"])
     active["revision"] += 1
     active.pop("score", None)
+
+
+@app.get("/api/<method>/catalogue")
+def catalogue_get(method):
+    """Каталог методики одним JSON: новый интерфейс получает его отдельно от HTML."""
+    if method not in METHODS:
+        return "", 404
+    return jsonify(catalogue(method))
 
 
 @app.get("/api/<method>/state")
