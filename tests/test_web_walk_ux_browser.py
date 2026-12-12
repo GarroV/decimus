@@ -5,6 +5,8 @@ Set WALK_CHROME_BIN to run with Chrome for Testing installed outside Playwright.
 
 from __future__ import annotations
 
+import base64
+
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -13,6 +15,33 @@ from conftest import chromium_executable
 
 playwright = pytest.importorskip("playwright.sync_api")
 STATIC = Path(__file__).resolve().parents[1] / "src/web/static"
+
+
+def load_product_font(page) -> None:
+    """Measure with the product's Golos Text, not the OS fallback.
+
+    `dodo-ds.css` points at `fonts/…` relative to the page, which does not resolve for
+    `set_content`; without this, widths came from the system font and differed between
+    macOS and the Linux CI runner.
+    """
+    faces = []
+    for subset, ranges in (("latin", "U+0000-00FF,U+2000-206F"), ("cyrillic", "U+0400-045F")):
+        data = base64.b64encode((STATIC / f"fonts/golos-text-{subset}.woff2").read_bytes())
+        faces.append(
+            "@font-face{font-family:'Golos Text';font-weight:400 900;"
+            f"unicode-range:{ranges};"
+            f"src:url(data:font/woff2;base64,{data.decode()}) format('woff2')}}"
+        )
+    page.add_style_tag(content="".join(faces))
+    # The unresolvable relative faces from dodo-ds.css reject; ours, declared last, are used.
+    page.evaluate(
+        "Promise.allSettled(['400','600','700'].map(w=>"
+        "document.fonts.load(w+' 16px \"Golos Text\"','Аa'))).then(()=>document.fonts.ready)"
+    )
+    loaded = page.evaluate(
+        "[...document.fonts].some(f=>f.family.includes('Golos')&&f.status==='loaded')"
+    )
+    assert loaded, "Golos Text did not load in the test page"
 
 
 @pytest.fixture
@@ -33,6 +62,7 @@ def page() -> Iterator:
             "walk-menu.css",
         ):
             page.add_style_tag(path=str(STATIC / css))
+        load_product_font(page)
         page.add_script_tag(path=str(STATIC / "walk-core.js"))
         page.evaluate("""() => {
           const W = DecimusWalk;
