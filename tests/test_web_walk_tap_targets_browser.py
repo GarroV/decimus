@@ -126,6 +126,9 @@ def test_painted_sizes_stay_as_on_main(page, lang):
         if got[sel] is None:
             bad.append(f"{sel}: not rendered")
             continue
-        if (w is not None and got[sel][0] != w) or (h is not None and got[sel][1] != h):
+        # ±1px: text antialiasing rounds differently on macOS and Linux.
+        if (w is not None and abs(got[sel][0] - w) > 1) or (
+            h is not None and abs(got[sel][1] - h) > 1
+        ):
             bad.append(f"{sel}: painted {got[sel]}, main {(w, h)}")
     assert not bad, "painted size differs from main:\n" + "\n".join(bad)
