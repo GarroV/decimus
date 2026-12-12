@@ -6,7 +6,6 @@ Set WALK_CHROME_BIN to run with Chrome for Testing installed outside Playwright.
 from __future__ import annotations
 
 import base64
-
 from collections.abc import Iterator
 from pathlib import Path
 
