@@ -100,13 +100,13 @@ def test_zone_screen_tap_targets_and_feed(page, lang):
         page.screenshot(path=f"{shots}/zone-{lang}.png", full_page=True)
 
 
-# Existing controls keep their compact painted sizes at 390×844.
+# Existing controls keep their compact painted sizes at 390×844 (measured in Golos Text).
 # The dock has its own fit and touch-target checks.
 MAIN_SIZES = {
-    ".walk-prevline.is-attention": (323, 26),
+    ".walk-prevline.is-attention": (320, 26),
     ".walk-switch__arrow--top": (40, 32),
     ".walk-switch__main": (358, 50),
-    ".walk-fix": (135, 40),
+    ".walk-fix": (138, 40),
 }
 
 
