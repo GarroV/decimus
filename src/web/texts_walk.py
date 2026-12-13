@@ -1069,3 +1069,37 @@ WALK_TEXTS["walk.measurement.target_changed"] = {
 
 
 WALK_TEXTS.update(TECHNICAL_UI_TEXTS)
+
+
+WALK_TEXTS.update(
+    {
+        "walk.scope.common": {
+            "ru": "Общие требования",
+            "en": "Shared requirements",
+            "tr": "Ortak gereklilikler",
+        },
+        "walk.scope.country_unknown": {
+            "ru": "Страна точки не определена: уточните применимость перед оценкой.",
+            "en": "The pizzeria's country is unknown: confirm applicability before grading.",
+            "tr": "Şubenin ülkesi bilinmiyor: puanlamadan önce uygulanabilirliği doğrulayın.",
+        },
+        "walk.scope.common_hint": {
+            "ru": "Проверяются один раз за обход. Для наблюдения выберите фактическое место.",
+            "en": "Checked once per inspection. Choose the actual location for each observation.",
+            "tr": "Denetim başına bir kez kontrol edilir. Her gözlem için gerçek konumu seçin.",
+        },
+        "walk.scope.observations": {
+            "ru": "По этому пункту уже есть наблюдения: {zones}. Можно добавить здесь.",
+            "en": "This item already has observations in: {zones}. Add one here.",
+            "tr": "Bu madde için şu alanlarda gözlem var: {zones}. Buraya da ekleyebilirsiniz.",
+        },
+        "walk.scope.observations_common": {
+            "ru": "По этому пункту уже есть наблюдения: {zones}. "
+            "Можно дополнить в выбранном месте.",
+            "en": "This item already has observations in: {zones}. "
+            "Add details at the selected location.",
+            "tr": "Bu madde için şu alanlarda gözlem var: {zones}. "
+            "Seçilen konumda ek bilgi ekleyebilirsiniz.",
+        },
+    }
+)

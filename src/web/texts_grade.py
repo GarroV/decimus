@@ -75,3 +75,49 @@ GRADE_TEXTS: dict[str, dict[str, str]] = {
     },
     "explain.zone_loss": {"ru": "{zone} — −{loss}%", "en": "{zone} — −{loss}%"},
 }
+
+
+GRADE_TEXTS.update(
+    {
+        "grade.why.pct_at_least": {
+            "ru": "{grade} — балл {pct}% и выше",
+            "en": "{grade} — score of {pct}% or higher",
+            "tr": "{grade} — puan {pct}% veya üzeri",
+        },
+        "explain.process_item": {
+            "ru": "{item} · {level} · {zones} — один вычет за пункт, −{loss}%",
+            "en": "{item} · {level} · {zones} — one deduction for the item, −{loss}%",
+            "tr": "{item} · {level} · {zones} — madde başına tek kesinti, −{loss}%",
+        },
+        "explain.process_item_repeat": {
+            "ru": "{item} · {level} · {zones} — повтор, один вычет за пункт, −{loss}%",
+            "en": "{item} · {level} · {zones} — repeat, one deduction for the item, −{loss}%",
+            "tr": "{item} · {level} · {zones} — tekrar, madde başına tek kesinti, −{loss}%",
+        },
+        "explain.processes_only": {
+            "ru": "Подробная расшифровка недоступна. Записанные вычеты по процессам:",
+            "en": "The detailed breakdown is unavailable. Stored deductions by process:",
+            "tr": "Ayrıntılı döküm kullanılamıyor. Süreçlere göre kayıtlı kesintiler:",
+        },
+        "explain.process_loss": {
+            "ru": "{process} — −{loss}%",
+            "en": "{process} — −{loss}%",
+            "tr": "{process} — −{loss}%",
+        },
+        "card.processes.title": {
+            "ru": "Оценка по процессам",
+            "en": "Process scores",
+            "tr": "Süreç puanları",
+        },
+        "card.processes.zeroed": {
+            "ru": "процесс обнулён",
+            "en": "process zeroed",
+            "tr": "süreç sıfırlandı",
+        },
+        "card.processes.remaining": {
+            "ru": "{score} / {weight} · вычет {loss} п.п.",
+            "en": "{score} / {weight} · loss {loss} pp",
+            "tr": "{score} / {weight} · kesinti {loss} puan",
+        },
+    }
+)

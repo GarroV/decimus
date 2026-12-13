@@ -49,8 +49,9 @@ def _zone(code: str, raw: Mapping[str, Any]) -> ZoneScore:
         counts=_counts(raw),
         loss=float(raw.get("loss") or 0.0),
         # У движка это поле называется `score` — «сколько от доли зоны осталось».
-        left=float(raw.get("score") or 0.0),
+        left=None if raw.get("scored") is False else float(raw.get("score") or 0.0),
         zeroed=bool(raw.get("zeroed")),
+        scored=raw.get("scored") is not False,
     )
 
 
@@ -63,6 +64,9 @@ def _process(raw: Mapping[str, Any]) -> ProcessScore:
         d2=int(raw.get("D2") or 0),
         d3=int(raw.get("D3") or 0),
         loss=float(raw.get("loss") or 0.0),
+        weight=float(raw.get("weight") or 0.0),
+        score=None if raw.get("score") is None else float(raw["score"]),
+        zeroed=bool(raw.get("zeroed")),
     )
 
 
@@ -113,4 +117,5 @@ def parse_score(raw: Mapping[str, Any]) -> Score:
         deductions=float(raw.get("deductions") or 0.0),
         by_zone={code: _zone(code, value) for code, value in zones.items()},
         by_process={key: _process(value) for key, value in processes.items()},
+        scoring_model=str(raw.get("scoring_model") or ""),
     )

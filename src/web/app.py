@@ -2113,7 +2113,8 @@ def _card_context(
             detail.inspection, accepted_by=actor_labels.actor_label(detail.inspection.accepted_by)
         ),
         zones=zone_lines,
-        grade_explain=grade_explain.build(detail, lang),
+        grade_explain=grade_explain.build(detail, lang, item_name=метка_пункта),
+        processes=view.process_lines(detail.by_process, lang),
         loss_zones=view.loss_zones(zone_lines),
         counts=view.count_lines(detail.counts),
         # Перечень допустимых классов убран из вопроса; класс записи показан отдельно.
