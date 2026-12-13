@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import copy
-import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
 from psycopg.types.json import Json
+
+from src.domain.technical_policy import policy_allowed
 
 from .config import check_environment
 from .inspection_edits import Editor, record_edit
@@ -87,10 +88,7 @@ def reconcile(
     result["required_pending"] = (
         sum(row.get("required", False) and row.get("status") == "pending" for row in rows)
         if result.get("completion_required", True)
-        and (
-            not os.environ.get("TECHNICAL_COMPLETION_POLICY")
-            or result.get("important_policy") == os.environ["TECHNICAL_COMPLETION_POLICY"]
-        )
+        and policy_allowed(result.get("important_policy"))
         else 0
     )
     return result
