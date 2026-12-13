@@ -471,7 +471,7 @@
 
   function zoneItems(zone) {
     return S.data.items.filter(function (i) {
-      return !i.measure && (!i.zones.length || i.zones.indexOf(zone.code) !== -1);
+      return !i.measure && !(S.data.process_assessment && i.display_scope === "inspection") && (!i.zones.length || i.zones.indexOf(zone.code) !== -1);
     });
   }
 
@@ -512,6 +512,8 @@
       if (was[i.code]) b.appendChild(el("span", "walk-cl__was", tx("walk.cl.was")));
       b.appendChild(el("span", "walk-cl__act", done ? "✓" : "+"));
       li.appendChild(b);
+      var context = W.itemContextHint(i);
+      if (context) li.appendChild(context);
       li.dataset.code = i.code;
       li.dataset.zone = zone.code;
       if (W.hints && W.hints.decorateChecklist) W.hints.decorateChecklist(li, { code: i.code, zone: zone.code, recorded: !!done });
@@ -867,6 +869,8 @@
     if (zone) {
       root.appendChild(renderSwitch(zones, zone));
       root.appendChild(renderStage(zone));
+      var common = W.commonBlock(writable());
+      if (common) root.appendChild(common);
       if (writable()) root.appendChild(renderDock(zone));
       renderZonesSheet(zones, zone);
     }

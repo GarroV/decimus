@@ -143,12 +143,19 @@ class ChecklistItem:
     levels: list[str]
     zones: list[str]
     days: int
+    #: Общий блок обхода не меняет физическое место наблюдения.
+    display_scope: str = "zone"
+    applicability_texts: LangTexts = field(default_factory=LangTexts)
+    countries: list[str] = field(default_factory=list)
 
     def process(self, lang: str) -> str:
         return pick_lang(self, "process", lang)
 
     def question(self, lang: str) -> str:
         return pick_lang(self, "question", lang)
+
+    def applicability(self, lang: str) -> str:
+        return pick_lang(self, "applicability", lang)
 
     def applies_to(self, zone: str) -> bool:
         """Пустой список зон и `*` означают «во всех зонах» — так же читает движок."""
@@ -339,8 +346,9 @@ class ZoneScore:
     share: float
     counts: dict[str, int]
     loss: float
-    left: float
+    left: float | None
     zeroed: bool
+    scored: bool = True
 
     def name(self, lang: str) -> str:
         return pick_lang(self, "name", lang)
@@ -363,6 +371,9 @@ class ProcessScore:
     d2: int
     d3: int
     loss: float
+    weight: float = 0
+    score: float | None = None
+    zeroed: bool = False
 
     def name(self, lang: str) -> str:
         return pick_lang(self, "name", lang)
@@ -382,6 +393,7 @@ class Score:
     #: процесса, как у движка. По умолчанию пусто, чтобы тот, кто собирает
     #: оценку руками, не обязан был её знать.
     by_process: dict[str, ProcessScore] = field(default_factory=dict)
+    scoring_model: str = ""
 
     def label(self, lang: str) -> str:
         return pick_lang(self, "label", lang)

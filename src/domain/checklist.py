@@ -82,6 +82,13 @@ def _item(row: dict[str, str | None], path: Path, line: int) -> ChecklistItem:
         levels=levels,
         zones=zones,
         days=days,
+        display_scope="inspection" if _text(row, "display_scope") == "inspection" else "zone",
+        applicability_texts=lang_texts(row, "applicability"),
+        countries=[
+            code.strip().upper()
+            for code in re.split(r"[;,]", _text(row, "countries"))
+            if code.strip()
+        ],
     )
 
 

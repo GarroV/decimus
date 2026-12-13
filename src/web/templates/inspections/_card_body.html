@@ -282,13 +282,24 @@
      D401): строки с нулями растягивали блок ни о чём. Числа — записанные, ни
      одно не пересчитано. У исторической разбивки по зонам нет (D332) —
      блока тоже нет, а не «потеряно 0». #}
-  {% if not head.is_legacy %}
+  {% if not head.is_legacy and (not c.zones or c.processes or c.zones|selectattr('scored')|list) %}
   <section class="ov-card ov-card--wide">
     <div class="ov-card__head">
-      <div class="ov-card__title">{{ t('card.zones.title') }}</div>
+      <div class="ov-card__title">{{ t('card.processes.title') if c.processes else t('card.zones.title') }}</div>
       {% if loss_zones %}<div class="ov-card__count">{{ t('card.zones.total', loss=detail.deductions) }}</div>{% endif %}
     </div>
-    <div class="ov-card__body">{{ loss_zone_list(c) }}</div>
+    <div class="ov-card__body">
+      {% if c.processes %}
+      <ul class="zlist">
+        {% for process in c.processes %}
+        <li class="{% if process.zeroed %}is-zeroed{% endif %}">
+          <span class="zlist__name">{{ process.name }}{% if process.zeroed %} · {{ t('card.processes.zeroed') }}{% endif %}</span>
+          <span class="mono">{{ t('card.processes.remaining', score=process.score, weight=process.weight, loss=process.loss) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ loss_zone_list(c) }}{% endif %}
+    </div>
   </section>
   {% endif %}
 

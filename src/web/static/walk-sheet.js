@@ -729,6 +729,11 @@
    */
   function applyResolution(i, cand, keepPhysical) {
     var physical = zoneOf(f.zone);
+    if (f.requirePlace && f.zoneSource !== "pick") {
+      f.zone = null;
+      f.zoneSource = "ask";
+      return;
+    }
     if (keepPhysical && f.zoneSource === "pick" && physical && !physical.equipment) {
       // A human location belongs to this selection, never to every candidate
       // sharing its item code. Keep the raw model zone untouched.
@@ -2110,6 +2115,10 @@
     var list = el("div", "walk-found");
     (f.found || []).forEach(function (cand) { list.appendChild(proposal(cand)); });
     var manual = item(f.code);
+    if (manual && W.itemContextHint) {
+      var context = W.itemContextHint(manual, manual.display_scope === "inspection");
+      if (context) box.appendChild(context);
+    }
     var fromList = (f.found || []).some(function (c) { return f.picked ? c === f.picked : isPrimary(c); });
     if (manual && !fromList) list.appendChild(proposal({ code: f.code, level: f.level, zone: f.zone, resolution: { zone: f.zone } }));
     if (list.childNodes.length) box.appendChild(list);
@@ -2495,6 +2504,7 @@
       run_key: W.state.data.key,
       draftKey: openingDraftKey(opts),
       contextZone: contextZone(opts),
+      requirePlace: !!opts.requirePlace,
       mode: opts.mode || "violation",
       n: rec ? rec.n : null,
       zone: opts.zone || null,

@@ -40,6 +40,7 @@ from src.db.errors import DbError
 from src.db.models import PreviousFindings
 from src.db.space import enter_space, leave_space
 from src.domain import (
+    assessment_scope,
     finding_revision,
     get_item,
     get_state,
@@ -164,6 +165,10 @@ def _catalogue(items: Iterable[ChecklistItem], lang: str) -> list[dict[str, Any]
             "levels": list(item.levels),
             "zones": [] if not item.zones or item.zones == ["*"] else list(item.zones),
             "measure": item.levels == [INFO_LEVEL],
+            "display_scope": item.display_scope,
+            "applicability": next(
+                (item.applicability(code) for code in (lang, "en") if item.applicability(code)), ""
+            ),
         }
         for item in items
         if item.kind == "violation"
@@ -180,6 +185,8 @@ def build_walk(
     items: Iterable[ChecklistItem] = (),
     info: list[dict[str, Any]] | None = None,
     sealed: bool = False,
+    scoring_model: str = "",
+    country: str | None = None,
 ) -> dict[str, Any]:
     """Данные экрана обхода. Чистая функция: всё нужное приходит аргументами.
 
@@ -190,6 +197,11 @@ def build_walk(
     """
     found = previous.found
     catalogue = list(items)
+    process_mode = assessment_scope.uses_processes(scoring_model)
+    if process_mode and country:
+        catalogue = [
+            item for item in catalogue if not item.countries or country.upper() in item.countries
+        ]
     again = {(f.code, f.zone) for f in inspection.findings if f.level not in NON_DEDUCTING}
     by_zone: dict[str, dict[str, Any]] = {}
     for zone in zones:
@@ -198,7 +210,9 @@ def build_walk(
             "title": zone.title(lang),
             "recorded": [],
             "previous": [],
-            **walk_unseen.unseen_in_zone(zone.code, catalogue, inspection.findings, lang=lang),
+            **walk_unseen.unseen_in_zone(
+                zone.code, catalogue, inspection.findings, lang=lang, process_mode=process_mode
+            ),
         }
 
     def slot(code: str) -> dict[str, Any]:
@@ -234,6 +248,29 @@ def build_walk(
                 "again": (old.code, old.zone) in again,
             }
         )
+    item_rows = _catalogue(catalogue, lang)
+    if process_mode:
+        for row in item_rows:
+            row["observed_zones"] = list(
+                dict.fromkeys(f.zone for f in inspection.findings if f.code == row["code"])
+            )
+            item = next(item for item in catalogue if item.code == row["code"])
+            if item.countries and not country:
+                row["applicability"] = " ".join(
+                    filter(
+                        None,
+                        (
+                            row["applicability"],
+                            WALK_TEXTS["walk.scope.country_unknown"][lang],
+                        ),
+                    )
+                )
+        indexed = {row["code"]: row for row in item_rows}
+        for zone in by_zone.values():
+            for row in zone.get("unseen", []):
+                row.update(
+                    {key: indexed[row["code"]][key] for key in ("observed_zones", "applicability")}
+                )
     return {
         "state": "active",
         "lang": lang,
@@ -259,7 +296,14 @@ def build_walk(
         ),
         "previous_unavailable": previous.unavailable,
         "zones": list(by_zone.values()),
-        "items": _catalogue(catalogue, lang),
+        "items": item_rows,
+        "scoring_model": scoring_model,
+        "process_assessment": process_mode,
+        "common_items": [
+            row for row in item_rows if row["display_scope"] == "inspection" and not row["measure"]
+        ]
+        if process_mode
+        else [],
         "info": info or [],
     }
 
@@ -337,6 +381,8 @@ def walk_payload(
         }
     lang = chosen or (inspection.ui_lang if inspection.ui_lang in UI_LANGS else fallback_lang)
     items = list_items(chat_id=chat_id)
+    from src.domain.technical import _country, public_payload
+
     questions = {item.code: item.question(lang) for item in items}
     payload = build_walk(
         inspection,
@@ -347,12 +393,12 @@ def walk_payload(
         items=items,
         info=info_fields(inspection, lang),
         sealed=handed_over(chat_id),
+        scoring_model=assessment_scope.scoring_model(chat_id),
+        country=_country(inspection),
     )
     from src.domain.measurement_sets import public_sets
 
     payload["measurement_sets"] = public_sets(inspection)
-    from src.domain.technical import public_payload
-
     payload["technical"] = public_payload(chat_id, lang)
     payload["item_search_tags"] = walk_search_tags.search_tags(items, chat_id=chat_id)
     payload["item_aliases"] = walk_aliases.item_aliases(

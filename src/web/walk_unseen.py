@@ -33,7 +33,12 @@ def _short(item: ChecklistItem, lang: str) -> dict[str, Any]:
 
 
 def unseen_in_zone(
-    zone: str, items: Iterable[ChecklistItem], findings: Iterable[Finding], *, lang: str
+    zone: str,
+    items: Iterable[ChecklistItem],
+    findings: Iterable[Finding],
+    *,
+    lang: str,
+    process_mode: bool = False,
 ) -> dict[str, list[dict[str, Any]]]:
     """Что в зоне ещё не записано: `unseen` — нарушения, `unseen_info` — замеры.
 
@@ -48,6 +53,8 @@ def unseen_in_zone(
     unseen: list[dict[str, Any]] = []
     info: list[dict[str, Any]] = []
     for item in items:
+        if process_mode and item.display_scope == "inspection":
+            continue
         if item.kind != "violation" or item.code in seen:
             continue
         if item.levels == [INFO_LEVEL]:
