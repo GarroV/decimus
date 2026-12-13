@@ -8,6 +8,11 @@
 from __future__ import annotations
 
 APP_TEXTS: dict[str, dict[str, str]] = {
+    "walk.app.preview": {"ru": "Новый визуал", "en": "New interface"},
+    "walk.app.preview.unavailable": {
+        "ru": "Новый визуал недоступен. Проверьте доступ к учётке УК и повторите вход.",
+        "en": "The new interface is unavailable. Check your HQ account access and try again.",
+    },
     # ── главная ──────────────────────────────────────────────────────────
     "walk.app.home": {"ru": "Главная", "en": "Home"},
     "walk.app.audit": {"ru": "Проверка пиццерии", "en": "Pizzeria inspection"},
