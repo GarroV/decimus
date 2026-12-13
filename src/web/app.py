@@ -98,6 +98,7 @@ from . import (
     peek,
     photo_upload,
     prescriptions,
+    product_updates,
     proofread,
     prove_return,
     quality_page,
@@ -282,6 +283,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     users_screen.install(app, conf)
     settings_screen.install(app, conf)
     notifications.install(app, conf)
+    product_updates.install(app, conf)
     security_screen.install(app, conf)
     prescriptions.install(app, conf)
     osb.install(app, conf)

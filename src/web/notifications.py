@@ -29,7 +29,7 @@ import logging
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlsplit
 
-from flask import Flask, Response, g, make_response, render_template, request
+from flask import Flask, Response, abort, g, make_response, render_template, request
 from flask import Response as FlaskResponse
 
 from src.db import notifications as store
@@ -79,7 +79,9 @@ class State:
 
 def text_key(kind: str) -> str:
     """Ключ текста вида: `notif.<вид>`; незнакомый вид — общая строка."""
-    return f"notif.{kind}" if kind in SECTION_OF_KIND else UNKNOWN_KIND_KEY
+    return (
+        f"notif.{kind}" if kind in SECTION_OF_KIND or kind == "product_update" else UNKNOWN_KIND_KEY
+    )
 
 
 def text_of(row: store.Notification, lang: str) -> str:
@@ -118,7 +120,11 @@ def _compute(user: str, *, may_mark: bool = True) -> State:
     rows = store.list_for(user, unread_only=True)
     if request.method == "GET" and may_mark:
         args = _page_args()
-        here = {row.link for row in rows if link_matches_page(row.link, request.path, args)}
+        here = {
+            row.link
+            for row in rows
+            if row.kind != "product_update" and link_matches_page(row.link, request.path, args)
+        }
         for link in sorted(here):
             store.mark_read_by_link(user, link)
         rows = [row for row in rows if row.link not in here]
@@ -181,6 +187,9 @@ def install(app: Flask, conf: Settings) -> None:
     def notifications_read(notification_id: int) -> Response:
         """Отметить прочитанным своё уведомление. Чужое и несуществующее — тот же пустой ответ."""
         refuse_foreign_origin()
+        account = auth.current_account()
+        if account is not None and account.is_peeking:
+            abort(403)
         try:
             store.mark_read(_own_id(), notification_id)
         except DbError as exc:
@@ -192,6 +201,9 @@ def install(app: Flask, conf: Settings) -> None:
     def notifications_read_all() -> Response:
         """Отметить прочитанными все свои."""
         refuse_foreign_origin()
+        account = auth.current_account()
+        if account is not None and account.is_peeking:
+            abort(403)
         try:
             store.mark_all_read(_own_id())
         except DbError as exc:
