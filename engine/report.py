@@ -980,6 +980,8 @@ def summary_lines(res, lang, clean):
     zk = f"zone_name_{lang}"
     qk = f"question_{lang}"
     lines = [LETTER_COUNTS[lang].format(d1=c["D1"], d2=c["D2"], d3=c["D3"])]
+    if res.get("scoring_model"):
+        lines.append(T[lang]["process_zone_note"])
     shown = ("D1", "D2", "D3")
     by_zone = {}
     for f in res["findings"]:
