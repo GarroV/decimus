@@ -228,3 +228,12 @@ def test_localized_criteria_selects_one_language_and_preserves_legacy():
     assert audit.criteria_text(block, "de") == "English criterion"
     assert audit.criteria_text("D2: Original criterion", "tr") == "D2: Original criterion"
     assert audit.criteria_text("### ru\nРусский критерий", "tr") == "Русский критерий"
+
+
+@pytest.mark.parametrize("lang", audit.LANGS)
+def test_letter_distinguishes_item_counts_from_all_observations(cfg, lang):
+    result = score(cfg, [finding(1), finding(2, zone="b")])
+    letter = report.summary_lines(result, lang, False)
+    assert report.T[lang]["process_zone_note"] in letter
+    assert "Observation 1" in letter and "Observation 2" in letter
+    assert result["counts"]["D1"] == 1
