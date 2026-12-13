@@ -2,25 +2,27 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { en } from "./en";
 import { ru, type Dictionary } from "./ru";
 
-export const LANGS = ["ru", "en"] as const;
-export type Lang = (typeof LANGS)[number];
+export type Lang = string;
 export type Key = keyof Dictionary;
 export type Params = Readonly<Record<string, string | number>>;
 
-const DICTIONARIES: Record<Lang, Dictionary> = { ru, en };
+const DICTIONARIES: Record<Lang, Dictionary> = { en, ru };
+export const LANGS = Object.keys(DICTIONARIES);
 const STORAGE_KEY = "decimus-auditor-lang";
 
 const isLang = (value: string | null): value is Lang => LANGS.some((l) => l === value);
 
-/** Язык — параметр: `?lang=` в адресе, затем сохранённый выбор, затем русский. */
-export function detectLang(search: string, stored: string | null): Lang {
+/** Язык — параметр: `?lang=` в адресе, затем сохранённый выбор, затем язык платформы и английский. */
+export function detectLang(search: string, stored: string | null, platform = "en"): Lang {
   const fromUrl = new URLSearchParams(search).get("lang");
   if (isLang(fromUrl)) return fromUrl;
-  return isLang(stored) ? stored : "ru";
+  if (isLang(stored)) return stored;
+  const language = (platform.split("-")[0] ?? "en").toLowerCase();
+  return isLang(language) ? language : "en";
 }
 
 export function translate(lang: Lang, key: Key, params?: Params): string {
-  const template = DICTIONARIES[lang][key];
+  const template = (DICTIONARIES[lang] ?? en)[key];
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (whole, name: string) => String(params[name] ?? whole));
 }
@@ -35,7 +37,7 @@ const Context = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(() =>
-    detectLang(window.location.search, window.localStorage.getItem(STORAGE_KEY)),
+    detectLang(window.location.search, window.localStorage.getItem(STORAGE_KEY), navigator.language),
   );
   const setLang = useCallback((next: Lang) => {
     window.localStorage.setItem(STORAGE_KEY, next);

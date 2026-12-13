@@ -1088,6 +1088,7 @@ Telegram, ни HTTP, ни SQL.
 |---|---|
 | `src/domain/action_plan_rule.py` | Запрос плана по счётчикам движка: любое нарушение D1/D2/D3, независимо от оценки |
 | `src/domain/auditor_name.py` | Написание имени проверяющего: латиницей, одно место для всех (D644) |
+| `src/domain/auditor_preview.py` | Short-lived HQ preview tickets; no Telegram credentials cross the preview boundary |
 | `src/domain/bot_checklists.py` | Чек-листы, по которым аудитор может начать проверку в боте (волна 3, D221) |
 | `src/domain/checklist.py` | Чтение методики: пункты чек-листа, зоны, допустимые классы, версия набора |
 | `src/domain/checklist_store.py` | Раскладка хранилища методик — та её часть, которую читает бот (#455) |

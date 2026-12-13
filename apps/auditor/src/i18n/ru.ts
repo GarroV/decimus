@@ -2,7 +2,7 @@
 // файлом рядом с этим, ключи обязаны совпасть (проверяет тип Dictionary).
 export const ru = {
   "app.title": "DECIMUS",
-  "app.subtitle": "Изолированный тестовый стенд",
+  "app.subtitle": "Предпросмотр приложения",
   "app.loading": "Загрузка…",
   "app.retry": "Повторить",
   "app.loadFailed": "Стенд не загрузился",

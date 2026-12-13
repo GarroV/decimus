@@ -59,7 +59,7 @@ async function send<S extends z.ZodType>(
   const raw: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const body = errorBodySchema.safeParse(raw);
-    const text = body.success ? (body.data.error ?? body.data.message) : undefined;
+    const text = body.success ? (body.data.message ?? body.data.error) : undefined;
     throw new ApiError(text ?? fallbackError, response.status);
   }
   const parsed = schema.safeParse(raw);

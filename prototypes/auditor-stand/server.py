@@ -45,6 +45,7 @@ from src.domain.state import patch_domain_block, state_lock
 from src.domain.uploads import save_upload, upload_file
 from src.web.config import Settings as WebSettings
 from src.web.walk_app import create_walk_app
+from src.web.auditor_preview_entry import install as install_preview_entry
 from src.web.walk_auth import APP_ENDPOINT, DATA_PATH, WalkSettings
 
 HERE = Path(__file__).parent
@@ -106,7 +107,7 @@ def authorized():
 
 @app.before_request
 def access():
-    if request.path in ("/healthz", "/unlock", "/", "/current", "/processes", "/app") or (
+    if request.path in ("/healthz", "/unlock", "/preview", "/preview/enter", "/preview/launch.js", "/", "/current", "/processes", "/app") or (
         request.path.startswith("/app/")
     ):
         return None
@@ -1039,11 +1040,17 @@ def legacy_app(chat, method):
     return legacy
 
 
+install_preview_entry(app, state_dir=STATE)
+
+
 def application(environ, start_response):
     req = Request(environ)
     match = re.match(r"^/legacy/(current|processes)(/.*)?$", req.path)
     if match:
         with app.request_context(environ):
+            refusal = app.extensions["auditor_preview_guard"]()
+            if refusal is not None:
+                return app.make_response(refusal)(environ, start_response)
             if not authorized():
                 return Response("Войдите на тестовый стенд.", status=401)(environ, start_response)
             sid, method = session["sid"], match[1]

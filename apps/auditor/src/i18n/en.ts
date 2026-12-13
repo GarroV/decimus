@@ -2,7 +2,7 @@ import type { Dictionary } from "./ru";
 
 export const en: Dictionary = {
   "app.title": "DECIMUS",
-  "app.subtitle": "Isolated test stand",
+  "app.subtitle": "Application preview",
   "app.loading": "Loading…",
   "app.retry": "Retry",
   "app.loadFailed": "The stand failed to load",
