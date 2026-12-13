@@ -25,7 +25,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
-from src.domain.demo import DEMO_URL_VAR, DEMO_VAR
+from src.domain.demo import DEMO_URL_VAR, DEMO_VAR, demo_role
 from src.domain.public_urls import ADMIN_PUBLIC_URL_VAR, MCP_PUBLIC_URL_VAR, parse_public_url
 from src.domain.tenants import canonical_tenant
 
@@ -59,6 +59,7 @@ WEB_HSTS_VAR = "WEB_HSTS"
 #: читает; пишет в него этот сервис, отдельным контейнером со своим томом на
 #: запись. Пусто — адресов обхода у админки нет.
 WEB_WALK_UPSTREAM_VAR = "WEB_WALK_UPSTREAM"
+WEB_DEMO_AUTO_ROLE_VAR = "WEB_DEMO_AUTO_ROLE"
 
 #: Сколько СВОИХ звеньев стоит перед сервером, когда переменная не задана.
 #: Ноль — не верить `X-Forwarded-For` вовсе: заголовок ставит кто угодно, и
@@ -133,6 +134,8 @@ class Settings:
     #: Стенд открытого демо (`WEB_DEMO=1`, D524): вход `/demo` без пароля и плашка.
     #: На проде переменной нет, и `/demo` отвечает 404.
     demo: bool = False
+    #: Прямое открытие демо без формы/выбора роли; разрешено только при WEB_DEMO=1.
+    demo_auto_role: str | None = None
     #: Адрес демо для кнопки лендинга (`WEB_DEMO_URL`). `None` — кнопки нет.
     demo_url: str | None = None
     #: Адрес сервиса мини-аппа обхода (`WEB_WALK_UPSTREAM`): `http://хост:порт`.
@@ -499,6 +502,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     rp_id, origin = _parse_webauthn(src, admin_public_url)
     secret_key, ephemeral = _parse_secret_key(src.get(WEB_SECRET_KEY_VAR) or "")
     listen_network = _parse_listen_network(src.get(WEB_LISTEN_NETWORK_VAR) or "")
+    demo = _parse_demo(src.get(DEMO_VAR) or "")
+    auto_role = (src.get(WEB_DEMO_AUTO_ROLE_VAR) or "").strip() or None
+    if auto_role and (not demo or demo_role(auto_role) is None):
+        raise WebConfigError(f"{WEB_DEMO_AUTO_ROLE_VAR} требует WEB_DEMO=1 и известную роль демо")
     return Settings(
         host=_parse_host(src.get(WEB_HOST_VAR) or "", listen_network=listen_network),
         port=_parse_port(src.get(WEB_PORT_VAR) or ""),
@@ -512,7 +519,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         url_prefix=_parse_url_prefix(src.get(WEB_URL_PREFIX_VAR) or ""),
         bot_username=_parse_bot_username(src.get(WEB_BOT_USERNAME_VAR) or ""),
         hsts=_parse_hsts(src.get(WEB_HSTS_VAR) or ""),
-        demo=_parse_demo(src.get(DEMO_VAR) or ""),
+        demo=demo,
+        demo_auto_role=auto_role,
         demo_url=_parse_demo_url(src.get(DEMO_URL_VAR) or ""),
         walk_upstream=_parse_walk_upstream(src.get(WEB_WALK_UPSTREAM_VAR) or ""),
         admin_public_url=admin_public_url,

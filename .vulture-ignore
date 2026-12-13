@@ -873,3 +873,6 @@ technical_screen
 
 # Jinja reads the matrix's HQ-only developer flag in ratings/_s_matrix.html.
 _.show_developers
+
+# Flask invokes the opt-in demo auto-entry callback registered with @app.after_request.
+_open_preview

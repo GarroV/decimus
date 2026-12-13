@@ -240,6 +240,8 @@
       row.appendChild(pill);
     }
     top.appendChild(row);
+    var preview = W.app.previewButton();
+    if (preview) top.appendChild(preview);
 
     var done = zones.filter(zoneDone).length;
     // Полоса — те же зоны, что в списке: нажатие открывает список (#1106). Её

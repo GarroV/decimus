@@ -12,9 +12,11 @@
 {% macro blocks(c) %}
   <div class="qa-blocks">
   {% for b in c.blocks %}
-    <section class="qa-block qa-signal--{{ b.tone }}">
-      <h3>{{ b.title }} <small>{{ b.weight }}</small></h3>
-      <p class="qa-block__value">{{ b.text }} <small>/ 5{% if b.raw %} <span>({{ b.raw }}%)</span>{% endif %}</small></p>
+    <details class="qa-block qa-signal--{{ b.tone }}" id="metric-{{ b.key }}" data-quality-metric="{{ b.key }}">
+      <summary><span class="qa-block-title">{{ b.title }} <small>{{ b.weight }}</small></span>
+      <span class="qa-block__value">{{ b.text }} <small>/ 5{% if b.raw %} <span>({{ b.raw }}%)</span>{% endif %}</small></span>
+      <span class="qa-expand-label">{{ t('quality.history.open') }}</span></summary>
+      <div class="qa-history" data-quality-chart aria-live="polite"></div>
       {% if b.value is not none %}<meter min="0" max="5" low="4" high="4.5" optimum="5" value="{{ b.value }}" aria-label="{{ b.title }}: {{ b.text }} / 5"></meter>{% endif %}
       <p class="qa-block__hint">{{ t('quality.explain.block_purpose.' ~ b.key) }}</p>
       <p class="qa-block__coverage">{{ t('quality.explain.coverage', n=b.coverage, total=c.units) }}</p>
@@ -23,7 +25,7 @@
         {% if c.explain.audit_below100 %}<p class="qa-block__history">{{ t('quality.explain.audit_below', n=c.explain.audit_below100, total=c.units) }}</p>{% endif %}
         {% if c.explain.audit_corrected %}<p class="qa-block__history">{{ t('quality.explain.audit_fixed', n=c.explain.audit_corrected) }}</p>{% endif %}
       {% endif %}
-    </section>
+    </details>
   {% endfor %}
   </div>
 {% endmacro %}

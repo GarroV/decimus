@@ -30,20 +30,24 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
             "Open the list for pizzerias, descriptions and case counts."
         ),
     },
-    "ratings.sec.matrix": {"ru": "Сводная таблица", "en": "Weekly matrix"},
+    "ratings.sec.matrix": {"ru": "Сводная таблица", "en": "Ratings matrix"},
     "ratings.help.matrix": {
         "ru": (
-            "РКО по неделям: страны и пиццерии, собираемость отчётов ресторана и доставки. "
+            "РС и РКО по своим периодам: страны и пиццерии, "
+            "собираемость отчётов ресторана и доставки. "
             "Средние считаются по пиццериям с данными; пропуски не равны нулю."
         ),
         "en": (
-            "Weekly CER scores by country and pizzeria, with restaurant and delivery report "
-            "collection. Averages use pizzerias with data; missing values are not zero."
+            "RS and CER scores by their source periods, country and pizzeria, "
+            "with restaurant/delivery report collection. "
+            "Averages use pizzerias with data; missing values are not zero."
         ),
     },
     "ratings.matrix.views": {"ru": "Виды сводной таблицы", "en": "Matrix views"},
-    "ratings.matrix.view.countries": {"ru": "Качество общее", "en": "Country scores"},
-    "ratings.matrix.view.units": {"ru": "Качество по пиццериям", "en": "Pizzeria scores"},
+    "ratings.matrix.view.countries": {"ru": "РКО по странам", "en": "CER by country"},
+    "ratings.matrix.view.units": {"ru": "РКО по пиццериям", "en": "CER by pizzeria"},
+    "ratings.matrix.view.rs_countries": {"ru": "РС по странам", "en": "RS by country"},
+    "ratings.matrix.view.rs_units": {"ru": "РС по пиццериям", "en": "RS by pizzeria"},
     "ratings.matrix.view.restaurant": {
         "ru": "Собираемость в ресторане",
         "en": "Restaurant reports",
@@ -79,15 +83,23 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
     "ratings.matrix.positive": {"ru": "Есть отчёты", "en": "Has reports"},
     "ratings.matrix.scroll": {
         "ru": "Сводная таблица с горизонтальной и вертикальной прокруткой",
-        "en": "Weekly matrix with horizontal and vertical scrolling",
+        "en": "Ratings matrix with horizontal and vertical scrolling",
     },
-    "ratings.matrix.score_hint": {
+    "ratings.matrix.score_hint.rko": {
         "ru": "РКО по неделям. Нажмите оценку страны, чтобы открыть её подробности.",
         "en": "Weekly CER scores. Select a country score to open its details.",
     },
-    "ratings.matrix.unit_hint": {
+    "ratings.matrix.unit_hint.rko": {
         "ru": "РКО по неделям. Нажмите пиццерию, чтобы открыть её рейтинг.",
         "en": "Weekly CER scores. Select a pizzeria to open its rating.",
+    },
+    "ratings.matrix.score_hint.rs": {
+        "ru": "РС по периодам оценки. Нажмите оценку страны, чтобы открыть её подробности.",
+        "en": "RS scores by source period. Select a country score to open its details.",
+    },
+    "ratings.matrix.unit_hint.rs": {
+        "ru": "РС по периодам оценки. Нажмите пиццерию, чтобы открыть её рейтинг.",
+        "en": "RS scores by source period. Select a pizzeria to open its rating.",
     },
     "ratings.matrix.collection_hint": {
         "ru": "Количество отчётов по пиццериям и неделям.",
@@ -100,7 +112,7 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
         ),
         "en": "The share uses pizzerias with saved collection data. A dash means data is missing.",
     },
-    "ratings.matrix.foot": {"ru": "Строк: {n} · недель: {w}", "en": "Rows: {n} · weeks: {w}"},
+    "ratings.matrix.foot": {"ru": "Строк: {n} · периодов: {w}", "en": "Rows: {n} · periods: {w}"},
     "ratings.sec.nav": {"ru": "Разделы рейтингов", "en": "Ratings sections"},
     "ratings.tip.label": {"ru": "Пояснение", "en": "Explanation"},
     "ratings.sec.pick": {"ru": "Раздел", "en": "Section"},

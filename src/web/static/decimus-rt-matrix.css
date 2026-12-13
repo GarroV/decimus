@@ -9,9 +9,9 @@
 .rm-legend i { width: 13px; height: 13px; border: 1px solid var(--line); border-radius: 2px; }
 .rm-scroll { --rm-name-width: 216px; overflow: auto; max-height: calc(100dvh - 270px); min-height: 190px; border: 1px solid var(--line-control); border-radius: var(--r-control); isolation: isolate; }
 .rm-scroll:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
-.rm-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: calc(var(--rm-name-width) + var(--rm-columns) * 92px); min-width: 100%; font-size: 12px; color: var(--ink); }
+.rm-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: calc(var(--rm-name-width) + var(--rm-columns) * 92px); font-size: 12px; color: var(--ink); }
 .rm-name-col { width: var(--rm-name-width); }
-.rm-week-col { width: 92px; }
+.rm-week-col { width: auto; }
 .rm-table th, .rm-table td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 92px; padding: 9px 7px; text-align: center; vertical-align: middle; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .rm-table tr > :last-child { border-right: 0; }
 .rm-table > tbody:last-child tr:last-child > * { border-bottom: 0; }
