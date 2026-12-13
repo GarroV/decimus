@@ -10,12 +10,14 @@ import pytest
 from conftest import requires_db
 
 from src.db import notifications as store
+from src.db.web_access import password_hash
 
 pytestmark = requires_db
 
 
 @pytest.fixture
 def users(pg_dsn, db_env):
+    stored_password = password_hash("synthetic acceptance password")
     with psycopg.connect(pg_dsn) as conn:
         conn.execute(
             "insert into tenants (code) values ('HQ'), ('updates-test') on conflict do nothing"
@@ -28,9 +30,9 @@ def users(pg_dsn, db_env):
         ):
             row = conn.execute(
                 "insert into web_users (tenant_code, login, password_hash, role, disabled_at) "
-                "values ('HQ', %s, 'unused-test-hash', 'developer', "
+                "values ('HQ', %s, %s, 'developer', "
                 "case when %s then now() end) returning id::text",
-                (login, disabled),
+                (login, stored_password, disabled),
             ).fetchone()
             users.append(row[0])
     return users
