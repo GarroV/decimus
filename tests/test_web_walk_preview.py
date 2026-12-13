@@ -1,0 +1,87 @@
+"""HQ membership opens the preview; partner/revoked accounts cannot mint tickets."""
+
+# ruff: noqa: F811 — imported pytest fixture is injected by name
+
+import time
+
+import pytest
+from test_web_walk import подписать
+from test_web_walk_app import (  # noqa: F401 — fixture and existing signed Telegram harness
+    АУДИТОР,
+    КОНТРОЛЬ,
+    ПАРТНЁР,
+    ПОСТОРОННИЙ,
+    _действие,
+    _клиент,
+    база,
+)
+
+from src.domain.auditor_preview import issue_ticket, verify_ticket
+from src.web import walk
+
+KEY = "synthetic-preview-key-32-characters-long"
+
+
+@pytest.mark.parametrize("who", [АУДИТОР, КОНТРОЛЬ])
+def test_hq_launch_includes_every_role(база, monkeypatch, who):
+    monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
+    client = _клиент(monkeypatch)
+    response = _действие(client, who, op="preview")
+    assert response.status_code == 200
+    from urllib.parse import parse_qs, urlsplit
+
+    token = parse_qs(urlsplit(response.json["url"]).fragment)["ticket"][0]
+    claims = verify_ticket(KEY, token, now=int(time.time()))
+    assert claims["sub"] == f"u-{who}"
+    assert "no-store" in response.headers["Cache-Control"]
+
+
+@pytest.mark.parametrize("who", [ПАРТНЁР, ПОСТОРОННИЙ])
+def test_partner_and_unbound_have_no_button_or_ticket(база, monkeypatch, who):
+    monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
+    client = _клиент(monkeypatch)
+    assert _действие(client, who, op="preview").status_code == 403
+    from src.web.walk_preview import visible
+
+    assert not visible(who)
+
+
+def test_revocation_is_checked_again_on_click(база, monkeypatch):
+    monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
+    client = _клиент(monkeypatch)
+    from src.web.walk_preview import visible
+
+    assert visible(АУДИТОР)
+    del база.учётки[АУДИТОР]
+    assert _действие(client, АУДИТОР, op="preview").status_code == 403
+    assert client.post("/tg/walk/app", json={"op": "preview"}).status_code == 401
+
+
+def test_control_only_sees_preview_and_cannot_start_or_write(база, monkeypatch):
+    monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
+    client = _клиент(monkeypatch)
+    response = client.post(walk.DATA_PATH, data=подписать(КОНТРОЛЬ), content_type="text/plain")
+    assert response.status_code == 200
+    assert response.json["state"] == "none"
+    assert response.json["app"]["sections"] == []
+    assert response.json["app"]["preview"] is True
+    assert _действие(client, КОНТРОЛЬ, op="lang", lang="en").status_code == 403
+    from src.web.walk_auth import INIT_DATA_HEADER
+
+    assert (
+        client.post(
+            "/tg/walk/start",
+            json={"op": "options"},
+            headers={INIT_DATA_HEADER: подписать(КОНТРОЛЬ)},
+        ).status_code
+        == 403
+    )
+    assert not база.язык
+
+
+def test_tickets_expire_and_tampering_is_rejected():
+    token = issue_ticket(KEY, subject="user", lang="en", nonce="nonce", now=100)
+    assert verify_ticket(KEY, token, now=160)["sub"] == "user"
+    for bad, now in [(token, 161), (token, 90), (token + "x", 100), ("bad", 100)]:
+        with pytest.raises(ValueError):
+            verify_ticket(KEY, bad, now=now)

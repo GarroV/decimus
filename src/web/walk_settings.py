@@ -40,7 +40,7 @@ from src.domain.errors import DomainError
 from src.domain.log_ids import log_id
 from src.domain.public_urls import ADMIN_PUBLIC_URL_VAR, parse_public_url
 
-from . import walk_finish
+from . import walk_finish, walk_preview
 from .texts import UI_LANGS
 from .texts_walk import WALK_TEXTS
 from .walk_auth import (
@@ -132,6 +132,7 @@ def app_block(chat_id: int, lang: str) -> dict[str, Any]:
         "version": build_version(),
         "settings_url": web_settings_url(),
         "sections": ["audit"],
+        "preview": walk_preview.visible(chat_id),
     }
 
 
@@ -291,6 +292,10 @@ def install(
 
     @app.post(APP_PATH, endpoint=APP_ENDPOINT)
     def walk_app() -> tuple[Response, int]:
+        launch_body = request.get_json(silent=True)
+        if isinstance(launch_body, dict) and launch_body.get("op") == "preview":
+            lang = launch_body.get("lang")
+            return walk_preview.launch(conf, lang if lang in UI_LANGS else ui_lang)
         who = identify(conf, ui_lang, header_only=True)
         if not isinstance(who, int):
             return who
