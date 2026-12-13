@@ -3,8 +3,8 @@
 Вопрос экрана: «как работают пиццерии сети — рейтинги, оценки клиентов, агрегаторы, каналы,
 выручка, наша проверка — и что за период стало хуже». Рейтинг объединяет ЛКО, РС и аудит
 с предварительными весами 50/25/25; страна усредняет пиццерии (D804), мест нет.
-Каркас — `_pick_page.html` без левого столбца (D750, D751). Три варианта страницы:
-разбор страны, сравнение на общих шкалах и сводка блоков. Подробные таблицы
+Каркас — `_pick_page.html` без левого столбца (D750, D751). Представления страницы:
+разбор страны, сравнение, сводка блоков, метрики и методология. Подробные таблицы
 и ввод агрегаторов — в раскрытии. Представления готовит `quality_visuals`.
 
 Состояние в адресе: `/quality?country=<код>&from=<дата>&to=<дата>&sort=<столбец>&dir=desc`.
@@ -596,9 +596,9 @@ def render(lang: str) -> str:
         scope = _scope(reach.countries)
         if code and code not in scope:
             abort(404)
-        if not code and variant == "overview":
+        if not code and variant in {"overview", "metrics"}:
             code = next(iter(sorted(scope, key=lambda c: country_title(c, lang).casefold())), None)
-        data_scope = (code,) if code and variant == "overview" else scope
+        data_scope = (code,) if code and variant in {"overview", "metrics"} else scope
         now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before_months = tuple(shift(m, -len(months)) for m in months)
         before = quality_data.load_period(reach, data_scope, before_months, with_audit=show_audit)
@@ -620,7 +620,9 @@ def render(lang: str) -> str:
         },
         *(
             {
-                "href": select(country=c, variant="overview"),
+                "href": select(
+                    country=c, variant="metrics" if variant == "metrics" else "overview"
+                ),
                 "title": country_title(c, lang),
                 "on": c == code,
             }

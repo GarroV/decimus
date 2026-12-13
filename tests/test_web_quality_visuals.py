@@ -29,7 +29,7 @@ def test_variant_keeps_scope_period_and_detail_access(ук: FlaskClient, variant
     assert "Russia" not in html
     # Сравнение ведёт в разбор страны; исходные метрики и формула живут в разборе.
     visible = html.split('id="quality-details"', 1)[0]
-    if variant == "overview":
+    if variant in {"overview", "metrics"}:
         assert 'class="qa-method-visible"' in visible
         assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
         assert "Pizzeria total =" in visible

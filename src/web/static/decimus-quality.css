@@ -55,7 +55,7 @@
 .qa-manual-form input[name="score"] { width:5rem; }
 .qa-manual-form input[type="date"] { width:9rem; }
 
-/* Три компоновки только этого экрана; палитра, типографика и контролы — forma. */
+/* Представления качества; палитра, типографика и контролы — forma. */
 .qa-variants { display:flex; flex-wrap:wrap; gap:4px; align-self:flex-start; padding:4px;
   border:1px solid var(--line-strong); border-radius:var(--r-block); background:var(--surface); }
 .qa-variants a { padding:7px 12px; color:var(--ink-2); text-decoration:none; font-size:13px;
@@ -114,6 +114,7 @@
 .qa-details__body { display:grid; gap:18px; padding:0 16px 16px; min-width:0; }
 .qa-compare-heading { display:flex; justify-content:space-between; align-items:start; gap:30px; margin:8px 0 24px; }
 .qa-compare-heading p { max-width:65ch; color:var(--ink-3); margin-top:10px; font-size:13px; }
+.qa-proposal--metrics .qa-compare-heading .qa-score { flex:0 0 235px; padding:0 0 0 22px; }
 .qa-proposal--map > .qa-country-list { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0 16px; margin-top:24px; }
 .qa-reasons { margin:10px 0 0; padding-left:18px; display:grid; gap:4px; font-size:13px; line-height:1.5; max-width:68ch; }
 .qa-block__coverage, .qa-block__history { margin-top:5px !important; font-size:11px !important; color:var(--ink-3); }
@@ -225,7 +226,8 @@ details[data-quality-metric] > summary:focus-visible { outline:2px solid var(--a
   .qa-metric__coverage { grid-column:1/-1; display:flex; gap:12px; flex-wrap:wrap; }
   .qa-method-visible > p { font-size:12px; }
   .qa-variants { width:100%; gap:0; }
-  .qa-variants a { flex:1; text-align:center; padding:7px 4px; font-size:11px; }
+  .qa-variants a { flex:1 1 45%; text-align:center; padding:7px 4px; font-size:11px; }
+  .qa-proposal--metrics .qa-compare-heading .qa-score { flex-basis:auto; padding:12px 0 0; width:100%; }
   .qa-brief { grid-template-columns:1fr; }
   .qa-brief__message { padding:16px; }
   .qa-brief__message h2 { font-size:24px; }

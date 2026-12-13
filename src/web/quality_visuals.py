@@ -1,4 +1,4 @@
-"""Три представления качества: готовые оценки и предварительные визуальные ориентиры.
+"""Представления качества: готовые оценки и предварительные визуальные ориентиры.
 
 Не меняет методику и не пересчитывает отчёты. Все числа приходят из quality_data;
 4 / 4.5 — предложенные границы объяснения, а не классы нарушений или буквы аудита.
@@ -16,7 +16,7 @@ from . import quality_evidence
 from .quality_cells import num
 from .texts import t
 
-VARIANTS = ("overview", "compare", "map")
+VARIANTS = ("overview", "compare", "map", "metrics")
 BLOCKS = (("lko", "lko"), ("rs", "rs_adj"), ("audit", "audit_adj"))
 
 

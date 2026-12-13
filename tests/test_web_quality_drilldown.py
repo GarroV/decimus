@@ -26,8 +26,9 @@ def test_comparison_opens_country_analysis(ук: FlaskClient) -> None:
     assert 'data-block="audit"' in html
 
 
+@pytest.mark.parametrize("variant", ["overview", "metrics"])
 def test_country_only_loads_its_sources_and_has_expandable_metrics(
-    monkeypatch: pytest.MonkeyPatch, ук: FlaskClient
+    monkeypatch: pytest.MonkeyPatch, ук: FlaskClient, variant: str
 ) -> None:
     original = quality_data.load_period
     scopes = []
@@ -37,10 +38,23 @@ def test_country_only_loads_its_sources_and_has_expandable_metrics(
         return original(reach, countries, months, **kwargs)
 
     monkeypatch.setattr(quality_data, "load_period", load)
-    html = ук.get("/quality?country=PL&month=2026-09&variant=overview").get_data(as_text=True)
+    html = ук.get(f"/quality?country=PL&month=2026-09&variant={variant}").get_data(as_text=True)
     assert scopes and all(scope == ("PL",) for scope in scopes)
     assert html.count("data-quality-metric=") == 7
     assert "qa-others" not in html
+
+
+def test_metrics_tab_keeps_methodology_and_all_source_indicators_visible(ук: FlaskClient) -> None:
+    html = ук.get("/quality?country=PL&month=2026-09&variant=metrics&lang=en").get_data(
+        as_text=True
+    )
+    visible = html.split('id="quality-details"', 1)[0]
+    assert "qa-proposal--metrics" in visible
+    assert "Metrics and methodology" in visible
+    assert 'class="qa-method-visible"' in visible
+    assert "Pizzeria total =" in visible
+    assert visible.count("data-quality-metric=") == 7
+    assert all(f'data-metric="{key}"' in visible for key in ("rko", "kr", "maps", "aggs"))
 
 
 def test_history_has_six_months_and_denies_foreign_country(ук: FlaskClient) -> None:

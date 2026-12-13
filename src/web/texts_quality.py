@@ -28,6 +28,20 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Сводка блоков",
         "en": "Area overview",
     },
+    "quality.visual.variant.metrics": {
+        "ru": "Метрики и методология",
+        "en": "Metrics and methodology",
+    },
+    "quality.metrics.intro": {
+        "ru": (
+            "Из чего складывается результат: исходные оценки, фактические веса, "
+            "охват пиццерий и динамика. Ниже — формулы и правила переноса данных."
+        ),
+        "en": (
+            "How the result is built: source scores, actual weights, pizzeria coverage "
+            "and trends. Formulas and carry-forward rules are shown below."
+        ),
+    },
     "quality.visual.overview_intro": {
         "ru": "Сначала состояние страны, затем причины и пиццерии, которым нужно внимание.",
         "en": "Country health first, followed by the causes and pizzerias needing attention.",
