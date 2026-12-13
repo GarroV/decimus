@@ -260,7 +260,15 @@ def _known_one(
     module: ModuleType, units: Sequence[DodoUnit], today: date
 ) -> tuple[list[PointRow], list[RatingRow], int, int, str | None]:
     """Снять оценки точек агрегатора из справочника."""
-    http = base.Http(module.GAP_SEC)
+    if module is glovo:
+        with glovo.client() as http:
+            return _known_with_http(module, units, today, http)
+    return _known_with_http(module, units, today, base.Http(module.GAP_SEC))
+
+
+def _known_with_http(
+    module: ModuleType, units: Sequence[DodoUnit], today: date, http: glovo.StoreClient
+) -> tuple[list[PointRow], list[RatingRow], int, int, str | None]:
     known = agg_store.known_points(module.KEY)
     points: list[PointRow] = []
     ratings: list[RatingRow] = []
@@ -300,7 +308,7 @@ def _known_one(
             ratings.append(rating)
     if module is glovo:
         new_points, new_ratings = glovo_link.discover(
-            base.Http(module.GAP_SEC),
+            http,
             [u for u in units if u.working],
             known,
             agg_store.point_keys(module.KEY),
