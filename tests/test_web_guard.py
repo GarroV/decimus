@@ -234,7 +234,7 @@ def test_маршрут_с_действием_только_УК_партнёру
         "ratings_developer", "ratings_rule_add", "ratings_rule_remove", "ratings_settings",
         "ratings_sheet_sync", "ratings_upload", "service_key_check", "service_key_delete",
         "service_key_save", "space_countries", "space_limits_save", "unit_profile_save",
-        "freeze_space", "unfreeze_space", "partner_event_seen",
+        "freeze_space", "unfreeze_space", "partner_event_seen", "quality_manual_save",
     }
 )  # fmt: skip
 

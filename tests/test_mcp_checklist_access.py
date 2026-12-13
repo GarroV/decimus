@@ -28,6 +28,7 @@ from typing import Any
 import pytest
 from conftest import unwrap_untrusted_answer
 from mcp_checklist_harness import build_methodology
+from mcp_checklist_harness import handle_confirmed as handle
 
 from src.mcp.catalogue import KIND_CHECKLIST, TOOLS
 from src.mcp.checklist import Store
@@ -41,7 +42,7 @@ from src.mcp.config import (
     load_settings,
 )
 from src.mcp.errors import McpConfigError
-from src.mcp.rpc import CHECKLIST_CLOSED, CODE_INVALID_PARAMS, handle
+from src.mcp.rpc import CHECKLIST_CLOSED, CODE_INVALID_PARAMS
 from src.mcp.server import _checklist_for, build_server
 
 ТОКЕН_УК = "u" * MIN_TOKEN_LENGTH
@@ -315,7 +316,7 @@ def сервер(настройки: Settings) -> Iterator[str]:
         поток.join(timeout=5)
 
 
-def _спросить(адрес: str, токен: str, имя: str, аргументы: dict[str, Any]) -> Any:
+def _отправить(адрес: str, токен: str, имя: str, аргументы: dict[str, Any]) -> Any:
     тело = json.dumps(
         {
             "jsonrpc": "2.0",
@@ -331,6 +332,17 @@ def _спросить(адрес: str, токен: str, имя: str, аргум�
     )
     with urllib.request.urlopen(запрос, timeout=10) as ответ:  # noqa: S310
         return unwrap_untrusted_answer(json.loads(ответ.read().decode("utf-8")))
+
+
+def _спросить(адрес: str, токен: str, имя: str, аргументы: dict[str, Any]) -> Any:
+    """Вызов по HTTP; второй шаг подтверждения правящего инструмента проходит сам (F-130)."""
+    ответ = _отправить(адрес, токен, имя, аргументы)
+    данные = (ответ.get("result") or {}).get("structuredContent")
+    if isinstance(данные, dict) and данные.get("status") == "confirmation_required":
+        ответ = _отправить(
+            адрес, токен, имя, {**аргументы, "confirmation_token": данные["confirmation_token"]}
+        )
+    return ответ
 
 
 def test_через_сервер_методика_открыта_только_своему_токену(сервер: str) -> None:

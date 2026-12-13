@@ -24,7 +24,7 @@ def test_control_does_not_see_inspections(monkeypatch: pytest.MonkeyPatch, чт�
         asked.append(month)
         return {PL1: D("90")}
 
-    monkeypatch.setattr(quality_read, "audit_pcts", audits)
+    monkeypatch.setattr(quality_read, "audit_observations", audits)
     for client in _client(monkeypatch, role="control"):
         html = client.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
         assert "Warsaw-1" in html and "РКО" in html
@@ -35,7 +35,9 @@ def test_control_does_not_see_inspections(monkeypatch: pytest.MonkeyPatch, чт�
 
 def test_admin_sees_audit_as_a_plain_column(ук: FlaskClient) -> None:
     html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
-    assert "Проверка" in html and "90.0" in html  # процент проверки PL1 — отдельным столбцом
+    assert (
+        "Аудит девелопера" in html and "90.0" in html
+    )  # процент проверки PL1 — отдельным столбцом
 
 
 def test_dodois_rating_periods_win_over_the_control_sheet(

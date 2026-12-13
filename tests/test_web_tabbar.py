@@ -24,15 +24,23 @@ def _панель(monkeypatch: pytest.MonkeyPatch, role: str) -> str:
 
 def test_у_админа_ук_четыре_пункта_и_ещё_с_остальными(monkeypatch: pytest.MonkeyPatch) -> None:
     панель = _панель(monkeypatch, "admin")
-    в_панели, ещё = панель.split('<details class="tabbar__more">')
+    # Два выпадающих листа: «Проверки» (с техническим состоянием) и «Ещё».
+    листы = панель.split('<details class="tabbar__more">')
+    assert len(листы) == 3
+    проверки, ещё = листы[1].split("</details>")[0], листы[2]
+    сверху = re.sub(r'<details class="tabbar__more">.*?</details>', "", панель, flags=re.S)
 
-    assert re.findall(r'class="tabbar__item[^"]*"\s+href="/(\w+)', в_панели) == [
+    assert re.findall(r'class="tabbar__item[^"]*"\s+href="/(\w+)', сверху) == [
         "overview",
-        "inspections",
         "calendar",
         "actions",
     ]
-    assert len(re.findall(r'class="tabbar__item', панель)) == TABBAR_MAX  # 4 + «Ещё»
+    assert re.findall(r'class="tabbar__row[^"]*"\s+href="/(\w+)', проверки) == [
+        "inspections",
+        "inspections",
+    ]
+    assert "/inspections/technical" in проверки
+    assert len(re.findall(r'class="tabbar__item', панель)) == TABBAR_MAX  # 3 + «Проверки» + «Ещё»
     assert re.findall(r'class="tabbar__row[^"]*"\s+href="/(\w+)', ещё) == [
         "osb",
         "country",
@@ -51,7 +59,7 @@ def test_открытый_раздел_из_ещё_подсвечивает_ещ
     with собрать(tenant="HQ").test_client() as client:
         assert войти(client).status_code == 302
         страница = client.get("/administration?tab=people&person=me").get_data(as_text=True)
-    ещё = страница.split('<details class="tabbar__more">')[1].split("</details>")[0]
+    ещё = страница.split('<details class="tabbar__more">')[2].split("</details>")[0]
 
     assert '<summary class="tabbar__item is-current">' in ещё
     assert re.findall(r'class="tabbar__row is-current"\s+href="/(\w+)', ещё) == ["administration"]

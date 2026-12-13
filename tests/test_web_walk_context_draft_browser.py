@@ -37,6 +37,8 @@ def open_zone(page, zone):
         head.click()
     label = page.evaluate("DecimusWalk.tx('walk.zone.measure_here')")
     page.locator(f'[data-qa-zone="{zone}"]').get_by_role("button", name=label, exact=True).click()
+    # The sheet opens asynchronously; callers pick an item in its form right away.
+    page.wait_for_function("()=>!!DecimusWalk.testSubmit.form()")
 
 
 def add_packet(page, number, text):

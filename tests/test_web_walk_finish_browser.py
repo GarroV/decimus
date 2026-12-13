@@ -109,21 +109,21 @@ def test_native_chat_remains_an_explicit_fallback(page):  # noqa: F811
     assert page.locator(".walk-finish").count() == 0
 
 
-def test_server_technical_refusal_opens_section_and_preserves_finish_draft(page):  # noqa: F811
+def test_server_technical_refusal_opens_important_checks_and_preserves_finish_draft(page):  # noqa: F811
     native(page)
     page.add_script_tag(path=str(STATIC / "walk-technical.js"))
     page.evaluate("""() => {
       const W=DecimusWalk;const post=W.post;
       W.state.data.technical={enabled:true,required_pending:0,checks:[]};
-      W.app={go:route=>window.openedRoute=route};
+      W.technical.open=()=>{window.openedImportant=true};
       W.post=(url,body)=>body.op==='finish_prepare' ? Promise.resolve({ok:false,
         body:{message:'Required technical answers are missing',reason:'technical'}}):post(url,body);
     }""")
     page.locator("#finish-field-INF06").fill("Saved human answer")
     page.get_by_role("button", name="Проверить итог", exact=True).click()
-    page.get_by_role("button", name="Заполнить технические параметры", exact=True).click()
+    page.get_by_role("button", name="Заполнить важные пункты", exact=True).click()
     assert page.locator(".walk-finish").count() == 0
-    assert page.evaluate("openedRoute") == "technical"
+    assert page.evaluate("openedImportant") is True
     assert (
         page.evaluate("store['walk_fixture_finish_run-fixture'].fields.INF06")
         == "Saved human answer"

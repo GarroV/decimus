@@ -67,14 +67,16 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684  # v4.2.3
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
+          key: playwright-chromium-webkit-${{ runner.os }}-${{ hashFiles('requirements-dev.txt') }}
 
-      - name: Установить Chromium
+      # WebKit — для проверок поведения в Safari; pdftotext — для проверок PDF.
+      - name: Установить Chromium, WebKit и pdftotext
         run: |
+          sudo apt-get install -y --no-install-recommends poppler-utils
           if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
-            playwright install-deps chromium
+            playwright install-deps chromium webkit
           else
-            playwright install --with-deps chromium
+            playwright install --with-deps chromium webkit
           fi
 
       - name: Формат

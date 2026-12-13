@@ -203,7 +203,7 @@ def test_построенный_раздел_ленты_не_несёт(стен
     assert "tape tape--screen" not in страница
     навигация = re.search(r'<nav class="sidenav.*?</nav>', страница, re.S)
     assert навигация, "на странице построенного раздела обязана быть навигация"
-    свой = re.search(r'<span class="sidenav__current"[^>]*>', навигация.group(0))
+    свой = re.search(r'<[a-z]+ class="[^"]*\bsidenav__current\b[^"]*"[^>]*>', навигация.group(0))
     assert свой, "свой раздел в навигации обязан быть помечен как текущий"
     assert "is-wip" not in свой.group(0), "построенный раздел не приглушается"
 
@@ -798,6 +798,7 @@ def test_реестр_без_снятых_если_администратор_н
     строка = шапка()
     monkeypatch.setattr(data, "retraction_available", lambda: True)
     monkeypatch.setattr(data.queries, "list_inspections", _сломанный_админ([строка]))
+    monkeypatch.setattr(data.queries, "count_by_place", _сломанный_админ({}))
 
     # Act
     реестр = data.load_registry(reach=own_reach(ТЕНАНТ), limit=10)
