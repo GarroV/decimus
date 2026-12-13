@@ -1,0 +1,69 @@
+{% macro score(c) %}
+  <div class="qa-score">
+    <span>{{ t('quality.visual.score') }}</span>
+    <div><strong>{{ c.total }}</strong> <span>{{ t('quality.visual.out_of') }}</span></div>
+    {% if c.delta %}<p class="qa-score__delta">{{ c.delta }} <span>{{ t('quality.visual.delta') }}</span></p>
+    {% else %}<p>{{ t('quality.visual.no_delta') }}</p>{% endif %}
+    {% if show_audit %}<p>{{ t('quality.visual.coverage', n=c.complete, total=c.units) }}</p>
+    {% else %}<p>{{ t('quality.visual.restricted') }}</p>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro blocks(c) %}
+  <div class="qa-blocks">
+  {% for b in c.blocks %}
+    <section class="qa-block qa-signal--{{ b.tone }}">
+      <h3>{{ b.title }} <small>{{ b.weight }}</small></h3>
+      <p class="qa-block__value">{{ b.text }} <small>/ 5{% if b.raw %} <span>({{ b.raw }}%)</span>{% endif %}</small></p>
+      {% if b.value is not none %}<meter min="0" max="5" low="4" high="4.5" optimum="5" value="{{ b.value }}" aria-label="{{ b.title }}: {{ b.text }} / 5"></meter>{% endif %}
+      <p class="qa-block__hint">{{ t('quality.explain.block_purpose.' ~ b.key) }}</p>
+      <p class="qa-block__coverage">{{ t('quality.explain.coverage', n=b.coverage, total=c.units) }}</p>
+      {% if b.history_n %}<p class="qa-block__history">{{ t('quality.explain.history', n=b.history_n, span=b.history_span) }}</p>{% endif %}
+      {% if b.key == 'audit' %}
+        {% if c.explain.audit_below100 %}<p class="qa-block__history">{{ t('quality.explain.audit_below', n=c.explain.audit_below100, total=c.units) }}</p>{% endif %}
+        {% if c.explain.audit_corrected %}<p class="qa-block__history">{{ t('quality.explain.audit_fixed', n=c.explain.audit_corrected) }}</p>{% endif %}
+      {% endif %}
+    </section>
+  {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro why(c) %}
+  <ul class="qa-reasons">
+    {% for b in c.blocks if b.tone in ['risk', 'watch'] %}<li>{{ b.title }}: <strong>{{ b.text }}/5</strong> — {{ t('quality.visual.state.' ~ b.tone)|lower }}.</li>{% endfor %}
+    {% if c.partial %}<li>{{ t('quality.explain.why_partial', n=c.partial, total=c.units) }}</li>{% endif %}
+    {% for b in c.blocks if b.coverage < c.units %}<li>{{ t('quality.explain.why_missing', block=b.title, n=b.coverage, total=c.units) }}</li>{% endfor %}
+    {% if c.explain.low_units %}<li>{{ t('quality.explain.why_risk_units' if c.explain.risk_units else 'quality.explain.why_low_units', n=c.explain.risk_units or c.explain.low_units, total=c.units) }}</li>{% endif %}
+    {% if c.carried %}<li>{{ t('quality.visual.carried', n=c.carried) }}</li>{% endif %}
+    {% if not show_audit %}<li>{{ t('quality.visual.restricted') }}</li>{% endif %}
+    {% if c.state == 'good' %}<li>{{ t('quality.visual.verdict.good') }}</li>{% endif %}
+  </ul>
+{% endmacro %}
+
+{% macro issues(c) %}
+  <section class="qa-actions">
+    <h3>{{ t('quality.visual.action') }}</h3>
+    <p class="qa-muted">{{ t('quality.visual.action_hint') }}</p>
+    {% if c.weakest %}<p>{{ t('quality.visual.weakest') }} <strong>{{ c.weakest.title }} {{ c.weakest.text }}/5</strong></p>{% endif %}
+    {% if c.issues %}
+      <ul class="qa-issues">
+      {% for u in c.issues[:5] %}<li class="qa-signal--{{ u.tone }}">
+        <strong>{{ u.name }}</strong><span>{{ u.reason }}</span>
+        {% if u.partial %}<small>{{ t('quality.visual.unit_partial') }}</small>{% endif %}
+      </li>{% endfor %}
+      </ul>
+    {% else %}<p>{{ t('quality.visual.no_issues') }}</p>{% endif %}
+    <a class="btn btn--secondary" href="{{ c.detail_href }}">{{ t('quality.visual.unit_detail') }}</a>
+  </section>
+{% endmacro %}
+
+{% macro country_links(countries) %}
+  <nav class="qa-country-list" aria-label="{{ t('quality.visual.select_country') }}">
+  {% for c in countries %}
+    <a href="{{ c.href }}" class="qa-country-link qa-signal--{{ c.state }}"{% if c.selected %} aria-current="true"{% endif %}>
+      <span>{{ c.title }}{% if c.selected %}<small>{{ t('quality.visual.compare_selected') }}</small>{% endif %}</span>
+      <span><strong>{{ c.total }}</strong><small>{{ c.status }}</small></span>
+    </a>
+  {% endfor %}
+  </nav>
+{% endmacro %}

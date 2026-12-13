@@ -1,9 +1,9 @@
 """Ячейки таблицы «Качества»: текст значения, движение к прошлому месяцу, подсветка.
 
 Одна таблица на страны и на пиццерии: столбцы одни (`COLUMNS`), значения приходят из
-`quality_data` (`values` пиццерии или страны). Порядок — как в прототипе аналитика, оценка
-рядом со своим весом (D722); сеть без РС, выручки и проверки (`country_only`). Итог и веса —
-D719: итог красится как прочие оценки (хуже прошлого месяца), веса — никак.
+`quality_data` (`values` пиццерии или страны). Итог, ЛКО, РС и аудит видны на обоих
+уровнях; выручка — только у страны. Веса рядом с компонентами относятся к ЛКО.
+Итог красится как прочие оценки (хуже прошлого месяца), веса — никак.
 Подсветка по D677: РКО и РС — по порогам «Рейтингов» (ниже 80 красный, ниже 90 жёлтый, D552),
 остальные показатели — только если стали хуже прошлого месяца; доли заказов направления
 «лучше/хуже» не имеют и не подсвечиваются.
@@ -49,24 +49,28 @@ class Column:
 
 
 COLUMNS = (
+    Column("total", "score", 2),
+    Column("lko", "score", 2),
+    Column("rs", "score", 1, threshold=True, group="rs"),
+    Column("rs_adj", "score", 2, group="rs"),
+    Column("audit", "score", 1, audit=True, group="audit"),
+    Column("audit_adj", "score", 2, audit=True, group="audit"),
     Column("rko", "score", 1, threshold=True, group="rko"),
     Column("rko_adj", "score", 2, group="rko"),
     Column("checks", "score", 1, group="rko"),
     Column("w_rko", "weight", group="rko"),
-    Column("rs", "score", 1, threshold=True, country_only=True),
     Column("kr", "score", 2, group="kr"),
     Column("w_kr", "weight", group="kr"),
     Column("maps", "score", 2, group="maps"),
     Column("w_maps", "weight", group="maps"),
     Column("aggs", "score", 2, group="aggs"),
     Column("w_aggs", "weight", group="aggs"),
-    Column("total", "score", 2),
+    Column("agg_coverage", "share", group="aggs"),
     Column("share_agg", "share", group="shares"),
     Column("share_app", "share", group="shares"),
     Column("share_other", "share", group="shares"),
     Column("rev_dine", "money", group="revenue", country_only=True),
     Column("rev_delivery", "money", group="revenue", country_only=True),
-    Column("audit", "score", 1, audit=True, country_only=True),
 )
 
 
@@ -95,6 +99,7 @@ class Cell:
     incomplete: str = ""
     #: Куда ведёт значение (ячейка «Проверка» — к самой проверке, #1603); пусто — не ссылка.
     href: str = ""
+    note: str = ""
 
 
 def num(value: Decimal | None, places: int = 2) -> str:
@@ -167,8 +172,13 @@ def cell(
 
 def _incomplete(column: Column, values: Mapping[str, Decimal | None]) -> str:
     """Пометка у итога: сумма весов меньше 100% — итог нормирован на неё (D719)."""
-    weights = values.get("w_sum")
-    if column.key != "total" or values.get("total") is None or weights is None or weights >= 1:
+    weights = values.get("lko_w_sum" if column.key == "lko" else "w_sum")
+    if (
+        column.key not in {"total", "lko"}
+        or values.get(column.key) is None
+        or weights is None
+        or weights >= 1
+    ):
         return ""
     return pct(weights)
 

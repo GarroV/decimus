@@ -31,8 +31,10 @@ KEY = "yandex_eda"
 GAP_SEC = 4.0
 SCALE = 5
 #: Зона Яндекс Еды по стране; по умолчанию `.by`. Эти же зоны разрешает ретранслятор.
+#: Беларусь — на `.by`: с 03.12.2026 `.uz` на её координатах отвечает «ничего не
+#: найдено», а `.by` снова работает (в 07.11–03.12 он отвечал 502, #1429).
 DEFAULT_ZONE = "by"
-HOSTS = {"BY": "uz", "AM": "uz", "KG": "uz"}
+HOSTS = {"BY": "by", "AM": "uz", "KG": "uz"}
 SEARCH = "/eats/v1/full-text-search/v1/search"
 CARD = "/api/v2/catalog/{slug}?latitude={lat}&longitude={lng}"
 HEADERS = {"x-platform": "desktop_web"}

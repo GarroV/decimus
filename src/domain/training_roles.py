@@ -35,12 +35,20 @@ class Role:
     article: str
 
 
-#: Порядок важен: «manager de tură» и «shift manager» проверяются раньше «manager».
+#: Порядок важен: тестомес раньше пиццамейкера («Hamur Ustası (Pizzacı)» — тестомес),
+#: «manager de tură», «shift manager», «vardiya müdürü» раньше просто «manager»/«müdür».
 ROLES: tuple[Role, ...] = (
+    Role(
+        "doughmaker",
+        ("тестомейкер", "тестомесач", "dough", "aluat", "testo", "hamur", "preparador de masa"),
+        "438787f0-0be0-4ec3-91b7-b2d8e7304492",
+    ),
     Role(
         "pizzamaker",
         (
             "пиццамейкер",
+            "пиццамейкэр",
+            "пицар",
             "pizza maker",
             "pizzamaker",
             "pizza-maker",
@@ -48,22 +56,42 @@ ROLES: tuple[Role, ...] = (
             "picų",
             "pizzaman",
             "pizzer",
+            "pizzacı",
+            "pitsameister",
         ),
         "50d2c7db-b02d-4d83-8415-0e1b97cfa357",
     ),
     Role(
         "cashier",
-        ("кассир", "cashier", "casier", "kasir", "kasjer", "blagajn", "kasinink", "cajero"),
+        (
+            "кассир",
+            "касиер",
+            "cashier",
+            "casier",
+            "kasir",
+            "kasjer",
+            "blagajn",
+            "kasinink",
+            "kassapidaja",
+            "cajero",
+        ),
         "50d2c7db-b02d-4d83-8415-0e1b97cfa357",
     ),
     Role(
-        "doughmaker",
-        ("тестомейкер", "dough", "aluat", "testo"),
-        "438787f0-0be0-4ec3-91b7-b2d8e7304492",
-    ),
-    Role(
         "courier",
-        ("курьер", "courier", "curier", "kurir", "kurier", "kurjer", "repartidor", "kurjeris"),
+        (
+            "курьер",
+            "куриер",
+            "ourier",  # и «Сourier» с кириллической «С»
+            "curier",
+            "kurir",
+            "kurier",
+            "kurjer",
+            "kurye",
+            "dostavlja",
+            "repartidor",
+            "kurjeris",
+        ),
         "08def3bb-bafe-4dfe-8112-4bd485648ccc",
     ),
     Role(
@@ -79,6 +107,8 @@ ROLES: tuple[Role, ...] = (
             "kierownik zmiany",
             "pamainos vadov",
             "encargado de turno",
+            "encargado del turno",
+            "vardiya",
         ),
         "c58f4cb5-e533-440d-ab6b-f76b8b7d3d2f",
     ),
@@ -86,10 +116,15 @@ ROLES: tuple[Role, ...] = (
         "store",
         (
             "управляющ",
+            "менеджер",
             "store manager",
             "restaurant manager",
             "manager de restaurant",
             "upravnik",
+            "menadžer",
+            "menadzer",
+            "administrator",
+            "müdür",
             "kierownik restauracji",
             "restorano vadov",
             "gerente",

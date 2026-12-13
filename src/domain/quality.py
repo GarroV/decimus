@@ -24,6 +24,20 @@ FIVE = Decimal(5)
 RKO_DIVISOR = Decimal(20)
 #: Вес карт — экспертное решение (D563).
 MAPS_WEIGHT = Decimal("0.2")
+#: Предварительные веса трёх блоков рейтинга качества; аудит — исходный процент движка.
+QUALITY_WEIGHTS = (Decimal("0.50"), Decimal("0.25"), Decimal("0.25"))
+
+
+def quality_rating(
+    lko: Decimal | None, rs: Decimal | None, audit: Decimal | None
+) -> Decimal | None:
+    """Итог из трёх блоков; отсутствующие сначала дополняет история, а не нулевая оценка."""
+    if lko is None or rs is None or audit is None:
+        return None
+    wl, wr, wa = QUALITY_WEIGHTS
+    return wl * lko + wr * rs / Decimal(20) + wa * audit / Decimal(20)
+
+
 #: Пороги веса РКО по проверкам РКО в неделю: (от, вес); ноль проверок — вес ноль.
 RKO_TIERS: tuple[tuple[Decimal, Decimal], ...] = (
     (Decimal(5), Decimal("0.5")),

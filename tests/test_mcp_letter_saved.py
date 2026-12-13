@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from conftest import requires_db
 from db_harness import accept_pushed, пространства_для_теста, точка_пространства
+from mcp_checklist_harness import handle_confirmed as handle
 
 pytest.importorskip("psycopg")
 
@@ -23,7 +24,7 @@ from src.db.push import push_inspection
 from src.domain import add_finding, start_inspection
 from src.mcp.errors import ToolError
 from src.mcp.letter_save import save_inspection_letter
-from src.mcp.rpc import LETTER_CLOSED, handle
+from src.mcp.rpc import LETTER_CLOSED
 from src.mcp.tools import inspection_letter
 from src.report import letter_markup
 

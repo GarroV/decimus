@@ -82,7 +82,8 @@ def test_unselected_alternatives_do_not_get_photo_assignment_controls(browser_pa
     proposals = [
         {**card("zone_a", "Synthetic fact " + i["code"]), "code": i["code"]} for i in items
     ]
-    load_sheet(page, proposals, photos=[PHOTOS[0]], items=items, confirm=False)
+    # Единственный кадр общий и не распределяется (7dd18781): нужны два кадра.
+    load_sheet(page, proposals, photos=PHOTOS, items=items, confirm=False)
     assert page.locator("[data-photo-assignment]").count() == 0
     page.locator(".walk-found__row").filter(has_text="Synthetic item SYN02").locator(
         ".walk-found__also"

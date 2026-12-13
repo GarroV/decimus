@@ -184,6 +184,7 @@ OPEN_ENDPOINTS = frozenset(
         "methodology_add",
         "methodology_edit",
         "methodology_technical",
+        "methodology_important",
         "methodology_disable",
         "methodology_restore",
         "methodology_publish",
@@ -225,6 +226,7 @@ OPEN_ENDPOINTS = frozenset(
         "ratings_rule_remove",
         "ratings_upload",
         "ratings_settings",
+        "quality_manual_save",
     }
 )
 

@@ -1,0 +1,37 @@
+<div class="qa-explanation">
+  <section class="qa-source-metrics" aria-label="{{ t('quality.explain.sources_title', country=focus.title) }}">
+    <h3>{{ t('quality.explain.sources_title', country=focus.title) }}</h3>
+    <div class="qa-metric-list">
+    {% for m in focus.explain.metrics %}
+      <div class="qa-metric" data-metric="{{ m.key }}">
+        <div class="qa-metric__label"><strong>{{ m.title }}</strong><small>{{ m.origin }}</small></div>
+        <div class="qa-metric__value"><strong>{{ m.score }}</strong><span>/5</span>
+          {% if m.raw and m.raw != '—' %}<small>{{ t('quality.explain.normalized', raw=m.raw, score=m.score) }}</small>{% endif %}
+          {% if m.delta.kind %}<small>{{ t('quality.explain.previous', delta=m.delta.text) }}</small>{% endif %}
+        </div>
+        <div class="qa-metric__weight"><span>{{ t('quality.explain.weight') }}</span><strong>{{ m.weight }}</strong></div>
+        <div class="qa-metric__coverage"><span>{{ t('quality.explain.coverage', n=m.coverage, total=focus.units) }}</span><small>{{ t('quality.explain.used', n=m.used, total=focus.units) }}</small></div>
+        {% if m.history_n %}<p class="qa-metric__history">{{ t('quality.explain.history', n=m.history_n, span=m.history_span) }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    </div>
+    <p class="qa-lko-coverage"><strong>{{ t('quality.explain.lko_weight', weight=focus.explain.lko_weight) }}</strong>
+      {% if focus.partial %}{{ t('quality.explain.lko_normalized') }}{% endif %}</p>
+    <p class="qa-source-context">{{ t('quality.explain.context', orders=focus.explain.orders, coverage=focus.explain.agg_coverage) }}</p>
+    {% if focus.explain.data_note %}<p class="qa-source-context qa-warn">{{ focus.explain.data_note }}</p>{% endif %}
+    <p class="qa-source-context">{{ t('quality.explain.weights_note') }}</p>
+  </section>
+  <section class="qa-method-visible" aria-label="{{ t('quality.explain.method_title') }}">
+    <header><h3>{{ t('quality.explain.method_title') }}</h3><span>{{ t('quality.explain.provisional') }}</span></header>
+    {% if show_audit %}
+    <p class="qa-formula">{{ t('quality.explain.formula', lko=focus.explain.formula_weights[0], rs=focus.explain.formula_weights[1], audit=focus.explain.formula_weights[2], divisor=focus.explain.divisor) }}</p>
+    <p>{{ t('quality.explain.country_rule') }}</p>
+    {% else %}<p>{{ t('quality.visual.restricted') }}</p>{% endif %}
+    <ul class="qa-health-legend">
+      {% for tone in ['risk', 'watch', 'good'] %}<li class="qa-signal--{{ tone }}">{{ t('quality.explain.legend_' ~ tone) }}</li>{% endfor %}
+    </ul>
+    <p>{{ t('quality.explain.status_rule') }}</p>
+    <p>{{ focus.explain.rko_rule }} {{ t('quality.explain.lko_rule', maps=focus.explain.maps_weight) }}</p>
+    {% if show_audit %}<p>{{ t('quality.explain.audit_rule') }}</p>{% endif %}
+  </section>
+</div>

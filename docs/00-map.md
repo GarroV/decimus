@@ -354,6 +354,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_plans.py` | Тексты экшн-планов (волна 2) и раздела «Действия» (D526): вкладка, панель, блоки, карточки |
 | `src/web/texts_prescriptions.py` | Тексты предписаний (волна 3): раздел УК, раздел партнёра, блок экрана страны |
 | `src/web/texts_quality.py` | Тексты экрана «Качество»: фильтры, таблицы, блоки, пояснение, пустые состояния |
+| `src/web/texts_quality_explain.py` | Пояснения метрик и методики страницы качества; язык интерфейса — параметр |
 | `src/web/texts_ratings.py` | Тексты раздела «Рейтинги» и подраздела «Загрузки» (спека 2026-10-08) |
 | `src/web/texts_ratings_sections.py` | Тексты разделов «Рейтингов» (D660): подменю, шапка раздела, плитки, «Агрегаторы» |
 | `src/web/texts_refusals.py` | Тексты отказов раздела «Методика»: хранилище методики и формы экрана (#475) |
@@ -435,7 +436,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |
 | `src/web/templates/prescriptions/` | 1 | not_found.html |
-| `src/web/templates/quality/` | 1 | index.html |
+| `src/web/templates/quality/` | 9 | _comparison.html, _evidence.html, _manual.html, _map.html, _map_point.html, _overview.html, _visual.html, _visual_parts.html, … (+1) |
 | `src/web/templates/ratings/` | 17 | _country_picker.html, _macros.html, _period.html, _period_tiles.html, _s_agg.html, _s_clients.html, _s_compare.html, _s_maps.html, … (+9) |
 | `src/web/templates/settings/` | 5 | _ai.html, confirm.html, continue.html, index.html, security.html |
 | `src/web/templates/training/` | 1 | index.html |
@@ -764,6 +765,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
 | `0148_additional_checklists.sql` | (нет описания) |
+| `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1139,6 +1141,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/plan_due.py` | Срок ответа партнёра планом исправлений — один на письмо, бот и веб (D617) |
 | `src/domain/public_urls.py` | Публичные адреса админки и MCP — для подключения Claude через OAuth (D417) |
 | `src/domain/quality.py` | Расчёты страницы «Качество» (docs/21-quality.md): средние КР, карт и агрегаторов, доли заказов, веса и итоговый рейтинг по методике аналитика (D719) |
+| `src/domain/quality_manual.py` | Проверка месячного наблюдения агрегатора до записи в базу |
 | `src/domain/repeat_rule.py` | Правило «пункт уже был нарушением в прошлой проверке» (D191, D255) |
 | `src/domain/report_deadline.py` | Срок отправки отчёта партнёру и название события в календаре проверяющего (D740) |
 | `src/domain/report_langs.py` | Языки отчёта по странам (D415): перечень — данные, а не код |
