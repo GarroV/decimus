@@ -229,11 +229,15 @@ export function createController(deps: Deps): Controller {
     return sending;
   }
 
+  // Ответы приходят в любом порядке: поздний ответ на ранний запрос не должен
+  // затирать более свежую историю (на стенде за Worker это воспроизводилось).
+  let historyRequest = 0;
   const refreshHistory = (): void => {
+    const ticket = ++historyRequest;
     api
       .state(method)
       .then((reply) => {
-        set({ history: reply.history });
+        if (ticket === historyRequest) set({ history: reply.history });
       })
       .catch(() => undefined);
   };
@@ -249,6 +253,7 @@ export function createController(deps: Deps): Controller {
       writeLocal(active.state);
       set({ state: active.state, score: active.score });
     }
+    historyRequest += 1;
     set({ history: reply.history });
   }
 
