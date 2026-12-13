@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 254 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 255 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -185,6 +185,7 @@
 | `/prescriptions/files/<reply_id>` | GET | `order_file_legacy` | `src/web/prescriptions.py` |
 | `/quality` | GET | `quality` | `src/web/quality_page.py` |
 | `/quality/aggregator` | POST | `quality_manual_save` | `src/web/quality_inputs.py` |
+| `/quality/history` | GET | `quality_history` | `src/web/quality_page.py` |
 | `/ratings` | GET | `ratings` | `src/web/ratings.py` |
 | `/ratings/<any(overview,matrix,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_section` | `src/web/ratings.py` |
 | `/ratings/aggregators/absent` | POST | `aggregators_absent` | `src/web/aggregators_actions.py` |
@@ -520,6 +521,7 @@
 | `WEB_CHANNEL_TIMEOUT_SEC` | `src/web/server_limits.py` | да |
 | `WEB_CONNECTION_LIMIT` | `src/web/server_limits.py` | да |
 | `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_technical_preview.py` | да |
+| `WEB_DEMO_AUTO_ROLE` | `src/web/config.py` | да |
 | `WEB_DEMO_URL` | `src/domain/demo.py` | да |
 | `WEB_FRONT_KEY` | `src/web/config.py` | да |
 | `WEB_HOST` | `src/web/config.py` | да |

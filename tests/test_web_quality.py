@@ -69,6 +69,7 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(maps_reviews_store, "providers", lambda: ((1, "Yandex"), (2, "Google")))
     monkeypatch.setattr(quality_manual, "monthly", lambda *_: ())
     monkeypatch.setattr(quality_read, "months_before", lambda *_: ())
+    monkeypatch.setattr(quality_read, "history_candidates", lambda *_: {})
     monkeypatch.setattr(quality_read, "unit_names", lambda *_: ())
     monkeypatch.setattr(read, "countries", _countries)
     monkeypatch.setattr(read, "period_months", lambda: (MONTH,))
