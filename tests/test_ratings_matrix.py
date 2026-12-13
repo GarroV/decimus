@@ -111,3 +111,66 @@ def test_bulk_collection_read_has_scope_dates_and_empty_scope_short_circuit(monk
     sql, params = calls[0]
     assert params == (["RS"], START, END)
     assert "p.rating_type='rko'" in sql and "u.country_code=any(%s)" in sql
+
+
+@pytest.mark.parametrize("mode", [matrix.RS_COUNTRIES, matrix.RS_UNITS])
+def test_rs_uses_its_own_periods_month_ownership_and_pizzeria_weighting(mode):
+    def rs(unit, value, country="RS", start=date(2026, 8, 31), end=date(2026, 9, 13)):
+        return Fact(unit, f"Demo {unit}", country, "rs", 1, start, value, end)
+
+    facts = (
+        rs("a", 100),
+        rs("b", 80),
+        rs("c", 30, "TR"),
+        rs("a", 0, start=date(2026, 9, 14), end=date(2026, 10, 4)),
+        rs("foreign", 100, "XX"),
+        score("other-kind", 1),
+    )
+    grid = matrix.build_scores(facts, COUNTRIES, month_period(2026, 9), TODAY, mode=mode)
+    assert grid.rating_type == "rs" and grid.unit_view == matrix.RS_UNITS
+    assert grid.by_country == (mode == matrix.RS_COUNTRIES)
+    assert grid.average == (70, 0)
+    assert grid.months == ((date(2026, 9, 1), 2),)
+    assert [(w.begin, w.end) for w in grid.weeks] == [
+        (date(2026, 8, 31), date(2026, 9, 13)),
+        (date(2026, 9, 14), date(2026, 10, 4)),
+    ]
+    assert {r.unit for r in grid.rows} == ({""} if grid.by_country else {"a", "b", "c"})
+    if not grid.by_country:
+        assert next(r for r in grid.rows if r.unit == "b").values == (80, None)
+    october = matrix.build_scores(facts, COUNTRIES, month_period(2026, 10), TODAY, mode=mode)
+    assert not october.weeks  # The RS period ending 04.10 belongs only to September.
+
+
+@pytest.mark.parametrize("mode", [matrix.RS_COUNTRIES, matrix.RS_UNITS])
+def test_rs_load_requests_only_rs_with_the_selected_scope(monkeypatch, mode):
+    calls = []
+
+    def read_source(**kwargs):
+        calls.append(kwargs)
+        return (
+            read.SourceRatingPeriod(
+                "a",
+                "Demo a",
+                "RS",
+                "rs",
+                date(2026, 8, 31),
+                date(2026, 9, 13),
+                96,
+                "Published",
+                2,
+            ),
+        )
+
+    monkeypatch.setattr(read, "source_rating_periods", read_source)
+    monkeypatch.setattr(read, "score_facts", lambda **_: ())
+    grid = matrix.load(COUNTRIES[:1], month_period(2026, 9), TODAY, mode=mode)
+    assert grid.average == (96,) and grid.source == "dodois"
+    assert calls == [
+        {
+            "rating_type": "rs",
+            "countries": ("RS",),
+            "begin": date(2026, 9, 1),
+            "end": date(2026, 9, 30),
+        }
+    ]

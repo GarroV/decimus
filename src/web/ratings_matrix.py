@@ -1,4 +1,4 @@
-"""Compact country groups for the weekly matrix; one pinned identity column."""
+"""Compact country groups for rating period matrices; one pinned identity column."""
 
 from __future__ import annotations
 
