@@ -21,6 +21,7 @@ def main() -> None:
     parser.add_argument("--chrome", required=True)
     parser.add_argument("--out", type=Path, default=Path(".review-shots/additional"))
     parser.add_argument("--registry-only", action="store_true")
+    parser.add_argument("--entry-only", action="store_true")
     args = parser.parse_args()
     target = urlsplit(args.base)
     if target.hostname != "muspelheim.tail48dfee.ts.net" or target.port != 9473:
@@ -81,6 +82,14 @@ def main() -> None:
             page.wait_for_url("**/overview*")
 
         login("admin")
+        if args.entry_only:
+            from check_additional_registry_preview import check_entries
+
+            result = check_entries(context, page, base, args.out)
+            assert not errors, errors
+            browser.close()
+            print(json.dumps({**result, "js_errors": errors}))
+            return
         if args.registry_only:
             from check_additional_registry_preview import check_registry
 
@@ -167,7 +176,7 @@ def main() -> None:
         # Real source reference images remain reachable; mobile layout is bounded.
         launch_web(source["id"])
         page.get_by_label("Объект проверки").fill("QA: проверка интеграции")
-        page.get_by_label("Агрегатор").fill("Wolt")
+        page.get_by_role("textbox", name="Агрегатор").fill("Wolt")
         page.get_by_label("Тип интеграции").fill("Прямая")
         page.get_by_role("button", name="Начать", exact=True).click()
         expect(page.locator(".extra-progress")).to_contain_text("0 / 19")
@@ -190,7 +199,7 @@ def main() -> None:
         expect(page.get_by_role("button", name="Начать", exact=True).first).to_be_visible()
         page.get_by_role("button", name="Начать", exact=True).first.click()
         page.get_by_label("Объект проверки").fill("QA: мини-апп")
-        page.get_by_label("Агрегатор").fill("Bolt Food")
+        page.get_by_role("textbox", name="Агрегатор").fill("Bolt Food")
         page.get_by_role("button", name="Начать", exact=True).click()
         expect(page.locator(".extra-progress")).to_contain_text("0 / 19")
         point = page.locator('[data-item="source_6"]')

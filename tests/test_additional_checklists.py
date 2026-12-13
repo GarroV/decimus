@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC
 from html.parser import HTMLParser
+from string import Formatter
 from typing import Any
 
 import pytest
@@ -11,6 +12,19 @@ import pytest
 from src.domain import additional_checklists as rules
 from src.domain.permissions import role_may
 from src.domain.tenants import HQ_TENANT
+
+
+def test_feature_translations_cover_registered_languages_and_english_fallback() -> None:
+    from src.web.texts import UI_LANGS
+    from src.web.texts_additional import ADDITIONAL_TEXTS, texts
+
+    for translations in ADDITIONAL_TEXTS.values():
+        assert set(translations) == set(UI_LANGS)
+        placeholders = {field for _, field, _, _ in Formatter().parse(translations["en"]) if field}
+        for value in translations.values():
+            assert value.strip()
+            assert {field for _, field, _, _ in Formatter().parse(value) if field} == placeholders
+    assert texts("unknown-language") == texts("en")
 
 
 def spec() -> dict[str, Any]:

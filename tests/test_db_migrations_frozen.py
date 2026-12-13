@@ -524,6 +524,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0148_quality_sources.sql": (
         "sql1:c8b3b098759dd7d8fac05461a53749b06945ba0dac90040d3916795a7fb45d1d"
     ),
+    "0149_additional_checklists.sql": (
+        "sql1:0652a437f3491c38c401bbce53b77b38d0d3674f18e7d779ea621b21a172502f"
+    ),
 }
 
 

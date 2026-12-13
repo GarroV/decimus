@@ -728,8 +728,8 @@
 | `0145_moldova.sql` | — |
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
-| `0148_additional_checklists.sql` | `additional_templates`, `additional_versions`, `additional_runs`, `additional_assets` |
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
+| `0149_additional_checklists.sql` | `additional_templates`, `additional_versions`, `additional_runs`, `additional_assets` |
 <!-- map:end -->
 
 ## Makefile

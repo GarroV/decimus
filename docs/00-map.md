@@ -764,8 +764,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0145_moldova.sql` | (нет описания) |
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
-| `0148_additional_checklists.sql` | (нет описания) |
 | `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
+| `0149_additional_checklists.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1294,6 +1294,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/mcp_watch.py` | Сторож доступности продукта снаружи: MCP (#243) и вход в админку (F-111) |
 | `tools/methodology_leak.py` | Проверка: методика управляющей компании не цитируется в репозитории (#138, #854) |
 | `tools/oauth_smoke.py` | Сквозной прогон подключения Claude входом через сайт (D417) против живого стенда |
+| `tools/open_demo_additional.py` | Synthetic English questionnaire for the isolated public demo; no workbook content |
 | `tools/open_demo_notices.py` | Предписания открытого демо: страница «ОСБ» и «Compliance notices» стран — не пустые |
 | `tools/open_demo_people.py` | Люди и партнёры открытого демо: учётки с почтой и ролями, партнёры стран |
 | `tools/open_demo_ratings.py` | Рейтинги открытого демо (D524): РС и РКО пиццерий демо-сети — тем же импортёром, что у продукта |

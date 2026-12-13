@@ -970,6 +970,9 @@ def seed() -> int:
     partnered = open_demo_people.seed_partners(network, {u.name: u.city for u in UNITS}, admin_dsn)
     notices = open_demo_notices.seed(admin_dsn)
     _walk(photos_dir)
+    import open_demo_additional
+
+    print(open_demo_additional.seed())
     print(
         f"Auditor app: in-progress inspection in chat {WALK_CHAT} (WEB_WALK_PREVIEW_CHAT, "
         f"English for every browser); Russian copy in chat {WALK_CHAT_RU} "

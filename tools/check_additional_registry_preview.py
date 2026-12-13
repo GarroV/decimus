@@ -12,6 +12,44 @@ from PIL import Image
 from playwright.sync_api import expect
 
 
+def check_entries(context: Any, page: Any, base: str, out: Path) -> dict[str, Any]:
+    """English web surface and the actual miniapp home button, without messenger UI."""
+    page.goto(base + "/additional?lang=en")
+    expect(page.get_by_role("heading", name="Additional checklists", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Show", exact=True)).to_be_visible()
+    row = page.locator(".extra-registry-row").filter(has_text="Delivery channel readiness")
+    expect(row).to_have_count(1)
+    row.click()
+    panel = page.get_by_role("dialog")
+    expect(panel).to_be_visible()
+    expect(panel.get_by_text("Completed", exact=False).first).to_be_visible()
+    expect(panel.get_by_text("The sample menu is available", exact=False)).to_be_visible()
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+    page.screenshot(path=str(out / "panel-desktop-en.png"), animations="disabled")
+
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(base + "/additional?lang=en")
+    expect(page.get_by_role("button", name="Start checklist", exact=True)).to_be_visible()
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+    page.screenshot(path=str(out / "registry-mobile-en.png"), animations="disabled")
+
+    page.goto(base + "/tg/walk")
+    # The seeded ordinary inspection opens its walk first; return to the app home.
+    page.get_by_role("button", name="Главная", exact=True).click()
+    entry = page.get_by_role("button", name="Другие чек-листы", exact=True)
+    expect(entry).to_be_visible()
+    page.screenshot(path=str(out / "miniapp-home.png"), full_page=True)
+    entry.click()
+    expect(page.get_by_text("Delivery channel readiness", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Начать", exact=True).first).to_be_visible()
+    assert not page.evaluate("document.documentElement.scrollWidth>innerWidth")
+    page.screenshot(path=str(out / "miniapp-selection.png"), full_page=True)
+    return {
+        "english_web": "registry and completed drawer, 390/1440",
+        "miniapp_entry": "home button and template selection",
+    }
+
+
 def check_registry(context: Any, page: Any, base: str, out: Path) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
 

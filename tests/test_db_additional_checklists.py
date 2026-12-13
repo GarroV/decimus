@@ -15,6 +15,27 @@ from src.domain.tenants import HQ_TENANT
 pytestmark = pytest.mark.skipif(NO_DB, reason="Needs the isolated remote Postgres")
 
 
+def test_open_demo_seed_is_synthetic_and_idempotent(db_env: str) -> None:
+    import json
+
+    from tools.open_demo_additional import seed
+
+    seed()
+    seed()
+    with acting_space(HQ_TENANT):
+        templates = store.catalogue()
+        assert len(templates) == 1
+        assert len(templates[0]["definition"]["groups"][0]["items"]) == 2
+        runs = store.runs(template_id=templates[0]["id"])
+        assert len(runs) == 1
+        result = store.get_run(runs[0]["id"])
+        assert result["finished_at"] is not None
+        content = json.dumps(result["definition"], ensure_ascii=False)
+        assert content.isascii()
+        assert "Fictional" in content
+        assert all(not item["references"] for item in result["definition"]["groups"][0]["items"])
+
+
 def test_revision_snapshot_and_finished_result(db_env: str) -> None:
     import psycopg
 
