@@ -239,6 +239,7 @@
   function settings(root) {
     root.appendChild(head(tx("walk.app.settings")));
     var list = el("section", "walk-app__list");
+    list.appendChild(row(tx("walk.updates.title"), null, function () { A.go("updates"); }));
     list.appendChild(langRow());
     list.appendChild(finishModeRow());
     list.appendChild(translateModeRow());
@@ -586,6 +587,11 @@
   var SCREENS = { home: home, start: startScreen, settings: settings, help: help };
 
   A.render = function (root) {
+    if (A.route === "updates" && W.updates) {
+      root.appendChild(head(tx("walk.updates.title")));
+      W.updates.screen(root);
+      return;
+    }
     (SCREENS[A.route] || home)(root);
   };
 

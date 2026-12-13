@@ -36,6 +36,8 @@
     voice: root.getAttribute("data-voice"),
     app: root.getAttribute("data-app"),
     start: root.getAttribute("data-start"),
+    updates: root.getAttribute("data-updates"),
+    updatesRead: root.getAttribute("data-updates-read"),
   };
 
   W.inTelegram = function () { return !!(tg && tg.initData); };

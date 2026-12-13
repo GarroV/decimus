@@ -855,6 +855,8 @@
     root.textContent = "";
     // Обход — раздел приложения (D373): всё остальное рисует walk-app.js.
     W.app.start();
+    var updates = W.updates && W.updates.banner();
+    if (updates) root.appendChild(updates);
     if (W.app.route === "technical" && S.data.state === "active" && W.technical) { W.technical.render(root); return; }
     if (!W.app.showsWalk()) { W.app.render(root); W.hints.afterRender(); return; }
     var zones = S.data.zones;
@@ -902,6 +904,7 @@
     S.data = withEquipment(body);
     if (first && W.offline && body.state === "active") W.offline.start();
     document.documentElement.lang = body.lang;
+    if (W.updates) W.updates.ensure();
     if (body.state !== "active") { if (!keepSheet) W.sheet.close(true); render(); return; }
     if (first) loadMarks(body, function (m, recovery) { if (S.data.key !== body.key) return; S.recoveryMarks = recovery; S.marks = m; S.open = null; render(); });
     else render();

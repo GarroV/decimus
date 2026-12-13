@@ -602,3 +602,6 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
     walk_translate.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_voice.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_start.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond, bot=bot)
+    from . import walk_updates
+
+    walk_updates.install(app, conf=conf, ui_lang=ui_lang)
