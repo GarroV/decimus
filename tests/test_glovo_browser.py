@@ -129,3 +129,19 @@ def test_browser_retries_transient_failure_but_does_not_retry_forbidden(monkeypa
     with pytest.raises(AggregatorError, match="403"):
         session.get("https://api.glovoapp.com/v3/stores/175859", _delivery())
     assert page.evaluate.call_count == 3
+
+
+def test_browser_diagnostics_cover_interface_languages_and_fall_back_to_english():
+    from string import Formatter
+
+    from src.web.texts import UI_LANGS
+
+    for code, entry in glovo_browser.ERRORS.items():
+        fields = {name for _, name, _, _ in Formatter().parse(entry["en"]) if name}
+        for lang in UI_LANGS:
+            assert entry.get(lang)
+            assert {name for _, name, _, _ in Formatter().parse(entry[lang]) if name} == fields
+        params = dict.fromkeys(fields, 403)
+        assert str(glovo_browser.failure(code, "unknown-language", **params)) == entry["en"].format(
+            **params
+        )
