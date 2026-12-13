@@ -63,6 +63,7 @@ from . import (
     walk_batch,
     walk_finish,
     walk_level,
+    walk_preview,
     walk_rate,
     walk_search_tags,
     walk_settings,
@@ -390,6 +391,7 @@ def identify(
     header_only: bool = False,
     kind: str = walk_rate.OTHER,
     new_inspection: bool = False,
+    allow_preview: bool = False,
 ) -> int | tuple[Response, int]:
     """Чей это запрос — номер чата или готовый отказ.
 
@@ -420,12 +422,24 @@ def identify(
         message = WALK_TEXTS["walk.err.too_fast"]
         return jsonify({"error": "refused", "message": message.get(ui_lang) or message["en"]}), 429
     if not walk_open_to(conf.users, chat_id):
+        if allow_preview and walk_preview.enabled():
+            try:
+                if walk_preview.hq_binding(chat_id):
+                    g.walk_preview_only = True
+                    _act_for(HQ_TENANT)
+                    return chat_id
+            except DbError:
+                return jsonify(error="unavailable"), 503
         # Пробный запуск на боевом боте: кнопки у человека нет, а адрес мог
         # прийти пересланным — страница пускает ровно тех же, что и кнопка.
         logger.info("Обход: чат %s не в круге тестеров — отказ", log_id(chat_id))
         return jsonify({"error": "closed", "texts": texts_for(ui_lang)}), 403
     try:
         if conf.bot_token is not None and walk_access.role_is_closed(chat_id):
+            if allow_preview and walk_preview.enabled() and walk_preview.hq_binding(chat_id):
+                g.walk_preview_only = True
+                _act_for(HQ_TENANT)
+                return chat_id
             # Учётка своя, но её роли поле закрыто (D420): объяснить словами.
             logger.info("Обход: роли учётки чата %s поле закрыто — отказ", log_id(chat_id))
             lang = walk_settings.chosen_lang(chat_id) or ui_lang
@@ -519,9 +533,17 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
 
     @app.post(DATA_PATH, endpoint=DATA_ENDPOINT)
     def walk_data() -> tuple[Response, int]:
-        who = identify(conf, ui_lang)
+        who = identify(conf, ui_lang, allow_preview=True)
         if not isinstance(who, int):
             return who
+        if g.get("walk_preview_only"):
+            lang = walk_settings.chosen_lang(who) or ui_lang
+            block = walk_settings.app_block(who, lang)
+            block["sections"] = []
+            block["preview_only"] = True
+            response = jsonify(state="none", lang=lang, texts=texts_for(lang), app=block)
+            response.headers["Cache-Control"] = "no-store"
+            return response, 200
         return respond(who, ui_lang)
 
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)

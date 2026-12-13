@@ -136,8 +136,22 @@
   /** Разделы приложения. Сейчас один; следующий — ещё одна карточка. */
   var SECTIONS = { audit: auditCard };
 
+  A.previewButton = function () {
+    if (!app().preview) return null;
+    return W.button("walk-link", tx("walk.app.preview"), function () {
+      act({ op: "preview", lang: data().lang }).then(function (body) {
+        if (body && body.url) {
+          if (tg && tg.openLink) tg.openLink(body.url);
+          else window.location.assign(body.url);
+        }
+      });
+    });
+  };
+
   function home(root) {
-    root.appendChild(head("Decimus", true));
+    root.appendChild(head("Decimus", !app().preview_only));
+    var preview = A.previewButton();
+    if (preview) root.appendChild(preview);
     (app().sections || ["audit"]).forEach(function (code) {
       if (SECTIONS[code]) root.appendChild(SECTIONS[code]());
     });

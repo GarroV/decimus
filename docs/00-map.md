@@ -398,6 +398,7 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_log_view.py` | Журнал обхода на карточке проверки (D710): шаги человеческими словами |
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
+| `src/web/walk_preview.py` | HQ membership and passwordless launch of the isolated auditor UI preview |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
 | `src/web/walk_rate.py` | Предел частоты запросов мини-аппа обхода по чату (#529, #710) |
 | `src/web/walk_search_tags.py` | Semantic search shortcuts: edition data selects codes; no class or model decisions |
@@ -1096,6 +1097,7 @@ Telegram, ни HTTP, ни SQL.
 |---|---|
 | `src/domain/action_plan_rule.py` | Запрос плана по счётчикам движка: любое нарушение D1/D2/D3, независимо от оценки |
 | `src/domain/auditor_name.py` | Написание имени проверяющего: латиницей, одно место для всех (D644) |
+| `src/domain/auditor_preview.py` | Short-lived HQ preview tickets; no Telegram credentials cross the preview boundary |
 | `src/domain/bot_checklists.py` | Чек-листы, по которым аудитор может начать проверку в боте (волна 3, D221) |
 | `src/domain/checklist.py` | Чтение методики: пункты чек-листа, зоны, допустимые классы, версия набора |
 | `src/domain/checklist_store.py` | Раскладка хранилища методик — та её часть, которую читает бот (#455) |
