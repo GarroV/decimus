@@ -23,6 +23,7 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Collection, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
@@ -32,7 +33,7 @@ from src.db.agg_store import PointRow, RatingRow
 from src.ratings.maps_link import distance_m
 
 from . import glovo
-from .base import TIMEOUT_SEC, USER_AGENT, AggregatorError, Http, dig
+from .base import TIMEOUT_SEC, USER_AGENT, AggregatorError, dig
 
 logger = logging.getLogger(__name__)
 
@@ -149,7 +150,11 @@ def new_point(unit: Locatable, extra: Mapping[str, object], payload: object) -> 
 
 
 def _probe(
-    http: Http, unit: Locatable, extra: Mapping[str, object], taken: Collection[str], today: date
+    http: glovo.StoreClient,
+    unit: Locatable,
+    extra: Mapping[str, object],
+    taken: Collection[str],
+    today: date,
 ) -> tuple[PointRow, RatingRow | None] | None:
     """Спросить Glovo про пиццерию; `None` — точка уже занята другой пиццерией."""
     payload = http.get(glovo.STORE.format(store_id=extra["store_id"]), glovo.headers(extra))
@@ -172,7 +177,7 @@ def _probe(
 
 
 def discover(
-    http: Http,
+    http: glovo.StoreClient,
     units: Sequence[Locatable],
     known: Sequence[PointRow],
     taken: Collection[str],
@@ -267,7 +272,7 @@ def link_by_url(
     taken: Collection[str],
     today: date,
     *,
-    http: Http | None = None,
+    http: glovo.StoreClient | None = None,
     page: Callable[[str], str] = fetch_page,
 ) -> tuple[LinkResult, PointRow | None, RatingRow | None]:
     """Привязать пиццерию к Glovo по ссылке на страницу магазина. Вернуть итог
@@ -290,13 +295,8 @@ def link_by_url(
     except AggregatorError:
         return LinkResult(NO_STORE), None, None
     try:
-        found = _probe(
-            http or Http(glovo.GAP_SEC),
-            unit,
-            _extra(unit, store_id, city_code, country),
-            taken,
-            today,
-        )
+        with nullcontext(http) if http is not None else glovo.client() as active:
+            found = _probe(active, unit, _extra(unit, store_id, city_code, country), taken, today)
     except AggregatorError as exc:
         logger.warning("glovo: %s по ссылке не ответил (%s)", unit.name, exc)
         return LinkResult(GLOVO_FAILED), None, None
