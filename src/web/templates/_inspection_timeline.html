@@ -60,7 +60,8 @@
 {% call block_bar(t('history.title'), tip_rows, 'history', summary) %}
   {% if not timeline.failed and timeline.years %}
     <form method="get" class="ih-controls" data-history-auto>
-      {% for key, value in request.args.items() %}{% if key not in ('history_grain', 'history_year', 'inspection', 'settings') %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+      {% for key, value in request.args.items() %}{% if key not in ('history_grain', 'history_year', 'inspection', 'settings') and (key != 'countries' or personal_scope is not defined) %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+      {% if personal_scope is defined and personal_scope.query is not none %}<input type="hidden" name="countries" value="{{ personal_scope.query }}">{% endif %}
       <select name="history_grain" class="pickselect" aria-label="{{ t('history.period') }}" title="{{ t('history.period') }}">
         <option value="year"{% if timeline.grain == 'year' %} selected{% endif %}>{{ t('history.years') }}</option>
         <option value="month"{% if timeline.grain == 'month' %} selected{% endif %}>{{ t('history.months') }}</option>
@@ -73,6 +74,7 @@
   {% if timeline.failed %}<p class="pk-empty pk-empty--pad" role="alert">{{ t('history.failed') }}</p>
   {% elif not timeline.years %}<p class="pk-empty pk-empty--pad">{{ t('history.empty') }}</p>
   {% else %}
+    <div class="ih-charts">
     <section class="ih-chart" aria-label="{{ t('history.results') }}">
       <div class="ih-chart__head"><h3>{{ t('history.results') }}</h3><span>{{ t('history.scale') }}</span></div>
       {% if timeline.points %}
@@ -90,6 +92,7 @@
         </div>{% endfor %}
       </div>
     </section>
+    </div>
     <details class="ih-data"><summary>{{ t('history.table') }}</summary>
       <table class="table"><thead><tr><th>{{ t('history.period') }}</th><th>{{ t('history.count') }}</th><th>{{ t('history.average') }}</th></tr></thead><tbody>
         {% for b in timeline.buckets %}<tr><th>{{ b.label }}{% if timeline.grain == 'month' %}.{{ timeline.year }}{% endif %}</th><td>{{ b.count }}</td><td>{{ '%.1f'|format(b.average) if b.average is not none else '—' }}</td></tr>{% endfor %}

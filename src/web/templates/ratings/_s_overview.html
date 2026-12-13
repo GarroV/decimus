@@ -1,4 +1,5 @@
-{% from 'ratings/_macros.html' import num, dlt with context %}
+{% from '_info_tip.html' import info_tip %}
+{% from 'ratings/_macros.html' import num, dlt, unit_link with context %}
 {% set totals = namespace(both=0, down=0, comparable=0, growth=none, leader=none) %}
 {% for c in overview_countries %}
   {% if c.rs_delta is not none and c.rko_delta is not none %}
@@ -8,29 +9,34 @@
   {% endif %}
   {% if c.rs_delta is not none and c.rs_delta|round(1) > 0 and (totals.growth is none or c.rs_delta > totals.growth) %}{% set totals.growth = c.rs_delta %}{% set totals.leader = c.code %}{% endif %}
 {% endfor %}
+{% set units_view = overview_view == 'units' %}
+{% set overview_rows = overview_units if units_view else overview_countries %}
 <div class="rt-overview">
   <div class="rt-pair">{% for data in overview_sources %}{% set source=data.src %}
     <section class="pk-block rt-overview-card">
-      <header class="pk-block__head"><h2 class="pk-block__title"><a href="{{ section_url(source.kind) }}">{{ t('ratings.sec.' ~ source.kind) }} <span aria-hidden="true">→</span></a></h2></header>
-      <div class="rt-overview-card__score">{{ num(source.avg) }} {{ dlt(source.avg_delta) }}</div>
+      <header class="pk-block__head"><h2 class="pk-block__title"><a href="{{ section_url(source.kind) }}">{{ t('ratings.sec.' ~ source.kind) }} <span aria-hidden="true">→</span></a></h2><div class="rt-overview-card__score">{{ num(source.avg) }} {{ dlt(source.avg_delta) }}</div></header>
       <dl class="rt-overview-facts">
         <div><dt>{{ t('ratings.src.viol') }}</dt><dd>{% if data.violation_data and data.violation_data.has_data %}<a href="{{ section_url('violations',kind=source.kind) }}">{{ data.violation_data.total_cases }}</a>{% else %}—{% endif %}</dd></div>
-        <div><dt>{{ t('ratings.src.hard') }}</dt><dd>{% if source.violations.has_data and data.violation_data and data.violation_data.has_data %}{{ source.hard|length }}<small>{{ t('ratings.src.hard.sub', n=source.hard_units) }}</small>{% else %}—{% endif %}</dd></div>
+        <div><dt class="rt-critical-label"><span>{{ t('ratings.src.hard') }}</span>{{ info_tip(t('ratings.tip.label'), '', [t('ratings.critical.explain')], 'overview-critical-' ~ source.kind) }}</dt><dd>{% if source.violations.has_data and data.violation_data and data.violation_data.has_data %}<a href="{{ section_url(source.kind) }}#critical-violations" data-no-swap>{{ source.hard|length }}</a><small>{{ t('ratings.src.hard.sub', n=source.hard_units) }}</small>{% else %}—{% endif %}</dd></div>
         <div><dt>{{ t('ratings.d746.scored') }}</dt><dd>{{ source.units }}</dd></div>
       </dl>
     </section>{% endfor %}
   </div>
-  <div class="pk-tiles rt-overview-signals" style="--pk-cols:3">
-    <section class="pk-tile"><div class="pk-tile__label">{{ t('ratings.d746.both_up') }}</div><div class="pk-tile__value">{{ totals.both if totals.comparable else '—' }}</div><div class="pk-tile__sub">{{ t('ratings.d746.comparable', n=totals.comparable) }}</div></section>
-    <section class="pk-tile"><div class="pk-tile__label">{{ t('ratings.d746.any_down') }}</div><div class="pk-tile__value">{{ totals.down if totals.comparable else '—' }}</div><div class="pk-tile__sub">{{ t('ratings.d746.comparable', n=totals.comparable) }}</div></section>
-    <section class="pk-tile"><div class="pk-tile__label">{{ t('ratings.d746.biggest_rs') }}</div><div class="pk-tile__value">{{ dlt(totals.growth) }}</div>{% if totals.leader %}<a class="pk-tile__sub" href="{{ country_topic_url(totals.leader,'rs') }}">{{ country_name(totals.leader) }}</a>{% endif %}</section>
-  </div>
+  {% if overview_countries|length > 1 %}<div class="rt-overview-summary" aria-label="{{ t('ratings.overview.changes') }}">
+    <span>{{ t('ratings.d746.both_up') }} <strong>{{ totals.both if totals.comparable else '—' }}</strong></span>
+    <span>{{ t('ratings.d746.any_down') }} <strong>{{ totals.down if totals.comparable else '—' }}</strong></span>
+    {% if totals.leader %}<span>{{ t('ratings.d746.biggest_rs') }} <a href="{{ country_topic_url(totals.leader,'rs') }}">{{ country_name(totals.leader) }}</a> {{ dlt(totals.growth) }}</span>{% endif %}
+    <span class="rt-overview-summary__meta">{{ t('ratings.d746.comparable', n=totals.comparable) }}</span>
+  </div>{% endif %}
+  <nav class="rt-overview-tabs" aria-label="{{ t('ratings.overview.breakdown') }}">
+    {% for mode in ('countries','units') %}<a href="{{ section_url('overview', overview_view=mode) }}"{% if overview_view == mode %} aria-current="page"{% endif %}>{{ t('ratings.overview.' ~ mode) }}</a>{% endfor %}
+  </nav>
   <section class="pk-block" data-overview-sort>
-    <header class="pk-block__head"><h2 class="pk-block__title">{{ t('ratings.d746.country_overview') }}</h2><label class="rt-overview-sort">{{ t('ratings.d746.sort') }} <select class="pickselect" data-overview-order>{% for field in ('rs','rko','rs_delta','rko_delta') %}<option value="{{ field }}">{{ t('ratings.d746.sort.' ~ field) }}</option>{% endfor %}</select></label></header>
+    <header class="pk-block__head"><h2 class="pk-block__title">{{ t('ratings.overview.metrics') }}</h2><label class="rt-overview-sort">{{ t('ratings.d746.sort') }} <select class="pickselect" data-overview-order>{% for field in ('rs','rko','rs_delta','rko_delta') %}<option value="{{ field }}">{{ t('ratings.d746.sort.' ~ field) }}</option>{% endfor %}</select></label></header>
     <div class="rt-overview-scale"><span><i></i> {{ t('ratings.rs') }}</span><span><i class="is-rko"></i> {{ t('ratings.rko') }}</span><span>{{ t('ratings.d746.bar_scale') }}</span></div>
-    <div class="rt-scroll"><table class="rt-tbl rt-list rt-overview-table"><thead><tr><th>{{ t('ratings.col.country') }}</th><th>{{ t('ratings.rs') }}</th><th class="num">{{ t('ratings.col.delta') }}</th><th>{{ t('ratings.rko') }}</th><th class="num">{{ t('ratings.col.delta') }}</th><th>{{ t('ratings.d746.signal') }}</th></tr></thead>
-    <tbody>{% for c in overview_countries %}<tr data-rs="{{ c.rs if c.rs is not none else '' }}" data-rko="{{ c.rko if c.rko is not none else '' }}" data-rs_delta="{{ c.rs_delta if c.rs_delta is not none else '' }}" data-rko_delta="{{ c.rko_delta if c.rko_delta is not none else '' }}">
-      <th scope="row"><a href="{{ country_topic_url(c.code, 'overview') }}">{{ country_name(c.code) }}</a></th>
+    <div class="rt-scroll"><table class="rt-tbl rt-list rt-overview-table"><thead><tr><th>{{ t('ratings.matrix.unit' if units_view else 'ratings.col.country') }}</th><th>{{ t('ratings.rs') }}</th><th class="num">{{ t('ratings.col.delta') }}</th><th>{{ t('ratings.rko') }}</th><th class="num">{{ t('ratings.col.delta') }}</th><th>{{ t('ratings.d746.signal') }}</th></tr></thead>
+    <tbody>{% for c in overview_rows %}<tr data-rs="{{ c.rs if c.rs is not none else '' }}" data-rko="{{ c.rko if c.rko is not none else '' }}" data-rs_delta="{{ c.rs_delta if c.rs_delta is not none else '' }}" data-rko_delta="{{ c.rko_delta if c.rko_delta is not none else '' }}">
+      <th scope="row">{% if units_view %}{{ unit_link(c.unit,c.name,'rs' if c.rs is not none else 'rko') }}<small class="rt-overview-unit-country">{{ country_name(c.code) }}</small>{% else %}<a href="{{ country_topic_url(c.code, 'overview') }}">{{ country_name(c.code) }}</a>{% endif %}</th>
       <td><div class="rt-overview-score">{{ num(c.rs) }}{% if c.rs is not none %}<span class="rt-overview-track"><i style="width:{{ score_width(c.rs) }}%"></i></span>{% endif %}</div></td><td class="num">{{ dlt(c.rs_delta) }}</td>
       <td><div class="rt-overview-score">{{ num(c.rko) }}{% if c.rko is not none %}<span class="rt-overview-track rt-overview-track--rko"><i style="width:{{ score_width(c.rko) }}%"></i></span>{% endif %}</div></td><td class="num">{{ dlt(c.rko_delta) }}</td>
       <td>{% if c.rs_delta is none or c.rko_delta is none %}<span class="rt-signal">{{ t('ratings.d746.signal.unknown') }}</span>{% elif c.rs_delta|round(1) < 0 and c.rko_delta|round(1) < 0 %}<span class="rt-signal rt-signal--down">{{ t('ratings.d746.signal.both_down') }}</span>{% elif c.rs_delta|round(1) < 0 %}<span class="rt-signal rt-signal--down">{{ t('ratings.d746.signal.rs_down') }}</span>{% elif c.rko_delta|round(1) < 0 %}<span class="rt-signal rt-signal--down">{{ t('ratings.d746.signal.rko_down') }}</span>{% elif c.rs_delta|round(1) > 0 and c.rko_delta|round(1) > 0 %}<span class="rt-signal rt-signal--up">{{ t('ratings.d746.both_up') }}</span>{% else %}<span class="rt-signal">{{ t('ratings.d746.signal.stable') }}</span>{% endif %}</td>

@@ -103,7 +103,10 @@ _SCREEN: dict[str, dict[str, str]] = {
         "ru": "За период нет данных РС и РКО.",
         "en": "No standards or customer experience data for this period.",
     },
-    "ratings.empty.hard": {"ru": "Хард-нарушений не найдено.", "en": "No hard violations found."},
+    "ratings.empty.hard": {
+        "ru": "Критических нарушений не найдено.",
+        "en": "No critical violations found.",
+    },
     "ratings.col.unit": {"ru": "Пиццерия", "en": "Pizzeria"},
     "ratings.col.violation": {"ru": "Нарушение", "en": "Violation"},
     "ratings.col.amount": {"ru": "Раз", "en": "Times"},

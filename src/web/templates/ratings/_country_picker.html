@@ -1,0 +1,24 @@
+<div class="rt-field rt-country-filter">
+  <span class="rt-field__label">{{ t('ratings.countries.label') }}</span>
+  <details class="rt-country-picker pick" data-country-picker>
+    <summary class="input input--sm">{% if personal_scope.selected|length == personal_scope.available|length %}{{ t('ratings.countries.all') }}{% elif personal_scope.selected|length == 1 %}{{ country_name(personal_scope.selected[0]) }}{% else %}{{ t('ratings.countries.selected', n=personal_scope.selected|length) }}{% endif %}</summary>
+    <form class="rt-country-pop" method="get" action="{{ url(ratings_path) }}/{{ section_key }}" data-country-form>
+      <input type="hidden" name="group" value="imf">
+      <input type="hidden" name="scope" value="all">
+      <input type="hidden" name="countries" value="">
+      <input type="hidden" name="period" value="{{ selection.period.key }}">
+      <input type="hidden" name="lang" value="{{ lang }}">
+      {% if section_key == 'matrix' %}<input type="hidden" name="matrix_view" value="{{ matrix_mode }}">{% endif %}
+      {% if section_key == 'overview' %}<input type="hidden" name="overview_view" value="{{ overview_view }}">{% endif %}
+      {% if section_key == 'violations' %}<input type="hidden" name="kind" value="{{ src.kind }}">{% endif %}
+      {% if actual_period %}<input type="hidden" name="actual_period" value="{{ actual_period }}">{% endif %}
+      {% if period_context %}<input type="hidden" name="period_context" value="{{ period_context }}">{% endif %}
+      <input class="input input--sm" type="search" data-country-search placeholder="{{ t('ratings.countries.search') }}" aria-label="{{ t('ratings.countries.search') }}">
+      <div class="rt-country-actions"><button type="button" data-country-all>{{ t('ratings.countries.choose_all') }}</button><button type="button" data-country-clear>{{ t('ratings.countries.clear') }}</button></div>
+      <fieldset class="rt-country-list"><legend class="sr-only">{{ t('ratings.countries.label') }}</legend>
+        {% for c in personal_scope.available %}<label><input type="checkbox" name="countries" value="{{ c.code }}"{% if c.code in personal_scope.selected %} checked{% endif %}><span>{{ country_name(c.code) }}</span></label>{% endfor %}
+      </fieldset>
+      <div class="rt-country-footer"><span data-country-count aria-live="polite">{{ t('ratings.countries.selected', n=personal_scope.selected|length) }}</span><button class="btn btn--primary btn--sm" type="submit">{{ t('ratings.show') }}</button></div>
+    </form>
+  </details>
+</div>

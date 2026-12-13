@@ -222,3 +222,16 @@ a.hm-row:hover { background: var(--surface-2); text-decoration: none; }
   .hm-start__row { grid-template-columns: 28px minmax(0, 1fr); }
   .hm-start__side { grid-column: 2; flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: flex-start; }
 }
+.hm-partner-country { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink-2); }
+.hm-partner-details { font-size:13px; font-weight:var(--w-medium); margin-right:8px; }
+.hm-period:has(.hm-partner-details) { flex-wrap:wrap; gap:12px; }
+/* Partner landing shows its own country context, with no empty geography sidebar. */
+.hm-top--partner { grid-template-columns:minmax(0,1fr); }
+.page--partner-home .hm-grid--3 { align-items:start; gap:12px; }
+.page--partner-home .hm-card { gap:10px; padding:14px; }
+.page--partner-home .hm-label { font-family:var(--font-ui); text-transform:none; letter-spacing:normal; font-size:13px; }
+.page--partner-home .hm-big__value { font-size:32px; }
+.page--partner-home .hm-plaques { gap:10px 16px; }
+.page--partner-home .hm-plaque { border:0; padding:0; border-radius:0; background:none; }
+.page--partner-home .hm-plaque__value { font-size:17px; }
+.page--partner-home .hm-period { margin-bottom:12px; background:none; padding:8px 0; }

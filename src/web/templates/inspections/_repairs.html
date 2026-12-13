@@ -12,7 +12,7 @@
   </div>
   {% if selected %}
   <div class="repair-work__body" id="repair-body-{{ finding.id }}">
-    <h4>{{ t('repair.evidence') }}</h4>
+    {% if c.repair_page.entries %}<h4 class="sr-only">{{ t('repair.evidence') }}</h4>{% endif %}
     {% for entry in c.repair_page.entries %}
     <div class="iw-entry">
       <p class="field-note">{{ entry.author }} · {{ t('work.hq') if entry.author_tenant == 'HQ' else t('work.partner') }} · <time datetime="{{ entry.created_at.isoformat() }}">{{ day(entry.created_at.date()) }} {{ entry.created_at.strftime('%H:%M') }} UTC</time></p>
@@ -23,16 +23,20 @@
       {% if entry.file_name %}<a class="iw-file" href="{{ url('/inspections/' ~ head.id ~ '/work/' ~ entry.id ~ '/file') }}?lang={{ lang }}">{{ entry.file_name }}</a>{% endif %}
       {% if entry.body %}<p class="iw-text">{{ entry.body }}</p>{% endif %}
     </div>
-    {% else %}<p class="muted">{{ t('repair.no_evidence') }}</p>{% endfor %}
+    {% else %}{% if not c.repair_may_add or state.status == 'confirmed' %}<p class="iw-empty muted">{{ t('repair.no_evidence') }}</p>{% endif %}{% endfor %}
     {% if c.repair_page.more %}<p><a data-repair-open data-repair-page href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}&amp;repair={{ finding.id }}&amp;repair_before={{ c.repair_page.entries[-1].id }}#repair-{{ finding.id }}">{{ t('work.older') }}</a></p>{% endif %}
     {% if request.args.get('repair_before') or request.args.get('event_before') %}<p><a data-repair-open data-repair-page href="{{ url('/inspections/' ~ head.id) }}?lang={{ lang }}&amp;repair={{ finding.id }}#repair-{{ finding.id }}">{{ t('work.latest') }}</a></p>{% endif %}
     {% if c.repair_may_add and state.status != 'confirmed' %}
-    <form data-work-form data-repair-evidence-form class="iw-section" method="post" enctype="multipart/form-data" action="{{ url('/inspections/' ~ head.id ~ '/work') }}?lang={{ lang }}"{% if panel %} data-panel-form{% endif %}>
+    <form data-work-form data-repair-evidence-form class="repair-compose" method="post" enctype="multipart/form-data" action="{{ url('/inspections/' ~ head.id ~ '/work') }}?lang={{ lang }}"{% if panel %} data-panel-form{% endif %}>
       <input type="hidden" name="repair" value="{{ finding.id }}">
-      <label><span class="field-label">{{ t('repair.comment') }}</span><textarea class="input" name="body" maxlength="5000" rows="2" placeholder="{{ t('repair.comment.hint') }}"></textarea></label>
-      <label><span class="field-label">{{ t('repair.file') }}</span><input class="input" type="file" name="file"></label>
-      <p class="field-note">{{ t('work.hint', mb=c.work_max_mb) }}</p>
-      <button class="btn" type="submit">{{ t('repair.add') }}</button>
+      <label class="repair-compose__comment"><span class="sr-only">{{ t('repair.comment') }}</span><textarea class="input" name="body" maxlength="5000" rows="1" placeholder="{{ t('repair.comment.hint') }}"></textarea></label>
+      <div class="repair-compose__attachment">
+        <label class="repair-compose__native"><span class="sr-only">{{ t('repair.file') }}</span><input class="input" type="file" name="file" aria-describedby="repair-file-hint-{{ finding.id }}"></label>
+        <span class="sr-only" id="repair-file-hint-{{ finding.id }}">{{ t('work.hint', mb=c.work_max_mb) }}</span>
+        <button class="btn btn--sm repair-compose__choose" type="button" data-work-choose aria-describedby="repair-file-hint-{{ finding.id }}" title="{{ t('work.hint', mb=c.work_max_mb) }}">{{ t('repair.attach') }}</button>
+      </div>
+      <button class="btn btn--sm repair-compose__send" type="submit">{{ t('repair.add_short') }}</button>
+      <div class="repair-compose__selection" data-repair-selection hidden><output data-repair-file-name aria-live="polite"></output><button class="btn btn--sm btn--ghost" type="button" data-repair-clear>{{ t('repair.remove_file') }}</button></div>
     </form>
     {% endif %}
     {% if c.repair_may_add and state.status == 'open' and state.revision > 0 %}

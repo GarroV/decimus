@@ -1,0 +1,26 @@
+<header class="qa-compare-heading">
+  <div><h2>{{ t('quality.visual.compare_title') }}</h2><p>{{ t('quality.visual.compare_note') }}</p></div>
+  <div class="qa-compare-focus"><span>{{ t('quality.visual.focus') }}</span><strong>{{ focus.title }} <b>{{ focus.total }}/5</b></strong><span>{{ focus.status }}</span></div>
+</header>
+{{ why(focus) }}
+<div class="qa-lanes">
+{% for b in focus.blocks %}
+  <section class="qa-lane">
+    <header><h3>{{ b.title }}</h3><span>{{ b.weight }}</span></header>
+    <div class="qa-lane__scale" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+    <div class="qa-lane__tracks">
+      {% for c in visual.countries %}{% set v = c.blocks|selectattr('key', 'equalto', b.key)|first %}
+      <a href="{{ c.href }}" class="qa-track qa-signal--{{ v.tone }}{% if c.selected %} qa-track--selected{% endif %}" aria-label="{{ c.title }}, {{ b.title }}: {{ v.text }} / 5">
+        <span class="qa-track__name">{{ c.title }}</span>
+        <span class="qa-track__rail">{% if v.value is not none %}<span class="qa-track__fill" style="width:{{ v.position }}%"></span><span class="qa-track__dot" style="left:{{ v.position }}%"></span>{% endif %}</span>
+        <strong>{{ v.text }}</strong>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</div>
+{% include 'quality/_evidence.html' %}
+<div class="qa-compare-bottom">
+  {{ issues(focus) }}
+</div>

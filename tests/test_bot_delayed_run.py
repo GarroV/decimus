@@ -9,6 +9,7 @@ from src.bot import finish_translate, merged, sidecar
 from src.bot.pending import PendingStore, Proposal
 from src.bot.routers import finish
 from src.domain.revision import revision
+from src.report import localized
 
 
 def start(unit="Audit A"):
@@ -36,7 +37,9 @@ async def test_translation_preserves_confirmed_finish(domain_env, monkeypatch):
     domain.set_report_lang(CHAT_ID, "en")
     before = revision(domain.get_state(CHAT_ID))
     monkeypatch.setattr(finish_translate, "mode_of", lambda _: "auto")
-    monkeypatch.setattr(finish_translate, "translate_text", lambda *a, **k: "Translated comment")
+    monkeypatch.setattr(
+        localized, "translate_texts", lambda texts, **k: ["Translated comment"] * len(texts)
+    )
     bot, session = make_bot()
     await finish.deliver(
         text_message("/finish").as_(bot),
@@ -45,7 +48,8 @@ async def test_translation_preserves_confirmed_finish(domain_env, monkeypatch):
         allow_missing=True,
         expected_revision=before,
     )
-    assert domain.get_state(CHAT_ID).findings[0].comment == "Translated comment"
+    # Перевод живёт рядом со снимком (D443): записанный комментарий не меняется.
+    assert domain.get_state(CHAT_ID).findings[0].comment == "Old comment"
     assert len(session.documents) == 1
     assert domain.get_state(CHAT_ID).finished_at is not None
 
@@ -54,14 +58,16 @@ async def test_translation_preserves_confirmed_finish(domain_env, monkeypatch):
 def test_late_translation_preserves_changed_target(domain_env, monkeypatch, new_run):
     old = start()
 
-    def model(*args, **kwargs):
+    def model(texts, **kwargs):
         if new_run:
             replace_run()
         domain.edit_finding(CHAT_ID, 1, comment="Fresh human words")
-        return "Old translated words"
+        return ["Old translated words" for _ in texts]
 
-    monkeypatch.setattr(finish_translate, "translate_text", model)
-    assert finish_translate._translate_findings(CHAT_ID, old, "en") > 0
+    monkeypatch.setattr(finish_translate, "mode_of", lambda _: "auto")
+    monkeypatch.setattr(localized, "translate_texts", model)
+    domain.set_report_lang(CHAT_ID, "en")
+    finish_translate.translate_comments(CHAT_ID, domain.get_state(CHAT_ID))
     current = domain.get_state(CHAT_ID)
     assert current.findings[0].comment == "Fresh human words"
     assert (current.run_id != old.run_id) == new_run

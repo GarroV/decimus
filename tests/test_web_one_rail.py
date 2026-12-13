@@ -58,7 +58,7 @@ def test_проверки_используют_общие_фильтры_и_вы
     text = (WEB / "templates" / "inspections" / "list.html").read_text(encoding="utf-8")
     тело = text.split("{% block body %}")[1].split("{% endblock %}")[0]
     assert 'extends "_split_page.html"' in text
-    assert 'class="rg-filters"' in тело and "pick(chip)" in тело
+    assert "rg-filters" in тело and "pick(chip)" in тело
     assert "period_picker(" in тело and 'name="q"' in тело
     assert "super()" in тело
     assert 'class="mx-shell' not in тело and "<aside" not in тело

@@ -870,3 +870,6 @@ technical_completion_enabled
 
 # Маршрут Flask (`src/web/technical_condition.py`) — регистрирует декоратор, по имени не зовёт никто.
 technical_screen
+
+# Jinja reads the matrix's HQ-only developer flag in ratings/_s_matrix.html.
+_.show_developers

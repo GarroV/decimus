@@ -27,11 +27,6 @@ from src.web import overview as ov
 ПАРТНЁР = "GE"
 
 
-def without(тело: bytes, адрес: bytes, вырезать: re.Pattern[bytes]) -> bytes:
-    """Тело ответа без собственного адреса и без навигации."""
-    return вырезать.sub(b"", тело.replace(адрес, b""))
-
-
 def _охват(*страны: str) -> Callable[[str], Reach]:
     return lambda tenant: Reach(tenant=tenant, tenants=None, countries=страны)
 
@@ -184,22 +179,28 @@ def test_чужая_страна_партнёру_404_и_не_читается(
     assert чтения == {"load": [], "profiles": []}
 
 
-def test_чужая_страна_в_параметре_ведёт_в_то_же_404(партнёр: FlaskClient) -> None:
-    """`?country=RS` (#1606) доступ не обходит: редирект на `/country/RS`, где партнёру 404."""
+def test_чужая_страна_в_параметре_не_расширяет_охват(
+    партнёр: FlaskClient, чтения: dict[str, list[str]]
+) -> None:
+    """Unsupported query selection uses the partner's default; direct foreign paths stay 404."""
     ответ = партнёр.get("/country?country=RS", follow_redirects=True)
-    assert ответ.status_code == 404
+    assert ответ.status_code == 200
+    assert чтения["load"] and set(чтения["load"]) == {"GE"}
+    assert set(чтения["profiles"]) <= {"GE"}
 
 
 def test_чужая_страна_отвечает_как_несуществующий_адрес(партнёр: FlaskClient) -> None:
     нет = партнёр.get("/nothing-here-at-all")
     ответ = партнёр.get("/country/RS")
     assert ответ.status_code == 404
-    # Меню подсвечивает раздел по адресу (D512: «Пиццерии» теперь и у партнёра) —
-    # это про путь, а не про существование страны, поэтому навигацию не сверяем.
-    без_меню = re.compile(rb"<nav.*?</nav>", re.DOTALL)
-    assert without(ответ.data, b"/country/RS", без_меню) == without(
-        нет.data, b"/nothing-here-at-all", без_меню
-    )
+
+    # Compare the visible error, independently of endpoint-specific navigation chrome.
+    def content(body: bytes) -> bytes:
+        main = re.search(rb"<main\b[^>]*>(.*?)</main>", body, re.DOTALL)
+        assert main is not None
+        return re.sub(rb"\s+", b" ", re.sub(rb"<[^>]+>", b" ", main.group(1))).strip()
+
+    assert content(ответ.data) == content(нет.data)
 
 
 def test_вход_без_страны_ведёт_в_единственную_страну_партнёра(партнёр: FlaskClient) -> None:

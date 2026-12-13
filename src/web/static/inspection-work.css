@@ -105,16 +105,32 @@ html[data-nav-collapsed="true"] .sidenav__checks > .sidenav__sub { position: fix
 /* Работа с нарушением — под исходной записью, без повторного списка. */
 .repair-work { margin: 0 var(--space-5) var(--space-4); min-width: 0; scroll-margin-top: 20px; }
 .repair-work__bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-.repair-work__body { margin-top: var(--space-4); padding: var(--space-4); background: var(--surface-2); border-radius: var(--r-control); }
+.repair-work__bar .btn { width: auto; flex: none; }
+.repair-work__body { margin-top: var(--space-3); padding: 0; }
 .repair-work__body h4 { margin: 0 0 var(--space-3); font-size: var(--fs-body); }
 .repair-work__body .iw-entry { margin-top: var(--space-3); padding-top: var(--space-3); }
 .repair-work__body form { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .repair-work__body form > button { justify-self: start; }
 .repair-work__body textarea { width: 100%; height: auto; min-height: 72px; resize: vertical; }
+.repair-work__body form.repair-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: var(--space-2); max-width: 900px; margin-top: var(--space-2); }
+.repair-compose__comment, .repair-compose__attachment { min-width: 0; }
+.repair-compose__comment textarea.input { display: block; height: 40px; min-height: 40px; max-height: 180px; padding: 8px 12px; line-height: 22px; }
+.repair-compose__choose { display: none; }
+.work-enhanced .repair-compose__choose { display: inline-flex; }
+.work-enhanced .repair-compose__native { display: none; }
+.repair-compose__selection { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--ink-3); font-size: var(--fs-meta); }
+.repair-compose__selection[hidden] { display: none; }
+.repair-compose__selection output { min-width: 0; overflow-wrap: anywhere; }
+.repair-compose__selection button { flex: none; }
+.repair-work__body [data-work-feedback] { grid-column: 1 / -1; margin: 0; }
 .repair-work__body .find-row__gallery { padding: 0; }
 .repair-work [aria-busy="true"], .repair-work[aria-busy="true"] { opacity: .65; }
 @media (max-width: 519px) {
   .repair-work { margin-inline: var(--space-3); }
-  .repair-work__body { padding: var(--space-3); }
+  .repair-work__body form.repair-compose { grid-template-columns: auto minmax(0, 1fr); }
+  .repair-compose__comment { grid-column: 1 / -1; }
+  .repair-work__body .repair-compose__send { justify-self: start; width: auto; }
+  .repair-compose__attachment .btn { width: auto; }
+  .repair-compose button { min-height: 44px; }
   .repair-work__body input[type="file"] { width: 100%; min-width: 0; }
 }

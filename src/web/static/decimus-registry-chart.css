@@ -11,10 +11,25 @@
    сплющиваются с шириной экрана и не требуют прокрутки на 390px. Подсказка —
    `data-chart-tip` и `:hover` / `:focus-visible`, скрипт её не рисует. */
 
-/* ── кнопка «Ждут приёмки · N» у заголовка ─────────────────────────────── */
+/* ── очередь приёмки: отдельное действие перед отбором ───────────────── */
 .page-heading { display: flex; align-items: flex-start; gap: var(--space-6); flex-wrap: wrap; }
 .page-heading .shead__main { flex: 1 1 auto; min-width: 0; }
-.rg-review { margin-left: auto; flex: none; }
+.rg-review-banner { display: flex; align-items: center; gap: var(--space-6);
+  margin: 0 0 var(--space-7); padding: var(--space-6); background: var(--warn-soft);
+  border: 1px solid var(--warn-line); border-inline-start: var(--space-2) solid var(--warn-mark);
+  border-radius: var(--r-block); }
+.rg-review-banner__icon { flex: none; color: var(--warn); }
+.rg-review-banner__icon .icon { width: var(--space-8); height: var(--space-8); }
+.rg-review-banner__body { flex: 1; min-width: 0; }
+.rg-review-banner__title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3);
+  margin: 0; font-size: var(--fs-title); line-height: var(--lh-title);
+  font-weight: var(--w-bold); color: var(--warn-ink); }
+.rg-review-banner__text { margin: var(--space-2) 0 0; color: var(--ink-2); }
+.rg-review-banner__action { flex: none; }
+@media (max-width: 640px) {
+  .rg-review-banner { flex-wrap: wrap; }
+  .rg-review-banner__action { width: 100%; justify-content: center; }
+}
 
 /* ── фильтры одной строкой: страна, город, пиццерия, результат, буква, вид, период, поиск ── */
 .rg-filters > .pickbox { flex: 1 1 8rem; max-width: 12rem; }

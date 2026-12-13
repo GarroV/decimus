@@ -1,0 +1,34 @@
+{% if manual_rows is not none %}
+<section class="pk-block">
+  <details class="qa-body"{% if manual_result %} open{% endif %}>
+    <summary>{{ t('quality.manual.title') }}</summary>
+    <p class="note">{{ t('quality.manual.hint') }}</p>
+    {% if manual_result in ['saved', 'conflict', 'failed'] %}<p role="status" class="note{% if manual_result != 'saved' %} note--warn{% endif %}">{{ t('quality.manual.' ~ manual_result) }}</p>{% endif %}
+    <div class="qa-scroll"><table class="qa-table">
+      <thead><tr><th>{{ t('quality.col.unit') }}</th><th>{{ t('quality.col.aggregator') }}</th><th>{{ t('quality.manual.current') }}</th><th>{{ t('quality.manual.observation') }}</th></tr></thead>
+      <tbody>{% for r in manual_rows %}<tr>
+        <td>{{ r.unit_name }}</td><td>{{ r.name }}</td><td>{{ r.current }}{% if r.current_on %}<br><span class="qa-dim">{{ r.current_on }}</span>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('quality_manual_save', lang=lang, variant=variant) }}" class="qa-manual-form">
+          <input type="hidden" name="country" value="{{ code }}"><input type="hidden" name="month" value="{{ manual_month }}">
+          <input type="hidden" name="unit" value="{{ r.unit }}"><input type="hidden" name="aggregator" value="{{ r.aggregator }}"><input type="hidden" name="revision" value="{{ r.revision }}">
+          <input name="score" value="{{ r.score }}" inputmode="decimal" aria-label="{{ t('quality.col.score') }} · {{ r.unit_name }} · {{ r.name }}" placeholder="—" maxlength="12">
+          <select name="scale" aria-label="{{ t('quality.manual.scale') }}">{% for n in [5,10,100] %}<option value="{{ n }}"{% if r.scale == n %} selected{% endif %}>/ {{ n }}</option>{% endfor %}</select>
+          <input type="date" name="observed_on" value="{{ r.observed_on }}" min="{{ manual_month }}" max="{{ manual_last }}" required aria-label="{{ t('quality.manual.date') }}">
+          <button type="submit" class="btn btn--small">{{ t('quality.manual.save') }}</button>
+        </form></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <details><summary>{{ t('quality.manual.add') }}</summary>
+      <form method="post" action="{{ url_for('quality_manual_save', lang=lang, variant=variant) }}" class="qa-manual-form">
+        <input type="hidden" name="country" value="{{ code }}"><input type="hidden" name="month" value="{{ manual_month }}"><input type="hidden" name="revision" value="0">
+        <select name="unit" required aria-label="{{ t('quality.col.unit') }}">{% for u in view.units %}<option value="{{ u.dodo_id }}">{{ u.name }}</option>{% endfor %}</select>
+        <select name="aggregator" required aria-label="{{ t('quality.col.aggregator') }}">{% for key,name in manual_platforms %}<option value="{{ key }}">{{ name }}</option>{% endfor %}</select>
+        <input name="score" inputmode="decimal" required maxlength="12" aria-label="{{ t('quality.col.score') }}">
+        <select name="scale" aria-label="{{ t('quality.manual.scale') }}">{% for n in [5,10,100] %}<option>{{ n }}</option>{% endfor %}</select>
+        <input type="date" name="observed_on" min="{{ manual_month }}" max="{{ manual_last }}" value="{{ manual_last }}" required aria-label="{{ t('quality.manual.date') }}">
+        <button type="submit" class="btn btn--small">{{ t('quality.manual.save') }}</button>
+      </form>
+    </details>
+  </details>
+</section>
+{% endif %}

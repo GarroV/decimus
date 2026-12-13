@@ -904,6 +904,8 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             row_country=lambda row: country_title(место(row)[0], язык),
             review_open=панель_приёмки,
             review_rows=на_приёмке,
+            review_total=len(registry_data.review),
+            review_all_url=_url("registry", review="1", lang=язык),
             to_check=без_проверки,
             unit_href=lambda item: _unit_href(item, lang=язык),
             review_wait=ждёт_дней,

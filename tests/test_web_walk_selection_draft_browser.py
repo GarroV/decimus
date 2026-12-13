@@ -37,6 +37,7 @@ def begin(page, *, cards=None, width=390):
     page.goto("https://draft.invalid/walk")
     load_sheet(page, cards or candidates(), photos=PHOTOS, confirm=False)
     storage_boundary(page)
+    # Photo confirmation was removed (D768): the chosen frame is the confirmation.
     row_for_zone(page, "Zone B").locator(".walk-found__also").click()
 
 
@@ -171,7 +172,6 @@ def test_changed_draft_evidence_keeps_selection_but_requires_fresh_photo_review(
         row_for_zone(page, "Zone B").locator(".walk-found__also").get_attribute("aria-pressed")
         == "true"
     )
-    assert page.locator("[data-photo-confirm]:checked").count() == 0
     assert page.locator("[data-frame-index]:checked").count() == 0
     assert page.get_by_text("walk.sheet.found_stale", exact=False).is_visible()
     assert page.get_by_role("button", name="Save", exact=True).is_disabled()

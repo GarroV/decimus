@@ -30,6 +30,9 @@ REPAIR_TEXTS = {
     },
     "repair.file": {"ru": "Фото или документ", "en": "Photo or document"},
     "repair.add": {"ru": "Добавить подтверждение", "en": "Add evidence"},
+    "repair.add_short": {"ru": "Добавить", "en": "Add"},
+    "repair.attach": {"ru": "Прикрепить", "en": "Attach"},
+    "repair.remove_file": {"ru": "Убрать", "en": "Remove"},
     "repair.submit": {"ru": "Передать на проверку", "en": "Submit for review"},
     "repair.confirm": {
         "ru": "Подтвердить исправление и закрыть",

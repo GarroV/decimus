@@ -53,6 +53,27 @@ def test_broken_reviews_are_dropped_not_fatal() -> None:
     assert [r.id for r in got] == ["4"]
 
 
+def test_provider_catalogue_keeps_all_pointer_platforms():
+    result = pointer.providers(
+        lambda path: {
+            "items": [
+                {"id": 1, "name_en": "Yandex"},
+                {"id": 2, "name_en": "Google"},
+                {"id": 3, "name_en": "2GIS"},
+                {"id": 102, "name_en": "Yell.ru"},
+                {"id": True, "name_en": "invalid"},
+            ],
+            "meta": {"total": 5},
+        }
+    )
+    assert [(p.id, p.name) for p in result] == [
+        (1, "Yandex"),
+        (2, "Google"),
+        (3, "2GIS"),
+        (102, "Yell.ru"),
+    ]
+
+
 class _Склад:
     """Подмена записи и хода загрузки в базе."""
 
@@ -70,6 +91,7 @@ class _Склад:
 
 @pytest.fixture
 def склад(monkeypatch: pytest.MonkeyPatch) -> _Склад:
+    monkeypatch.setattr(store, "providers", lambda: ((1, "Yandex"), (2, "Google"), (3, "2GIS")))
     s = _Склад([])
     monkeypatch.setattr(store, "sync_states", s.sync_states)
     monkeypatch.setattr(store, "save_reviews", s.save_reviews)
@@ -105,7 +127,8 @@ def test_step_stops_at_request_budget_and_resumes_from_database(склад: _С�
     assert (step.requests, step.done, len(склад.saved)) == (1, False, 1)
 
 
-def test_reconcile_compares_reviews_with_counter_growth_over_same_period() -> None:
+def test_reconcile_compares_reviews_with_counter_growth_over_same_period(monkeypatch) -> None:
+    monkeypatch.setattr(store, "providers", lambda: ((1, "Yandex"), (2, "Google"), (3, "2GIS")))
     cards = [
         store.CardCounts("a", 2, date(2025, 11, 1), ours=40, counter_now=140, counter_before=100),
         store.CardCounts("b", 2, date(2025, 11, 1), ours=30, counter_now=140, counter_before=100),

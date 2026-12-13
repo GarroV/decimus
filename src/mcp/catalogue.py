@@ -2282,9 +2282,11 @@ TOOLS: tuple[ToolSpec, ...] = (
         name="quality_summary",
         description=(
             "Read the full monthly Quality page data by country and pizzeria: RS/RKO, "
-            "customer ratings (overall and dine-in/delivery counts), Google and Yandex maps, "
+            "customer ratings (overall and dine-in/delivery counts), all Pointer maps, "
             "aggregators with native and normalized scales, order-source shares, weights and "
-            "overall quality score. Includes previous month and the same month last year. "
+            "customer-experience score (lko). Audit is excluded, so the new overall total is null. "
+            "Missing LKO and RS carry forward. Includes previous month and "
+            "the same month last year. "
             "month is YYYY-MM (defaults to current); country is ISO code, unit is an id or "
             "name substring. limit/offset paginate units; next_offset is null at the end. "
             "Read-only, same calculations as the website and same country scope as ratings. "

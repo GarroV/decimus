@@ -1,4 +1,4 @@
-"""Weekly RKO matrix: countries, pizzerias and saved restaurant/delivery collection.
+"""RS/RKO period matrices and saved weekly restaurant/delivery collection.
 
 The same source facts and per-pizzeria means as the rating screens are reused.
 No source data is imported from the visual reference. Missing assignments stay
@@ -17,15 +17,22 @@ from src.db import ratings_read as read
 from src.domain.dodois_metrics import rating_months
 
 from . import source_periods
-from .model import RKO
+from .model import RKO, RS
 from .periods import ReportPeriod
 from .summary import Fact, group_average
 
 COUNTRIES = "countries"
 UNITS = "units"
+RS_COUNTRIES = "rs_countries"
+RS_UNITS = "rs_units"
 RESTAURANT = "restaurant"
 DELIVERY = "delivery"
-VIEWS = (COUNTRIES, UNITS, RESTAURANT, DELIVERY)
+VIEWS = (COUNTRIES, UNITS, RS_COUNTRIES, RS_UNITS, RESTAURANT, DELIVERY)
+COUNTRY_VIEWS = (COUNTRIES, RS_COUNTRIES)
+
+
+def score_kind(mode: str) -> str:
+    return RS if mode in (RS_COUNTRIES, RS_UNITS) else RKO
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,18 @@ class Matrix:
     def collection(self) -> bool:
         return self.mode in (RESTAURANT, DELIVERY)
 
+    @property
+    def rating_type(self) -> str:
+        return score_kind(self.mode)
+
+    @property
+    def by_country(self) -> bool:
+        return self.mode in COUNTRY_VIEWS
+
+    @property
+    def unit_view(self) -> str:
+        return RS_UNITS if self.rating_type == RS else UNITS
+
 
 def view(value: str | None) -> str:
     return value if value in VIEWS else COUNTRIES
@@ -83,12 +102,14 @@ def score_tone(value: float | None) -> str:
     return "low" if shown >= 79.6 else "bad"
 
 
-def _weeks(windows: Sequence[tuple[date, date]], period: ReportPeriod) -> tuple[Week, ...]:
+def _weeks(
+    windows: Sequence[tuple[date, date]], period: ReportPeriod, *, kind: str = RKO
+) -> tuple[Week, ...]:
     first = period.begin.replace(day=1)
     weeks = []
     for begin, end in sorted(set(windows)):
-        visible = [m for m in rating_months(RKO, begin, end) if first <= m <= period.end]
-        # A cross-month week is shown once, in its last visible month, as on the source selector.
+        visible = [m for m in rating_months(kind, begin, end) if first <= m <= period.end]
+        # RKO boundary weeks appear once, in their last visible month; RS uses its owning month.
         if visible:
             weeks.append(Week(begin, end, visible[-1]))
     return tuple(weeks)
@@ -115,22 +136,23 @@ def build_scores(
     source: str = "",
 ) -> Matrix:
     metadata = {c.code: c for c in countries}
+    kind = score_kind(mode)
     own = tuple(
         f
         for f in facts
-        if f.rating_type == RKO
+        if f.rating_type == kind
         and f.country in metadata
         and f.begin_on <= min(period.end, today)
         and (f.end_on or f.begin_on) >= period.begin
     )
-    weeks = _weeks([(f.begin_on, f.end_on or f.begin_on) for f in own], period)
+    weeks = _weeks([(f.begin_on, f.end_on or f.begin_on) for f in own], period, kind=kind)
     by_week: dict[tuple[date, date], list[Fact]] = defaultdict(list)
     for fact in own:
         by_week[(fact.begin_on, fact.end_on or fact.begin_on)].append(fact)
     buckets = [by_week[(w.begin, w.end)] for w in weeks]
-    total = tuple(group_average(bucket, RKO, tuple(metadata)) for bucket in buckets)
+    total = tuple(group_average(bucket, kind, tuple(metadata)) for bucket in buckets)
     rows = []
-    if mode == COUNTRIES:
+    if mode in COUNTRY_VIEWS:
         for country in countries:
             rows.append(
                 Row(
@@ -138,7 +160,7 @@ def build_scores(
                     "",
                     "",
                     country.developer or "",
-                    tuple(group_average(bucket, RKO, (country.code,)) for bucket in buckets),
+                    tuple(group_average(bucket, kind, (country.code,)) for bucket in buckets),
                 )
             )
     else:
@@ -151,7 +173,7 @@ def build_scores(
                     name,
                     metadata[country_code].developer or "",
                     tuple(
-                        group_average([f for f in bucket if f.unit == unit], RKO, (country_code,))
+                        group_average([f for f in bucket if f.unit == unit], kind, (country_code,))
                         for bucket in buckets
                     ),
                 )
@@ -225,5 +247,5 @@ def load(
             countries=codes, begin=period.begin, end=min(period.end, today)
         )
         return build_collection(facts, countries, period, today, mode=mode)
-    source = source_periods.load(RKO, codes, period, today)
+    source = source_periods.load(score_kind(mode), codes, period, today)
     return build_scores(source.facts, countries, period, today, mode=mode, source=source.source)

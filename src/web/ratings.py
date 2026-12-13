@@ -64,6 +64,7 @@ from . import (
     ratings_freshness,
     ratings_matrix,
     ratings_nav,
+    ratings_overview,
     ratings_platforms,
     ratings_risk,
     ratings_scope,
@@ -416,6 +417,8 @@ def _source_data(kind: str, frame: _Frame) -> dict[str, object]:
         "src": source,
         "thresholds": summary.thresholds,
         "unit_maps": _unit_maps(frame.until),
+        "score_facts": current,
+        "before_facts": before,
         "no_countries": not summary.countries,
         "source_periods": periods,
         "period_cards": cards,
@@ -459,6 +462,7 @@ def _section_data(
             "no_countries": not codes,
             "matrix": view,
             "matrix_mode": mode,
+            "matrix_views": rating_matrix.VIEWS,
             "matrix_tone": rating_matrix.score_tone,
         }
     if key == ratings_nav.INSPECTIONS:
@@ -483,6 +487,19 @@ def _section_data(
         }
         return {
             "overview_sources": sources,
+            "overview_view": "units"
+            if request.args.get("overview_view") == "units"
+            else "countries",
+            "overview_units": ratings_overview.build(
+                tuple(
+                    (
+                        cast(SourceView, source["src"]).kind,
+                        cast(tuple[score_summary.Fact, ...], source["score_facts"]),
+                        cast(tuple[score_summary.Fact, ...], source["before_facts"]),
+                    )
+                    for source in sources
+                )
+            ),
             "overview_countries": tuple(
                 {
                     "code": code,
@@ -625,6 +642,7 @@ def render_section(
             abort(404)
         selection = report.Selection(report.GROUP_COUNTRY, code, selection.period)
         found = replace(found, countries=tuple(row for row in scope.available if row.code == code))
+        scope = replace(scope, selection=selection, choices=found, mode="custom", selected=(code,))
     names = _country_names(found.countries, lang)
 
     def country_name(code: str) -> str:
@@ -663,7 +681,14 @@ def render_section(
     # на экране есть пиццерии с именами.
     targets = (
         unit_links.by_code()
-        if key in (ratings_nav.RS, ratings_nav.RKO, ratings_nav.RISK, ratings_nav.MATRIX)
+        if key
+        in (
+            ratings_nav.RS,
+            ratings_nav.RKO,
+            ratings_nav.RISK,
+            ratings_nav.MATRIX,
+            ratings_nav.OVERVIEW,
+        )
         else {}
     )
     clients_view = data.get("clients")
@@ -679,6 +704,10 @@ def render_section(
         **extra: str,
     ) -> str:
         selected = selection
+        if scope.query is not None:
+            extra.setdefault("countries", scope.query)
+        if topic == ratings_nav.OVERVIEW:
+            extra.setdefault("overview_view", request.args.get("overview_view", "countries"))
         if slice_group in (report.GROUP_IMF, report.GROUP_CLUSTER, report.GROUP_COUNTRY):
             selected = replace(selection, group=slice_group, value=slice_value)
         if topic == ratings_nav.VIOLATIONS:
@@ -788,6 +817,7 @@ def render_section(
             inspections=inspections,
             clients_status=clients_status,
             scope=scope.mode,
+            countries=scope.query,
             actual_period=actual_period,
             period_context=period_context,
             violation_kind=current_kind,

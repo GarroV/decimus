@@ -410,8 +410,8 @@ def test_instructions_про_загрузку_отдаются_доступу_с
     результат = _initialize(role="admin", imports=object(), actor="a@b.c")  # type: ignore[arg-type]
 
     текст = результат["instructions"]
-    # Порядок загрузки (~6 тыс. знаков) плюс короткое общее правило (#1338).
-    assert len(текст) <= 7000
+    # Порядок загрузки (~6 тыс. знаков), подтверждение (F-130) и короткое общее правило (#1338).
+    assert len(текст) <= 8000
     assert "import_match_findings" in текст
     assert "import_add_findings" in текст
     assert текст.startswith(GENERAL_INSTRUCTIONS)

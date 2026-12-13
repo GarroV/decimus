@@ -274,7 +274,7 @@ def test_проверка_без_балла_в_строке_и_на_график
     assert page.count('class="rchart__dia') == 3
 
 
-def test_ждут_приёмки_кнопка_открывает_панель_и_блока_в_списке_нет(
+def test_баннер_приёмки_открывает_панель_и_блока_в_списке_нет(
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Arrange
@@ -286,7 +286,7 @@ def test_ждут_приёмки_кнопка_открывает_панель_и
 
     # Assert — в списке блока нет, есть кнопка с числом; панель показывает ждущую проверку.
     assert "slist--review" not in page and 'class="sdrawer' not in page
-    assert re.search(r"Ждут приёмки[^<]*<[^>]*>\s*1\s*<", page)
+    assert re.search(r"Проверки ждут приёмки[^<]*<[^>]*>\s*1\s*<", page)
     assert 'class="sdrawer' in panel and "slist--review" in panel
 
 
@@ -299,7 +299,9 @@ def test_нет_ожидающих_кнопки_нет(стенд: FlaskClient, 
 def test_английский_экран_тоже_собран(стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
     _экран(monkeypatch)
     page = стенд.get("/inspections?lang=en").get_data(as_text=True)
-    assert "Awaiting review" in page and "without a score" in page and "Result" in page
+    assert (
+        "Inspections awaiting acceptance" in page and "without a score" in page and "Result" in page
+    )
 
 
 def test_график_пунктир_сравнения_не_выходит_за_ось_пиццерии() -> None:
