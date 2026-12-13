@@ -962,6 +962,8 @@ def grade_rule(pct, counts, cfg):
             continue
         if "pct_below" in c and not pct < c["pct_below"]:
             continue
+        if "pct_above" in c and not pct > c["pct_above"]:
+            continue
         if "pct_at_least" in c and not pct >= c["pct_at_least"]:
             continue
         return index, rule
@@ -1023,11 +1025,14 @@ def breakdown(items, per_zone, cfg, pct):
 
 
 def compute(st, cl_rows, zones, cfg):
+    model = cfg.get("scoring_model")
+    if model and model != "process_proposal_20261201":
+        raise ValueError(f"Unknown scoring_model: {model}")
     inspected = inspection_date(st)
     cl = {r["id"]: r for r in cl_rows}
     zmap = {z["code"]: z for z in zones}
     pen = cfg["penalty"]
-    d3cfg = cfg["d3"]
+    d3cfg = cfg.get("d3", {}) if model else cfg["d3"]
     d3_zones = {f["zone"] for f in st["findings"] if f["level"] == "D3"}
     counts = {"D1": 0, "D2": 0, "D3": 0}
     per_zone = {z["code"]: {**lang_fields("name", lambda lang, z=z: text_in(z, "name", lang)),
@@ -1072,6 +1077,19 @@ def compute(st, cl_rows, zones, cfg):
                       **lang_fields("process", lambda lang: r.get(f"process_{lang}", "")),
                       **lang_fields("zone_name", lambda lang: zmap.get(f["zone"], {}).get(f"name_{lang}", f["zone"])),
                       "days": days, "due": due, "counted": counted, "cost": cost})
+
+    if model:
+        try:
+            from process_score import compute as process_compute
+        except ModuleNotFoundError:
+            from engine.process_score import compute as process_compute
+        result = process_compute(items, cl_rows, per_zone, cfg)
+        rule_index, grade = grade_rule(result["pct"], result["counts"], cfg)
+        return {**result, "meta": st["meta"], "grade": grade["grade"],
+                "grade_rule": {"index": rule_index, "if": dict(grade.get("if") or {}),
+                               "better_if": better_rule_if(grade, cfg)},
+                **lang_fields("grade_label", lambda lang: grade.get(f"label_{lang}", "")),
+                "info": {k: info_field(v) for k, v in (st.get("info") or {}).items()}}
 
     deductions = 0.0
     for code, z in per_zone.items():
@@ -1178,6 +1196,13 @@ def cmd_score(a):
     c = res["counts"]
     print(f"Итог: {res['pct']:g}%  оценка {res['grade']} — {res['grade_label_ru']}")
     print(f"Нарушений: D1 = {c['D1']}, D2 = {c['D2']}, D3 = {c['D3']}. Вычтено {res['deductions']:g} п.п.")
+    if res.get("scoring_model"):
+        for process in res["by_process"].values():
+            if process["scored"]:
+                print(f"  {process.get('name_ru') or process['code']}: "
+                      f"D1 {process['D1']}, D2 {process['D2']}, D3 {process['D3']}, "
+                      f"потеряно {process['loss']:g} из {process['weight']:g}%")
+        return
     for code, z in res["zones"].items():
         if z["D1"] or z["D2"] or z["D3"]:
             tag = "  ← обнулена (D3)" if z["zeroed"] else ""
