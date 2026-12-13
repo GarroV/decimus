@@ -108,7 +108,7 @@
     {# Стенд открытого демо (D524): на каждой странице видно, что данные выдуманные. #}
     <div class="demo-bar" role="note">
       <span>{{ t('demo.banner') }}</span>
-      <a href="{{ url_for('demo_pick') }}?lang={{ lang }}">{{ t('demo.banner.switch') }}</a>
+      <a href="{{ url_for('demo_pick', roles=1, lang=lang) }}">{{ t('demo.banner.switch') }}</a>
     </div>
   {% endif %}
   {% block topbar %}{% if not account %}

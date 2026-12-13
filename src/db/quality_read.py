@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -36,28 +36,61 @@ def unit_names(countries: Sequence[str]) -> tuple[tuple[str, str, str], ...]:
     )
 
 
-def months_before(countries: Sequence[str], before: date) -> tuple[date, ...]:
+def months_before(
+    countries: Sequence[str], before: date, missing: Mapping[str, Sequence[str]] | None = None
+) -> tuple[date, ...]:
     """Месяцы с исходными данными для переноса ЛКО и РС, от ближайшего к старому."""
+    return tuple(sorted({r[2] for r in _history_rows(countries, before, missing)}, reverse=True))
+
+
+def history_candidates(
+    countries: Sequence[str], before: date, missing: Mapping[str, Sequence[str]]
+) -> dict[date, frozenset[tuple[str, str]]]:
+    """Only unit/block pairs with an actual input in that month can fill a gap."""
+    found: dict[date, set[tuple[str, str]]] = {}
+    for unit, block, month in _history_rows(countries, before, missing):
+        found.setdefault(month, set()).add((unit, block))
+    return {month: frozenset(pairs) for month, pairs in found.items()}
+
+
+def _history_rows(
+    countries: Sequence[str], before: date, missing: Mapping[str, Sequence[str]] | None
+) -> tuple[tuple[str, str, date], ...]:
     if not countries:
         return ()
     sql = """with history as (
-      select u.country_code, date_trunc('month',p.begin_on)::date as month
+      select u.country_code, u.dodo_id,
+        case when p.rating_type='rs' then 'rs' else 'lko' end as block,
+        date_trunc('month',m)::date as month
       from ratings.scores s join ratings.periods p on p.id=s.period_id
       join source_units u on u.dodo_id=s.unit_dodo_id
-      union select u.country_code, r.month from dodois.unit_kr_month r
+      cross join lateral generate_series(date_trunc('month',p.begin_on),
+        date_trunc('month',coalesce(p.end_on,p.begin_on+6)), interval '1 month') m
+      union select u.country_code, u.dodo_id, 'lko', r.month from dodois.unit_kr_month r
       join source_units u on u.dodo_id=r.dodo_id
-      union select u.country_code, date_trunc('month',r.period_from)::date
+      union select u.country_code, u.dodo_id, case when r.kind='rs' then 'rs' else 'lko' end,
+        date_trunc('month',m)::date
       from dodois.unit_rating_period r join source_units u on u.dodo_id=r.dodo_id
-      union select p.country_code, date_trunc('month',r.on_date)::date
+      cross join lateral generate_series(date_trunc('month',r.period_from),
+        date_trunc('month',r.period_to),interval '1 month') m
+      union select p.country_code, p.dodo_id, 'lko', date_trunc('month',r.on_date)::date
       from agg.ratings r join agg.points p using(aggregator,point_key)
       where p.dodo_id is not null and p.excluded_reason is null
-      union select country_code, month from agg.manual_ratings
-      union select c.country_code, date_trunc('month',r.published_at)::date
+      union select country_code, dodo_id, 'lko', month from agg.manual_ratings
+      union select c.country_code, c.dodo_id, 'lko', date_trunc('month',r.published_at)::date
       from maps.reviews r join maps.companies c on c.uuid=r.company_uuid
       where c.dodo_id is not null and c.excluded_reason is null and not r.is_deleted
-    ) select distinct month from history where country_code=any(%s) and month<%s
+    ) select distinct dodo_id,block,month from history where country_code=any(%s) and month<%s
       order by month desc"""
-    return tuple(r[0] for r in _rows(with_registry(sql), (list(countries), before)))
+    params: tuple[object, ...] = (list(countries), before)
+    if missing is not None:
+        sql = sql.replace(
+            "order by month desc",
+            "and ((block='rs' and dodo_id=any(%s)) "
+            "or (block='lko' and dodo_id=any(%s))) order by month desc",
+        )
+        params += (list(missing.get("rs", ())), list(missing.get("lko", ())))
+    return tuple((str(r[0]), str(r[1]), r[2]) for r in _rows(with_registry(sql), params))
 
 
 @dataclass(frozen=True)
