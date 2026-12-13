@@ -22,6 +22,7 @@
 {% block pick_assets %}
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-quality.css') }}">
+  <script src="{{ url_for('static', filename='quality.js') }}" data-swap-safe defer></script>
 {% endblock %}
 
 {% macro delta(d) %}{% if d.kind %}<span class="qa-delta qa-delta--{{ d.kind }}">{{ d.text }}</span>{% endif %}{% endmacro %}

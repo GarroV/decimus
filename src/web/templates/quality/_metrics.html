@@ -1,0 +1,6 @@
+<header class="qa-compare-heading">
+  <div><h2>{{ focus.title }}</h2><p>{{ t('quality.metrics.intro') }}</p></div>
+  {{ score(focus) }}
+</header>
+{{ blocks(focus) }}
+{% include 'quality/_evidence.html' %}

@@ -27,12 +27,16 @@ def test_variant_keeps_scope_period_and_detail_access(ук: FlaskClient, variant
     assert "country=PL" in html and "variant=map" in html
     # Чужая страна не появляется в новом сравнении и карте.
     assert "Russia" not in html
-    # Метрики и методика открыты без раскрытия подробной таблицы во всех вариантах.
+    # Сравнение ведёт в разбор страны; исходные метрики и формула живут в разборе.
     visible = html.split('id="quality-details"', 1)[0]
-    assert 'class="qa-method-visible"' in visible
-    assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
-    assert "Pizzeria total =" in visible
-    assert "Average included customer experience weights" in visible
+    if variant in {"overview", "metrics"}:
+        assert 'class="qa-method-visible"' in visible
+        assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
+        assert "Pizzeria total =" in visible
+        assert "Average included customer experience weights" in visible
+    else:
+        assert "variant=overview" in visible
+        assert "50/25/25" in visible
 
 
 @pytest.mark.parametrize("variant", quality_visuals.VARIANTS)
@@ -64,14 +68,14 @@ def test_weak_audit_is_visible_even_with_high_total_and_missing_data(чтени�
     focus = _model(чтения, missing=True)["focus"]
     assert focus["total"] == "4.70"
     assert focus["state"] == "risk"
-    assert not focus["plottable"]
+    assert next(b for b in focus["blocks"] if b["key"] == "rs")["value"] is None
     assert focus["explain"]["audit_below100"] == 1
 
 
-def test_zero_is_a_real_map_coordinate_and_partial_data_is_not_success(чтения: None) -> None:
+def test_zero_is_a_real_score_and_partial_data_is_not_success(чтения: None) -> None:
     focus = _model(чтения, score="0")["focus"]
     assert focus["audit_tone"] == "risk"
-    assert focus["plottable"]
+    assert next(b for b in focus["blocks"] if b["key"] == "audit")["text"] == "0.00"
     focus = _model(чтения, score="5")["focus"]
     assert focus["complete"] < focus["units"]
     assert focus["state"] == "missing"
@@ -89,18 +93,12 @@ def test_metric_weights_and_coverage_are_taken_from_the_source(чтения: Non
     assert metrics["aggs"]["used"] == 1
 
 
-def test_map_zoom_does_not_move_measurements_and_full_scale_is_available(чтения: None) -> None:
+def test_zero_stays_visible_on_the_common_scale(чтения: None) -> None:
     countries = quality_data.load_period(Reach("HQ", None, ("PL",)), ("PL",), (MONTH,))
     args = (countries, {}, "PL", "ru", True, lambda c, _: c, lambda c: f"?country={c}")
-    zoom = quality_visuals.build(*args)
-    full = quality_visuals.build(*args, full_scale=True)
-    assert zoom["low"] > full["low"] == 0
-    assert zoom["focus"]["blocks"] == full["focus"]["blocks"]
-    assert 70 <= zoom["focus"]["cx"] <= 690
-    assert 50 <= zoom["focus"]["cy"] <= 350
     zero = replace(countries["PL"], values=countries["PL"].values | {"lko": D(0), "rs_adj": D(0)})
     plotted = quality_visuals.build({"PL": zero}, *args[1:])["focus"]
-    assert plotted["plottable"] and plotted["cx"] == 70 and plotted["cy"] == 350
+    assert all(b["position"] == 0 for b in plotted["blocks"] if b["key"] in {"lko", "rs"})
 
 
 def test_country_mean_does_not_hide_a_weak_pizzeria(чтения: None) -> None:

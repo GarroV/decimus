@@ -462,6 +462,7 @@ def _section_data(
             "no_countries": not codes,
             "matrix": view,
             "matrix_mode": mode,
+            "matrix_views": rating_matrix.VIEWS,
             "matrix_tone": rating_matrix.score_tone,
         }
     if key == ratings_nav.INSPECTIONS:
