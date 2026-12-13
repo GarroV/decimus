@@ -167,7 +167,7 @@ def test_details_use_real_methodology_availability_and_conduct_permission(table,
 def test_generic_detail_for_unavailable_methodology(client, monkeypatch):
     monkeypatch.setattr(updates, "_available_codes", lambda account: frozenset())
     text = client.get("/settings/updates").text
-    assert "В Decimus появились обновления" in text
+    assert "история обновлений доступна в настройках" in text
     assert "Находки одного пункта" not in text
     assert "/admin/checklist" not in text
 
