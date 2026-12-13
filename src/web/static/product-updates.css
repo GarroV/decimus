@@ -1,0 +1,12 @@
+/* Release notices compose existing Forma surfaces and controls. */
+.product-update { padding: 16px; margin-block: 12px; border-inline-start: 4px solid var(--orange, #ff6900); }
+.product-update p { margin-block: 6px 12px; max-width: 80ch; }
+.product-update h2 { margin-block: 0 6px; font-size: 1.1rem; }
+.product-update__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.product-update form { margin: 0; }
+.product-updates { max-width: 960px; }
+@media (max-width: 640px) {
+  .product-update { padding: 12px; }
+  .product-update__actions { align-items: stretch; }
+  .product-update__actions a { padding-block: 10px; }
+}
