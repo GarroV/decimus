@@ -199,7 +199,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/ratings_calendar.py` | Период раздела «Рейтинги»: «‹ 2026 Q3 ›», по щелчку — календарь «с — по» |
 | `src/web/ratings_freshness.py` | Таблица свежести под значком «?» у заголовка «Рейтингов» (D659) |
 | `src/web/ratings_line.py` | График средних раздела «Рейтинги» (D396): линия по периодам рейтинга |
-| `src/web/ratings_matrix.py` | Compact country groups for the weekly matrix; one pinned identity column |
+| `src/web/ratings_matrix.py` | Compact country groups for rating period matrices; one pinned identity column |
 | `src/web/ratings_nav.py` | Разделы «Рейтингов» и подменю в общей навигации (D660) |
 | `src/web/ratings_overview.py` | Pizzeria comparison from the exact source facts already loaded by the overview |
 | `src/web/ratings_platforms.py` | Разделы «Агрегаторы» и «Карты» (D660): охват пиццерий площадками |
@@ -1039,7 +1039,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/ratings/maps_link.py` | Связь филиала Pointer с пиццерией Dodo — по координатам |
 | `src/ratings/maps_reviews.py` | Оценки на картах поштучно: загрузка из Pointer `/reviews` и сверка со счётчиком карточки |
 | `src/ratings/matching.py` | Сопоставление пиццерии рейтинга без id (D323): нормализация, разбор, допуск опечаток |
-| `src/ratings/matrix.py` | Weekly RKO matrix: countries, pizzerias and saved restaurant/delivery collection |
+| `src/ratings/matrix.py` | RS/RKO period matrices and saved weekly restaurant/delivery collection |
 | `src/ratings/model.py` | Общие типы рейтингов РС и РКО: что разборщики отдают импортёру |
 | `src/ratings/periods.py` | Период отчёта: месяц, квартал, период рейтинга РС (спека «Словарь», решение плана 12) или произвольный отрезок «с — по» из календаря |
 | `src/ratings/pointer.py` | Клиент Pointer API: сети и филиалы с текущими оценками на картах |
