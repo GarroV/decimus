@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -238,6 +239,10 @@ class AppDriver(Driver):
 
     def history_links(self):
         self.p.locator("details:has-text('Сохранённые тестовые отчёты') summary").click()
+        # История приходит отдельным запросом после старта проверки: за Worker она
+        # появляется через 0,1-0,3 с, поэтому ждём ссылку, а не считаем мгновенно.
+        with contextlib.suppress(PlaywrightTimeoutError):
+            self.p.locator("a[href*='/history/']").first.wait_for(timeout=10000)
         return self.p.locator("a[href*='/history/']").count()
 
 
