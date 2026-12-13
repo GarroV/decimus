@@ -220,3 +220,11 @@ def test_domain_parser_accepts_unscored_zone_metadata(cfg):
     parsed = parse_score(score(cfg, [finding(1)]))
     assert parsed.pct == 99.5
     assert "scored" not in parsed.by_zone["a"].counts
+
+
+def test_localized_criteria_selects_one_language_and_preserves_legacy():
+    block = "### ru\nРусский критерий\n### en\nEnglish criterion\n### tr\nTürkçe ölçüt"
+    assert audit.criteria_text(block, "tr") == "Türkçe ölçüt"
+    assert audit.criteria_text(block, "de") == "English criterion"
+    assert audit.criteria_text("D2: Original criterion", "tr") == "D2: Original criterion"
+    assert audit.criteria_text("### ru\nРусский критерий", "tr") == "Русский критерий"

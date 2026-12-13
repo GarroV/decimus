@@ -431,6 +431,18 @@ def cmd_index(a):
         print(f"{r['id']} | {r['process_ru']} | {r['question_ru']} | {'/'.join(r['levels'])} | {zl} | {r['days']}д")
 
 
+def criteria_text(block, lang):
+    """Select an edition's localized criteria; legacy unlabelled sections stay intact."""
+    localized = dict(re.findall(
+        r"(?:^|\n)### ([a-z][a-z0-9-]*)\s*\n(.*?)(?=\n### [a-z][a-z0-9-]*\s*\n|\Z)",
+        block, re.S,
+    ))
+    if not localized:
+        return block.strip()
+    return next((localized[key].strip() for key in (lang, "en", BASE_LANG)
+                 if localized.get(key, "").strip()), "")
+
+
 def cmd_detail(a):
     ids = [x.strip().upper() for x in re.split(r"[,\s]+", a.ids) if x.strip()]
     text = open(data_path("criteria.md"), encoding="utf-8").read()
@@ -443,8 +455,9 @@ def cmd_detail(a):
             continue
         zl = "все зоны" if (r["zones"] == ["*"] or not r["zones"]) else ",".join(r["zones"])
         print(f"\n## {i} [{'/'.join(r['levels'])}] зоны: {zl}, срок {r['days']}д")
-        print(r["question_ru"])
-        print(blocks.get(i, "(критерии не заданы)").strip())
+        lang = getattr(a, "lang", None) or BASE_LANG
+        print(text_in(r, "question", lang))
+        print(criteria_text(blocks.get(i, "(критерии не заданы)"), lang))
 
 
 def cmd_zones(a):
@@ -1218,7 +1231,7 @@ def main():
     s = p.add_subparsers(dest="cmd", required=True)
 
     i = s.add_parser("index"); i.add_argument("--zone"); i.add_argument("--process"); i.add_argument("--q"); i.set_defaults(fn=cmd_index)
-    d = s.add_parser("detail"); d.add_argument("ids"); d.set_defaults(fn=cmd_detail)
+    d = s.add_parser("detail"); d.add_argument("ids"); d.add_argument("--lang", choices=LANGS); d.set_defaults(fn=cmd_detail)
     z = s.add_parser("zones"); z.set_defaults(fn=cmd_zones)
     k = s.add_parser("kinds"); k.set_defaults(fn=cmd_kinds)
     n = s.add_parser("init")
