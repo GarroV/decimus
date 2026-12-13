@@ -521,6 +521,7 @@
 | `WEB_CHANNEL_TIMEOUT_SEC` | `src/web/server_limits.py` | да |
 | `WEB_CONNECTION_LIMIT` | `src/web/server_limits.py` | да |
 | `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_technical_preview.py` | да |
+| `WEB_DEMO_AUTO_ROLE` | `src/web/config.py` | да |
 | `WEB_DEMO_URL` | `src/domain/demo.py` | да |
 | `WEB_FRONT_KEY` | `src/web/config.py` | да |
 | `WEB_HOST` | `src/web/config.py` | да |
