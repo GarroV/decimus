@@ -1,0 +1,122 @@
+"""Country comparison opens analysis; history is lazy and respects the reading scope."""
+
+# ruff: noqa: F811
+
+import re
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
+from html import unescape
+
+import pytest
+from flask.testing import FlaskClient
+from test_web_quality import MONTH, _client, ук, чтения  # noqa: F401
+
+from src.db import maps_reviews_store, quality_read, request_memo
+from src.db.reach import Reach
+from src.ratings import quality_data
+
+
+def test_comparison_opens_country_analysis(ук: FlaskClient) -> None:
+    html = ук.get("/quality?month=2026-09&variant=compare").get_data(as_text=True)
+    links = re.findall(r'<a href="([^"]+)" data-country-analysis', html)
+    assert links
+    assert all("variant=overview" in unescape(href) for href in links)
+    assert 'data-block="rs"' in html
+    assert 'data-block="audit"' in html
+
+
+def test_country_only_loads_its_sources_and_has_expandable_metrics(
+    monkeypatch: pytest.MonkeyPatch, ук: FlaskClient
+) -> None:
+    original = quality_data.load_period
+    scopes = []
+
+    def load(reach, countries, months, **kwargs):
+        scopes.append(tuple(countries))
+        return original(reach, countries, months, **kwargs)
+
+    monkeypatch.setattr(quality_data, "load_period", load)
+    html = ук.get("/quality?country=PL&month=2026-09&variant=overview").get_data(as_text=True)
+    assert scopes and all(scope == ("PL",) for scope in scopes)
+    assert html.count("data-quality-metric=") == 7
+    assert "qa-others" not in html
+
+
+def test_history_has_six_months_and_denies_foreign_country(ук: FlaskClient) -> None:
+    response = ук.get("/quality/history?country=PL&month=2026-09")
+    assert response.status_code == 200
+    data = response.get_json()
+    assert len(data["months"]) == 6
+    assert data["months"][-1]["month"] == MONTH.isoformat()
+    assert data["months"][-1]["values"]["rko"] is not None
+    assert ук.get("/quality/history?country=RU&month=2026-09").status_code == 404
+
+
+def test_history_never_reads_audit_for_control(
+    monkeypatch: pytest.MonkeyPatch, чтения: None
+) -> None:
+    for client in _client(monkeypatch, role="control", countries=("PL",)):
+        response = client.get("/quality/history?country=PL&month=2026-09")
+    assert response.status_code == 200
+    assert all("audit" not in m["values"] for m in response.get_json()["months"])
+
+
+def test_history_only_loads_units_with_an_input_for_the_missing_block(
+    monkeypatch: pytest.MonkeyPatch, чтения: None
+) -> None:
+    reach = Reach("HQ", None, None)
+    original = quality_data.load_month(reach, ("PL", "BG"), MONTH)
+    current = {
+        code: replace(
+            c,
+            units=tuple(
+                replace(u, values=u.values | {"rs": None, "rs_adj": None, "total": None})
+                for u in c.units
+            ),
+        )
+        for code, c in original.items()
+    }
+    unit = original["PL"].units[0].dodo_id
+    prior = date(2026, 8, 1)
+    calls = []
+
+    def load(reach, countries, month, **kwargs):
+        calls.append((tuple(countries), month))
+        return {code: (current if month == MONTH else original)[code] for code in countries}
+
+    monkeypatch.setattr(quality_data, "_load_month", load)
+    monkeypatch.setattr(
+        quality_read, "history_candidates", lambda *_: {prior: frozenset({(unit, "rs")})}
+    )
+    result = quality_data.load_period(reach, ("PL", "BG"), (MONTH,))
+    assert calls == [(("PL", "BG"), MONTH), (("PL",), prior)]
+    assert next(u for u in result["PL"].units if u.dodo_id == unit).values["rs"] is not None
+    assert result["BG"].values["rs"] is None
+
+
+def test_map_read_is_reused_without_using_a_future_measurement(
+    monkeypatch: pytest.MonkeyPatch, чтения: None
+) -> None:
+    later = date(2026, 10, 1)
+    calls = []
+
+    def stats(provider, *, until):
+        calls.append((provider, until))
+        return maps_reviews_store.MonthlyStats(
+            {
+                "unit": {
+                    MONTH: (10, Decimal(40)),
+                    later: (10, Decimal(50)),
+                }
+            },
+            MONTH,
+        )
+
+    monkeypatch.setattr(maps_reviews_store, "monthly_stats", stats)
+    with request_memo.scope():
+        fresh, _ = quality_data._month_maps(later)
+        old, _ = quality_data._month_maps(MONTH)
+    assert fresh["Google"]["unit"][0] == 5
+    assert old["Google"]["unit"][0] == 4
+    assert len(calls) == 2  # Two providers, each read once for both months.

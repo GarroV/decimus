@@ -4,7 +4,7 @@
 выручка, наша проверка — и что за период стало хуже». Рейтинг объединяет ЛКО, РС и аудит
 с предварительными весами 50/25/25; страна усредняет пиццерии (D804), мест нет.
 Каркас — `_pick_page.html` без левого столбца (D750, D751). Три варианта страницы:
-обзор страны, сравнение на общих шкалах и координатная карта. Подробные таблицы
+разбор страны, сравнение на общих шкалах и сводка блоков. Подробные таблицы
 и ввод агрегаторов — в раскрытии. Представления готовит `quality_visuals`.
 
 Состояние в адресе: `/quality?country=<код>&from=<дата>&to=<дата>&sort=<столбец>&dir=desc`.
@@ -41,6 +41,7 @@ from src.ratings.quality_data import CountryHealth
 from . import (
     auth,
     guard,
+    quality_history,
     quality_inputs,
     quality_visuals,
     ratings_freshness,
@@ -564,9 +565,8 @@ def render(lang: str) -> str:
     desc = request.args.get("dir") == "desc"
     base = section("quality").path
     keep_lang = request.args.get("lang", "")
-    variant = request.args.get("variant", "overview")
+    variant = request.args.get("variant", "overview" if code else "compare")
     variant = variant if variant in quality_visuals.VARIANTS else "overview"
-    full_scale = request.args.get("map_scale") == "full"
     #: Контроль проверок decimus не видит (D420, `inspection.read`): без права ни чтения
     #: проверок, ни столбца «Проверка».
     show_audit = guard.may("inspection.read")
@@ -579,7 +579,6 @@ def render(lang: str) -> str:
             "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
-            "map_scale": "full" if full_scale else "",
             **period.params(),
             **changes,
         }
@@ -597,9 +596,12 @@ def render(lang: str) -> str:
         scope = _scope(reach.countries)
         if code and code not in scope:
             abort(404)
-        now = quality_data.load_period(reach, scope, months, with_audit=show_audit)
+        if not code and variant == "overview":
+            code = next(iter(sorted(scope, key=lambda c: country_title(c, lang).casefold())), None)
+        data_scope = (code,) if code and variant == "overview" else scope
+        now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before_months = tuple(shift(m, -len(months)) for m in months)
-        before = quality_data.load_period(reach, scope, before_months, with_audit=show_audit)
+        before = quality_data.load_period(reach, data_scope, before_months, with_audit=show_audit)
     except (DbError, RatingsError):
         log.exception("Качество: данные не прочитались")
         return render_template(
@@ -611,9 +613,17 @@ def render(lang: str) -> str:
         log.warning("Качество: последний месяц данных не прочитался")
         latest_data = None
     countries = (
-        {"href": link(None), "title": t("quality.network", lang), "on": not code},
+        {
+            "href": select(country="", variant="compare"),
+            "title": t("quality.network", lang),
+            "on": not code,
+        },
         *(
-            {"href": link(c), "title": country_title(c, lang), "on": c == code}
+            {
+                "href": select(country=c, variant="overview"),
+                "title": country_title(c, lang),
+                "on": c == code,
+            }
             for c in sorted(scope, key=lambda c: country_title(c, lang).casefold())
         ),
     )
@@ -674,7 +684,6 @@ def render(lang: str) -> str:
             "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
-            "map_scale": "full" if full_scale else "",
         }.items()
         if v
     }
@@ -691,10 +700,21 @@ def render(lang: str) -> str:
             for v in quality_visuals.VARIANTS
         ],
         visual=quality_visuals.build(
-            now, before, code, lang, show_audit, country_title, link, full_scale=full_scale
+            now,
+            before,
+            code,
+            lang,
+            show_audit,
+            country_title,
+            lambda c: select(country=c or "", variant="overview"),
         ),
-        map_scale_href=select(map_scale="" if full_scale else "full"),
-        map_full_scale=full_scale,
+        compare_href=select(country="", variant="compare"),
+        history_href=url_for(
+            "quality_history",
+            country=code or next(iter(now), ""),
+            month=months[-1].strftime("%Y-%m"),
+            lang=lang,
+        ),
         details_open=request.args.get("details") == "1",
         view=view,
         network=network,
@@ -754,6 +774,16 @@ def install(app: Flask, conf: Settings) -> None:
     """Повесить экран «Качество». Заслон раздела — общий (`view.quality`)."""
     path = section("quality").path
     quality_inputs.install(app)
+
+    @app.get(path + "/history", endpoint="quality_history")
+    def history() -> Any:
+        lang = ui_lang.request_lang(conf.ui_lang)
+        reach = auth.current_reach()
+        code = request.args.get("country", "").strip().upper()
+        if code not in _scope(reach.countries):
+            abort(404)
+        month = parse_month(request.args.get("month", ""), date.today())
+        return quality_history.response(reach, code, month, guard.may("inspection.read"), lang)
 
     @app.get(path, endpoint="quality")
     def quality() -> str:

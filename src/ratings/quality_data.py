@@ -23,6 +23,7 @@ from src.db import (
     maps_reviews_store,
     quality_manual,
     quality_read,
+    request_memo,
 )
 from src.db.errors import DbError
 from src.db.reach import Reach
@@ -582,6 +583,22 @@ def _month_end(month: date) -> date:
 def _month_maps(
     month: date,
 ) -> tuple[dict[str, dict[str, tuple[Decimal, int]]], dict[str, dict[str, date]]]:
+    return request_memo.memoized(("quality.maps.month", month), lambda: _load_month_maps(month))
+
+
+def _map_stats(provider: int, until: date) -> maps_reviews_store.MonthlyStats:
+    """A later monthly aggregate also contains the earlier months; no future value is used."""
+    cache: dict[int, tuple[date, maps_reviews_store.MonthlyStats]] = request_memo.memoized(
+        "quality.maps.stats", dict
+    )
+    if provider not in cache or cache[provider][0] < until:
+        cache[provider] = (until, maps_reviews_store.monthly_stats(provider, until=until))
+    return cache[provider][1]
+
+
+def _load_month_maps(
+    month: date,
+) -> tuple[dict[str, dict[str, tuple[Decimal, int]]], dict[str, dict[str, date]]]:
     """Карты пиццерий за месяц по оценкам, поставленным в нём (D732, D733).
 
     Набор карт — `maps.providers`. Возвращает значения `карта → пиццерия → (оценка, вес)`
@@ -589,9 +606,10 @@ def _month_maps(
     которого взято значение."""
     values: dict[str, dict[str, tuple[Decimal, int]]] = {}
     carried: dict[str, dict[str, date]] = {}
-    for provider_id, provider_name in maps_reviews_store.providers():
+    providers = request_memo.memoized("quality.maps.providers", maps_reviews_store.providers)
+    for provider_id, provider_name in providers:
         provider = pointer.MapProvider(provider_id, provider_name)
-        stats = maps_reviews_store.monthly_stats(provider.id, until=_month_end(month))
+        stats = _map_stats(provider.id, _month_end(month))
         values[provider.name], carried[provider.name] = {}, {}
         if stats.floor is None:
             continue
@@ -610,6 +628,20 @@ def _month_maps(
 
 
 def load_month(
+    reach: Reach, countries: Sequence[str], month: date, *, with_audit: bool = True
+) -> dict[str, CountryHealth]:
+    """Reuse identical source reads only within the current GET/request scope."""
+    cache: dict[tuple[str, date], CountryHealth] = request_memo.memoized(
+        ("quality.month", reach, with_audit), dict
+    )
+    absent = tuple(code for code in countries if (code, month) not in cache)
+    if absent:
+        loaded = _load_month(reach, absent, month, with_audit=with_audit)
+        cache.update({(code, month): country for code, country in loaded.items()})
+    return {code: cache[(code, month)] for code in countries}
+
+
+def _load_month(
     reach: Reach, countries: Sequence[str], month: date, *, with_audit: bool = True
 ) -> dict[str, CountryHealth]:
     """«Качество» стран за месяц. Бросает `RatingsError`/`DbError`, если база не ответила.
@@ -882,22 +914,42 @@ def load_period(
 ) -> dict[str, CountryHealth]:
     """«Качество» стран за целые месяцы: каждый читается `load_month`, потом сворачивается."""
     cache = {m: load_month(reach, countries, m, with_audit=with_audit) for m in months}
-    prior_months = quality_read.months_before(countries, months[-1])
+    missing_units = {
+        key: tuple(
+            {
+                u.dodo_id
+                for snapshot in cache.values()
+                for c in snapshot.values()
+                for u in c.units
+                if u.values.get(key) is None
+            }
+        )
+        for key in ("lko", "rs")
+    }
+    candidates = (
+        quality_read.history_candidates(countries, months[-1], missing_units)
+        if any(missing_units.values())
+        else {}
+    )
     out = []
     for month in months:
         current = cache[month]
         # Из реестра могут исчезнуть все текущие измерения. История всё равно даёт блоки
         # прежних пиццерий; текущие наименования и охват остаются за текущим реестром.
-        for prior in prior_months:
+        for prior in sorted(candidates, reverse=True):
             if prior >= month:
                 continue
             missing = tuple(
                 code
                 for code, c in current.items()
-                if any(u.values.get("lko") is None or u.values.get("rs") is None for u in c.units)
+                if any(
+                    u.values.get(key) is None and (u.dodo_id, key) in candidates[prior]
+                    for u in c.units
+                    for key in ("lko", "rs")
+                )
             )
             if not missing:
-                break
+                continue
             absent = tuple(code for code in missing if code not in cache.get(prior, {}))
             if absent:
                 cache.setdefault(prior, {}).update(

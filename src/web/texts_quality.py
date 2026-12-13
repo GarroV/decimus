@@ -13,20 +13,20 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
     "quality.visual.map_zoom": {"ru": "Увеличить диапазон данных", "en": "Zoom to data"},
     "quality.visual.map_full": {"ru": "Полная шкала 0–5", "en": "Full scale 0–5"},
     "quality.visual.switch": {
-        "ru": "Варианты страницы",
-        "en": "Page variants",
+        "ru": "Представление качества",
+        "en": "Quality view",
     },
     "quality.visual.variant.overview": {
-        "ru": "Вариант 1 · Обзор",
-        "en": "Variant 1 · Overview",
+        "ru": "Разбор страны",
+        "en": "Country analysis",
     },
     "quality.visual.variant.compare": {
-        "ru": "Вариант 2 · Сравнение",
-        "en": "Variant 2 · Compare",
+        "ru": "Сравнение стран",
+        "en": "Compare countries",
     },
     "quality.visual.variant.map": {
-        "ru": "Вариант 3 · Карта",
-        "en": "Variant 3 · Map",
+        "ru": "Сводка блоков",
+        "en": "Area overview",
     },
     "quality.visual.overview_intro": {
         "ru": "Сначала состояние страны, затем причины и пиццерии, которым нужно внимание.",
@@ -40,10 +40,8 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "en": ("Compare countries on identical scales. Select a country to explore its results."),
     },
     "quality.visual.map_intro": {
-        "ru": (
-            "Клиентский опыт и стандарты на одном поле. Цвет и форма показывают состояние аудита."
-        ),
-        "en": ("Customer experience and standards on one map. Colour and shape show audit health."),
+        "ru": ("Три блока по странам: оценка, охват и переход к динамике показателя."),
+        "en": ("Three areas by country: score, coverage and access to each metric’s history."),
     },
     "quality.visual.lko": {
         "ru": "Клиентский опыт",

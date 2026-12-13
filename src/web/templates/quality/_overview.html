@@ -1,4 +1,12 @@
-<div class="qa-brief qa-signal--{{ focus.state }}">
+<a class="qa-back" href="{{ compare_href }}">{{ t('quality.analysis.back') }}</a>
+<div class="qa-brief qa-signal--{{ focus.state }}" data-quality-history="{{ history_href }}"
+     data-quality-loading="{{ t('quality.history.loading') }}"
+     data-quality-failed="{{ t('quality.history.failed') }}"
+     data-quality-empty="{{ t('quality.history.empty') }}"
+     data-quality-coverage="{{ t('quality.history.coverage') }}"
+     data-quality-carried="{{ t('quality.history.carried') }}"
+     data-quality-period="{{ t('quality.history.period') }}"
+     data-quality-value="{{ t('quality.history.value') }}">
   <div class="qa-brief__message">
     <h2>{{ focus.title }}</h2>
     <p class="qa-verdict">{{ focus.status }}</p>
@@ -10,5 +18,4 @@
 {% include 'quality/_evidence.html' %}
 <div class="qa-overview-bottom">
   {{ issues(focus) }}
-  <aside class="qa-others"><h3>{{ t('quality.visual.others') }}</h3>{{ country_links(visual.countries) }}</aside>
 </div>

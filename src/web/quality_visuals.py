@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from decimal import Decimal
-from math import floor
 from typing import Any
 
 from src.ratings.quality_data import CountryHealth, UnitHealth
@@ -72,8 +71,6 @@ def build(
     audit: bool,
     title: Callable[[str, str], str],
     link: Callable[[str | None], str],
-    *,
-    full_scale: bool = False,
 ) -> dict[str, Any]:
     """Один набор данных для всех компоновок, только страны разрешённого охвата."""
     countries: list[dict[str, Any]] = []
@@ -143,35 +140,11 @@ def build(
                     key=lambda b: b["value"],
                     default=None,
                 ),
-                "x": country.values.get("lko"),
-                "y": country.values.get("rs_adj"),
                 "audit_tone": tone(country.values.get("audit_adj")) if audit else "missing",
             }
         )
     focus = next((c for c in countries if c["code"] == selected), None)
     focus = focus or next(iter(countries), None)
-    coords = [float(c[k]) for c in countries for k in ("x", "y") if c[k] is not None]
-    low = 0 if full_scale or not coords else max(0, min(4, floor(min(coords))))
-    span = 5 - low
     for c in countries:
         c["selected"] = c is focus
-        # Обе оси имеют один явно подписанный диапазон. Точки не сдвигаются ради подписей.
-        c["plottable"] = c["x"] is not None and c["y"] is not None
-        c["cx"] = 70 + (float(c["x"] or 0) - low) / span * 620
-        c["cy"] = 350 - (float(c["y"] or 0) - low) / span * 300
-    last_y = 40.0
-    plotted = sorted((c for c in countries if c["plottable"]), key=lambda c: c["cy"])
-    spacing = min(22, 280 / max(1, len(plotted)))
-    for c in plotted:
-        last_y = max(last_y + spacing, min(338, c["cy"] - 12))
-        c["label_y"] = min(346, last_y)
-        c["label_x"] = c["cx"] - 24 if c["cx"] > 380 else c["cx"] + 24
-        c["anchor"] = "end" if c["cx"] > 380 else "start"
-    return {
-        "countries": countries,
-        "focus": focus,
-        "low": low,
-        "ticks": [low + i * span / 5 for i in range(6)],
-        "threshold_x": 70 + (4 - low) / span * 620,
-        "threshold_y": 350 - (4 - low) / span * 300,
-    }
+    return {"countries": countries, "focus": focus}
