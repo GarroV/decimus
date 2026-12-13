@@ -59,6 +59,10 @@ from .walk_auth import (
     TECHNICAL_PATH,
     TRANSLATE_ENDPOINT,
     TRANSLATE_PATH,
+    UPDATES_ENDPOINT,
+    UPDATES_PATH,
+    UPDATES_READ_ENDPOINT,
+    UPDATES_READ_PATH,
     VOICE_ENDPOINT,
     VOICE_PATH,
 )
@@ -142,6 +146,10 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
 
     def route(path: str, endpoint: str, method: str, *, max_body: int | None = None) -> None:
         def view() -> Response | tuple[Response, int]:
+            if endpoint in {UPDATES_ENDPOINT, UPDATES_READ_ENDPOINT}:
+                from .origin import refuse_foreign_origin
+
+                refuse_foreign_origin()
             if max_body is not None:
                 request.max_content_length = max_body
             if not gate.try_enter():
@@ -171,3 +179,5 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
     route(APP_PATH, APP_ENDPOINT, "POST")
     route(START_PATH, START_ENDPOINT, "POST")
     route(TECHNICAL_PATH, TECHNICAL_ENDPOINT, "POST")
+    route(UPDATES_PATH, UPDATES_ENDPOINT, "POST")
+    route(UPDATES_READ_PATH, UPDATES_READ_ENDPOINT, "POST")

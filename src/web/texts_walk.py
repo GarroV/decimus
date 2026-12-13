@@ -1103,3 +1103,59 @@ WALK_TEXTS.update(
         },
     }
 )
+
+
+WALK_TEXTS.update(
+    {
+        "walk.updates.title": {
+            "ru": "Обновления",
+            "en": "Updates",
+            "tr": "Güncellemeler",
+        },
+        "walk.updates.unread": {
+            "ru": "Непрочитанных обновлений: {count} · Открыть",
+            "en": "Unread updates: {count} · Open",
+            "tr": "Okunmamış güncellemeler: {count} · Aç",
+        },
+        "walk.updates.unavailable": {
+            "ru": "Обновления сейчас недоступны · Повторить",
+            "en": "Updates are currently unavailable · Retry",
+            "tr": "Güncellemeler şu anda kullanılamıyor · Tekrar dene",
+        },
+        "walk.updates.retry": {
+            "ru": "Повторить загрузку",
+            "en": "Retry loading",
+            "tr": "Yeniden yükle",
+        },
+        "walk.updates.loading": {
+            "ru": "Загрузка обновлений…",
+            "en": "Loading updates…",
+            "tr": "Güncellemeler yükleniyor…",
+        },
+        "walk.updates.empty": {
+            "ru": "Новых обновлений нет.",
+            "en": "No updates yet.",
+            "tr": "Henüz güncelleme yok.",
+        },
+        "walk.updates.new": {
+            "ru": "Новое",
+            "en": "New",
+            "tr": "Yeni",
+        },
+        "walk.updates.read": {
+            "ru": "Прочитано",
+            "en": "Mark as read",
+            "tr": "Okundu olarak işaretle",
+        },
+        "walk.updates.read_done": {
+            "ru": "Прочитано",
+            "en": "Read",
+            "tr": "Okundu",
+        },
+        "walk.updates.read_failed": {
+            "ru": "Не удалось сохранить отметку. Повторите нажатие.",
+            "en": "Could not save the receipt. Try again.",
+            "tr": "Okundu bilgisi kaydedilemedi. Tekrar deneyin.",
+        },
+    }
+)
