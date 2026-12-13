@@ -84,6 +84,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-domain.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-web.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='inspection-work.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='product-updates.css') }}">
   <script src="{{ url_for('static', filename='inspection-work.js') }}" data-swap-safe defer></script>
   <script src="{{ url_for('static', filename='inspection-followup.js') }}" data-swap-safe defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-pick.css') }}">
@@ -250,6 +251,7 @@
         {# Колокольчик справа вверху (как в Swarm); на телефоне он в полосе `mbar`. #}
         <div class="page-bell">{{ bell_btn('right', 'page-bell__btn') }}</div>
         {% block page_heading %}<header class="page-heading"><h1>{{ self.title() }}</h1></header>{% endblock %}
+        {% include '_product_update_card.html' %}
       {% endif %}
       {% if security_reminder %}
         <aside class="note note--info" data-security-reminder data-session="{{ account.session_id }}" aria-label="{{ t('sf.reminder.title') }}">

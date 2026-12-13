@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ update_text('history') }}{% endblock %}
+{% block body %}
+<div class="product-updates">
+{% if failed %}
+  <p role="status">{{ update_text('failed') }}</p>
+{% elif not updates %}
+  <p>{{ update_text('empty') }}</p>
+{% else %}
+  {% for release in updates %}
+  <article class="product-update card" id="{{ release.id }}" data-product-update="{{ release.id }}">
+    <div>
+      <h2>{{ release.title }}</h2>
+      <small>{{ day(release.date) }}</small>
+      <p>{{ release.detail }}</p>
+    </div>
+    {% if release.unread %}
+    <form method="post" action="{{ url(release.read_url) }}">
+      <button type="submit" class="btn">{{ update_text('read') }}</button>
+    </form>
+    {% else %}<span class="muted">{{ update_text('read_done') }}</span>{% endif %}
+  </article>
+  {% endfor %}
+{% endif %}
+</div>
+{% endblock %}
