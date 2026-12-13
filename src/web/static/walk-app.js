@@ -140,7 +140,10 @@
     if (!app().preview) return null;
     return W.button("walk-link", tx("walk.app.preview"), function () {
       act({ op: "preview", lang: data().lang }).then(function (body) {
-        if (body && body.url) window.location.assign(body.url);
+        if (body && body.url) {
+          if (tg && tg.openLink) tg.openLink(body.url);
+          else window.location.assign(body.url);
+        }
       });
     });
   };
