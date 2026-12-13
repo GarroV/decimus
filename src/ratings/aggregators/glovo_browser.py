@@ -26,10 +26,61 @@ MAX_BYTES = 2_000_000
 _STORE = re.compile(r"https://api\.glovoapp\.com/v3/stores/[0-9]{1,12}")
 
 
+# Diagnostics are stored in the service language (English by default). The
+# interactive binding returns the existing localized link result to the user.
+ERRORS = {
+    "store_url": {
+        "en": "Glovo browser: invalid store URL",
+        "ru": "Браузер Glovo: неверный адрес магазина",
+    },
+    "location_missing": {
+        "en": "Glovo browser: missing delivery location",
+        "ru": "Браузер Glovo: не задан адрес доставки",
+    },
+    "location_invalid": {
+        "en": "Glovo browser: invalid delivery location",
+        "ru": "Браузер Glovo: неверные координаты доставки",
+    },
+    "city_missing": {
+        "en": "Glovo browser: missing delivery city/country",
+        "ru": "Браузер Glovo: не заданы город или страна доставки",
+    },
+    "redirect": {
+        "en": "Glovo browser: unexpected website redirect",
+        "ru": "Браузер Glovo: неожиданное перенаправление сайта",
+    },
+    "visitor": {
+        "en": "Glovo browser: public visitor session unavailable",
+        "ru": "Браузер Glovo: публичная сессия недоступна",
+    },
+    "http": {
+        "en": "Glovo browser HTTP {status}",
+        "ru": "Браузер Glovo: HTTP {status}",
+    },
+    "request": {
+        "en": "Glovo browser: public request failed",
+        "ru": "Браузер Glovo: публичный запрос не выполнен",
+    },
+    "chrome": {
+        "en": "Glovo browser: Chrome for Testing unavailable",
+        "ru": "Браузер Glovo: Chrome for Testing недоступен",
+    },
+    "response": {
+        "en": "Glovo browser: invalid response",
+        "ru": "Браузер Glovo: неверный ответ",
+    },
+}
+
+
+def failure(code: str, lang: str = "en", **params: object) -> AggregatorError:
+    entry = ERRORS[code]
+    return AggregatorError(entry.get(lang, entry["en"]).format(**params))
+
+
 def delivery_request(url: str, headers: Mapping[str, str]) -> dict[str, str]:
     """Validate the only allowed operation; retain delivery fields, never auth."""
     if not _STORE.fullmatch(url):
-        raise AggregatorError("Glovo browser: invalid store URL")
+        raise failure("store_url")
     values = {k.lower(): v for k, v in headers.items()}
     result: dict[str, str] = {}
     for field, limit in (("latitude", 90), ("longitude", 180)):
@@ -37,9 +88,9 @@ def delivery_request(url: str, headers: Mapping[str, str]) -> dict[str, str]:
         try:
             value = float(values[key])
         except (KeyError, TypeError, ValueError) as exc:
-            raise AggregatorError("Glovo browser: missing delivery location") from exc
+            raise failure("location_missing") from exc
         if not math.isfinite(value) or abs(value) > limit:
-            raise AggregatorError("Glovo browser: invalid delivery location")
+            raise failure("location_invalid")
         result[key] = str(value)
     for key, pattern in (
         ("glovo-location-city-code", r"[A-Z0-9]{1,12}"),
@@ -47,7 +98,7 @@ def delivery_request(url: str, headers: Mapping[str, str]) -> dict[str, str]:
     ):
         code = values.get(key, "")
         if not re.fullmatch(pattern, code):
-            raise AggregatorError("Glovo browser: missing delivery city/country")
+            raise failure("city_missing")
         result[key] = code
     return result
 
@@ -63,12 +114,12 @@ class BrowserClient:
         page.on("request", self._capture)
         page.goto(HOME, wait_until="domcontentloaded", timeout=30_000)
         if urlsplit(page.url).hostname != "glovoapp.com":
-            raise AggregatorError("Glovo browser: unexpected website redirect")
+            raise failure("redirect")
         deadline = time.monotonic() + BOOTSTRAP_MS / 1000
         while not self.visitor and time.monotonic() < deadline:
             page.wait_for_timeout(100)
         if not self.visitor:
-            raise AggregatorError("Glovo browser: public visitor session unavailable")
+            raise failure("visitor")
 
     def _capture(self, request: Request) -> None:
         if urlsplit(request.url).hostname != "api.glovoapp.com":
@@ -87,8 +138,8 @@ class BrowserClient:
             if status == 200:
                 return result.get("payload")
             if status not in RETRY_CODES or attempt == RETRIES - 1:
-                raise AggregatorError(f"Glovo browser HTTP {status or 'invalid response'}")
-        raise AggregatorError("Glovo browser: retry limit")
+                raise (failure("http", status=status) if status else failure("response"))
+        raise failure("response")
 
     def _fetch(self, url: str, location: Mapping[str, str]) -> Any:
         wait = self.gap_sec - (time.monotonic() - self.last_request)
@@ -134,7 +185,7 @@ class BrowserClient:
             )
         except Error:
             # Browser exceptions can contain request details. Never log their text.
-            raise AggregatorError("Glovo browser: public request failed") from None
+            raise failure("request") from None
         return result
 
 
@@ -150,4 +201,4 @@ def open_client(executable: str, gap_sec: float) -> Iterator[BrowserClient]:
             finally:
                 browser.close()
     except Error:
-        raise AggregatorError("Glovo browser: Chrome for Testing unavailable") from None
+        raise failure("chrome") from None
