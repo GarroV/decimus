@@ -117,6 +117,18 @@ def test_changed_photo_and_info_photo_are_included_and_invalidate_report(
     assert reports["builds"][-1][1]["info_photos"] == {"INF03": [b"image"]}
 
 
+def test_technical_photos_reach_pdf_builder_without_a_finding(reports):
+    reports["photos"] = (
+        ReportPhoto(
+            "condition-photo", None, None, "s3://bucket/condition", None, "condition:hot_kitchen"
+        ),
+    )
+    screen.ensure_report(reports["detail"], reach=REACH)
+    options = reports["builds"][-1][1]
+    assert options["technical_photos"] == {"condition:hot_kitchen": [b"image"]}
+    assert options["photos"] == {} and options["info_photos"] == {}
+
+
 def test_builder_failure_never_returns_old_pdf(
     reports: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,

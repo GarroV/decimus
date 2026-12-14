@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { matchesQuery, pointsInZone } from "../../domain/catalogue";
-import { answerOf } from "../../domain/run";
+import { checklistAnswer } from "../../domain/focus";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
 import { Button, Card, H1, Sub } from "../../shared/ui";
 import { useNav } from "../../shared/useNav";
 import { PointRow } from "./PointRow";
 import { RecordCard } from "./RecordCard";
+import { FocusChecks } from "./FocusChecks";
 
 /** Зона: в чек-листе — её пункты с поиском, в свободном режиме — наблюдения этой зоны. */
 export function ZoneView({ zone }: { zone: string }) {
   const { t, lang } = useI18n();
-  const { state, index } = useSession();
+  const { state, index, focus } = useSession();
   const nav = useNav();
   const [query, setQuery] = useState("");
   const [unansweredOnly, setUnansweredOnly] = useState(true);
@@ -33,6 +34,7 @@ export function ZoneView({ zone }: { zone: string }) {
           <H1>{title}</H1>
           <Sub>{t("zone.subNormal")}</Sub>
         </div>
+        <FocusChecks zone={zone} />
         <Button
           variant="primary"
           wide
@@ -55,7 +57,7 @@ export function ZoneView({ zone }: { zone: string }) {
   }
 
   const rows = pointsInZone(index, zone);
-  const unanswered = rows.filter((p) => !answerOf(run, p.id));
+  const unanswered = rows.filter((p) => !checklistAnswer(run, p, focus));
   const visible = (unansweredOnly ? unanswered : rows).filter((p) => matchesQuery(p, query));
   const number = new Intl.NumberFormat(lang);
   return (
@@ -65,6 +67,7 @@ export function ZoneView({ zone }: { zone: string }) {
         <H1>{title}</H1>
         <Sub>{t("zone.subTrue")}</Sub>
       </div>
+      <FocusChecks zone={zone} />
       <div className="flex flex-wrap gap-s3" role="group" aria-label={t("zone.filter")}>
         <Button small aria-pressed={unansweredOnly} variant={unansweredOnly ? "primary" : "default"} onClick={() => { setUnansweredOnly(true); }}>
           {t("zone.unanswered", { n: number.format(unanswered.length) })}

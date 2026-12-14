@@ -78,6 +78,19 @@ def test_transient_review_candidates_are_not_exported_to_report_state() -> None:
     assert "candidate_evidence" in original["checks"][0]
 
 
+def test_archived_condition_photos_are_mapped_to_report_files_without_findings() -> None:
+    original = snapshot("recorded")
+    original["checks"][0]["photos"] = ["walk:" + "a" * 32]
+    rendered = json.loads(
+        state_json(
+            detail(original), lang="ru", technical_photos={"TC01:dining": ["technical-1-1.jpg"]}
+        )
+    )
+    assert rendered["domain"]["technical_snapshot"]["checks"][0]["photos"] == ["technical-1-1.jpg"]
+    assert rendered["findings"] == []
+    assert original["checks"][0]["photos"] == ["walk:" + "a" * 32]
+
+
 @pytest.mark.parametrize(("level", "kind"), [("R", "info"), ("D0", "violation"), ("D0", None)])
 def test_review_recorded_requires_d0_and_information_checkpoint(level, kind) -> None:
     point = {"status": "pending", "kind": kind, "candidate_evidence": [{"n": 1, "level": level}]}
@@ -243,6 +256,11 @@ def test_report_fragment_escapes_text_and_links_existing_evidence() -> None:
     assert "не собиралось" in module.render(None, "ru", {})
     assert "did not collect" in module.render(None, "en", {})
     assert "toplanmadı" in module.render(None, "tr", {})
+    condition = snapshot("recorded")
+    condition["checks"][0]["photos"] = ["technical-1-1.jpg"]
+    rendered = module.render(condition, "ru", {}, lambda ref: f'<img src="{ref}">')
+    assert '<img src="technical-1-1.jpg">' in rendered
+    assert "Данные зафиксированы" in rendered
 
 
 def test_real_html_report_keeps_technical_evidence_separate_from_score(started, report, workdir):

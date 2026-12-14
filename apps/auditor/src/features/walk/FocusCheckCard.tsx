@@ -1,0 +1,89 @@
+import { useState } from "react";
+import { standApi } from "../../api/stand";
+import { focusCanSave, focusKey, focusPhotoRefs } from "../../domain/focus";
+import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "../../domain/run";
+import type { FocusCheck, Photo } from "../../domain/schemas";
+import { useI18n } from "../../i18n";
+import { useSession } from "../../session/SessionProvider";
+import { SecureImage } from "../../shared/SecureImage";
+import { Button, Tag } from "../../shared/ui";
+import { useNav } from "../../shared/useNav";
+
+/** Shared evidence; informational photos never create a scored observation. */
+export function FocusCheckCard({check}: {check: FocusCheck}) {
+  const {t, lang} = useI18n();
+  const {method, state, index, saveFocus, focusSaving} = useSession();
+  const nav = useNav();
+  const [added, setAdded] = useState<Photo[]>([]);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedPhoto, setExpandedPhoto] = useState<string | null>(null);
+  const photos = [...check.photos, ...added].filter((photo, i, all) =>
+    !removed.includes(photo.ref ?? photo.id) && all.findIndex(p => (p.ref ?? p.id) === (photo.ref ?? photo.id)) === i);
+  const busy = uploading || focusSaving;
+  const photoRequired = check.kind === "info" || check.requires_photo;
+  const number = new Intl.NumberFormat(lang);
+  const status = check.status === "recorded" ? "focus.recorded" : check.status === "issue" ? "focus.issueSaved" : check.status === "ok" ? "focus.goodSaved" : "focus.pending";
+  const inputId = "focus-photo-" + focusKey(check);
+  const save = async (answer: "ok" | "recorded" | "issue") => {
+    setError(null);
+    try {
+      await saveFocus({check_id: check.id, zone: check.zone, status: answer, photos: focusPhotoRefs(photos), ...(answer === "issue" ? {finding_numbers: selected} : {})});
+      setAdded([]); setRemoved([]); setSelected([]);
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t("error.generic")); }
+  };
+  const upload = async (files: FileList | null) => {
+    const list = Array.from(files ?? []);
+    if (!list.length) return;
+    if (photos.length + list.length > MAX_PHOTOS) { setError(t("editor.errLimit")); return; }
+    if (list.some(file => file.size > MAX_PHOTO_BYTES)) { setError(t("editor.errSize")); return; }
+    setError(null); setUploading(true);
+    try {
+      for (const file of list) {
+        const photo = await standApi.uploadPhoto(method, file);
+        setAdded(before => [...before, photo]);
+      }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t("editor.errUpload")); }
+    finally { setUploading(false); }
+  };
+  const candidates = check.candidate_findings.length ? check.candidate_findings : (state.run?.records ?? []).flatMap(record =>
+    record.server_n !== undefined && check.candidate_finding_numbers.includes(record.server_n) ? [{n: record.server_n, text: record.text}] : []);
+  const openIssue = () => {
+    const point = index.items.find(p => check.item_codes.includes(p.code) && check.zones.includes(p.zone));
+    nav.openEditor(point ? {context: point.id} : {});
+  };
+  return <article className="border-b border-line p-s6 last:border-b-0" data-focus-check={focusKey(check)}>
+    <div className="flex flex-wrap items-center justify-between gap-s3">
+      <h3 className="text-body font-semibold">{check.title}</h3>
+      <Tag tone={check.terminal ? "ok" : "neutral"}>{t(status)}</Tag>
+    </div>
+    <p className="mt-s2 text-meta text-ink-2">{t(check.required ? "focus.required" : "focus.optional")}{check.kind === "info" ? " · " + t("focus.noScore") : ""}</p>
+    {check.guidance ? <p className="mt-s3 whitespace-pre-wrap text-meta text-ink-2">{check.guidance}</p> : null}
+    {check.applicability ? <p className="mt-s2 text-meta text-ink-2">{check.applicability}</p> : null}
+    {photoRequired ? <p className="mt-s3 text-meta">{t("focus.photoAlways")}</p> : null}
+    {photoRequired || photos.length ? <>
+      <div className="mt-s4 flex flex-wrap gap-s4">
+        {photos.map(photo => <span key={photo.ref ?? photo.id} className="relative">
+          <button type="button" aria-label={t("focus.viewPhoto")} onClick={() => { setExpandedPhoto(photo.original ?? photo.data); }}><SecureImage src={photo.data} alt={t("focus.photoAlt")} className="h-[76px] w-[90px] rounded-control border border-line object-cover" /></button>
+          <button type="button" disabled={busy} aria-label={t("editor.removePhoto")} className="absolute -right-s2 -top-s2 rounded-full border border-line bg-surface px-s2" onClick={() => { setRemoved(before => [...before, photo.ref ?? photo.id]); }}>×</button>
+        </span>)}
+      </div>
+      {expandedPhoto ? <div className="mt-s4 space-y-s3"><Button small onClick={() => { setExpandedPhoto(null); }}>{t("focus.closePhoto")}</Button><SecureImage src={expandedPhoto} alt={t("focus.photoAlt")} className="max-h-[65vh] w-full rounded-control object-contain" /></div> : null}
+      <label className="mt-s4 inline-flex cursor-pointer rounded-control border border-line px-s5 py-s4 text-meta" htmlFor={inputId}>{t(uploading ? "focus.uploading" : "focus.addPhotos")}</label>
+      <input id={inputId} className="sr-only" type="file" accept="image/*" capture="environment" multiple disabled={busy} onChange={event => { void upload(event.target.files); event.target.value = ""; }} />
+    </> : null}
+    <div className="mt-s4 flex flex-wrap gap-s3">
+      <Button small variant="primary" disabled={busy || !focusCanSave(check, photos)} onClick={() => { void save(check.kind === "info" ? "recorded" : "ok"); }}>{t(focusSaving ? "status.saving" : check.kind === "info" ? "focus.savePhotos" : "point.good")}</Button>
+      {check.kind === "violation" ? <Button small disabled={busy} onClick={openIssue}>{t("point.issue")}</Button> : null}
+    </div>
+    {check.kind === "info" ? <p className="mt-s3 text-meta text-ink-2">{t("focus.separateIssue")}</p> : null}
+    {check.kind === "violation" && candidates.length ? <fieldset className="mt-s4 space-y-s3">
+      <legend className="text-meta text-ink-2">{t("focus.linkHint")}</legend>
+      {candidates.map(record => <label key={record.n} className="flex items-start gap-s3 text-meta"><input type="checkbox" disabled={busy} checked={selected.includes(record.n)} onChange={event => { const n = record.n; setSelected(before => event.target.checked ? [...before, n] : before.filter(value => value !== n)); }} />{record.text}</label>)}
+      <Button small disabled={busy || !selected.length} onClick={() => { void save("issue"); }}>{t("focus.link", {n: number.format(selected.length)})}</Button>
+    </fieldset> : null}
+    {error ? <p className="mt-s3 text-meta text-err" role="alert">{error}</p> : null}
+  </article>;
+}

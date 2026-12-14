@@ -47,7 +47,24 @@ def reconcile(
         row[0]: dict(n=row[0], code=row[1], level=row[2], zone=row[3], text=row[4], photos=row[5])
         for row in cur.fetchall()
     }
+    technical_photos: dict[str, set[str]] = {}
+    if any(check.get("photos") for check in result.get("checks", [])):
+        cur.execute(
+            "select p.technical_key, p.telegram_file_id from photos p "
+            "join inspections i on i.id = p.inspection_id "
+            "where i.id = %(inspection)s and i.tenant_code = %(tenant)s "
+            "and p.technical_key is not null and p.purged_at is null",
+            {"inspection": inspection_id, "tenant": tenant},
+        )
+        for key, ref in cur.fetchall():
+            technical_photos.setdefault(key, set()).add(ref)
     for check in result.get("checks", []):
+        if check.get("photos") and check.get("status") in {"ok", "recorded"}:
+            key = f"{check['id']}:{check['zone']}"
+            if not set(check["photos"]).issubset(technical_photos.get(key, set())):
+                check.update(status="pending", terminal=False, review_invalidated=True)
+            else:
+                continue
         candidates = {
             n: item
             for n, item in current.items()
@@ -208,7 +225,11 @@ def _review_point(
     """Apply the same explicit evidence rules as the auditor's ordinary walk."""
     if status == "na" and not reason.strip():
         raise TechnicalReviewRefused()
-    if status == "ok" and (point.get("requires_photo") or point.get("status") == "issue"):
+    if status == "ok" and (
+        (point.get("requires_photo") and not point.get("photos"))
+        or point.get("status") == "issue"
+        or point.get("review_invalidated")
+    ):
         raise TechnicalReviewRefused()
     selected = []
     if status in {"issue", "recorded"}:

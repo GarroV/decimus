@@ -60,6 +60,48 @@ def test_archive_roundtrip_keeps_frozen_technical_evidence(domain_env, db_env, m
     assert push_inspection(136001) == inspection_id
 
 
+def test_condition_photos_archive_without_a_scoring_finding(domain_env, db_env, monkeypatch):
+    from src.db.previews import report_photos, technical_previews
+
+    ref = "walk:" + "a" * 32
+    frozen = {
+        "enabled": True,
+        "completion_required": True,
+        "checks": [
+            {
+                "id": "condition",
+                "zone": "hot_kitchen",
+                "item_codes": ["CLN05"],
+                "kind": "info",
+                "requires_photo": True,
+                "required": True,
+                "status": "recorded",
+                "photos": [ref],
+                "finding_numbers": [],
+                "title_ru": "Состояние печи",
+                "title_en": "Oven condition",
+            }
+        ],
+        "total": 1,
+        "checked": 1,
+        "pending": 0,
+        "required_pending": 0,
+    }
+    monkeypatch.setattr("src.domain.technical.snapshot", lambda *args, **kwargs: frozen)
+    start_inspection(136051, unit="Белград-1", kind="planned", report_lang="ru")
+    inspection_id = push_inspection(136051)
+    restored = get_inspection(inspection_id, reach=own_reach("HQ"), include_on_review=True)
+    assert restored.inspection.technical_snapshot["checks"][0]["photos"] == [ref]
+    assert restored.inspection.technical_snapshot["checks"][0]["status"] == "recorded"
+    assert restored.inspection.pct == 100 and restored.findings == ()
+    shots = report_photos(inspection_id, reach=own_reach("HQ"))
+    assert len(shots) == 1 and shots[0].technical_key == "condition:hot_kitchen"
+    assert shots[0].finding_n is None and shots[0].info_code is None
+    previews = technical_previews(inspection_id, reach=own_reach("HQ"))
+    assert previews["condition:hot_kitchen"].missing == 1
+    assert technical_previews(inspection_id, reach=own_reach("GE")) == {}
+
+
 def test_review_edit_invalidates_link_and_requires_explicit_reconfirmation(
     domain_env, db_env, pg_dsn, monkeypatch
 ):

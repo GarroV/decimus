@@ -37,6 +37,18 @@ def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[
         lang=lang,
         zone_order=list(details[-1].by_zone) if details else [],
     )
+    from src.db.previews import technical_previews
+
+    for column_index, detail in enumerate(details):
+        if not any(
+            check.get("photos")
+            for check in (detail.inspection.technical_snapshot or {}).get("checks", [])
+        ):
+            continue
+        photos = technical_previews(detail.inspection.id, reach=reach)
+        for row in matrix["rows"]:
+            shots = photos.get(f"{row['id']}:{row['zone']}")
+            row["cells"][column_index]["photo_ids"] = shots.shown if shots else ()
     names = {
         code: localized(raw, "name", lang) or code
         for detail in details

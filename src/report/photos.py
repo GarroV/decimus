@@ -96,6 +96,9 @@ def resolve_photos(
     # отметкой «фотография не приложена» — то есть кадр терялся бы молча.
     for field in state.info.values():
         resolve(field.code, field.photos)
+    technical = state.technical_snapshot or {"checks": list(state.technical_checks.values())}
+    for check in technical.get("checks", []):
+        resolve(check.get("title_ru") or check.get("id") or "technical", check.get("photos") or [])
     return PhotoPlan(mapping=mapping, misses=misses)
 
 

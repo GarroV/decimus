@@ -38,12 +38,15 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
     }
     manifest = directory / "technical_checks.json"
     checks = json.loads(manifest.read_text()).get("checks", []) if manifest.exists() else []
-    important = {
-        code
+    # Compatibility hint only: the focus API owns checkpoint completion.
+    # An informational photo never asserts that a linked scored item is good.
+    important = [
+        check
         for check in checks
         if check.get("enabled", True)
-        for code in check.get("item_codes", [])
-    }
+        and check.get("required", True)
+        and check.get("kind", "violation") == "violation"
+    ]
     points, information, codes = [], [], set()
     for row in rows("checklist.csv"):
         code = row["id"]
@@ -76,7 +79,10 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
                     "criteria": criteria,
                     "criteria_hash": hashlib.sha256(criteria.encode()).hexdigest(),
                     "guidance": "",
-                    "required": code in important,
+                    "required": any(
+                        code in check.get("item_codes", []) and zone in check.get("zones", [])
+                        for check in important
+                    ),
                 }
             )
     return {

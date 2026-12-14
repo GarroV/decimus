@@ -1,6 +1,18 @@
 """Подписи экрана явного контроля технического состояния в обходе."""
 
 TECHNICAL_UI_TEXTS = {
+    "walk.technical.capture": {"ru": "Фото состояния", "en": "Condition photo"},
+    "walk.technical.capture_save": {"ru": "Сохранить фотофиксацию", "en": "Save condition photos"},
+    "walk.technical.capture_hint": {
+        "ru": (
+            "Сфотографируйте состояние, даже если всё исправно. "
+            "Фото сохраняются без распознавания нарушения и не снижают оценку."
+        ),
+        "en": (
+            "Photograph the condition even when everything is working. "
+            "Photos are saved without issue recognition and do not reduce the score."
+        ),
+    },
     "walk.technical.whole_inspection": {"ru": "Вся пиццерия", "en": "Whole pizzeria"},
     "walk.technical.issue_zone": {"ru": "Где обнаружено замечание?", "en": "Where is the issue?"},
     "walk.technical.answers_complete": {"ru": "Ответы заполнены", "en": "Answers complete"},

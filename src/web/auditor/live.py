@@ -24,6 +24,7 @@ from src.domain import (
     holding_notes,
     save_upload,
     set_report_lang,
+    technical,
     upload_file,
     while_open,
 )
@@ -108,6 +109,23 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
             else "zone"
         )
         return value
+
+    def focus(who: int, lang: str) -> dict[str, Any]:
+        inspection = get_state(who)
+        if inspection is None:
+            raise Refused("walk.none.title", 409)
+        result = technical.public_payload(who, lang)
+        from src.domain.revision import revision
+
+        result.update(run_id=inspection.run_id, revision=revision(inspection))
+        for check in result["checks"]:
+            check["photos"] = [photo(ref) for ref in check.get("photos", [])]
+            check["candidate_findings"] = [
+                {"n": number, "text": finding.text}
+                for number in check.get("candidate_finding_numbers", [])
+                if (finding := inspection.finding(number)) is not None
+            ]
+        return result
 
     def handle(name: str) -> Response | tuple[Response, int]:
         if not name.startswith("current/") or any(part in (".", "..") for part in name.split("/")):
@@ -203,6 +221,24 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     if current.get("run_id") and current["finished"]:
                         current["score"] = score(who)
                     return jsonify(current)
+            if action == "focus":
+                if request.method == "POST":
+                    for field in ("run_id", "revision", "check_id", "zone", "status"):
+                        if not isinstance(body.get(field), str):
+                            raise Refused()
+                    technical.confirm(
+                        who,
+                        run_id=body["run_id"],
+                        expected_revision=body["revision"],
+                        check_id=body["check_id"],
+                        zone=body["zone"],
+                        status=body["status"],
+                        photos=body.get("photos"),
+                        finding_numbers=body.get("finding_numbers"),
+                        reason=body.get("reason", ""),
+                    )
+                with holding_notes(who):
+                    return jsonify(focus(who, lang))
             if action.startswith("photo/") and read_only:
                 ref = action.removeprefix("photo/")
                 inspection = get_state(who)
@@ -245,6 +281,10 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     converted = io.BytesIO()
                     image_rgb.save(converted, format="JPEG", quality=90)
                     ref = save_upload(converted.getvalue(), check_environment(), owner=who)
+                    inspection = get_state(who)
+                    if inspection is None:
+                        raise Refused("walk.none.title", 409)
+                    technical.register_photo(who, inspection.run_id, ref)
                     return jsonify(photo(ref)), 201
                 if action == "draft":
                     return jsonify(save(who, body, cat))
@@ -261,6 +301,13 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     )
                 # Completion uses the existing review and delivery component.
                 return Response(status=404)
+        except technical.TechnicalRefused as error:
+            from src.web.texts_technical_errors import TECHNICAL_ERROR_TEXTS
+
+            entry = TECHNICAL_ERROR_TEXTS[str(error)]
+            return jsonify(error=str(error), message=entry.get(lang) or entry["en"]), (
+                409 if isinstance(error, technical.TechnicalConflict) else 422
+            )
         except walk_start.Refused as error:
             return jsonify(
                 error="refused",

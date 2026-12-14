@@ -37,6 +37,8 @@ def raw_state(who: int) -> dict[str, Any] | None:
 def digest(raw: dict[str, Any]) -> str:
     value = copy.deepcopy(raw)
     value.setdefault("domain", {}).pop(KEY, None)
+    # Upload ownership changes before a draft is saved; it is not an audit edit.
+    value["domain"].pop("technical_uploads", None)
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()

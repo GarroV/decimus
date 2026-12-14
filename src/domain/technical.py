@@ -20,6 +20,7 @@ from .technical_policy import policy_allowed
 
 FILE_NAME = "technical_checks.json"
 KEY = "technical_checks"
+UPLOAD_KEY = "technical_uploads"
 TERMINAL = frozenset({"ok", "issue", "recorded", "na"})
 
 
@@ -184,9 +185,16 @@ def _rows(
                     for n, signature in selected.items()
                 )
             )
-            if status in {"issue", "recorded"} and not valid_sources:
+            photos = answer.get("photos") or []
+            if not isinstance(photos, list) or any(not isinstance(ref, str) for ref in photos):
+                raise TechnicalRefused("photo")
+            if status == "issue" and not valid_sources:
                 status = "pending"
-            if status == "ok" and check.get("requires_photo"):
+            if status == "recorded" and not (
+                valid_sources or (check.get("kind") == "info" and photos)
+            ):
+                status = "pending"
+            if status == "ok" and check.get("requires_photo") and not photos:
                 status = "pending"
             if status not in TERMINAL:
                 status = "pending"
@@ -199,9 +207,10 @@ def _rows(
                 reason=str(answer.get("reason") or ""),
                 confirmed_at=answer.get("confirmed_at"),
                 confirmed_by=answer.get("confirmed_by"),
-                finding_numbers=[int(n) for n in selected] if valid_sources else [],
+                photos=photos,
+                finding_numbers=[int(n) for n in selected] if selected and valid_sources else [],
                 finding_evidence=[asdict(candidates[int(n)]) for n in selected]
-                if valid_sources
+                if selected and valid_sources and all(int(n) in candidates for n in selected)
                 else [],
                 candidate_finding_numbers=list(candidates),
             )
@@ -327,6 +336,60 @@ def invalidate_new(path: Path, code: str, zone: str) -> None:
             _write_atomic(path, raw)
 
 
+def register_photo(chat_id: int, run_id: str, ref: str) -> None:
+    """Bind an authenticated upload to this visit, without creating a finding."""
+    from .state import _inspection, _read_raw, _write_atomic, settings_for, state_lock
+    from .uploads import is_upload_ref, own_upload
+
+    env = settings_for(chat_id)
+    if not isinstance(ref, str) or not is_upload_ref(ref) or own_upload(ref, chat_id, env) is None:
+        raise TechnicalRefused("photo")
+    path = state_file(chat_id, env)
+    with state_lock(path):
+        raw = _read_raw(path)
+        inspection = _inspection(chat_id, raw, path)
+        if inspection.run_id != run_id or inspection.finished_at is not None:
+            raise TechnicalConflict()
+        block = dict(raw.get(DOMAIN_KEY) or {})
+        refs = list(block.get(UPLOAD_KEY) or [])
+        if ref not in refs:
+            refs.append(ref)
+        block[UPLOAD_KEY] = refs
+        raw[DOMAIN_KEY] = block
+        _write_atomic(path, raw)
+
+
+def _photo_refs(
+    value: object, chat_id: int, inspection: Inspection, env: Settings, raw: dict[str, Any]
+) -> list[str]:
+    """Only accept an existing frame uploaded or already attached to this run."""
+    from .uploads import is_upload_ref, own_upload, upload_file
+
+    if value is None:
+        return []
+    if not isinstance(value, list) or len(value) > 100:
+        raise TechnicalRefused("photo")
+    attached = {ref for finding in inspection.findings for ref in finding.photos}
+    attached.update(ref for answer in inspection.info.values() for ref in answer.photos)
+    attached.update(
+        ref for answer in inspection.technical_checks.values() for ref in answer.get("photos", [])
+    )
+    registered = (raw.get(DOMAIN_KEY) or {}).get(UPLOAD_KEY) or []
+    refs = []
+    for ref in value:
+        if not isinstance(ref, str) or not is_upload_ref(ref):
+            raise TechnicalRefused("photo")
+        if ref in attached:
+            allowed = upload_file(ref, env) is not None
+        else:
+            allowed = ref in registered and own_upload(ref, chat_id, env) is not None
+        if not allowed:
+            raise TechnicalRefused("photo")
+        if ref not in refs:
+            refs.append(ref)
+    return refs
+
+
 def confirm(
     chat_id: int,
     *,
@@ -336,6 +399,7 @@ def confirm(
     status: str,
     reason: str = "",
     finding_numbers: list[int] | None = None,
+    photos: list[str] | None = None,
     expected_revision: str | None = None,
 ) -> None:
     """Confirm one checkpoint under the same notes/state locks as ordinary writes."""
@@ -379,8 +443,17 @@ def confirm(
         else:
             selected = {}
             numbers = finding_numbers or []
+            direct_photos = _photo_refs(photos, chat_id, inspection, env, raw)
+            if direct_photos and status not in {"ok", "recorded"}:
+                raise TechnicalRefused("photo")
+            if status == "recorded" and check.get("kind") != "info":
+                raise TechnicalRefused("issue")
             if status in {"issue", "recorded"}:
-                if not isinstance(numbers, list) or not numbers or len(numbers) > 100:
+                if (
+                    not isinstance(numbers, list)
+                    or len(numbers) > 100
+                    or not (numbers or direct_photos)
+                ):
                     raise TechnicalRefused("issue")
                 for n in numbers:
                     if not isinstance(n, int) or isinstance(n, bool):
@@ -405,7 +478,7 @@ def confirm(
                         raise TechnicalRefused("issue")
                     selected[str(n)] = finding_revision(finding)
             elif status == "ok":
-                if check.get("requires_photo"):
+                if check.get("requires_photo") and not direct_photos:
                     raise TechnicalRefused("photo")
                 current = next(
                     row for row in _rows(inspection, [check], country=None) if row["zone"] == zone
@@ -416,6 +489,7 @@ def confirm(
                 "status": status,
                 "reason": reason.strip(),
                 "findings": selected,
+                "photos": direct_photos,
                 "confirmed_at": utc_now().isoformat(),
                 "confirmed_by": inspection.auditor or str(chat_id),
                 "item_codes": check["item_codes"],

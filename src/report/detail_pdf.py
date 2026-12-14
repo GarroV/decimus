@@ -43,6 +43,7 @@ def build_bytes(
     papers: Papers,
     photos: Mapping[int, Sequence[bytes]] | None = None,
     info_photos: Mapping[str, Sequence[bytes]] | None = None,
+    technical_photos: Mapping[str, Sequence[bytes]] | None = None,
 ) -> bytes:
     """Собрать PDF по записанной проверке и вернуть его байты — или `LetterError`."""
     язык = _lang(detail, lang)
@@ -51,6 +52,7 @@ def build_bytes(
         состояние = Path(рядом) / "inspection.json"
         ссылки: dict[int, list[str]] = {}
         инфо_ссылки: dict[str, list[str]] = {}
+        technical_refs: dict[str, list[str]] = {}
         карта: dict[str, str] = {}
         for n, кадры in (photos or {}).items():
             for i, байты in enumerate(кадры, 1):
@@ -64,8 +66,21 @@ def build_bytes(
                 photo_file.write_bytes(data)
                 инфо_ссылки.setdefault(code, []).append(photo_file.name)
                 карта[photo_file.name] = str(photo_file)
+        for check_index, (key, frames) in enumerate((technical_photos or {}).items(), 1):
+            for frame_index, data in enumerate(frames, 1):
+                photo_file = Path(рядом) / f"technical-{check_index}-{frame_index}.jpg"
+                photo_file.write_bytes(data)
+                technical_refs.setdefault(key, []).append(photo_file.name)
+                карта[photo_file.name] = str(photo_file)
         состояние.write_text(
-            state_json(detail, lang=язык, photos=ссылки, info_photos=инфо_ссылки), encoding="utf-8"
+            state_json(
+                detail,
+                lang=язык,
+                photos=ссылки,
+                info_photos=инфо_ссылки,
+                technical_photos=technical_refs,
+            ),
+            encoding="utf-8",
         )
         аргументы = ["pdf", f"--lang={язык}", "--out", str(Path(рядом) / REPORT_FILE)]
         if карта:

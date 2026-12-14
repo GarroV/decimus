@@ -436,6 +436,7 @@ def state_json(
     lang: str,
     photos: Mapping[int, Sequence[str]] | None = None,
     info_photos: Mapping[str, Sequence[str]] | None = None,
+    technical_photos: Mapping[str, Sequence[str]] | None = None,
 ) -> str:
     """Записанная проверка в форме файла состояния, который читает движок.
 
@@ -516,7 +517,13 @@ def state_json(
             # Keep the actual checkpoint wording and explicit confirmations,
             # independent of today's methodology and of score calculation.
             **(
-                {"domain": {"technical_snapshot": snapshot_for_export(строка.technical_snapshot)}}
+                {
+                    "domain": {
+                        "technical_snapshot": snapshot_for_export(
+                            строка.technical_snapshot, photos=technical_photos
+                        )
+                    }
+                }
                 if строка.technical_snapshot is not None
                 else {}
             ),

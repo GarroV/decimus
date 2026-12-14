@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from src.domain.models import localized
@@ -11,11 +12,15 @@ from src.domain.models import localized
 STATUSES = {"pending", "ok", "issue", "na", "recorded"}
 
 
-def snapshot_for_export(snapshot: dict[str, Any]) -> dict[str, Any]:
+def snapshot_for_export(
+    snapshot: dict[str, Any], *, photos: Mapping[str, Sequence[str]] | None = None
+) -> dict[str, Any]:
     """Export observations, excluding transient candidates offered by the review form."""
     result = copy.deepcopy(snapshot)
     for check in result.get("checks", []):
         check.pop("candidate_evidence", None)
+        if photos is not None:
+            check["photos"] = list(photos.get(f"{check['id']}:{check['zone']}", []))
     return result
 
 
@@ -106,6 +111,7 @@ def history_matrix(
                     "status": observed["status"] if observed else "absent",
                     "reason": observed["reason"] if observed else "",
                     "finding_numbers": observed["finding_numbers"] if observed else [],
+                    "photos": observed.get("photos", []) if observed else [],
                     "title": observed["title"] if observed else "",
                 }
             )

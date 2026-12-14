@@ -115,17 +115,18 @@ export function finishBlock(
   state: SessionState,
   index: CatalogueIndex,
   busy: boolean,
+  focus?: import("./schemas").Focus | null,
 ): FinishBlock | null {
   const run = state.run;
   if (!run) return "unanswered";
-  if (pendingPointIds(index, run).length > 0) return "unanswered";
+  if (pendingPointIds(index, run, focus).length > 0) return "unanswered";
   if (busy) return "busy";
   if (unconfirmedRecords(run).length > 0) return "unconfirmed";
   return null;
 }
 
 /** Расчёт предлагается, когда всё вычитано и ответы по чек-листу полны. */
-export const canCalculate = (state: SessionState, index: CatalogueIndex): boolean =>
+export const canCalculate = (state: SessionState, index: CatalogueIndex, focus?: import("./schemas").Focus | null): boolean =>
   !!state.run &&
   unconfirmedRecords(state.run).length === 0 &&
-  pendingPointIds(index, state.run).length === 0;
+  pendingPointIds(index, state.run, focus).length === 0;

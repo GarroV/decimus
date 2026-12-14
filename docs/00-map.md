@@ -95,7 +95,7 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
@@ -113,6 +113,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/icons.py` | Иконки админки — набор линейки из дизайн-системы (`static/icons.json`) |
 | `src/web/mailing_documents.py` | Actual plan letter and prescription document consumers; no sending |
 | `src/web/mailings_content.py` | Message template editor/preview; no outbound communication |
+| `src/web/methodology_config.py` | Form adapters for the versioned constructor; no scoring is performed here |
 | `src/web/navigation.py` | Постоянное подменю оболочки: доступные разделы рейтингов без запроса данных |
 | `src/web/onboarding.py` | «Начало работы» партнёра (D756, D759 п.6): какие шаги у роли и что из них сделано |
 | `src/web/onboarding_facts.py` | Факты для «Начала работы»: что есть у человека и в его пространстве (D756) |
@@ -381,6 +382,14 @@ Claude входом через сайт (OAuth).
 
 ### Мини-апп обхода
 
+<!-- map:begin files src/web/auditor/{catalogue,live,state}.py -->
+| Файл | Что делает |
+|---|---|
+| `src/web/auditor/catalogue.py` | Translate the selected or pinned edition to UI data; scoring stays in the engine |
+| `src/web/auditor/live.py` | Authenticated UI adapter for existing inspections; no separate state or scoring model |
+| `src/web/auditor/state.py` | UI drafts belong to the actual inspection; confirmed changes use the shared domain |
+<!-- map:end -->
+
 Отдельный сервис (`python -m src.web.walk_main`) со своим томом на запись; админка
 передаёт ему адреса `/tg/walk*` (`walk_proxy.py`). Вход — по подписи Telegram, не по
 куке админки.
@@ -470,9 +479,10 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
+| `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
 | `src/db/batch_letters.py` | D739 (#1579): общее письмо партнёру по нескольким проверкам, зафиксированное человеком |
 | `src/db/calendar_store.py` | Доступ человека к Google Календарю и события срока отчёта в базе (D740, D741, #1590) |
 | `src/db/checksum.py` | Отпечаток миграции: что в нём участвует, а что нет (#258) |
@@ -773,6 +783,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
 | `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
 | `0150_product_updates.sql` | simultaneous first-page requests |
+| `0151_technical_photos.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
