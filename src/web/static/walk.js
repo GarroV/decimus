@@ -144,6 +144,10 @@
    * по-прежнему пишется в свою зону — остановка только собирает их. */
   var EQ_CODE = "__equipment";
 
+  function progressStops(zones) {
+    return S.data.process_assessment ? zones.filter(function (z) { return !z.equipment; }) : zones;
+  }
+
   function withEquipment(body) {
     if (!body.zones || !body.items.some(function (i) { return i.measure; })) return body;
     var readings = [];
@@ -243,19 +247,20 @@
     var preview = W.app.previewButton();
     if (preview) top.appendChild(preview);
 
-    var done = zones.filter(zoneDone).length;
+    var counted = progressStops(zones);
+    var done = counted.filter(zoneDone).length;
     // Полоса — те же зоны, что в списке: нажатие открывает список (#1106). Её
     // нажимают первой, приняв за переключатель зон, — и не должна молчать.
     var progress = W.button("walk-progress", null, function () { setPanel(true); });
-    progress.setAttribute("aria-label", tx("walk.switch.all") + ". " + tx("walk.progress", { done: done, total: zones.length }));
+    progress.setAttribute("aria-label", tx("walk.switch.all") + ". " + tx("walk.progress", { done: done, total: counted.length }));
     var bar = el("div", "walk-progress__bar");
     bar.setAttribute("aria-hidden", "true");
-    zones.forEach(function (z) {
+    counted.forEach(function (z) {
       bar.appendChild(el("span", "walk-progress__seg" + stateClass(z) + (z.code === S.open ? " is-here" : "")));
     });
     progress.appendChild(bar);
-    var count = el("span", "walk-progress__count", done + "/" + zones.length);
-    count.setAttribute("aria-label", tx("walk.progress", { done: done, total: zones.length }));
+    var count = el("span", "walk-progress__count", done + "/" + counted.length);
+    count.setAttribute("aria-label", tx("walk.progress", { done: done, total: counted.length }));
     progress.appendChild(count);
     // Стрелки соседних зон — по бокам полосы (владелец, 21.10.2026): туда
     // смотрят первым делом, а у названия зоны их не замечали.
@@ -333,8 +338,9 @@
     card.setAttribute("role", "dialog");
     var head = el("div", "walk-zsheet__head");
     head.appendChild(el("h2", "walk-zsheet__title", tx("walk.switch.all")));
-    var done = zones.filter(zoneDone).length;
-    head.appendChild(el("span", "walk-zsheet__count", done + "/" + zones.length));
+    var counted = progressStops(zones);
+    var done = counted.filter(zoneDone).length;
+    head.appendChild(el("span", "walk-zsheet__count", done + "/" + counted.length));
     card.appendChild(head);
     var grid = el("div", "walk-panel__grid");
     zones.forEach(function (z) {

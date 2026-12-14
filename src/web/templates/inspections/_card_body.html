@@ -197,7 +197,10 @@
     {% endif %}
     <span class="find-row__num">{{ finding.n }}</span>
     <span class="find-row__main">
-      {% if can_proof and not informational %}<span class="find-row__title">{{ c.plain(pick.question) if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) }}</span>{% endif %}
+      {% if can_proof and not informational %}
+      {% set requirement = c.plain(pick.question) if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) %}
+      <span class="find-row__title">{{ t('card.processes.requirement', text=requirement) if c.processes else requirement }}</span>
+      {% endif %}
       {% if informational or not can_proof or not shots %}<span class="find-row__text" lang="{{ finding.lang }}">{{ finding.text or '—' }}</span>{% endif %}
       <span class="find-row__meta">
         {% if finding.repeat and not informational %}<b class="find-row__repeat" title="{{ t('card.findings.repeat_hint') }}">{{ t('card.findings.repeat') }}</b> · {% endif %}
@@ -290,11 +293,14 @@
     </div>
     <div class="ov-card__body">
       {% if c.processes %}
-      <ul class="zlist">
+      <ul class="zlist zlist--processes">
         {% for process in c.processes %}
         <li class="{% if process.zeroed %}is-zeroed{% endif %}">
           <span class="zlist__name">{{ process.name }}{% if process.zeroed %} · {{ t('card.processes.zeroed') }}{% endif %}</span>
-          <span class="mono">{{ t('card.processes.remaining', score=process.score, weight=process.weight, loss=process.loss) }}</span>
+          <span class="zlist__value">
+            <span class="mono">{{ t('card.processes.remaining', score=process.score, weight=process.weight) }}</span>
+            <small class="zlist__deduction">{{ t('card.processes.loss', loss=process.loss) }}</small>
+          </span>
         </li>
         {% endfor %}
       </ul>

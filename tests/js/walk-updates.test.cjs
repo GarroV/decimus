@@ -13,9 +13,9 @@ function fixture() {
   vm.runInNewContext(fs.readFileSync('src/web/static/walk-updates.js', 'utf8'), {window: {DecimusWalk: W}, Intl});
   const settle = () => new Promise(resolve => setImmediate(resolve));
   const root = () => el('main');
-  async function load() {
+  async function load(sameText = false) {
     W.updates.ensure();
-    calls[0].resolve({ok: true, body: {unread: 1, items: [{id: 'synthetic', title: 'Title', summary: 'Summary', detail: 'Detail', unread: true}]}});
+    calls[0].resolve({ok: true, body: {unread: 1, items: [{id: 'synthetic', title: 'Title', summary: sameText ? 'Detail' : 'Summary', detail: 'Detail', unread: true}]}});
     await settle();
   }
   return {W, calls, toasts, root, settle, load};
@@ -34,6 +34,15 @@ test('entry fetches once; opening update details does not mark a receipt', async
   assert.equal(f.calls[1].body.release_id, 'synthetic');
   f.calls[1].resolve({ok: true, body: {ok: true}}); await f.settle();
   f.W.app.route = 'walk'; assert.equal(f.W.updates.banner(), null);
+});
+
+test('identical release summary and details appear once and can still be marked read', async () => {
+  const f = fixture(); await f.load(true);
+  const root = f.root(); f.W.updates.screen(root);
+  const card = root.children[0];
+  assert.equal(card.children.filter(node => node.tag === 'p' && node.text === 'Detail').length, 1);
+  card.children[card.children.length - 1].run();
+  assert.equal(f.calls[1].body.release_id, 'synthetic');
 });
 
 test('failed receipt stays unread and can be retried', async () => {
