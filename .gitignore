@@ -82,3 +82,8 @@ front/wrangler.demo.jsonc
 # SBOM меняется на каждой сборке: make sbom, в репозитории не хранится.
 sbom.cdx.json
 .venv-audit/
+
+# Working React auditor interface builds and local dependencies
+/apps/auditor/node_modules
+/apps/auditor/dist/
+/apps/auditor/dist-mini/

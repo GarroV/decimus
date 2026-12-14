@@ -597,7 +597,7 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
             return response, 200
         return respond(who, ui_lang)
 
-    walk_preview_gateway.install(app, conf=conf, ui_lang=ui_lang)
+    walk_preview_gateway.install(app, conf=conf, ui_lang=ui_lang, identify=identify, bot=bot)
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_technical.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_settings.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)

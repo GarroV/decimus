@@ -1,3 +1,12 @@
+# Working UI is compiled once; runtime containers serve the immutable bundle locally.
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS auditor-ui
+WORKDIR /build
+COPY apps/auditor/package.json apps/auditor/package-lock.json ./apps/auditor/
+RUN cd apps/auditor && npm ci --ignore-scripts
+COPY apps/auditor ./apps/auditor
+COPY src/web/static ./src/web/static
+RUN npm run build --prefix apps/auditor -- --base=/tg/walk/visual/app/ --outDir=dist-mini
+
 # Образ бота выездных проверок (задача T070, блок infra).
 #
 # python:3.12-slim — Debian, не Alpine (решение D009 / docs/furca/plan.md,
@@ -41,6 +50,7 @@ WORKDIR /app
 COPY pyproject.toml requirements.txt requirements-build.txt ./
 COPY engine ./engine
 COPY src ./src
+COPY --from=auditor-ui --chown=10001:10001 /build/apps/auditor/dist-mini ./apps/auditor/dist-mini
 # Сид демо-набора (`tools/seed_demo.py`, задача T074) — тоже код продукта:
 # демо-стенд из `docker-compose.yml` (профиль `demo`) запускает его этим же
 # образом, а не отдельным. Синтетический чек-лист рядом не копируется: он

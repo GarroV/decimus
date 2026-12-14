@@ -1,0 +1,81 @@
+import type { Point } from "../../domain/schemas";
+import { answerGood, answerOf } from "../../domain/run";
+import { useI18n } from "../../i18n";
+import { useSession } from "../../session/SessionProvider";
+import { Button, Tag, cx } from "../../shared/ui";
+import { useNav } from "../../shared/useNav";
+
+/** Пункт чек-листа: критерии, ответ «Всё хорошо» или замечание с карточкой. */
+export function PointRow({ point }: { point: Point }) {
+  const { t } = useI18n();
+  const { state, ctrl, notify } = useSession();
+  const nav = useNav();
+  const run = state.run;
+  if (!run) return null;
+  const answer = answerOf(run, point.id);
+  const record = answer?.type === "issue" ? run.records.find((r) => r.id === answer.recordId) : undefined;
+
+  const markGood = () => {
+    const result = answerGood(ctrl.getSnapshot().state, point.id);
+    if (result.ok) ctrl.update(() => result.value);
+    else notify(t("point.hasRecord"));
+  };
+
+  return (
+    <article className="border-b border-line p-s7 last:border-b-0" data-point={point.id}>
+      <div className="flex items-center justify-between gap-s5">
+        <h3 className="text-body font-medium">{point.title}</h3>
+        {point.required ? <Tag tone="err">{t("point.important")}</Tag> : null}
+      </div>
+      {point.guidance ? <p className="mt-s3 text-meta text-ink-2">{point.guidance}</p> : null}
+      <p className="mt-s3 text-meta text-ink-2">
+        {point.code} · {point.process}
+      </p>
+      <details className="mt-s3 text-meta text-ink-2">
+        <summary className="cursor-pointer">{t("point.criteria", { levels: point.levels.join(" / ") })}</summary>
+        <pre className="mt-s3 max-h-[220px] overflow-auto whitespace-pre-wrap rounded-control bg-surface-3 p-s5 font-sans text-meta">
+          {point.criteria}
+        </pre>
+      </details>
+      <div className="mt-s6 flex flex-wrap gap-s4">
+        <Button
+          small
+          data-testid="answer-good"
+          aria-pressed={answer?.type === "good"}
+          className={cx(answer?.type === "good" && "border-ok-line bg-ok-soft text-ok")}
+          onClick={markGood}
+        >
+          {t("point.good")}
+        </Button>
+        <Button
+          small
+          data-testid="answer-issue"
+          aria-pressed={answer?.type === "issue"}
+          className={cx(answer?.type === "issue" && "border-accent-line bg-accent-soft text-accent")}
+          onClick={() => {
+            nav.openEditor({ context: point.id, recordId: answer?.type === "issue" ? answer.recordId : undefined });
+          }}
+        >
+          {t("point.issue")}
+        </Button>
+      </div>
+      {answer?.type === "na" ? (
+        <p className="mt-s4 text-meta text-ink-2">{t("point.reason", { reason: answer.reason })}</p>
+      ) : null}
+      {record ? (
+        <>
+          <p className="mt-s4 text-meta text-ink-2">{record.text}</p>
+          <Button
+            small
+            variant="ghost"
+            onClick={() => {
+              nav.openEditor({ recordId: record.id });
+            }}
+          >
+            {t("point.open")}
+          </Button>
+        </>
+      ) : null}
+    </article>
+  );
+}

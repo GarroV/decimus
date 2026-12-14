@@ -901,6 +901,7 @@
   }
 
   W.render = render;
+  W.reloadData = load;
   W.openInfo = openInfo;
 
   /** Принять свежие данные с сервера (ответ на чтение или запись). */
@@ -911,6 +912,9 @@
     if (first && W.split && W.split.isOpen()) W.split.close();
     S.data = body;
     S.data = withEquipment(body);
+    if (W.app.previewFrame && W.app.previewFrame.contentWindow) {
+      try { W.app.previewFrame.contentWindow.dispatchEvent(new Event("decimus:changed")); } catch (e) {}
+    }
     if (first && W.offline && body.state === "active") W.offline.start();
     document.documentElement.lang = body.lang;
     if (W.updates) W.updates.ensure();
