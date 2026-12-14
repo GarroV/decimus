@@ -1,5 +1,22 @@
 [
   {
+    "id": "checklist-ru-en-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "process-2026",
+    "texts": {
+      "ru": {
+        "title": "Новый чек-лист включён",
+        "summary": "Новые проверки используют обновлённый состав на русском и английском. Начатые проверки сохраняют прежнюю версию. По 12 техническим точкам обязательны фотографии, даже без нарушений.",
+        "detail": "Новые проверки используют обновлённый состав на русском и английском. Начатые проверки сохраняют прежнюю версию. По 12 техническим точкам обязательны фотографии, даже без нарушений."
+      },
+      "en": {
+        "title": "The new checklist is active",
+        "summary": "New inspections use the updated checklist in Russian and English. Inspections already started keep their previous version. Photos are required for 12 technical checks, even when there are no violations.",
+        "detail": "New inspections use the updated checklist in Russian and English. Inspections already started keep their previous version. Photos are required for 12 technical checks, even when there are no violations."
+      }
+    }
+  },
+  {
     "id": "process-scoring-2026-12-14",
     "date": "2026-12-14",
     "checklist": "bizdev",
