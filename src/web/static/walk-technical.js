@@ -16,7 +16,6 @@
     }).then(function (ref) {
       photo.ref = ref;
       photo.state = "done";
-      W.photo.remember(ref, photo.url);
     }).catch(function (err) {
       photo.state = "failed";
       W.toast(err.message || tx("walk.err.network"), "err");

@@ -14,6 +14,7 @@ const all = node => [node, ...node.children.flatMap(all)];
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function fixture(kind = 'info') {
+  const views = {}, revoked = new Set();
   const calls = [], check = {id:'focus-1', zone:'hot', zones:['hot'], item_codes:['oven'],
     title:'Oven', kind, requires_photo:true, required:true, status:'pending'};
   const W = {
@@ -23,16 +24,18 @@ function fixture(kind = 'info') {
     el:(tag,_class,text)=>new Node(tag,text), button:(_class,text,click)=>Object.assign(new Node('button',text),{click}),
     render:()=>{}, haptic:()=>{}, toast:()=>{}, app:{go:()=>{}},
     photo:{compress:async file=>file, upload:async (_file,run)=>{calls.push({upload:run}); return 'own-photo';},
-      remember:()=>{}, thumb:()=>new Node('img'), picker:(title,select)=>Object.assign(new Node('picker',title),{select})},
-    post:async (url,body)=>{calls.push({url,body}); return {ok:true,body:W.state.data};}, apply:()=>{},
+      remember:(ref,url)=>{views[ref]=url;}, thumb:p=>Object.assign(new Node('img'),{src:p.url||views[p.ref]||'/server/photo/'+p.ref}),
+      picker:(title,select)=>Object.assign(new Node('picker',title),{select})},
+    post:async (url,body)=>{calls.push({url,body}); check.photos=body.photos; check.status=body.status;
+      return {ok:true,body:W.state.data};}, apply:()=>{},
   };
-  vm.runInNewContext(source,{window:{DecimusWalk:W},URL:{createObjectURL:()=> 'blob:local',revokeObjectURL:()=>{}}});
+  vm.runInNewContext(source,{window:{DecimusWalk:W},URL:{createObjectURL:()=> 'blob:local',revokeObjectURL:url=>{revoked.add(url);}}});
   function render() {const root=new Node('main'); W.technical.render(root); return all(root);}
-  return {W,calls,render};
+  return {W,calls,render,revoked};
 }
 
 for (const kind of ['info','violation']) test(`required condition photo saves without recognition (${kind})`,async()=>{
-  const {calls,render}=fixture(kind);
+  const {calls,render,revoked}=fixture(kind);
   let nodes=render();
   assert.equal(nodes.find(n=>n.text==='walk.technical.capture_save').disabled,true);
   assert.equal(nodes.some(n=>n.text==='walk.technical.ok'),false);
@@ -46,6 +49,9 @@ for (const kind of ['info','violation']) test(`required condition photo saves wi
   assert.equal(calls[1].body.status,kind==='info'?'recorded':'ok');
   assert.equal(calls[1].body.photos[0],'own-photo');
   assert.equal(calls[1].body.run_id,'run-1');
+  const savedThumbnail=render().find(n=>n.tag==='img');
+  assert.ok(savedThumbnail);
+  assert.equal(revoked.has(savedThumbnail.src),false,'saved photo must not reuse a revoked preview');
 });
 
 test('failed upload cannot be used as photo confirmation',async()=>{

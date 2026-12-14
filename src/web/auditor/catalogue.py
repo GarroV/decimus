@@ -57,7 +57,7 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
             if row.get("kind") == "info":
                 information.append({"code": code, "title": text})
             continue
-        criteria = criteria_section(directory, code)
+        criteria = criteria_section(directory, code, lang=lang)
         process = lang_texts(row, "process")
         places = (
             re.split("[;,]", row.get("zones", "")) if row.get("zones") not in ("", "*") else zones

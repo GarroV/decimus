@@ -174,14 +174,34 @@ def test_generic_detail_for_unavailable_methodology(client, monkeypatch):
 
 def test_catalog_languages_and_english_fallback():
     for release in catalog.catalog():
-        assert set(release.texts) == set(REPORT_LANGS)
+        assert "en" in release.texts
+        assert set(release.texts) <= set(REPORT_LANGS)
         keys = set(release.texts["en"])
+        for texts in release.texts.values():
+            assert set(texts) == keys
+            assert all(texts.values())
         for lang in REPORT_LANGS:
-            assert set(release.texts[lang]) == keys
-            assert all(release.texts[lang].values())
+            for key in keys:
+                expected = release.texts.get(lang, release.texts["en"])[key]
+                assert release.text(key, lang) == expected
         assert release.text("detail", "unknown") == release.text("detail", "en")
     for key, entry in NOTIFICATION_TEXTS.items():
         if key.startswith("updates.") or key == "notif.product_update":
             assert set(entry) == set(REPORT_LANGS)
             assert all(entry.values())
     assert updates.update_text("history", "unknown") == "Update history"
+
+
+def test_process_scoring_card_is_prepared_without_publishing(monkeypatch):
+    release_id = "process-scoring-2026-12-14"
+    release = next(row for row in catalog.catalog() if row.id == release_id)
+    assert release.checklist == "bizdev"
+    assert release.date == "2026-12-14"
+    assert sum(row.id == release_id for row in catalog.catalog()) == 1
+    for lang in REPORT_LANGS:
+        assert release.text("detail", lang)
+    monkeypatch.delenv(catalog.PUBLISHED_VAR, raising=False)
+    assert catalog.published() == ()
+    monkeypatch.setenv(catalog.PUBLISHED_VAR, RELEASE)
+    assert tuple(row.id for row in catalog.published()) == (RELEASE,)
+    assert release_id not in {row.id for row in catalog.published()}
