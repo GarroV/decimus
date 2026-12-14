@@ -61,8 +61,8 @@ for (const active of [false, true]) test(`new interface is the initial screen; o
   assert.equal(W.app.previewUrl,'https://product.example/tg/walk/visual/app/current?lang=en');
   assert.equal(native.length,0); assert.equal(navigated.length,0);
   const root=new Node('main'); W.app.render(root);
-  const header=root.children.find(n=>n.tag==='header');
-  header.children.find(n=>n.text==='walk.app.legacy').click();
+  assert.equal(root.children.filter(n=>n.tag==='iframe').length,1);
+  W.app.returnFromPreview();
   assert.equal(W.app.route,active?'walk':'home');
   assert.equal(W.state.data.run_id,'confirmed-run');
   W.app.start(); assert.equal(W.app.route,active?'walk':'home');

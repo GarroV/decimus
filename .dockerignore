@@ -32,3 +32,8 @@ docs/furca/
 tasks.md
 progress.md
 .venv-audit/
+
+apps/auditor/node_modules
+apps/auditor/dist
+apps/auditor/dist-mini
+.review-shots/

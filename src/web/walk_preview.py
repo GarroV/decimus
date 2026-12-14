@@ -21,7 +21,7 @@ SECRET_VAR = "WALK_PREVIEW_SECRET"  # noqa: S105 — environment variable name
 
 
 def enabled() -> bool:
-    return len(os.environ.get(SECRET_VAR, "")) >= 32
+    return os.environ.get("WALK_NEW_UI_ENABLED", "1") != "0"
 
 
 @dataclass(frozen=True)
