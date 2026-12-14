@@ -527,6 +527,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0150_product_updates.sql": (
         "sql1:f0fcfae09971e6514e4c520172f47975fbccce44d143bb8eddabe840d4973146"
     ),
+    "0151_technical_photos.sql": (
+        "sql1:4a64ba56c4de790820de345033ac50fe39135de2b87a1bf7a7e6b5338885457a"
+    ),
 }
 
 

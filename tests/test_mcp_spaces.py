@@ -159,7 +159,7 @@ def test_уК_не_заводит_код_занятый_партнёром(ск�
 
 
 def test_отметка_в_боте_у_партнёра_не_трогает_карточки_ук(склад: Store) -> None:
-    """Review Н18: `_settle_inherited` пишет карточки только своего пространства."""
+    """Review Н18: `settle_inherited_access` пишет карточки только своего пространства."""
     эталон = replace(склад, space="hq", code="bizdev")
     до = (эталон.home / META_FILE).read_text(encoding="utf-8")
     set_bot_access(replace(склад, space="ge", code="own"), tenant="GE", on=False)
