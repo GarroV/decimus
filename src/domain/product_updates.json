@@ -1,0 +1,24 @@
+[
+  {
+    "id": "process-2026-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "process-2026",
+    "texts": {
+      "ru": {
+        "title": "Обновление Decimus",
+        "summary": "Теперь новости сервиса видны при входе. Открывайте подробности и отмечайте прочитанное; история обновлений доступна в настройках.",
+        "detail": "Добавлен новый чек-лист с оценкой по процессам. Действующий чек-лист не переключён. Находки одного пункта из разных зон сохраняются вместе и учитываются в новой оценке один раз."
+      },
+      "en": {
+        "title": "Decimus update",
+        "summary": "Service updates now appear when you sign in. Open the details and mark updates as read; the update history is available in settings.",
+        "detail": "A new checklist with process-based scoring has been added. The current checklist has not been switched. Findings for the same item from different zones are kept together and counted once in the new score."
+      },
+      "tr": {
+        "title": "Decimus güncellemesi",
+        "summary": "Hizmet güncellemeleri artık giriş yaptığınızda görünür. Ayrıntıları açıp güncellemeleri okundu olarak işaretleyebilirsiniz; güncelleme geçmişine ayarlardan ulaşabilirsiniz.",
+        "detail": "Süreç bazlı puanlama içeren yeni bir kontrol listesi eklendi. Mevcut kontrol listesi değiştirilmedi. Farklı alanlarda aynı maddeye ait bulgular birlikte saklanır ve yeni puanlamada bir kez hesaba katılır."
+      }
+    }
+  }
+]

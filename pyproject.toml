@@ -245,6 +245,7 @@ exclude = [".venv"]
 known_first_party = [
     "src",
     "audit",
+    "process_score",  # соседний модуль движка при запуске engine/manage.py
     "technical_report",  # соседний модуль engine/report.py
     "seed_demo",
     "seed_web_demo",

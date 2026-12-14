@@ -637,7 +637,7 @@ TOOLS: tuple[ToolSpec, ...] = (
                     "enum": [1, 2],
                     "description": (
                         "Letter template (D664). 1 (default): the auditor's "
-                        "strengths of the pizzeria right after the grade, the "
+                        "positive feedback right after the grade, the "
                         "violations after them, the growth areas after the "
                         "violations. 2: the violations as usual and both "
                         "feedback parts at the end, before the thanks. The "

@@ -12,7 +12,7 @@
 {% else %}
   {% for row in rows %}
     <a class="popover__row notif-row{% if row.is_unread %} is-unread{% endif %}" role="menuitem"
-       href="{{ url(row.link) }}" data-read-url="{{ url('/settings/notifications/' ~ row.id ~ '/read') }}">
+       href="{{ url(row.link) }}" {% if row.kind != 'product_update' %}data-read-url="{{ url('/settings/notifications/' ~ row.id ~ '/read') }}"{% endif %}>
       <span class="notif-row__dot" aria-hidden="true"></span>
       <span class="notif-row__body">
         <span class="notif-row__text">{% if row.is_unread %}<span class="sr-only">{{ t('notif.new') }}: </span>{% endif %}{{ notif_text(row) }}</span>
@@ -27,3 +27,5 @@
     </div>
   {% endif %}
 {% endif %}
+
+<a class="popover__row" role="menuitem" href="{{ url('/settings/updates') }}">{{ update_text('history') }}</a>

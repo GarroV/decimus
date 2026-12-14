@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 255 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 259 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -238,6 +238,8 @@
 | `/settings/security/totp/start` | POST | `security_totp_start` | `src/web/security_screen.py` |
 | `/settings/sign-ins` | GET | `settings_signins` | `src/web/journal_screen.py` |
 | `/settings/sign-out-everywhere` | POST | `settings_sign_out_everywhere` | `src/web/settings_screen.py` |
+| `/settings/updates` | GET | `product_updates_history` | `src/web/product_updates.py` |
+| `/settings/updates/<release_id>/read` | POST | `product_updates_read` | `src/web/product_updates.py` |
 | `/space/peek` | POST | `space_peek` | `src/web/peek.py` |
 | `/static/<path:filename>` | GET | `static` | (библиотека) |
 | `/tg/walk` | GET | `walk_page` | `src/web/walk_proxy.py` |
@@ -255,6 +257,8 @@
 | `/tg/walk/technical` | POST | `walk_technical` | `src/web/walk_proxy.py` |
 | `/tg/walk/transcribe` | POST | `walk_voice` | `src/web/walk_proxy.py` |
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_proxy.py` |
+| `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_proxy.py` |
+| `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_proxy.py` |
 | `/training` | GET | `training_index` | `src/web/training_page.py` |
 | `/training/<code>` | GET | `training` | `src/web/training_page.py` |
 | `/units/<unit_id>` | GET | `unit` | `src/web/app.py` |
@@ -277,7 +281,7 @@
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
 
-**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 16 маршрутов
+**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 18 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -297,6 +301,8 @@
 | `/tg/walk/technical` | POST | `walk_technical` | `src/web/walk_technical.py` |
 | `/tg/walk/transcribe` | POST | `walk_voice` | `src/web/walk_voice.py` |
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_translate.py` |
+| `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_updates.py` |
+| `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_updates.py` |
 <!-- map:end -->
 
 ## Инструменты MCP
@@ -468,7 +474,7 @@
 | `LANDING_SHOTS_ONLY` | `tools/landing_shots.py` | да |
 | `LANDING_SHOTS_WALK_BASE` | `tools/landing_shots.py` | да |
 | `LOG_ID_SALT` | `src/domain/log_ids.py` | да |
-| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 4 | да |
+| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 5 | да |
 | `MCP_CHECKLIST_TENANTS` | `src/mcp/config.py` | да |
 | `MCP_CONFIRM_SECRET` | `src/mcp/confirm.py` | да |
 | `MCP_FRONT_KEY` | `src/mcp/config.py` | да |
@@ -491,6 +497,7 @@
 | `OPENAI_API_KEY` | `src/recognize/config.py` | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
+| `PRODUCT_UPDATES_PUBLISHED` | `src/domain/product_updates.py` | да |
 | `RATE_WINDOW_SHARED` | `src/db/rate_window.py` | да |
 | `RATINGS_SHEET_ID` | `src/ratings/sheet_sync.py` | да |
 | `RECOGNIZE_MAX_CANDIDATES` | `src/recognize/config.py` | да |
@@ -508,12 +515,14 @@
 | `SECRETS_KEY` | `src/db/secret_crypto.py` | да |
 | `SEED_WEB_DEMO_FORCE` | `tools/seed_web_demo.py` | да |
 | `STATE_DIR` | `src/dodois/refresh_outbox.py`, `src/domain/config.py`, `src/report/letters.py` и ещё 1 | да |
-| `TECHNICAL_COMPLETION_POLICY` | `src/db/technical.py`, `src/domain/technical.py` | да |
+| `TECHNICAL_COMPLETION_POLICY` | `src/domain/technical_policy.py` | да |
 | `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
 | `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
+| `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | **нет** |
+| `WALK_PREVIEW_URL` | `src/web/walk_preview.py` | **нет** |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
 | `WEBAUTHN_RP_ID` | `src/web/config.py` | да |
@@ -724,6 +733,7 @@
 | `0146_history_no_score.sql` | — |
 | `0147_technical_review_freeze.sql` | — |
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
+| `0150_product_updates.sql` | — |
 <!-- map:end -->
 
 ## Makefile
