@@ -65,6 +65,7 @@ from . import (
     walk_finish,
     walk_level,
     walk_preview,
+    walk_preview_gateway,
     walk_rate,
     walk_search_tags,
     walk_settings,
@@ -592,6 +593,7 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
             return response, 200
         return respond(who, ui_lang)
 
+    walk_preview_gateway.install(app, conf=conf, ui_lang=ui_lang)
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_technical.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_settings.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)

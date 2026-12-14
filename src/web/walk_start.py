@@ -281,7 +281,7 @@ class _Wizard:
             raise Refused(self.say("walk.start.err.checklist_gone"), field="checklist")
         return code
 
-    def drop(self) -> None:
+    def drop(self, expected_run: str | None = None) -> None:
         """Завершить проверку чата без сдачи — под тем же замком, что старт.
 
         Снимается только копия в чате (`drop_inspection`): сданный отчёт и история
@@ -290,6 +290,12 @@ class _Wizard:
         """
         try:
             with holding_notes(self.who):
+                if expected_run is not None:
+                    current = get_state(self.who)
+                    if current is not None and (
+                        current.run_id != expected_run or handed_over(self.who)
+                    ):
+                        raise Refused(self.say("walk.err.run_changed"), 409)
                 drop_inspection(self.who)
                 reset_notes(self.who)
         except DomainError as exc:
@@ -384,7 +390,10 @@ def install(
             if op == "suggest":
                 return jsonify(wizard.suggest(body)), 200
             if op == "drop":
-                wizard.drop()
+                expected = body.get("run_id")
+                if expected is not None and not isinstance(expected, str):
+                    raise Refused(wizard.say("walk.err.bad_request"), 400)
+                wizard.drop(expected)
                 return jsonify({"state": STATE_NONE}), 200
             if op == "start":
                 name = full_name_of(request.headers.get(INIT_DATA_HEADER, ""), conf)

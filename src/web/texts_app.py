@@ -8,6 +8,8 @@
 from __future__ import annotations
 
 APP_TEXTS: dict[str, dict[str, str]] = {
+    "walk.app.cancel": {"ru": "Отменить проверку", "en": "Cancel inspection"},
+    "walk.app.cancel.confirm": {"ru": "Да, отменить проверку", "en": "Yes, cancel inspection"},
     "walk.app.preview": {"ru": "Новый визуал", "en": "New interface"},
     "walk.app.preview.unavailable": {
         "ru": "Новый визуал недоступен. Проверьте доступ к учётке УК и повторите вход.",

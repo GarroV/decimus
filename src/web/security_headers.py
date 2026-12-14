@@ -152,6 +152,12 @@ def install(app: Flask, *, hsts: bool, demo: bool = False) -> None:
         if request.endpoint in WALK_ENDPOINTS:
             response.headers.pop("X-Frame-Options", None)
             response.headers.update(обход)
+            if request.endpoint == walk_auth.PREVIEW_UI_ENDPOINT:
+                response.headers["Content-Security-Policy"] = (
+                    response.headers["Content-Security-Policy"]
+                    .replace("frame-ancestors ", "frame-ancestors 'self' ", 1)
+                    .replace("img-src 'self' blob:", "img-src 'self' blob: data:", 1)
+                )
         else:
             response.headers.update(заголовки)
         if request.endpoint == oauth.AUTHORIZE_ENDPOINT:

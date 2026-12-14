@@ -443,3 +443,20 @@ def test_новая_точка_мини_аппа_заводится_под_им�
 
     assert ответ.status_code == 200
     assert заведено == [("Belgrade-1", код)]
+
+
+def test_cancel_cannot_remove_a_replaced_inspection(клиент: Клиент) -> None:
+    start_inspection(АУДИТОР, unit="First-1", kind="planned", report_lang="en")
+    previous = get_state(АУДИТОР).run_id
+    start_inspection(АУДИТОР, unit="Second-2", kind="planned", report_lang="en")
+    response = клиент.пост(op="drop", run_id=previous)
+    assert response.status_code == 409
+    assert get_state(АУДИТОР).unit == "Second-2"
+
+
+def test_cancel_only_the_confirmed_run(клиент: Клиент) -> None:
+    start_inspection(АУДИТОР, unit="Test-1", kind="planned", report_lang="en")
+    run_id = get_state(АУДИТОР).run_id
+    response = клиент.пост(op="drop", run_id=run_id)
+    assert response.status_code == 200
+    assert get_state(АУДИТОР) is None
