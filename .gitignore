@@ -82,3 +82,5 @@ front/wrangler.demo.jsonc
 # SBOM меняется на каждой сборке: make sbom, в репозитории не хранится.
 sbom.cdx.json
 .venv-audit/
+
+/apps/auditor/dist-mini/

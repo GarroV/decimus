@@ -1,3 +1,4 @@
+import { SecureImage } from "../../shared/SecureImage";
 import type { ReactNode } from "react";
 import { deleteRecord as deleteRecordFrom, hasValidAnalysis } from "../../domain/run";
 import type { ObservationRecord } from "../../domain/schemas";
@@ -41,7 +42,7 @@ export function RecordCard({ record, review }: { record: ObservationRecord; revi
               nav.openPhoto(record.id, photo.id);
             }}
           >
-            <img
+            <SecureImage
               className="h-[58px] w-[63px] rounded-control object-cover"
               src={photo.data}
               alt={t("record.photoAlt")}

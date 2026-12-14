@@ -1,3 +1,4 @@
+import { SecureImage } from "../../shared/SecureImage";
 import { Navigate, useParams } from "react-router";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
@@ -23,7 +24,7 @@ export function PhotoScreen() {
         <h2 className="text-title font-semibold">{t("photo.title")}</h2>
       </header>
       <Screen>
-        <img className="h-auto w-full rounded-block" src={photo.data} alt={t("photo.alt")} />
+        <SecureImage className="h-auto w-full rounded-block" src={photo.data} alt={t("photo.alt")} />
       </Screen>
     </section>
   );

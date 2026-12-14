@@ -1,3 +1,4 @@
+import { SecureImage } from "../../shared/SecureImage";
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import {
@@ -129,7 +130,7 @@ export function EditorScreen() {
           <div className="my-s6 flex flex-wrap gap-s5" data-testid="editor-photos">
             {draft.photos.map((photo) => (
               <span key={photo.id} className="relative inline-block">
-                <img
+                <SecureImage
                   className="block h-[76px] w-[83px] rounded-control border border-line object-cover"
                   src={photo.data}
                   alt={t("editor.photoAlt")}

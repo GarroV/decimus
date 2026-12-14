@@ -1,3 +1,4 @@
+import { inMiniApp, requestHeaders, requestPath } from "../shared/miniHost";
 // Единственный модуль, который ходит в API стенда `/api/<method>/…`.
 // Каждый ответ проверяется схемой Zod; всё, что не прошло, — ApiError.
 import type { z } from "zod";
@@ -53,9 +54,9 @@ async function send<S extends z.ZodType>(
   init: RequestInit = {},
   fallbackError = "Стенд не принял изменение.",
 ): Promise<z.output<S>> {
-  const headers = new Headers(init.headers);
+  const headers = requestHeaders(init.headers);
   headers.set("X-Stand-Request", "1");
-  const response = await fetch(url, { credentials: "same-origin", ...init, headers });
+  const response = await fetch(requestPath(url), { credentials: inMiniApp ? "omit" : "same-origin", ...init, headers });
   const raw: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const body = errorBodySchema.safeParse(raw);

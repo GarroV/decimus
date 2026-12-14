@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -13,7 +14,7 @@ from urllib.parse import urlencode
 
 from flask import Flask, Response, jsonify, request, session
 
-from src.domain.auditor_preview import TICKET_TTL, verify_ticket
+from src.domain.auditor_preview import BRIDGE_AUDIENCE, BRIDGE_HEADER, TICKET_TTL, verify_ticket
 
 from .texts import UI_LANGS
 
@@ -31,7 +32,42 @@ def install(app: Flask, *, state_dir: Path) -> None:
         lang = request.accept_languages.best_match(UI_LANGS, default="en")
         return MESSAGES.get(lang or "en", MESSAGES["en"])
 
+    def consume(token: str, issued: int, now: int) -> None:
+        with sqlite3.connect(state_dir / "preview-tickets.sqlite3", timeout=5) as conn:
+            conn.execute(
+                "create table if not exists used (digest text primary key, expires integer)"
+            )
+            conn.execute("delete from used where expires < ?", (now,))
+            conn.execute(
+                "insert into used values (?, ?)",
+                (hashlib.sha256(token.encode()).hexdigest(), issued + TICKET_TTL),
+            )
+
     def guard() -> tuple[Response, int] | None:
+        bridge = request.headers.get(BRIDGE_HEADER)
+        if bridge is not None:
+            if not request.path.startswith("/api/current/"):
+                return jsonify(error="forbidden", message=message()), 403
+            now = int(time.time())
+            secret = os.environ.get("WALK_PREVIEW_SECRET", "")
+            try:
+                claims = verify_ticket(secret, bridge, now=now, audience=BRIDGE_AUDIENCE)
+                consume(bridge, claims["iat"], now)
+            except (ValueError, sqlite3.IntegrityError):
+                return jsonify(error="forbidden", message=message()), 403
+            except sqlite3.Error:
+                return jsonify(error="unavailable", message=message()), 503
+            sid = hmac.new(
+                secret.encode(), ("mini-app:" + claims["sub"]).encode(), hashlib.sha256
+            ).hexdigest()[:32]
+            session.clear()
+            session.update(
+                authorized=True,
+                sid=sid,
+                preview_scope="current",
+                preview_user=claims["sub"],
+                preview_until=now + SESSION_TTL,
+            )
         if session.get("preview_scope") != "current":
             return None
         if request.path.startswith("/preview"):
@@ -95,15 +131,7 @@ def install(app: Flask, *, state_dir: Path) -> None:
         except ValueError:
             return jsonify(error="invalid_ticket", message=message()), 403
         try:
-            with sqlite3.connect(state_dir / "preview-tickets.sqlite3", timeout=5) as conn:
-                conn.execute(
-                    "create table if not exists used (digest text primary key, expires integer)"
-                )
-                conn.execute("delete from used where expires < ?", (now,))
-                conn.execute(
-                    "insert into used values (?, ?)",
-                    (hashlib.sha256(token.encode()).hexdigest(), claims["iat"] + TICKET_TTL),
-                )
+            consume(token, claims["iat"], now)
         except sqlite3.IntegrityError:
             return jsonify(error="used_ticket", message=message()), 403
         except sqlite3.Error:

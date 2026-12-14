@@ -1,3 +1,4 @@
+import { routerBase } from "./shared/miniHost";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { EditorScreen } from "./features/walk/EditorScreen";
@@ -15,7 +16,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
-        <BrowserRouter basename="/app">
+        <BrowserRouter basename={routerBase}>
           <Routes>
             <Route index element={<Navigate to="/current" replace />} />
             <Route path=":method" element={<MethodLayout />}>

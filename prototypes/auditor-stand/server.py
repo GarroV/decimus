@@ -108,7 +108,7 @@ def authorized():
 @app.before_request
 def access():
     if request.path in ("/healthz", "/unlock", "/preview", "/preview/enter", "/preview/launch.js", "/", "/current", "/processes", "/app") or (
-        request.path.startswith("/app/")
+        request.path.startswith(("/app/", "/mini-app/"))
     ):
         return None
     if not authorized():
@@ -290,6 +290,20 @@ def app_bundle(name=""):
             "Интерфейс не собран: выполните `npm ci && npm run build` в apps/auditor.", status=503
         )
     return send_from_directory(APP_DIST, "index.html", mimetype="text/html")
+
+
+@app.get("/mini-app/<path:name>")
+def mini_bundle(name):
+    """Public code-only embedded shell; every API call has independent HQ authorization."""
+    directory = ROOT / "apps/auditor/dist-mini"
+    candidate = safe_join(str(directory), name)
+    if candidate and os.path.isfile(candidate):
+        return send_from_directory(directory, name)
+    if "." in name.rsplit("/", 1)[-1]:
+        return "", 404
+    if not (directory / "index.html").is_file():
+        return "", 503
+    return send_from_directory(directory, "index.html", mimetype="text/html")
 
 
 @app.get("/stand-assets/<name>")

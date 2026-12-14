@@ -1,3 +1,4 @@
+import { inMiniApp } from "../shared/miniHost";
 import { legacyUrl } from "../api/stand";
 import { useI18n } from "../i18n";
 import { useSession } from "../session/SessionProvider";
@@ -8,6 +9,7 @@ export function LegacyBanner() {
   const { t } = useI18n();
   const { method } = useSession();
   const open = useLegacyLauncher();
+  if (inMiniApp) return null;
   return (
     <nav
       className="shrink-0 border-b border-line bg-accent-soft text-center"

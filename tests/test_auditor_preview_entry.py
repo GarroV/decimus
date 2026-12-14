@@ -66,3 +66,41 @@ def test_preview_expiry_and_reentry_preserve_own_sid(stand, monkeypatch):
     )
     with client.session_transaction() as session:
         assert session["sid"] == old_sid
+
+
+def test_bridge_authenticates_every_request_without_browser_cookies(stand, monkeypatch):
+    from src.domain.auditor_preview import BRIDGE_AUDIENCE, BRIDGE_HEADER
+
+    monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
+
+    def bridge(subject="hq-user", nonce=None):
+        import secrets
+
+        return {
+            **HEADERS,
+            BRIDGE_HEADER: issue_ticket(
+                KEY,
+                subject=subject,
+                lang="en",
+                nonce=nonce or secrets.token_hex(16),
+                now=int(time.time()),
+                audience=BRIDGE_AUDIENCE,
+            ),
+        }
+
+    first = Client(stand.application, Response, use_cookies=False)
+    started = first.post(
+        "/api/current/start", json={"mode": "normal", "unit": "Synthetic inline"}, headers=bridge()
+    )
+    assert started.status_code == 200, started.text
+    second = Client(stand.application, Response, use_cookies=False)
+    restored = second.get("/api/current/state", headers=bridge())
+    assert restored.status_code == 200
+    assert restored.json["run_id"] == started.json["run_id"]
+    other = second.get("/api/current/state", headers=bridge("different-hq-user"))
+    assert other.json["state"] is None
+    assert second.get("/api/current/state").status_code == 401
+    headers = bridge(nonce="single-use-bridge")
+    assert second.get("/api/current/state", headers=headers).status_code == 200
+    assert second.get("/api/current/state", headers=headers).status_code == 403
+    assert second.get("/api/processes/state", headers=bridge()).status_code == 403

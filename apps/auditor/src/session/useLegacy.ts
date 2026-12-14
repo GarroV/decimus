@@ -1,3 +1,4 @@
+import { inMiniApp, returnToMiniApp } from "../shared/miniHost";
 import type { MouseEvent } from "react";
 import { legacyUrl } from "../api/stand";
 import { useI18n } from "../i18n";
@@ -13,6 +14,7 @@ export function useLegacyLauncher(): (event: MouseEvent) => void {
   const { method, state, ctrl, notify } = useSession();
   return (event) => {
     event.preventDefault();
+    if (inMiniApp) { returnToMiniApp(); return; }
     const popup = window.open("about:blank", "_blank");
     ctrl
       .prepareLegacy({

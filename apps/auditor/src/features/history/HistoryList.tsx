@@ -1,3 +1,4 @@
+import { useMiniDownload } from "../../shared/useMiniDownload";
 import { historyReportUrl } from "../../api/stand";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
@@ -6,6 +7,7 @@ import { Card } from "../../shared/ui";
 /** Ссылки на PDF ранее завершённых проверок этой методологии, новые сверху. */
 export function HistoryList() {
   const { t } = useI18n();
+  const download = useMiniDownload();
   const { method, history } = useSession();
   const finished = history.filter((h) => h.finished && h.method === method).toReversed();
   return (
@@ -17,7 +19,7 @@ export function HistoryList() {
         ) : (
           finished.map((h) => (
             <p key={h.run_id} className="mt-s5">
-              <a href={historyReportUrl(method, h.run_id)}>{t("history.pdf", { unit: h.unit })}</a>
+              <a onClick={download} href={historyReportUrl(method, h.run_id)}>{t("history.pdf", { unit: h.unit })}</a>
             </p>
           ))
         )}

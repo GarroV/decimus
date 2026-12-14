@@ -1,3 +1,4 @@
+import { useMiniDownload } from "../../shared/useMiniDownload";
 import { useNavigate } from "react-router";
 import { reportUrl } from "../../api/stand";
 import { useI18n } from "../../i18n";
@@ -13,6 +14,7 @@ export function ReportScreen() {
   const { t } = useI18n();
   const { method, state, index, score, recovery, ctrl } = useSession();
   const navigate = useNavigate();
+  const download = useMiniDownload();
   const run = state.run;
   if (!run) return null;
 
@@ -36,10 +38,10 @@ export function ReportScreen() {
         </Sub>
       </div>
       {score ? <ScoreCard score={score} /> : null}
-      <ExternalButtonLink variant="primary" wide href={reportUrl(method, "pdf")} data-report-pdf>
+      <ExternalButtonLink onClick={download} variant="primary" wide href={reportUrl(method, "pdf")} data-report-pdf>
         {t("report.pdf")}
       </ExternalButtonLink>
-      <ExternalButtonLink wide href={reportUrl(method, "html")}>
+      <ExternalButtonLink onClick={download} wide href={reportUrl(method, "html")}>
         {t("report.html")}
       </ExternalButtonLink>
       {recovery ? (
