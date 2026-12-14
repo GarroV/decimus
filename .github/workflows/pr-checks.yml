@@ -100,7 +100,9 @@ jobs:
 
       - name: Тесты без базы
         run: |
-          pytest -q -p no:cacheprovider -n auto 2>&1 | tee pytest.log
+          # xdist печатает nodeid падения сразу: таймаут job не должен
+          # оставлять только F без имени теста и возможности адресного повтора.
+          pytest -v --tb=short -p no:cacheprovider -n auto 2>&1 | tee pytest.log
           status=${PIPESTATUS[0]}
           echo "### Тесты без базы" >> "$GITHUB_STEP_SUMMARY"
           tail -n 2 pytest.log >> "$GITHUB_STEP_SUMMARY"

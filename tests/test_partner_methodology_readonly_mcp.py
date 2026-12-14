@@ -97,6 +97,7 @@ def _текст(ответ: Any) -> str:
     "remove_zone": {"code": "dough", "equal_shares": True},
     "set_zone_shares": {"shares": {"fridge": 60, "dough": 40}},
     "set_scoring": {"d1": 0.7},
+    "configure_checklist": {"patch": {"scoring": {"penalty": {"D1": 0.7}}}},
     "rename_zone": {"code": "fridge", "name_ru": "Переименована"},
     "set_route": {"zones": ["dough", "fridge"]},
     "add_photo_cue": {"section": "Чистота", "phrase": "Новая примета", "codes": ["CLN01"]},

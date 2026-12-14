@@ -76,6 +76,7 @@ from .checklist_layout import (
     master_of,
     point_prod_at,
     read_meta,
+    settle_inherited_access,
     write_meta,
 )
 from .errors import ChecklistError
@@ -665,35 +666,6 @@ def bot_block(store: Store) -> str | None:
     return BOT_BLOCK_EMPTY
 
 
-def _settle_inherited(store: Store) -> None:
-    """Записать всем карточкам их наследованный флаг — один раз, перед первым решением.
-
-    Пока ни у одной карточки ключа нет, «в боте» определяет указатель `current`.
-    Первое же явное решение по одному чек-листу иначе оставило бы остальным
-    старый смысл, а он читается от указателя — и включение второго чек-листа
-    молча сняло бы с бота первый. Поэтому до первой записи прежнее положение
-    фиксируется у всех явным значением.
-
-    Только в своём пространстве (Review Н18): иначе решение партнёра по своему
-    чек-листу дописывало бы карточки эталона УК и соседних партнёров — правка
-    не должна уходить дальше пространства, из которого пришла.
-    """
-    в_проде = applied(store.root)
-    карточки = []
-    for space, code in known(store.root):
-        if space != store.space:
-            continue
-        свой = replace(store, space=space, code=code)
-        карточка = read_meta(свой)
-        if карточка is None:
-            continue
-        if карточка.in_bot is not None:
-            return
-        карточки.append((свой, карточка, в_проде == (space, code)))
-    for свой, карточка, было in карточки:
-        write_meta(свой, replace(карточка, in_bot=было))
-
-
 def set_bot_access(store: Store, *, tenant: str, on: bool, by: str | None = None) -> Overview:
     """Открыть чек-лист аудиторам в боте или закрыть.
 
@@ -723,7 +695,7 @@ def set_bot_access(store: Store, *, tenant: str, on: bool, by: str | None = None
                 params={"code": store.code, "space": store.space},
             )
         карточка = есть
-    _settle_inherited(store)
+    settle_inherited_access(store)
     карточка = read_meta(store) or карточка
     новая = replace(карточка, in_bot=on)
     write_meta(store, новая)

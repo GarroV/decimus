@@ -287,6 +287,29 @@ def write_meta(store: Store, meta: Meta) -> None:
     os.replace(временный, store.home / META_FILE)
 
 
+def settle_inherited_access(store: Store) -> None:
+    """Закрепить старые флаги своего пространства перед первым явным включением.
+
+    Старые карточки наследуют доступ от общего указателя. Первое явное
+    включение, в том числе публикацией, сохраняет прежние решения до того,
+    как указатель сможет измениться. Чужие пространства не переписываются.
+    """
+    в_проде = applied(store.root)
+    карточки = []
+    for space, code in known(store.root):
+        if space != store.space:
+            continue
+        свой = replace(store, space=space, code=code)
+        карточка = read_meta(свой)
+        if карточка is None:
+            continue
+        if карточка.in_bot is not None:
+            return
+        карточки.append((свой, карточка, в_проде == (space, code)))
+    for свой, карточка, было in карточки:
+        write_meta(свой, replace(карточка, in_bot=было))
+
+
 # --- применение к проду -------------------------------------------------------
 
 

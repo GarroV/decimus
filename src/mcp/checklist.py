@@ -99,6 +99,7 @@ from .checklist_layout import (
     migrate,
     point_prod_at,
     read_meta,
+    settle_inherited_access,
     swap_link,
     write_meta,
 )
@@ -1278,6 +1279,7 @@ def _publish(store: Store, *, tenant: str, version: str) -> dict[str, object]:
     if card is not None and card.state == DRAFT:
         from dataclasses import replace
 
+        settle_inherited_access(store)
         write_meta(store, replace(card, state=ACTIVE, in_bot=True))
     _journal(
         store,

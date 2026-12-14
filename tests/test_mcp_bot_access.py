@@ -23,6 +23,7 @@ from src.mcp.checklists import (
     BOT_BLOCK_EMPTY,
     BOT_BLOCK_RETIRED,
     BOT_BLOCK_UNPUBLISHED,
+    apply_to_production,
     bot_block,
     create,
     overview,
@@ -76,7 +77,7 @@ def _в_боте(хранилище: Store) -> set[str]:
 
 
 def test_карточка_без_флага_наследует_указатель_прода(хранилище: Store) -> None:
-    _заведён(хранилище)
+    _заведён(хранилище, опубликован=False)
     карточка = json.loads((хранилище.home / META_FILE).read_text(encoding="utf-8"))
     assert "in_bot" not in карточка, "стартовое хранилище обязано выглядеть как прод до волны 3"
 
@@ -92,6 +93,14 @@ def test_второй_открывается_рядом_и_не_снимает_�
     assert _в_боте(хранилище) == {"bizdev", "rnd"}
     первый = read_meta(хранилище)
     assert первый is not None and первый.in_bot is True, "наследованное обязано записаться явно"
+
+
+def test_публикация_сохраняет_прежний_доступ_после_смены_указателя(хранилище: Store) -> None:
+    свой = _заведён(хранилище)
+
+    apply_to_production(свой, tenant=АРЕНДАТОР)
+
+    assert _в_боте(хранилище) == {"bizdev", "rnd"}
 
 
 def test_закрыть_можно_и_последний(хранилище: Store) -> None:
@@ -119,9 +128,10 @@ def test_решение_записано_журналом_с_автором(хр
 )
 def test_негодный_в_бот_не_открывается(хранилище: Store, готовим: str, причина: str) -> None:
     if готовим == "черновик":
-        свой = _заведён(хранилище)
+        свой = _заведён(хранилище, опубликован=False)
     elif готовим == "снят":
         свой = _заведён(хранилище)
+        set_bot_access(свой, tenant=АРЕНДАТОР, on=False)
         set_state(свой, tenant=АРЕНДАТОР, state="retired")
     elif готовим == "не опубликован":
         свой = _заведён(хранилище, опубликован=False)
