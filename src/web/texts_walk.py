@@ -1143,7 +1143,7 @@ WALK_TEXTS.update(
             "tr": "Yeni",
         },
         "walk.updates.read": {
-            "ru": "Прочитано",
+            "ru": "Отметить прочитанным",
             "en": "Mark as read",
             "tr": "Okundu olarak işaretle",
         },

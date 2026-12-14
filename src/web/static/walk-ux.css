@@ -124,8 +124,9 @@
 
 @keyframes walk-confirm-in { from { opacity: 0; } to { opacity: 1; } }
 
-.walk-cl__list > li { position: relative; display: flex; align-items: stretch; }
+.walk-cl__list > li { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; }
 .walk-cl__list > li > .walk-cl__item { flex: 1; min-width: 0; width: auto; }
+.walk-cl__list > li > .walk-form__hint { flex: 0 0 100%; margin: 0; padding: 0 14px 8px; box-sizing: border-box; }
 .walk-cl__visibility {
   flex: none;
   display: grid;

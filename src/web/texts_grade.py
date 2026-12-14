@@ -115,9 +115,19 @@ GRADE_TEXTS.update(
             "tr": "süreç sıfırlandı",
         },
         "card.processes.remaining": {
-            "ru": "{score} / {weight} · вычет {loss} п.п.",
-            "en": "{score} / {weight} · loss {loss} pp",
-            "tr": "{score} / {weight} · kesinti {loss} puan",
+            "ru": "{score} / {weight}",
+            "en": "{score} / {weight}",
+            "tr": "{score} / {weight}",
+        },
+        "card.processes.loss": {
+            "ru": "Вычет: {loss} п.п.",
+            "en": "Loss: {loss} pp",
+            "tr": "Kesinti: {loss} puan",
+        },
+        "card.processes.requirement": {
+            "ru": "Проверяемое требование: {text}",
+            "en": "Requirement checked: {text}",
+            "tr": "Kontrol edilen gereklilik: {text}",
         },
     }
 )

@@ -55,7 +55,7 @@
         var summary = el("summary", "walk-app__card-title", item.title);
         if (item.unread) summary.appendChild(el("span", "walk-level", tx("walk.updates.new")));
         card.appendChild(summary);
-        card.appendChild(el("p", "walk-app__card-text", item.summary));
+        if (item.summary !== item.detail) card.appendChild(el("p", "walk-app__card-text", item.summary));
         var detail = el("p", "walk-app__card-text", item.detail);
         detail.style.whiteSpace = "pre-line";
         card.appendChild(detail);

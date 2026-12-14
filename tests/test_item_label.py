@@ -38,7 +38,7 @@ def _texts(process_ru: str, process_en: str, question_ru: str, question_en: str)
 
 
 ТЕКСТЫ = {
-    "CLN13": _texts("Порядок", "Tidiness", "Мебель загрязнена", "Furniture is dirty"),
+    "CLN13": _texts("Порядок", "Tidiness", "Тестовое условие", "Sample requirement"),
     "MGM08": _texts("Документы", "Documents", "Нет журнала", ""),
     "XYZ05": _texts("Без перевода", "", "Пункт", ""),
 }
@@ -52,8 +52,8 @@ def test_метка_это_процесс_и_номер_без_ведущих_н
 def test_английская_метка_берёт_английское_название_процесса() -> None:
     """Язык экрана — параметр: на английском экране не должно быть русского слова."""
     assert item_label.label("CLN13", ТЕКСТЫ, "en") == "Tidiness 13"
-    assert item_label.full("CLN13", ТЕКСТЫ, "en") == "Tidiness 13 — Furniture is dirty"
-    assert item_label.full("CLN13", ТЕКСТЫ, "ru") == "Порядок 13 — Мебель загрязнена"
+    assert item_label.full("CLN13", ТЕКСТЫ, "en") == "Tidiness 13 — Sample requirement"
+    assert item_label.full("CLN13", ТЕКСТЫ, "ru") == "Порядок 13 — Тестовое условие"
 
 
 def test_нет_английского_текста_откат_на_русский_а_не_на_код() -> None:
@@ -85,8 +85,8 @@ def test_лист_вычитки_несёт_метку_на_языке_экра�
             "kind": "violation",
             "process_ru": "Порядок",
             "process_en": "Tidiness",
-            "question_ru": "Мебель загрязнена",
-            "question_en": "Furniture is dirty",
+            "question_ru": "Тестовое условие",
+            "question_en": "Sample requirement",
             "levels": "D1",
             "zones": "*",
         }
@@ -165,8 +165,8 @@ def test_находка_в_mcp_несёт_метку_и_формулировку
     без = mcp_tools._finding(запись)
 
     assert ан["code"] == "CLN13" and ру["code"] == "CLN13"
-    assert (ан["item_label"], ан["item_title"]) == ("Tidiness 13", "Furniture is dirty")
-    assert (ру["item_label"], ру["item_title"]) == ("Порядок 13", "Мебель загрязнена")
+    assert (ан["item_label"], ан["item_title"]) == ("Tidiness 13", "Sample requirement")
+    assert (ру["item_label"], ру["item_title"]) == ("Порядок 13", "Тестовое условие")
     assert без["item_label"] == "CLN13" and без["item_title"] is None
 
 
