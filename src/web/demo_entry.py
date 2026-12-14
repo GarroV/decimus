@@ -152,6 +152,7 @@ OPEN_ENDPOINTS = frozenset(
         "settings_lang",
         "notifications_read",
         "notifications_read_all",
+        "product_updates_read",
         "country_filter",
         # Онбординг (D756): в демо пометка тура лежит в куке браузера, а не в общей учётке.
         "settings_onboarding",

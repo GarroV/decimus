@@ -29,7 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
     # Вход в открытое демо (D524): маршрут есть только при `WEB_DEMO=1`, учётки ролей
     # заводит посев без второго способа, сессия — `step_waived`. Человеку со способом
     # `open_session` откажет и здесь, как везде.
-    "src/web/demo_entry.py": 1,
+    # Second call: opt-in auto-entry uses the same synthetic role account and only runs
+    # inside WEB_DEMO; a real account with a second factor is still refused by the DB.
+    "src/web/demo_entry.py": 2,
     # Вход ключом с формы входа (D485): подпись ключа сама и есть доказательство, сессия
     # открывается с `second_step=True`.
     "src/web/passkey_login.py": 1,
