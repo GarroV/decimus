@@ -104,3 +104,20 @@ def test_bridge_authenticates_every_request_without_browser_cookies(stand, monke
     assert second.get("/api/current/state", headers=headers).status_code == 200
     assert second.get("/api/current/state", headers=headers).status_code == 403
     assert second.get("/api/processes/state", headers=bridge()).status_code == 403
+
+
+def test_incomplete_methodology_is_not_healthy(stand, monkeypatch, tmp_path):
+    from conftest import TEST_DATA
+
+    from src.domain.config import REQUIRED_DATA_FILES
+
+    source = tmp_path / "incomplete"
+    source.mkdir()
+    for name in REQUIRED_DATA_FILES:
+        if name != "criteria.md":
+            (source / name).write_bytes((TEST_DATA / name).read_bytes())
+    monkeypatch.setenv("AUDIT_DATA_DIR", str(source))
+    client = stand.app.test_client()
+    assert client.get("/healthz").status_code == 503
+    monkeypatch.setenv("AUDIT_DATA_DIR", str(TEST_DATA))
+    assert client.get("/healthz").status_code == 200

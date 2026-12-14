@@ -43,9 +43,9 @@ from src.domain.engine import run_audit, state_file
 from src.domain.errors import DomainError
 from src.domain.state import patch_domain_block, state_lock
 from src.domain.uploads import save_upload, upload_file
+from src.web.auditor_preview_entry import install as install_preview_entry
 from src.web.config import Settings as WebSettings
 from src.web.walk_app import create_walk_app
-from src.web.auditor_preview_entry import install as install_preview_entry
 from src.web.walk_auth import APP_ENDPOINT, DATA_PATH, WalkSettings
 
 HERE = Path(__file__).parent
@@ -107,7 +107,10 @@ def authorized():
 
 @app.before_request
 def access():
-    if request.path in ("/healthz", "/unlock", "/preview", "/preview/enter", "/preview/launch.js", "/", "/current", "/processes", "/app") or (
+    if request.path in (
+        "/healthz", "/unlock", "/preview", "/preview/enter", "/preview/launch.js",
+        "/", "/current", "/processes", "/app",
+    ) or (
         request.path.startswith(("/app/", "/mini-app/"))
     ):
         return None
@@ -141,6 +144,10 @@ def bad_value(error):
 
 @app.get("/healthz")
 def health():
+    try:
+        check_environment()
+    except DomainError:
+        return jsonify(status="unavailable", stand=True), 503
     return jsonify(status="ok", stand=True)
 
 
