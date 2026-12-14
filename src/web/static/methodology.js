@@ -76,6 +76,14 @@
     if (current && current.scrollIntoView) current.scrollIntoView({ block: "nearest" });
   }
   document.addEventListener("input", function (event) {
+    if (event.target.matches("[data-constructor-filter]")) {
+      var query = event.target.value.toLocaleLowerCase();
+      event.target.parentElement.querySelectorAll(".mx-linked label").forEach(function (row) {
+        row.hidden = row.textContent.toLocaleLowerCase().indexOf(query) === -1;
+      });
+      return;
+    }
+
     if (event.target.matches && event.target.matches("[data-mx-grow]")) grow(event.target);
     var form = event.target.closest && event.target.closest("[data-mx-form]");
     if (!form) return;

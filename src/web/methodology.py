@@ -379,6 +379,7 @@ def add_item(
     kind: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Завести пункт — новой версией методики, а не правкой действующей."""
     try:
@@ -398,6 +399,7 @@ def add_item(
                 kind=_maybe(kind),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -420,6 +422,7 @@ def edit_item(
     criteria: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Поправить пункт — новой версией. Меняются только заполненные поля."""
     try:
@@ -438,6 +441,7 @@ def edit_item(
                 criteria=_maybe(criteria),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -541,6 +545,7 @@ def add_zone(
     equal_shares: bool = False,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Завести зону — новой версией методики.
 
@@ -560,6 +565,7 @@ def add_zone(
                 equal_shares=equal_shares or None,
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -576,6 +582,7 @@ def rename_zone(
     name_en: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Переименовать зону. Код зоны не меняется никогда — им она связана с пунктами."""
     try:
@@ -588,6 +595,7 @@ def rename_zone(
                 name_en=_maybe(name_en),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -1172,7 +1180,21 @@ def edit_technical(
             "enabled",
             "kind",
         ):
-            check[field] = fields.get(field)
+            if field in fields:
+                check[field] = fields[field]
+        from src.domain.models import REPORT_LANGS
+
+        for language in REPORT_LANGS:
+            for field in ("title", "guidance", "applicability"):
+                key = field + "_" + language
+                if key in fields:
+                    check[key] = fields[key]
+        if "item_codes" in fields:
+            check["item_codes"] = fields["item_codes"]
+        if "scope" in fields:
+            check["scope"] = fields["scope"]
+        if code not in check["item_codes"]:
+            raise ChecklistError("Current item must remain linked", refusal="technical_invalid")
         if check != existing:
             check["updated_at"] = datetime.now(UTC).isoformat()
         if existing is None:
@@ -1250,7 +1272,8 @@ def edit_important(
             if path.exists()
             else {"version": 1, "policy": "important-v1", "completion_required": True}
         )
-        data.update(checks=checks, completion_required=require_completion, policy="important-v1")
+        data.update(checks=checks, completion_required=require_completion)
+        data.setdefault("policy", "important-v1")
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return None, ""
 

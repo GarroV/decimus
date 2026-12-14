@@ -854,3 +854,27 @@ def remove_photo_cue(
             note=_note(note),
         )
     )
+
+
+def configure_checklist(
+    *,
+    tenant: str,
+    store: Store,
+    patch: dict[str, Any],
+    expected_version: str | None = None,
+    version_name: str | None = None,
+    note: str | None = None,
+) -> dict[str, Any]:
+    """Edit item fields, complete scoring rules and technical checkpoints in one edition."""
+    from .checklist_config import configure
+
+    return _accepted(
+        configure(
+            store,
+            tenant=tenant,
+            patch=patch,
+            expected_version=expected_version,
+            version_name=version_name,
+            note=_note(note),
+        )
+    )

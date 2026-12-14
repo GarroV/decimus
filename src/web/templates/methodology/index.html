@@ -82,12 +82,9 @@
 
 {# Поля пункта — одна форма и для правки, и для нового пункта. #}
 {% macro item_fields(item, is_new=false) %}
-  <textarea class="mx-q" name="question_ru" rows="1" data-mx-grow {% if is_new %}required{% endif %}
-            placeholder="{{ t('methodology.field.question_ru') }}"
-            aria-label="{{ t('methodology.field.question_ru') }}">{{ item.get('question_ru') or '' }}</textarea>
-  <textarea class="mx-q mx-q--en" name="question_en" rows="1" data-mx-grow
-            placeholder="{{ t('methodology.field.question_en') }}"
-            aria-label="{{ t('methodology.field.question_en') }}">{{ item.get('question_en') or '' }}</textarea>
+  {% for language in config_editor.languages %}
+    <label class="mx-muted">{{ t('constructor.question',language=language|upper) }}<textarea class="mx-q" name="question_{{ language }}" rows="1" data-mx-grow {% if is_new and language == config_editor.base_language %}required{% endif %}>{{ item.get('question_'~language,'') }}</textarea></label>
+  {% endfor %}
 
   <div class="mx-props">
     {% if is_new %}
@@ -127,11 +124,8 @@
     </div>
     <div class="mx-prop">
       <label class="mx-prop__label" for="f-process">{{ t('methodology.prop.process') }}</label>
-      <div class="mx-prop__value mx-pair">
-        <input class="mx-in" id="f-process" name="process" type="text" value="{{ item.get('process_ru') or '' }}" {% if is_new %}required{% endif %}
-               placeholder="{{ t('methodology.field.process') }}">
-        <input class="mx-in mx-muted-in" name="process_en" type="text" value="{{ item.get('process_en') or '' }}"
-               placeholder="{{ t('methodology.field.process_en') }}" aria-label="{{ t('methodology.field.process_en') }}">
+      <div class="mx-prop__value">
+        {% for language in config_editor.languages %}<label>{{ language|upper }}<input class="mx-in" name="{{ 'process' if language == config_editor.base_language else 'process_'~language }}" value="{{ item.get('process_'~language,'') }}" {% if is_new and language == config_editor.base_language %}required{% endif %}></label>{% endfor %}
       </div>
     </div>
     {% if is_new %}
@@ -149,12 +143,7 @@
       печатаются все — спрятать их значило бы показать методику короче,
       чем она есть. Правятся они не отсюда.
     #}
-    {% for name, value in item.items() if name not in ('id', 'kind', 'process_ru', 'process_en', 'question_ru', 'question_en', 'levels', 'zones', 'days', 'criteria') %}
-      <div class="mx-prop">
-        <span class="mx-prop__label mono">{{ name }}</span>
-        <div class="mx-prop__value">{{ value or '—' }}</div>
-      </div>
-    {% endfor %}
+
   </div>
 
   <label class="mx-block__title" for="f-criteria">{{ t('methodology.item.criteria.title') }}</label>
@@ -415,6 +404,7 @@
             {% if editable %}{{ record_foot() }}{% endif %}
           </form>
 
+          {% include 'methodology/_fields.html' %}
           {% include 'methodology/_technical.html' %}
 
           {#
@@ -541,7 +531,7 @@
                 <div class="mx-prop"><label class="mx-prop__label" for="z-ru">{{ t('methodology.zones.add.name_ru') }}</label>
                   <div class="mx-prop__value"><input class="mx-in" id="z-ru" name="name_ru" type="text" value="{{ zone_card.get('name_ru') or '' }}"></div></div>
                 <div class="mx-prop"><label class="mx-prop__label" for="z-en">{{ t('methodology.zones.add.name_en') }}</label>
-                  <div class="mx-prop__value"><input class="mx-in" id="z-en" name="name_en" type="text" value="{{ zone_card.get('name_en') or '' }}"></div></div>
+                  <div class="mx-prop__value"><input class="mx-in" id="z-en" name="name_en" type="text" value="{{ zone_card.get('name_en') or '' }}">{% for language in config_editor.languages if language not in (config_editor.base_language,config_editor.fallback_language) %}<label>{{ language|upper }}<input class="mx-in" name="name_{{ language }}" value="{{ zone_card.get('name_'~language,'') }}"></label>{% endfor %}</div></div>
               </div>
               {{ record_foot('methodology.zones.rename.submit', hint=false) }}
             </form>
@@ -620,6 +610,7 @@
             </form>
             {% endif %}
 
+          {% include 'methodology/_configuration.html' %}
           {% if editable %}
             <details class="mx-more">
               <summary>{{ t('methodology.zones.add.title') }}</summary>
@@ -630,7 +621,7 @@
                   <div class="mx-prop"><label class="mx-prop__label" for="za-ru">{{ t('methodology.zones.add.name_ru') }}</label>
                     <div class="mx-prop__value"><input class="mx-in" id="za-ru" name="name_ru" type="text" required></div></div>
                   <div class="mx-prop"><label class="mx-prop__label" for="za-en">{{ t('methodology.zones.add.name_en') }}</label>
-                    <div class="mx-prop__value"><input class="mx-in" id="za-en" name="name_en" type="text"></div></div>
+                    <div class="mx-prop__value"><input class="mx-in" id="za-en" name="name_en" type="text"></div></div>{% for language in config_editor.languages if language not in (config_editor.base_language,config_editor.fallback_language) %}<label>{{ language|upper }}<input class="input" name="name_{{ language }}"></label>{% endfor %}
                   <div class="mx-prop"><label class="mx-prop__label" for="za-share">{{ t('methodology.zones.add.share') }}</label>
                     <div class="mx-prop__value"><input class="mx-in mx-in--num" id="za-share" name="share" type="text" inputmode="decimal"></div></div>
                 </div>
@@ -639,22 +630,7 @@
               </form>
             </details>
 
-            {# Ставки: поля заполнены нынешними, очищенное поле — «не трогать». #}
-            <div class="mx-block__title">{{ t('methodology.rates.title') }}</div>
-            <p class="field-note">{{ t('methodology.rates.hint') }}</p>
-            <form method="post" action="{{ action('methodology_scoring') }}" data-mx-form>
-              <div class="mx-props mx-rates">
-                <div class="mx-prop"><label class="mx-prop__label" for="rate-start">{{ t('methodology.rates.start') }}</label>
-                  <div class="mx-prop__value"><input class="mx-in mx-in--num" id="rate-start" name="start_pct" type="text" inputmode="decimal" value="{{ composition.rates.get('start_pct') or '' }}"></div></div>
-                <div class="mx-prop"><label class="mx-prop__label" for="rate-d1">{{ t('methodology.rates.d1') }}</label>
-                  <div class="mx-prop__value"><input class="mx-in mx-in--num" id="rate-d1" name="d1" type="text" inputmode="decimal" value="{{ composition.rates.get('penalty', {}).get('D1') or '' }}"></div></div>
-                <div class="mx-prop"><label class="mx-prop__label" for="rate-d2">{{ t('methodology.rates.d2') }}</label>
-                  <div class="mx-prop__value"><input class="mx-in mx-in--num" id="rate-d2" name="d2" type="text" inputmode="decimal" value="{{ composition.rates.get('penalty', {}).get('D2') or '' }}"></div></div>
-                <div class="mx-prop"><label class="mx-prop__label" for="rate-repeat">{{ t('methodology.rates.repeat') }}</label>
-                  <div class="mx-prop__value"><input class="mx-in mx-in--num" id="rate-repeat" name="repeat_multiplier" type="text" inputmode="decimal" value="{{ composition.rates.get('repeat_multiplier') or '' }}"></div></div>
-              </div>
-              {{ record_foot('methodology.rates.submit', hint=false) }}
-            </form>
+
           {% endif %}
         </div>
 

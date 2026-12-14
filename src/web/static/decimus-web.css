@@ -2420,3 +2420,7 @@ html[data-nav-restore-pending="true"] .sidenav__list { visibility: hidden; }
   top: var(--demo-bar-h, 26px);
   height: calc(100vh - var(--demo-bar-h, 26px));
 }
+
+.mx-linked { max-height: 240px; overflow: auto; display: grid; gap: 8px; }
+
+.mx-linked [hidden] { display: none; }

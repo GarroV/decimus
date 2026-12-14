@@ -313,7 +313,7 @@
 ## Инструменты MCP
 
 <!-- map:begin mcp -->
-Всего **85** инструментов (checklist — 33, checklist_source — 2, import — 19, inspections — 7, letter — 2, move — 1, plan — 11, ratings — 2, ratings_read — 7, retraction — 1).
+Всего **86** инструментов (checklist — 34, checklist_source — 2, import — 19, inspections — 7, letter — 2, move — 1, plan — 11, ratings — 2, ratings_read — 7, retraction — 1).
 
 | Инструмент | Вид | Класс | Что делает (описание для агента) | Обработчик |
 |---|---|---|---|---|
@@ -326,6 +326,7 @@
 | `checklist_meta` | checklist | read | Read one checklist's card: code, both names, state, whether it is applied to production and which edition it publishes | `src/mcp/checklists_tools.py` |
 | `checklist_versions` | checklist | read | List every stored checklist version, newest first | `src/mcp/checklist_tools.py` |
 | `checklists` | checklist | read | List the checklists visible to this tenant: code, names, state (draft / active / retired) and which one is applied to… | `src/mcp/checklists_tools.py` |
+| `configure_checklist` | checklist | destructive | Edit a checklist edition through the same validated version store as the website constructor | `src/mcp/checklist_tools.py` |
 | `create_checklist` | checklist | write | Create a new checklist from the blank: an empty item list, one zone at 100 per cent and blank scoring rates | `src/mcp/checklists_tools.py` |
 | `edit_checklist_item` | checklist | write | Edit fields of an existing checklist item | `src/mcp/checklist_tools.py` |
 | `edit_photo_cue` | checklist | write | Change one cue row of the synonym dictionary — its codes, its phrase, or both — storing a new methodology version… | `src/mcp/checklist_tools.py` |

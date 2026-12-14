@@ -9,11 +9,11 @@
           <input type="hidden" name="check_id" value="{{ point.get('id', '') }}">
           <input type="hidden" name="expected_version" value="{{ composition.version }}">
           <label><input type="checkbox" name="enabled" value="1" {% if point.get('enabled', true) %}checked{% endif %}> {{ t('methodology.technical.enabled') }}</label>
-          {% for field in ['title_ru', 'title_en', 'guidance_ru', 'guidance_en', 'applicability_ru', 'applicability_en'] %}
-            <label><span class="field-label">{{ t('methodology.technical.' ~ field) }}</span>
-              <textarea class="input" name="{{ field }}" rows="2" maxlength="5000" {% if field.startswith('title_') %}required{% endif %}>{{ point.get(field, '') }}</textarea>
-            </label>
-          {% endfor %}
+          {% for field in ['title', 'guidance', 'applicability'] %}{% for language in config_editor.languages %}
+            <label>{{ t('constructor.technical.'~field,language=language|upper) }}<textarea class="input" name="{{ field }}_{{ language }}" rows="2" maxlength="5000" {% if field == 'title' and language in (config_editor.base_language, config_editor.fallback_language) %}required{% endif %}>{{ point.get(field~'_'~language,'') }}</textarea></label>
+          {% endfor %}{% endfor %}
+          <label>{{ t('constructor.scope') }}<select class="input" name="scope"><option value="inspection" {% if point.get('scope', 'zone' if point else 'inspection') == 'inspection' %}selected{% endif %}>{{ t('constructor.scope.inspection') }}</option><option value="zone" {% if point.get('scope', 'zone' if point else 'inspection') == 'zone' %}selected{% endif %}>{{ t('constructor.scope.zone') }}</option></select></label>
+          <input type="hidden" name="item_codes_present" value="1"><details class="mx-block"><summary>{{ t('constructor.linked') }}</summary><input class="input" type="search" data-constructor-filter placeholder="{{ t('constructor.search') }}"><div class="mx-linked">{% for item in composition.items %}<label class="mx-choice"><input type="checkbox" name="item_codes" value="{{ item.id }}" {% if item.id in point.get('item_codes',[code]) %}checked{% endif %}>{{ item_text(item) or item.id }}</label>{% endfor %}</div></details>
           <fieldset class="mx-fieldset">
             <legend class="field-label">{{ t('methodology.technical.zones') }}</legend>
             {% for zone, name in zone_names.items() %}
