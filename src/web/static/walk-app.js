@@ -48,6 +48,7 @@
         "?lang=" + encodeURIComponent(d.lang || "en"), window.location.href).href;
       A.route = "preview";
     }
+    if (window.document && window.document.body) window.document.body.classList.toggle("is-working-ui", A.route === "preview");
     A.syncBack();
   };
 
@@ -55,8 +56,9 @@
 
   A.go = function (route) {
     A.route = route;
+    if (window.document && window.document.body) window.document.body.classList.toggle("is-working-ui", route === "preview");
     if (route !== "start") A.wiz = null;
-    if (route !== "preview") A.previewFrame = null;
+    if (route !== "preview") { A.previewFrame = null; A.leaveWorking = null; }
     A.syncBack();
     W.render();
     window.scrollTo(0, 0);
@@ -64,7 +66,7 @@
 
   A.syncBack = function () {
     if (!W.supports("6.1")) return;
-    if (A.route && A.route !== "home") tg.BackButton.show();
+    if (A.route && A.route !== "home" && A.route !== "preview") tg.BackButton.show();
     else tg.BackButton.hide();
   };
 
@@ -160,12 +162,44 @@
     });
   };
 
-  A.returnFromPreview = function () { A.go(PARENT.preview || "home"); };
+  A.setUiLanguage = function (code) {
+    return act({op:"lang",lang:code}).then(function (body) { if (body) W.apply(body); });
+  };
+  A.refreshWorking = function () {
+    return W.post(W.urls.data, (tg && tg.initData) || "", "text/plain").then(function (res) {
+      if (!res.ok) throw new Error((res.body && res.body.message) || tx("walk.error"));
+      W.apply(res.body);
+    });
+  };
+  A.returnFromPreview = function () {
+    if (!W.urls.data) { A.go(PARENT.preview || "home"); return; }
+    return A.refreshWorking().then(function () {
+      A.go(data().state === "active" && !data().sealed ? "walk" : "home");
+    });
+  };
+  A.openNative = function (action) {
+    return A.refreshWorking().then(function () {
+      if (action.indexOf("edit:") === 0 && W.sheet) {
+        var number = Number(action.slice(5));
+        (data().zones || []).some(function (zone) {
+          var record = (zone.recorded || []).filter(function (r) { return r.n === number; })[0];
+          if (!record) return false;
+          W.sheet.open({record:record, zone:zone.code}); return true;
+        });
+      }
+      else if (action === "finish" && W.finish) W.finish.ask();
+      else if (action === "information" && W.openInfo) W.openInfo();
+      else if (action === "technical" && W.technical) { PARENT.technical = "preview"; W.technical.open(); }
+      else if (action === "settings") { PARENT.settings = "preview"; A.go("settings"); }
+      else if (action === "extras" && W.sheet) { W.sheet.open({}); }
+    });
+  };
 
   function previewScreen(root) {
-    var top = el("header", "walk-app__head");
-    top.appendChild(W.button("walk-link", tx("walk.app.legacy"), A.returnFromPreview));
-    root.appendChild(top);
+    root.appendChild(W.button("walk-app__legacy-fallback", tx("walk.app.legacy"), function () {
+      if (A.leaveWorking) A.leaveWorking();
+      else A.returnFromPreview();
+    }));
     var frame = el("iframe", "walk-app__preview");
     frame.title = tx("walk.app.preview");
     frame.src = A.previewUrl;

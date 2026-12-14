@@ -1,0 +1,105 @@
+/*
+  Порядок слоёв: утилиты Tailwind выше токенов и компонентов forma, поэтому
+  точечная правка класса в разметке побеждает без !important.
+*/
+@layer theme, base, forma, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+
+/* Копии дизайн-системы forma подключены как есть (правятся только в GarroV/forma;
+   отставание ловит tests/test_web_forma_copy.py). */
+@import "../../../src/web/static/dodo-ds.css" layer(forma);
+@import "../../../src/web/static/decimus-domain.css" layer(forma);
+
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/*
+  Тема Tailwind — только ссылки на CSS-переменные forma. Значений здесь нет:
+  цвет, шрифт, радиус и отступ меняются там, откуда приехала копия.
+*/
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-control: var(--line-control);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --color-err-line: var(--err-line);
+  --color-grade-a: var(--grade-a);
+  --color-grade-a-soft: var(--grade-a-soft);
+  --color-grade-b: var(--grade-b);
+  --color-grade-b-soft: var(--grade-b-soft);
+  --color-grade-c: var(--grade-c);
+  --color-grade-c-soft: var(--grade-c-soft);
+  --color-grade-d: var(--grade-d);
+  --color-grade-d-soft: var(--grade-d-soft);
+  --color-overlay: var(--overlay);
+
+  --font-sans: var(--font-ui);
+  --font-num: var(--font-num);
+
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-display);
+  --text-title: var(--fs-title);
+  --text-title--line-height: var(--lh-title);
+  --text-lead: var(--fs-lead);
+  --text-lead--line-height: var(--lh-lead);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-dense: var(--fs-dense);
+  --text-dense--line-height: var(--lh-dense);
+  --text-meta: var(--fs-meta);
+  --text-meta--line-height: var(--lh-meta);
+  --text-micro: var(--fs-micro);
+  --text-micro--line-height: var(--lh-micro);
+
+  --radius-mark: var(--r-mark);
+  --radius-control: var(--r-control);
+  --radius-block: var(--r-block);
+  --radius-screen: var(--r-screen);
+
+  --shadow-card: var(--sh-card);
+  --shadow-pop: var(--sh-pop);
+
+  --spacing-s1: var(--space-1);
+  --spacing-s2: var(--space-2);
+  --spacing-s3: var(--space-3);
+  --spacing-s4: var(--space-4);
+  --spacing-s5: var(--space-5);
+  --spacing-s6: var(--space-6);
+  --spacing-s7: var(--space-7);
+  --spacing-s8: var(--space-8);
+  --spacing-s9: var(--space-9);
+  --spacing-s10: var(--space-10);
+  --spacing-tap: var(--tap-min);
+}
+
+/* Размер телефонной рамки на десктопе повторяет прежний стенд; на узком экране рамки нет. */
+@layer components {
+  .phone-frame {
+    width: 430px;
+    height: 852px;
+  }
+  @media (max-width: 740px) {
+    .phone-frame {
+      width: 100%;
+      height: calc(100svh - 116px);
+    }
+  }
+}

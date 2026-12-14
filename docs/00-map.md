@@ -400,7 +400,7 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
 | `src/web/walk_preview.py` | Authenticated mini-app access and embedded launch of the new auditor UI |
-| `src/web/walk_preview_gateway.py` | Same-origin preview transport: Telegram stays in the mini app; access is checked per API call |
+| `src/web/walk_preview_gateway.py` | Serve the working UI locally and adapt its requests to the shared inspection domain |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
 | `src/web/walk_rate.py` | Предел частоты запросов мини-аппа обхода по чату (#529, #710) |
 | `src/web/walk_search_tags.py` | Semantic search shortcuts: edition data selects codes; no class or model decisions |
