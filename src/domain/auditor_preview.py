@@ -10,8 +10,6 @@ from typing import Any
 
 AUDIENCE = "decimus-auditor-preview"
 TICKET_TTL = 60
-BRIDGE_AUDIENCE = "decimus-mini-preview-bridge"
-BRIDGE_HEADER = "X-Decimus-Preview-Ticket"
 
 
 def _encode(raw: bytes) -> str:

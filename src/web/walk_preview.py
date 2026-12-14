@@ -16,7 +16,6 @@ from . import walk_access, walk_rate
 from .texts_walk import WALK_TEXTS
 from .walk_auth import INIT_DATA_HEADER, WalkAccessError, WalkSettings, chat_of
 
-PREVIEW_URL = "https://decimus-auditor-stand.vasiliy-garro.workers.dev/preview"
 SECRET_VAR = "WALK_PREVIEW_SECRET"  # noqa: S105 — environment variable name
 
 
