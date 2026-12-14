@@ -51,6 +51,8 @@ from .walk_auth import (
     PHOTO_PATH,
     PHOTO_VIEW_ENDPOINT,
     PHOTO_VIEW_PATH,
+    PREVIEW_API_ENDPOINT,
+    PREVIEW_UI_ENDPOINT,
     START_ENDPOINT,
     START_PATH,
     SUGGEST_ENDPOINT,
@@ -145,7 +147,7 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
     gate = SlowGate(walk_proxy_slots())
 
     def route(path: str, endpoint: str, method: str, *, max_body: int | None = None) -> None:
-        def view() -> Response | tuple[Response, int]:
+        def view(**_params: str) -> Response | tuple[Response, int]:
             if endpoint in {UPDATES_ENDPOINT, UPDATES_READ_ENDPOINT}:
                 from .origin import refuse_foreign_origin
 
@@ -177,6 +179,16 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
     route(TRANSLATE_PATH, TRANSLATE_ENDPOINT, "POST")
     route(VOICE_PATH, VOICE_ENDPOINT, "POST", max_body=MAX_VOICE_BYTES)
     route(APP_PATH, APP_ENDPOINT, "POST")
+    route("/tg/walk/visual/app/<path:name>", PREVIEW_UI_ENDPOINT, "GET")
+    route("/tg/walk/visual/api/<path:name>", PREVIEW_API_ENDPOINT, "GET", max_body=MAX_UPLOAD_BYTES)
+    # Flask endpoints may have several methods sharing the same proxy view.
+    app.add_url_rule(
+        "/tg/walk/visual/api/<path:name>",
+        endpoint=PREVIEW_API_ENDPOINT,
+        view_func=app.view_functions[PREVIEW_API_ENDPOINT],
+        methods=["POST"],
+    )
+
     route(START_PATH, START_ENDPOINT, "POST")
     route(TECHNICAL_PATH, TECHNICAL_ENDPOINT, "POST")
     route(UPDATES_PATH, UPDATES_ENDPOINT, "POST")

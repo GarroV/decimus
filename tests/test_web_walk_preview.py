@@ -2,7 +2,6 @@
 
 # ruff: noqa: F811 — imported pytest fixture is injected by name
 
-import time
 
 import pytest
 from test_web_walk import подписать
@@ -28,11 +27,8 @@ def test_hq_launch_includes_every_role(база, monkeypatch, who):
     client = _клиент(monkeypatch)
     response = _действие(client, who, op="preview")
     assert response.status_code == 200
-    from urllib.parse import parse_qs, urlsplit
-
-    token = parse_qs(urlsplit(response.json["url"]).fragment)["ticket"][0]
-    claims = verify_ticket(KEY, token, now=int(time.time()))
-    assert claims["sub"] == f"u-{who}"
+    assert response.json["url"].startswith("/tg/walk/visual/app/current?")
+    assert "ticket" not in response.json["url"]
     assert "no-store" in response.headers["Cache-Control"]
 
 

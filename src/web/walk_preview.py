@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import os
-import secrets
-import time
 from urllib.parse import urlencode
 
 from flask import Response, jsonify, request
 
 from src.db import bot_links
 from src.db.errors import DbError
-from src.domain.auditor_preview import issue_ticket
-from src.domain.public_urls import parse_public_url
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 
 from . import walk_rate
@@ -63,21 +59,8 @@ def launch(conf: WalkSettings, lang: str) -> tuple[Response, int]:
         return refused(503)
     if binding is None:
         return refused(403)
-    ticket = issue_ticket(
-        os.environ[SECRET_VAR],
-        subject=binding.user_id,
-        lang=lang,
-        nonce=secrets.token_hex(16),
-        now=int(time.time()),
+    response = jsonify(
+        url=request.script_root + "/tg/walk/visual/app/current?" + urlencode({"lang": lang})
     )
-    try:
-        base = parse_public_url(
-            os.environ.get("WALK_PREVIEW_URL") or PREVIEW_URL, var="WALK_PREVIEW_URL"
-        )
-    except ValueError:
-        return refused(503)
-    if base is None:
-        return refused(503)
-    response = jsonify(url=base + "#" + urlencode({"ticket": ticket}))
     response.headers["Cache-Control"] = "no-store"
     return response, 200

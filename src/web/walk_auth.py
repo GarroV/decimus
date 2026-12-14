@@ -75,6 +75,8 @@ VOICE_ENDPOINT = "walk_voice"
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 #: Приложение аудитора (D373): настройки и круг доступа к MCP.
 APP_ENDPOINT = "walk_app"
+PREVIEW_UI_ENDPOINT = "walk_preview_ui"
+PREVIEW_API_ENDPOINT = "walk_preview_api"
 #: Начало проверки из мини-аппа (D392): мастер с полями вместо чата.
 START_ENDPOINT = "walk_start"
 TECHNICAL_ENDPOINT = "walk_technical"
@@ -115,6 +117,8 @@ ENDPOINTS = frozenset(
         TRANSLATE_ENDPOINT,
         VOICE_ENDPOINT,
         APP_ENDPOINT,
+        PREVIEW_UI_ENDPOINT,
+        PREVIEW_API_ENDPOINT,
         START_ENDPOINT,
         TECHNICAL_ENDPOINT,
         UPDATES_ENDPOINT,
