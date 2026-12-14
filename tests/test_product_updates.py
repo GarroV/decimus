@@ -100,6 +100,37 @@ def test_next_release_gets_new_card(client, table, monkeypatch):
     assert not table.строки[СВОЙ][0].is_unread
 
 
+@pytest.mark.parametrize(
+    ("lang", "title"),
+    [("ru", "Новый чек-лист включён"), ("en", "The new checklist is active")],
+)
+def test_activated_checklist_notice_replaces_old_card_and_keeps_receipts(
+    client, table, monkeypatch, lang, title
+):
+    client.get("/settings")
+    client.post(f"/settings/updates/{RELEASE}/read", headers=ORIGIN)
+    release_id = "checklist-ru-en-2026-12-14"
+    monkeypatch.setenv(catalog.PUBLISHED_VAR, release_id)
+
+    response = client.get(f"/settings?lang={lang}")
+    assert response.status_code == 200
+    assert f'data-product-update="{release_id}"' in response.text
+    assert f'data-product-update="{RELEASE}"' not in response.text
+    assert title in response.text
+    assert "пока не включён" not in response.text
+    assert "has not been activated yet" not in response.text
+    receipts = {row.params["release_id"]: row for row in table.строки[СВОЙ]}
+    assert set(receipts) == {RELEASE, release_id}
+    assert not receipts[RELEASE].is_unread
+    assert receipts[release_id].is_unread
+
+    assert client.post(f"/settings/updates/{release_id}/read", headers=ORIGIN).status_code == 303
+    assert f'data-product-update="{release_id}"' not in client.get("/settings").text
+    history = client.get(f"/settings/updates?lang={lang}")
+    assert title in history.text
+    assert tuple(row.id for row in catalog.published()) == (release_id,)
+
+
 def test_only_own_receipt_and_origin(client, table):
     table.строки[ЧУЖОЙ] = [
         store.Notification(
