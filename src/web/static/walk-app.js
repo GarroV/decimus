@@ -50,6 +50,7 @@
   A.go = function (route) {
     A.route = route;
     if (route !== "start") A.wiz = null;
+    if (route !== "preview") A.previewFrame = null;
     A.syncBack();
     W.render();
     window.scrollTo(0, 0);
@@ -130,6 +131,8 @@
       card.appendChild(W.button("walk-mark", tx("walk.technical.open"), W.technical.open));
     }
     card.appendChild(W.hinted(W.button("walk-link", tx("walk.app.audit.new_other"), A.openStart), "start"));
+    var cancel = A.cancelButton();
+    if (cancel) card.appendChild(cancel);
     return card;
   }
 
@@ -141,12 +144,72 @@
     return W.button("walk-link", tx("walk.app.preview"), function () {
       act({ op: "preview", lang: data().lang }).then(function (body) {
         if (body && body.url) {
-          if (tg && tg.openLink) tg.openLink(body.url);
-          else window.location.assign(body.url);
+          var url = new URL(body.url, window.location.href);
+          if (url.origin !== window.location.origin) { W.toast(tx("walk.app.preview.unavailable"), "err"); return; }
+          A.previewUrl = url.href;
+          PARENT.preview = A.route || "home";
+          A.go("preview");
         }
       });
     });
   };
+
+  A.returnFromPreview = function () { A.go(PARENT.preview || "home"); };
+
+  function previewScreen(root) {
+    root.appendChild(head(tx("walk.app.preview")));
+    var frame = el("iframe", "walk-app__preview");
+    frame.title = tx("walk.app.preview");
+    frame.src = A.previewUrl;
+    frame.setAttribute("allow", "camera; microphone");
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
+    root.appendChild(frame);
+    A.previewFrame = frame;
+  }
+
+  A.cancelButton = function () {
+    if (data().state !== "active" || data().sealed) return null;
+    return W.button("walk-link", tx("walk.app.cancel"), function () {
+      PARENT.cancel = A.route || "home";
+      A.cancelRun = data().run_id;
+      A.cancelUnit = data().unit;
+      A.cancelError = null;
+      A.go("cancel");
+    });
+  };
+
+  function cancelScreen(root) {
+    root.appendChild(head(tx("walk.app.cancel")));
+    var box = el("section", "walk-app__card");
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-label", tx("walk.start.drop_title"));
+    box.appendChild(el("h2", "walk-app__card-unit", A.cancelUnit));
+    box.appendChild(el("p", "walk-form__note", tx("walk.start.drop_note")));
+    if (A.cancelError) box.appendChild(el("p", "walk-form__error", A.cancelError));
+    var confirm = W.button("walk-btn walk-btn--danger", tx("walk.app.cancel.confirm"), function () {
+      if (A.busy) return;
+      A.busy = true;
+      W.render();
+      W.post(W.urls.start, { op: "drop", run_id: A.cancelRun }).then(function (res) {
+        A.busy = false;
+        if (!res.ok) {
+          A.cancelError = (res.body && res.body.message) || tx("walk.error");
+          W.render();
+          return;
+        }
+        var old = data();
+        W.apply({ state: "none", lang: old.lang, texts: old.texts, app: old.app });
+        A.go("home");
+        W.haptic("success");
+      }).catch(function () { A.busy = false; A.cancelError = tx("walk.err.network"); W.render(); });
+    });
+    confirm.disabled = A.busy;
+    box.appendChild(confirm);
+    var keep = W.button("walk-link", tx("walk.start.keep"), onBack);
+    keep.disabled = A.busy;
+    box.appendChild(keep);
+    root.appendChild(box);
+  }
 
   function home(root) {
     root.appendChild(head("Decimus", !app().preview_only));
@@ -584,7 +647,7 @@
     root.appendChild(form);
   }
 
-  var SCREENS = { home: home, start: startScreen, settings: settings, help: help };
+  var SCREENS = { preview: previewScreen, cancel: cancelScreen, home: home, start: startScreen, settings: settings, help: help };
 
   A.render = function (root) {
     if (A.route === "updates" && W.updates) {

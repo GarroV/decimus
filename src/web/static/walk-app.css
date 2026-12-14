@@ -258,3 +258,6 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* The new interface occupies the existing Telegram document and keeps its state while open. */
+.walk-app__preview { display: block; width: 100%; height: calc(100dvh - 105px); min-height: 400px; border: 0; border-radius: 12px; background: var(--surface); }

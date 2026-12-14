@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 259 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 262 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -259,6 +259,9 @@
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_proxy.py` |
 | `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_proxy.py` |
 | `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/api/<path:name>` | GET | `walk_preview_api` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/api/<path:name>` | POST | `walk_preview_api` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/app/<path:name>` | GET | `walk_preview_ui` | `src/web/walk_proxy.py` |
 | `/training` | GET | `training_index` | `src/web/training_page.py` |
 | `/training/<code>` | GET | `training` | `src/web/training_page.py` |
 | `/units/<unit_id>` | GET | `unit` | `src/web/app.py` |
@@ -281,7 +284,7 @@
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
 
-**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 18 маршрутов
+**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 20 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -303,6 +306,8 @@
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_translate.py` |
 | `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_updates.py` |
 | `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_updates.py` |
+| `/tg/walk/visual/api/<path:name>` | GET, POST | `walk_preview_api` | `src/web/walk_preview_gateway.py` |
+| `/tg/walk/visual/app/<path:name>` | GET | `walk_preview_ui` | `src/web/walk_preview_gateway.py` |
 <!-- map:end -->
 
 ## Инструменты MCP
@@ -522,7 +527,7 @@
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
 | `WALK_PREVIEW_SECRET` | `src/web/auditor_preview_entry.py`, `src/web/walk_preview.py` | да |
-| `WALK_PREVIEW_URL` | `src/web/walk_preview.py` | да |
+| `WALK_PREVIEW_URL` | `src/web/walk_preview_gateway.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
 | `WEBAUTHN_RP_ID` | `src/web/config.py` | да |

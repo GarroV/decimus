@@ -246,6 +246,8 @@
     top.appendChild(row);
     var preview = W.app.previewButton();
     if (preview) top.appendChild(preview);
+    var cancel = W.app.cancelButton();
+    if (cancel) top.appendChild(cancel);
 
     var counted = progressStops(zones);
     var done = counted.filter(zoneDone).length;
@@ -857,6 +859,7 @@
   /* ── экран целиком ─────────────────────────────────────────────────── */
 
   function render() {
+    if (W.app.route === "preview" && W.app.previewFrame && W.app.previewFrame.isConnected && S.data.app && S.data.app.preview) return;
     var y = window.scrollY;
     root.textContent = "";
     // Обход — раздел приложения (D373): всё остальное рисует walk-app.js.
