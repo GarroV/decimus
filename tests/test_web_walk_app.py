@@ -126,6 +126,7 @@ def test_выпуска_токена_и_действий_круга_больше
 
 def test_контролю_мини_апп_закрыт_словами(база: База, monkeypatch: pytest.MonkeyPatch) -> None:
     """F-024, D420: контроль с привязанным ботом не работает в поле — ни чтением, ни записью."""
+    monkeypatch.setenv("WALK_NEW_UI_PREVIEW_ENABLED", "0")
     client = _клиент(monkeypatch)
 
     данные = client.post(walk.DATA_PATH, data=подписать(КОНТРОЛЬ), content_type="text/plain")

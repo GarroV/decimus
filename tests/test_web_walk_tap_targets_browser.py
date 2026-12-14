@@ -40,11 +40,12 @@ def mount(page, lang):
       W.state.marks={z:[],f:[]}; W.state.open='a';
       W.sheet={open(){},isOpen:()=>false,close(){}}; W.finish={ask(){}}; W.batch={open(){}};
       W.unseenBlock=()=>null; W.hints={afterRender(){},decorateChecklist(){}};
-      W.app={go(){},start(){},showsWalk:()=>true,render(){},syncBack(){},previewButton:()=>null};
       Object.assign(W.tg||(W.tg={}),{ready(){},expand(){},onEvent(){},isVersionAtLeast:()=>false});
     }""",
         texts,
     )
+    # Match walk.html: renderTop uses the real app's preview and cancellation controls.
+    page.add_script_tag(path=str(STATIC / "walk-app.js"))
     page.add_script_tag(path=str(STATIC / "walk-unseen.js"))
     source = (
         (STATIC / "walk.js")

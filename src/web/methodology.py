@@ -718,6 +718,30 @@ def set_scoring(
         raise _refusal(отказ) from None
 
 
+def configure(
+    store: Store,
+    *,
+    tenant: str,
+    author: str,
+    patch: dict[str, Any],
+    expected_version: str,
+    note: str | None = None,
+) -> Edit:
+    """Настройки конструктора через общий вход в хранилище изданий."""
+    try:
+        return _edit(
+            door.configure_checklist(
+                tenant=tenant,
+                store=store,
+                patch=patch,
+                expected_version=expected_version,
+                note="web:" + author + (": " + note if note else ""),
+            )
+        )
+    except McpError as отказ:
+        raise _refusal(отказ) from None
+
+
 def load_route(store: Store, *, tenant: str, version: str | None = None) -> dict[str, Any]:
     """Порядок обхода версии — как его получит аудитор на точке (#384)."""
     try:
@@ -745,6 +769,16 @@ def set_route_zones(
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
             )
+        )
+    except McpError as отказ:
+        raise _refusal(отказ) from None
+
+
+def set_route_items(store: Store, *, tenant: str, author: str, items: list[str]) -> Edit:
+    """Порядок требований через тот же вход, что порядок физических зон."""
+    try:
+        return _edit(
+            door.set_route(tenant=tenant, store=store, items=items, note=_signed(author, None))
         )
     except McpError as отказ:
         raise _refusal(отказ) from None

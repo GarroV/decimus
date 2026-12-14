@@ -7,9 +7,11 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from src.domain.assessment_scope import PROCESS_MODEL
+from src.domain.checklist_store import Store
 from src.domain.models import BASE_LANG, FALLBACK_LANG, REPORT_LANGS
-from src.mcp.checklist_tools import configure_checklist
 from src.web.errors import MethodologyRefused
+
+from . import methodology as method
 
 CONDITIONS = ("pct_at_least", "pct_above", "pct_below", "min_d3", "min_d2", "max_d2")
 
@@ -112,29 +114,22 @@ def scoring_patch(form: Any) -> dict[str, Any]:
 
 
 def save(
-    store: Any,
+    store: Store,
     *,
     tenant: str,
     author: str,
     patch: dict[str, Any],
     expected_version: str,
     note: str | None = None,
-) -> Any:
-    from src.mcp.errors import McpError
-    from src.web.methodology import _edit, _refusal
-
-    try:
-        return _edit(
-            configure_checklist(
-                tenant=tenant,
-                store=store,
-                patch=patch,
-                expected_version=expected_version,
-                note="web:" + author + (": " + note if note else ""),
-            )
-        )
-    except McpError as error:
-        raise _refusal(error) from None
+) -> method.Edit:
+    return method.configure(
+        store,
+        tenant=tenant,
+        author=author,
+        patch=patch,
+        expected_version=expected_version,
+        note=note,
+    )
 
 
 def extra_fields(form: Any) -> dict[str, str]:
@@ -148,25 +143,12 @@ def extra_fields(form: Any) -> dict[str, str]:
     return result
 
 
-def save_item_route(store: Any, *, tenant: str, author: str, form: Any) -> Any:
-    from src.mcp.checklist_tools import set_route
-    from src.mcp.errors import McpError
-
-    from .methodology import _edit, _refusal
-
-    try:
-        codes = form.getlist("item_code")
-        ordered = sorted(
-            enumerate(codes),
-            key=lambda pair: (number(form.get("item_order_" + pair[1], str(pair[0] + 1))), pair[0]),
-        )
-        return _edit(
-            set_route(
-                tenant=tenant,
-                store=store,
-                items=[code for _, code in ordered],
-                note="web:" + author,
-            )
-        )
-    except McpError as error:
-        raise _refusal(error) from None
+def save_item_route(store: Store, *, tenant: str, author: str, form: Any) -> method.Edit:
+    codes = form.getlist("item_code")
+    ordered = sorted(
+        enumerate(codes),
+        key=lambda pair: (number(form.get("item_order_" + pair[1], str(pair[0] + 1))), pair[0]),
+    )
+    return method.set_route_items(
+        store, tenant=tenant, author=author, items=[code for _, code in ordered]
+    )
