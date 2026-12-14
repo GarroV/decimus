@@ -279,6 +279,7 @@ _CLI: dict[str, tuple[str, str]] = {
 
 #: Инструменты MCP (Claude).
 _MCP: dict[str, tuple[str, str]] = {
+    "configure_checklist": ("Изменены настройки чек-листа", "Checklist settings changed"),
     "add_checklist_item": ("Добавлен пункт чек-листа", "Checklist item added"),
     "edit_checklist_item": ("Пункт чек-листа изменён", "Checklist item edited"),
     "remove_checklist_item": ("Пункт чек-листа отключён", "Checklist item removed"),

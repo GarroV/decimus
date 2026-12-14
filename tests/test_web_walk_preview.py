@@ -53,6 +53,7 @@ def test_revocation_is_checked_again_on_click(база, monkeypatch):
 
 
 def test_control_only_sees_preview_and_cannot_start_or_write(база, monkeypatch):
+    monkeypatch.setenv("WALK_NEW_UI_PREVIEW_ENABLED", "1")
     monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
     client = _клиент(monkeypatch)
     response = client.post(walk.DATA_PATH, data=подписать(КОНТРОЛЬ), content_type="text/plain")
