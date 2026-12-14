@@ -1,4 +1,5 @@
 """Prepare a complete preview edition from the canonical methodology file registry."""
+
 from __future__ import annotations
 
 import argparse
@@ -21,7 +22,8 @@ def snapshot(source: Path, destination: Path) -> dict[str, str]:
         raise FileExistsError(destination)
     digests = {
         name: hashlib.sha256((source / name).read_bytes()).hexdigest()
-        for name in DATA_FILES if (source / name).is_file()
+        for name in DATA_FILES
+        if (source / name).is_file()
     }
     staging = Path(tempfile.mkdtemp(prefix=".preview-methodology-", dir=destination.parent))
     try:
@@ -32,7 +34,8 @@ def snapshot(source: Path, destination: Path) -> dict[str, str]:
                 raise ValueError("Methodology changed while copying")
         current = {
             name: hashlib.sha256((source / name).read_bytes()).hexdigest()
-            for name in DATA_FILES if (source / name).is_file()
+            for name in DATA_FILES
+            if (source / name).is_file()
         }
         if current != digests:
             raise ValueError("Methodology changed while copying")

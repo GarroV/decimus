@@ -1,4 +1,5 @@
 """A release snapshot must carry criteria and every present optional methodology file."""
+
 import pytest
 from conftest import TEST_DATA
 

@@ -2,7 +2,6 @@
 
 # ruff: noqa: F811 — imported pytest fixture is injected by name
 
-
 import pytest
 from test_web_walk import подписать
 from test_web_walk_app import (  # noqa: F401 — fixture and existing signed Telegram harness
