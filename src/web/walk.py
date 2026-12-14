@@ -471,9 +471,9 @@ def identify(
     if not walk_open_to(conf.users, chat_id):
         if allow_preview and walk_preview.enabled():
             try:
-                if walk_preview.hq_binding(chat_id):
+                if access := walk_preview.access_for(chat_id):
                     g.walk_preview_only = True
-                    _act_for(HQ_TENANT)
+                    _act_for(access.tenant)
                     return chat_id
             except DbError:
                 return jsonify(error="unavailable"), 503
@@ -483,9 +483,13 @@ def identify(
         return jsonify({"error": "closed", "texts": texts_for(ui_lang)}), 403
     try:
         if conf.bot_token is not None and walk_access.role_is_closed(chat_id):
-            if allow_preview and walk_preview.enabled() and walk_preview.hq_binding(chat_id):
+            if (
+                allow_preview
+                and walk_preview.enabled()
+                and (access := walk_preview.access_for(chat_id))
+            ):
                 g.walk_preview_only = True
-                _act_for(HQ_TENANT)
+                _act_for(access.tenant)
                 return chat_id
             # Учётка своя, но её роли поле закрыто (D420): объяснить словами.
             logger.info("Обход: роли учётки чата %s поле закрыто — отказ", log_id(chat_id))

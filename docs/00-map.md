@@ -399,8 +399,8 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_log_view.py` | Журнал обхода на карточке проверки (D710): шаги человеческими словами |
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
-| `src/web/walk_preview.py` | HQ membership and passwordless launch of the isolated auditor UI preview |
-| `src/web/walk_preview_gateway.py` | Same-origin preview transport: Telegram stays in the mini app; HQ is checked per API call |
+| `src/web/walk_preview.py` | Authenticated mini-app access and embedded launch of the new auditor UI |
+| `src/web/walk_preview_gateway.py` | Same-origin preview transport: Telegram stays in the mini app; access is checked per API call |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
 | `src/web/walk_rate.py` | Предел частоты запросов мини-аппа обхода по чату (#529, #710) |
 | `src/web/walk_search_tags.py` | Semantic search shortcuts: edition data selects codes; no class or model decisions |
@@ -1315,6 +1315,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/porcha_second_factor.py` | Порча второй ступени входа (D463): каждая сломанная защита обязана уронить свой тест |
 | `tools/porcha_walk.py` | Порча защит мини-аппа обхода (D312): каждая сломанная защита обязана уронить свой тест |
 | `tools/pre-push-guard.sh` | Сторож пуша: не пускает наружу значения из приватного списка |
+| `tools/preview_methodology_snapshot.py` | Prepare a complete preview edition from the canonical methodology file registry |
 | `tools/process_hint_measure.py` | T166 (D077): сколько раз признак «<описание>, это <процесс>» срабатывает зря |
 | `tools/regress_check.py` | Регрессионный якорь: цифры на боевых данных не должны меняться |
 | `tools/seed_demo.py` | Идемпотентный сид демо-набора (задачи T074, T100; блок infra) |

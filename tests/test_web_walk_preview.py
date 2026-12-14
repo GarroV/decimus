@@ -1,4 +1,4 @@
-"""HQ membership opens the preview; partner/revoked accounts cannot mint tickets."""
+"""Every authorized app user enters the new UI; revoked/unknown users are refused."""
 
 # ruff: noqa: F811 — imported pytest fixture is injected by name
 
@@ -21,8 +21,8 @@ from src.web import walk
 KEY = "synthetic-preview-key-32-characters-long"
 
 
-@pytest.mark.parametrize("who", [АУДИТОР, КОНТРОЛЬ])
-def test_hq_launch_includes_every_role(база, monkeypatch, who):
+@pytest.mark.parametrize("who", [АУДИТОР, КОНТРОЛЬ, ПАРТНЁР])
+def test_launch_includes_every_app_user(база, monkeypatch, who):
     monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
     client = _клиент(monkeypatch)
     response = _действие(client, who, op="preview")
@@ -32,8 +32,8 @@ def test_hq_launch_includes_every_role(база, monkeypatch, who):
     assert "no-store" in response.headers["Cache-Control"]
 
 
-@pytest.mark.parametrize("who", [ПАРТНЁР, ПОСТОРОННИЙ])
-def test_partner_and_unbound_have_no_button_or_ticket(база, monkeypatch, who):
+@pytest.mark.parametrize("who", [ПОСТОРОННИЙ])
+def test_unbound_has_no_button_or_ticket(база, monkeypatch, who):
     monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
     client = _клиент(monkeypatch)
     assert _действие(client, who, op="preview").status_code == 403
@@ -81,3 +81,27 @@ def test_tickets_expire_and_tampering_is_rejected():
     for bad, now in [(token, 161), (token, 90), (token + "x", 100), ("bad", 100)]:
         with pytest.raises(ValueError):
             verify_ticket(KEY, bad, now=now)
+
+
+def test_revoked_binding_cannot_use_legacy_invitation(база, monkeypatch):
+    from src.db.bot_links import Standing
+    from src.web import walk_access
+    from src.web.walk_preview import access_for
+
+    monkeypatch.setattr(walk_access.bot_links, "standing", lambda _who: Standing(None, True))
+    monkeypatch.setattr(
+        walk_access, "_roster", lambda: type("Roster", (), {"knows": lambda self, who: True})()
+    )
+    assert access_for(АУДИТОР) is None
+
+
+def test_existing_legacy_app_user_gets_new_interface(monkeypatch):
+    from src.db.bot_links import NEVER_BOUND
+    from src.web import walk_access
+    from src.web.walk_preview import access_for
+
+    monkeypatch.setattr(walk_access.bot_links, "standing", lambda _who: NEVER_BOUND)
+    monkeypatch.setattr(
+        walk_access, "_roster", lambda: type("Roster", (), {"knows": lambda self, who: True})()
+    )
+    assert access_for(АУДИТОР).subject == f"telegram:{АУДИТОР}"

@@ -42,7 +42,7 @@ def test_transport_hides_credentials_and_supports_control(база, monkeypatch)
 
     monkeypatch.setattr(gateway, "_OPENER", SimpleNamespace(open=open_upstream))
     client = _клиент(monkeypatch)
-    for who in (АУДИТОР, КОНТРОЛЬ):
+    for who in (АУДИТОР, КОНТРОЛЬ, ПАРТНЁР):
         response = client.get(
             "/tg/walk/visual/api/current/state", headers={INIT_DATA_HEADER: подписать(who)}
         )
@@ -57,17 +57,11 @@ def test_transport_hides_credentials_and_supports_control(база, monkeypatch)
     assert client.get("/tg/walk/visual/api/current/state").status_code == 401
     assert (
         client.get(
-            "/tg/walk/visual/api/current/state", headers={INIT_DATA_HEADER: подписать(ПАРТНЁР)}
-        ).status_code
-        == 403
-    )
-    assert (
-        client.get(
             "/tg/walk/visual/api/processes/state", headers={INIT_DATA_HEADER: подписать(АУДИТОР)}
         ).status_code
         == 403
     )
-    assert len(requests) == 2
+    assert len(requests) == 3
 
 
 def test_admin_proxy_preserves_inline_paths_methods_and_auth(monkeypatch):
