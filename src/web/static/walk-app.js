@@ -42,7 +42,7 @@
     A.route = d.state === "active" && !d.sealed ? "walk" : "home";
     if (A.route === "walk" && d.technical && d.technical.enabled &&
         new URLSearchParams(window.location.search).get("screen") === "technical") A.route = "technical";
-    if (app().preview && A.route !== "technical") {
+    if (app().preview && app().preview_default && A.route !== "technical") {
       PARENT.preview = A.route;
       A.previewUrl = new URL(W.urls.app.replace(/\/app$/, "/visual/app/current") +
         "?lang=" + encodeURIComponent(d.lang || "en"), window.location.href).href;

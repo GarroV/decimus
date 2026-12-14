@@ -469,7 +469,7 @@ def identify(
         message = WALK_TEXTS["walk.err.too_fast"]
         return jsonify({"error": "refused", "message": message.get(ui_lang) or message["en"]}), 429
     if not walk_open_to(conf.users, chat_id):
-        if allow_preview and walk_preview.enabled():
+        if allow_preview and walk_preview.preview_enabled():
             try:
                 if access := walk_preview.access_for(chat_id):
                     g.walk_preview_only = True
@@ -485,7 +485,7 @@ def identify(
         if conf.bot_token is not None and walk_access.role_is_closed(chat_id):
             if (
                 allow_preview
-                and walk_preview.enabled()
+                and walk_preview.preview_enabled()
                 and (access := walk_preview.access_for(chat_id))
             ):
                 g.walk_preview_only = True

@@ -529,6 +529,7 @@
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
 | `WALK_NEW_UI_ENABLED` | `src/web/walk_preview.py` | **нет** |
+| `WALK_NEW_UI_PREVIEW_ENABLED` | `src/web/walk_preview.py` | **нет** |
 | `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |

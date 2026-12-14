@@ -438,7 +438,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/inspections/` | 17 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+9) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
-| `src/web/templates/methodology/` | 7 | _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, unset.html |
+| `src/web/templates/methodology/` | 9 | _configuration.html, _fields.html, _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, … (+1) |
 | `src/web/templates/oauth/` | 2 | consent.html, refused.html |
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |

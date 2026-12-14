@@ -123,6 +123,8 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
         )
         if not isinstance(who, int):
             return who
+        if not walk_preview.visible(who):
+            return message("walk.closed", ui_lang, 403)
         lang = walk_settings.chosen_lang(who) or ui_lang
         if request.args.get("lang") in WALK_TEXTS["walk.error"]:
             lang = request.args["lang"]
