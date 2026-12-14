@@ -10,10 +10,11 @@ from __future__ import annotations
 APP_TEXTS: dict[str, dict[str, str]] = {
     "walk.app.cancel": {"ru": "Отменить проверку", "en": "Cancel inspection"},
     "walk.app.cancel.confirm": {"ru": "Да, отменить проверку", "en": "Yes, cancel inspection"},
+    "walk.app.legacy": {"ru": "Старый интерфейс", "en": "Previous interface"},
     "walk.app.preview": {"ru": "Новый визуал", "en": "New interface"},
     "walk.app.preview.unavailable": {
-        "ru": "Новый визуал недоступен. Проверьте доступ к учётке УК и повторите вход.",
-        "en": "The new interface is unavailable. Check your HQ account access and try again.",
+        "ru": "Новый визуал недоступен. Проверьте доступ к приложению и повторите вход.",
+        "en": "The new interface is unavailable. Check your app access and try again.",
     },
     # ── главная ──────────────────────────────────────────────────────────
     "walk.app.home": {"ru": "Главная", "en": "Home"},

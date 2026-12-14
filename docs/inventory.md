@@ -527,6 +527,7 @@
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
 | `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | да |
+| `WALK_PREVIEW_URL` | `src/web/walk_preview_gateway.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
 | `WEBAUTHN_RP_ID` | `src/web/config.py` | да |
@@ -581,7 +582,6 @@
 | `POSTGRES_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `POSTGRES_USER` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `S3_STAND_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
-| `WALK_PREVIEW_URL` | **нигде не читается** — остаток, убрать из `.env.example` |
 | `WEB_HOST_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `WEB_WALK_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 <!-- map:end -->

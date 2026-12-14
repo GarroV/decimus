@@ -42,6 +42,12 @@
     A.route = d.state === "active" && !d.sealed ? "walk" : "home";
     if (A.route === "walk" && d.technical && d.technical.enabled &&
         new URLSearchParams(window.location.search).get("screen") === "technical") A.route = "technical";
+    if (app().preview && A.route !== "technical") {
+      PARENT.preview = A.route;
+      A.previewUrl = new URL(W.urls.app.replace(/\/app$/, "/visual/app/current") +
+        "?lang=" + encodeURIComponent(d.lang || "en"), window.location.href).href;
+      A.route = "preview";
+    }
     A.syncBack();
   };
 
@@ -157,12 +163,14 @@
   A.returnFromPreview = function () { A.go(PARENT.preview || "home"); };
 
   function previewScreen(root) {
-    root.appendChild(head(tx("walk.app.preview")));
+    var top = el("header", "walk-app__head");
+    top.appendChild(W.button("walk-link", tx("walk.app.legacy"), A.returnFromPreview));
+    root.appendChild(top);
     var frame = el("iframe", "walk-app__preview");
     frame.title = tx("walk.app.preview");
     frame.src = A.previewUrl;
     frame.setAttribute("allow", "camera; microphone");
-    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads");
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-modals");
     root.appendChild(frame);
     A.previewFrame = frame;
   }
