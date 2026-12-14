@@ -90,6 +90,7 @@ from . import (
     journal,
     letter_draft,
     mailings_screen,
+    methodology_config,
     navigation,
     notifications,
     oauth,
@@ -2211,6 +2212,12 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 kind=form.get("kind"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith(("question_", "process_"))
+                    and key not in ("question_ru", "question_en", "process_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure)
@@ -2220,6 +2227,21 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_edit(code: str) -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("extra_fields") == "1":
+            result = _apply(
+                conf,
+                lambda store, author: methodology_config.save(
+                    store,
+                    tenant=auth.current_tenant(),
+                    author=author,
+                    patch={"items": {code: methodology_config.extra_fields(form)}},
+                    expected_version=form.get("expected_version", ""),
+                    note=form.get("note"),
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, item=code
+            )
         итог = _apply(
             conf,
             lambda store, автор: method.edit_item(
@@ -2237,6 +2259,12 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 criteria=form.get("criteria"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith(("question_", "process_"))
+                    and key not in ("question_ru", "question_en", "process_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, item=code)
@@ -2284,6 +2312,15 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
             countries=(form.get("countries") or "").upper().replace(",", " ").split(),
             **{key: form.get(key) == "1" for key in ("enabled", "required", "requires_photo")},
         )
+        for language in REPORT_LANGS:
+            for field in ("title", "guidance", "applicability"):
+                key = field + "_" + language
+                if key in form:
+                    fields[key] = form[key].strip()
+        if "item_codes_present" in form or "item_codes" in form:
+            fields["item_codes"] = form.getlist("item_codes")
+        if "scope" in form:
+            fields["scope"] = form["scope"]
         result = _apply(
             conf,
             lambda store, author: method.edit_technical(
@@ -2352,6 +2389,11 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 equal_shares=bool(form.get("equal_shares")),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith("name_") and key not in ("name_ru", "name_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, panel="scoring")
@@ -2397,6 +2439,11 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 name_en=form.get("name_en"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith("name_") and key not in ("name_ru", "name_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, panel="scoring")
@@ -2425,6 +2472,16 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_route() -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("route_kind") == "items":
+            result = _apply(
+                conf,
+                lambda store, author: methodology_config.save_item_route(
+                    store, tenant=auth.current_tenant(), author=author, form=form
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, panel="scoring"
+            )
         номера = {ключ[len("order_") :]: form[ключ] for ключ in form if ключ.startswith("order_")}
         сейчас = [код for код in form.getlist("zone") if код]
         итог = _apply(
@@ -2445,6 +2502,23 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_scoring() -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("configuration") == "1":
+            from .methodology_config import save, scoring_patch
+
+            result = _apply(
+                conf,
+                lambda store, author: save(
+                    store,
+                    tenant=auth.current_tenant(),
+                    author=author,
+                    patch=scoring_patch(form),
+                    expected_version=form.get("expected_version", ""),
+                    note=form.get("note"),
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, panel="scoring"
+            )
         итог = _apply(
             conf,
             lambda store, автор: method.set_scoring(
@@ -3061,6 +3135,7 @@ def _render_methodology(
         plain=mview.plain_question,
         selected=выбран,
         card=карточка,
+        config_editor=methodology_config.view(состав.rates, состав.items, lang),
         technical_points=technical_points,
         important=method.load_important(склад, version=состав.version)
         if панель == "important"
@@ -3068,6 +3143,9 @@ def _render_methodology(
         usage=сводка,
         changes=разница,
         route_zones=обход,
+        route_items=method.load_route(
+            склад, tenant=auth.current_tenant(), version=состав.version
+        ).get("items", []),
         zone_card=зона,
         zone_items=dict(mview.zone_options(состав.items, состав.zones)).get(открыта_зона, 0),
         # Форма нового пункта — только там, где запись пройдёт (эталон у партнёра — нет).

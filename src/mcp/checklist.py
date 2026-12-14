@@ -87,6 +87,7 @@ from .checklist_layout import (
     DEFAULT_CODE,
     DEFAULT_NAMES,
     DEFAULT_SPACE,
+    DRAFT,
     IN_LOG,
     JOURNAL_FILE,
     TMP_DIR,
@@ -1263,7 +1264,21 @@ def _publish(store: Store, *, tenant: str, version: str) -> dict[str, object]:
             refusal="bot_cannot_see_store",
             params={"link": CURRENT_LINK},
         )
+    card = read_meta(store)
+    if card is not None and card.state == DRAFT:
+        from src.domain.checklist_store import count_violations
+
+        if count_violations(цель) == 0:
+            raise ChecklistError(
+                "An empty checklist cannot be opened for inspections",
+                refusal="no_violation_items",
+                params={"code": store.code},
+            )
     _point_at(store, цель.name)
+    if card is not None and card.state == DRAFT:
+        from dataclasses import replace
+
+        write_meta(store, replace(card, state=ACTIVE, in_bot=True))
     _journal(
         store,
         {

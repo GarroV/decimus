@@ -331,6 +331,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_batch_letter.py` | Тексты общего письма по нескольким проверкам (D739): кнопка, выбор, окно, отказы правила |
 | `src/web/texts_clients.py` | Клиентские оценки: язык интерфейса не меняет источник и вес данных |
 | `src/web/texts_connections.py` | Тексты вкладки «Подключения» экрана «Пользователи» (D425, #568) |
+| `src/web/texts_constructor.py` | Human-facing constructor labels; configuration and language lists are data |
 | `src/web/texts_country.py` | Тексты экрана «Страны» (D467, D504, D536): колонка, шапка, плитки, пиццерии, панели |
 | `src/web/texts_country_contacts.py` | Country contact directory and read-only references (D690) |
 | `src/web/texts_demo.py` | Тексты открытого демо и лендинга (D524): выбор роли, плашка, посадочная страница |
@@ -437,7 +438,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/inspections/` | 17 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+9) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
-| `src/web/templates/methodology/` | 7 | _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, unset.html |
+| `src/web/templates/methodology/` | 9 | _configuration.html, _fields.html, _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, … (+1) |
 | `src/web/templates/oauth/` | 2 | consent.html, refused.html |
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |
@@ -790,6 +791,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/mcp/business_read.py` | Продажи и месячное «Качество» через MCP: общий расчёт с вебом, только чтение |
 | `src/mcp/catalogue.py` | Каталог инструментов MCP: чем агент партнёра может спросить у базы проверок и чем поправить |
 | `src/mcp/checklist.py` | Хранилище версий методики: правка через агента идёт в новую версию, а не поверх боевой |
+| `src/mcp/checklist_config.py` | Versioned configuration edits shared by the human constructor and MCP |
 | `src/mcp/checklist_layout.py` | Раскладка хранилища методик: пространство, чек-лист, издания |
 | `src/mcp/checklist_source.py` | Исходник эталона для того, кого по нему проверяют (T315, D132) |
 | `src/mcp/checklist_tools.py` | Инструменты методики: что агент может прочитать и изменить в чек-листе |

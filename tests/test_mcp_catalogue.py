@@ -84,6 +84,7 @@ from src.mcp.catalogue import (
     "set_route",
     "scoring",
     "set_scoring",
+    "configure_checklist",
     "publish_checklist_version",
     "photo_cues",
     "add_photo_cue",
@@ -269,7 +270,7 @@ def test_каталог_содержит_ровно_восемьдесят_ин�
         ИМЕНА_ИНСТРУМЕНТОВ,
         {spec.name for spec in TOOLS},
     )
-    assert len(TOOLS) == 85
+    assert len(TOOLS) == 86
 
 
 def test_ни_одна_схема_не_объявляет_tenant() -> None:
@@ -471,7 +472,7 @@ def test_as_list_отдаёт_ровно_четыре_нужных_ключа_н
     """Протокол MCP `tools/list` ждёт camelCase `inputSchema` — лишний ключ
     или `input_schema` вместо него не разберёт клиент на другой стороне."""
     перечень = as_list()
-    assert len(перечень) == 85
+    assert len(перечень) == 86
     for запись in перечень:
         assert set(запись) == {"name", "description", "inputSchema", "annotations"}
 
