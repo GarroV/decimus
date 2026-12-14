@@ -57,7 +57,7 @@
 | Админка | `https://<ORIGIN_HOST>` → `web:8267` |
 | MCP | `https://<MCP_ORIGIN_HOST>` → `mcp:8265` |
 | Каталог | `/srv/decimus` (клон репозитория, ветка `main`) |
-| Последний выпуск | [Второй чек-лист и обновления при входе](operations/2026-12-14-methodology-rollout.md#публикация) |
+| Последний выпуск | [Новая оценка и фотофиксация](operations/2026-12-14-methodology-rollout.md#выпуск-d813) |
 | Окружение | `/srv/decimus/.env`, права `600`; ключи — [`.env.example`](../.env.example) |
 | Методика | `/srv/decimus/data` (bind только на чтение, `AUDIT_DATA_DIR`) |
 | Проект compose | `decimus` → сеть `decimus_default`, тома `decimus_pgdata`, `decimus_state`, `decimus_frames`, `decimus_methodology` |
