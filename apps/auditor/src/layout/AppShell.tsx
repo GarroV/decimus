@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { LANGS, useI18n } from "../i18n";
 import { useSession } from "../session/SessionProvider";
 import { standApi } from "../api/stand";
-import { nativeAction, saveWorkingLanguage } from "../shared/miniHost";
+import { nativeAction, saveWorkingLanguage, technicalChecksAvailable } from "../shared/miniHost";
 import { Button } from "../shared/ui";
 import { PhoneFrame } from "./PhoneFrame";
 import markUrl from "../../../../src/web/static/mark-small.svg?url";
@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <nav className="absolute right-0 top-full z-50 flex w-[240px] flex-col gap-s3 rounded-control border border-line bg-surface p-s4 shadow-pop">
               {state.run && !state.run.saved ? <>
                 <Button small onClick={() => { open("information"); }}>{t("head.information")}</Button>
-                <Button small onClick={() => { open("technical"); }}>{t("head.technical")}</Button>
+                {technicalChecksAvailable() ? <Button small onClick={() => { open("technical"); }}>{t("head.technical")}</Button> : null}
                 <Button small onClick={() => { open("extras"); }}>{t("head.extras")}</Button>
                 <Button small variant="danger" onClick={cancel}>{t("head.cancel")}</Button>
               </> : null}

@@ -16,6 +16,7 @@ import type { Method } from "../domain/schemas";
 import { useI18n } from "../i18n";
 import { Button, Note } from "../shared/ui";
 import { createController, type Controller, type Snapshot } from "./controller";
+import { workingExit } from "./workingExit";
 
 type Session = Snapshot & {
   method: Method;
@@ -93,6 +94,7 @@ function Loaded({
   server: Awaited<ReturnType<typeof standApi.state>>;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const index = useMemo(() => indexCatalogue(catalogue), [catalogue]);
   const [ctrl] = useState(() =>
     createController({
@@ -109,9 +111,14 @@ function Loaded({
     setNotice(message);
   }, []);
 
-  useEffect(() => registerLegacyLeave(() => {
-    void ctrl.flush().catch(() => undefined).then(() => { returnToMiniApp(); });
-  }), [ctrl]);
+  useEffect(() => {
+    const exit = workingExit({
+      flush: () => ctrl.flush(),
+      leave: returnToMiniApp,
+      onError: (error: unknown) => { notify(error instanceof Error ? error.message : t("error.generic")); },
+    });
+    return registerLegacyLeave(() => { void exit(); });
+  }, [ctrl, notify, t]);
 
   useEffect(() => {
     const onFocus = () => {

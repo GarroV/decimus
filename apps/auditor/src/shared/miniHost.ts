@@ -9,8 +9,8 @@ export const routerBase = inMiniApp ? miniPrefix + "/app" : "/app";
 type MiniParent = Window & {
   DecimusWalk?: {
     tg?: { initData?: string };
-    app?: { returnFromPreview?: () => void; openNative?: (action: string) => Promise<void>; setUiLanguage?: (code: string) => Promise<void>; leaveWorking?: (() => void) | null };
-    state?: { data?: { lang?: string; app?: { me?: number } } };
+    app?: { returnFromPreview?: () => void | Promise<void>; openNative?: (action: string) => Promise<void>; setUiLanguage?: (code: string) => Promise<void>; leaveWorking?: (() => void) | null };
+    state?: { data?: { lang?: string; technical?: { enabled?: boolean }; app?: { me?: number } } };
   };
 };
 
@@ -29,8 +29,8 @@ export function requestHeaders(initial?: HeadersInit): Headers {
   return headers;
 }
 
-export function returnToMiniApp(): void {
-  (window.parent as MiniParent).DecimusWalk?.app?.returnFromPreview?.();
+export async function returnToMiniApp(): Promise<void> {
+  await (window.parent as MiniParent).DecimusWalk?.app?.returnFromPreview?.();
 }
 
 export async function privateFile(url: string, signal?: AbortSignal): Promise<Response> {
@@ -48,6 +48,10 @@ export async function privateFile(url: string, signal?: AbortSignal): Promise<Re
 
 export async function nativeAction(action: string): Promise<void> {
   await (window.parent as MiniParent).DecimusWalk?.app?.openNative?.(action);
+}
+
+export function technicalChecksAvailable(): boolean {
+  return inMiniApp && (window.parent as MiniParent).DecimusWalk?.state?.data?.technical?.enabled === true;
 }
 
 export function scopedStorage(storage: Storage): Storage {

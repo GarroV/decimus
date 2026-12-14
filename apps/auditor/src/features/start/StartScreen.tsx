@@ -6,7 +6,7 @@ import type { Mode } from "../../domain/schemas";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
 import { today } from "../../shared/dates";
-import { inMiniApp } from "../../shared/miniHost";
+import { inMiniApp, nativeAction } from "../../shared/miniHost";
 import { Screen } from "../../shared/Screen";
 import { Button, H1, Label, Note } from "../../shared/ui";
 import { ModeCard } from "./ModeCard";
@@ -41,7 +41,7 @@ export function StartScreen() {
     for (let attempt=0;attempt<3;attempt++) {
       try {
         await ctrl.start(input);
-        if (inMiniApp) { window.location.reload(); return; }
+        if (inMiniApp) { await nativeAction("refresh"); window.location.reload(); return; }
         void navigate("walk"); return;
       } catch(error) {
         if (error instanceof ApiError && (error.need === "replace" || error.need === "unit_new")) {

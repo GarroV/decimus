@@ -14,7 +14,6 @@ import {
 import { useI18n, type Key } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
 import { Screen, FooterHint } from "../../shared/Screen";
-import { paths } from "../../shared/paths";
 import { Button, Label, Note } from "../../shared/ui";
 import { useNav } from "../../shared/useNav";
 
@@ -27,7 +26,7 @@ const ERROR_KEY: Record<EditorError, Key> = {
 /** Карточка замечания: описание, фото, зона и пункт. Черновик карточки хранится в состоянии и переживает обновление. */
 export function EditorScreen() {
   const { t } = useI18n();
-  const { method, state, index, busy, ctrl } = useSession();
+  const { state, index, busy, ctrl } = useSession();
   const nav = useNav();
   const [error, setError] = useState<string | null>(null);
   const draft = state.draft;
@@ -55,7 +54,7 @@ export function EditorScreen() {
     };
   });
 
-  if (!draft || !run) return <Navigate to={paths.walk(method)} replace />;
+  if (!draft || !run) return <Navigate to={nav.returnTo} replace />;
 
   const save = () => {
     if (busy) return;
