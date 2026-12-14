@@ -3,7 +3,7 @@ import { inMiniApp, requestHeaders, requestPath } from "../shared/miniHost";
 // Каждый ответ проверяется схемой Zod; всё, что не прошло, — ApiError.
 import type { z } from "zod";
 import {
-  catalogueSchema, optionsSchema, zUnknownState,
+  catalogueSchema, optionsSchema, reportLanguagesSchema, zUnknownState,
   draftAckSchema,
   errorBodySchema,
   photoUploadSchema,
@@ -44,7 +44,7 @@ export type ServerRun = {
 export type ServerSnapshot = { active: ServerRun | null; history: readonly HistoryEntry[] };
 
 export type StartInput = { unit: string; date: string; auditor: string; mode: Mode;
-  checklist?: string; kind?: string; speech_lang?: string; replace?: boolean; add_unit?: boolean };
+  checklist?: string; kind?: string; speech_lang?: string; report_lang?: string; auto_accept?: boolean; replace?: boolean; add_unit?: boolean };
 export type StartedRun = { runId: string; revision: number; digest: string; state: SessionState };
 export type CalculatedRun = { score: Score; revision: number; digest: string; finished: boolean };
 
@@ -121,6 +121,8 @@ export const standApi = {
 
   legacySync: (method: Method, identity: Identity) =>
     send(base(method) + "/legacy-sync", draftAckSchema, json(identity)),
+
+  reportLanguages: (method: Method, unit: string) => send(base(method) + "/report-langs?unit=" + encodeURIComponent(unit), reportLanguagesSchema),
 
   options: (method: Method) => send(base(method) + "/options", optionsSchema),
 

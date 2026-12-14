@@ -1436,6 +1436,10 @@ TEXTS: dict[str, dict[str, str]] = {
     # оставило бы человека уверенным, что история сохранена. Причина отказа
     # (адрес базы, текст драйвера) сюда не попадает: аудитору она ничего не
     # объясняет, её место в журнале.
+    "finish.auto_accept_pending": {
+        "ru": "Отчёт сохранён. Автоматическая приёмка отложена; повторим её автоматически. Проверка пока остаётся на приёмке.",
+        "en": "The report is stored. Automatic acceptance is pending and will be retried. The inspection is still awaiting acceptance.",
+    },
     "finish.not_archived": {
         "ru": (
             "Отчёт выдан, но проверка ещё не записана в историю: база недоступна. "

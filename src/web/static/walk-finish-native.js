@@ -306,7 +306,7 @@
   function ask() {
     if (view || document.getElementById("walk-confirm")) return;
     var d = data();
-    flow = { key: d.key, run: d.run_id, fields: {}, busy: false };
+    flow = { key: d.key, run: d.run_id, fields: {}, busy: false, language: d.report_lang };
     var saved = W.local.get(key());
     if (saved && saved.run_id === flow.run && saved.fields && typeof saved.fields === "object") {
       Object.keys(saved.fields).forEach(function (code) { if (typeof saved.fields[code] === "string") flow.fields[code] = saved.fields[code]; });

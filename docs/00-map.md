@@ -856,6 +856,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/albums.py` | Склейка альбома по `media_group_id` в один материал (задача T054) |
 | `src/bot/app.py` | Сборка бота: диспетчер, роутеры, доступ, запуск (задача T050) |
 | `src/bot/auditor.py` | Имя проверяющего по Telegram ID (задача T063, решение D032) |
+| `src/bot/auto_accept.py` | Приёмка после сохранения завершённого обхода; общая для бота и мини-аппа |
 | `src/bot/calendar_loader.py` | Событие срока отчёта в календаре проверяющего — фоновая сводка (D740, D741, #1590) |
 | `src/bot/config.py` | Окружение бота: токен, кому отвечать, как запускаться |
 | `src/bot/dates.py` | Разбор даты из живой фразы аудитора — перенесён в домен (`src/domain/dates.py`) |
@@ -1156,6 +1157,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/revision.py` | Отпечаток состояния проверки: поймать правку между «увидел» и «запечатал» |
 | `src/domain/revisions.py` | Stable record identity shared by manual edits and human splits |
 | `src/domain/route.py` | Маршрут обхода: в каком порядке аудитор идёт по зонам и по пунктам внутри них |
+| `src/domain/run_options.py` | Explicit completion choices belong to one inspection and its durable snapshot |
 | `src/domain/scoring.py` | Оценка проверки |
 | `src/domain/second_factor.py` | Вторая ступень входа (D463): правила без базы и без веба |
 | `src/domain/service_keys.py` | Реестр ключей внешних сервисов, которые главный админ ставит на экране (D576, #906) |
