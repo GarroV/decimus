@@ -6,6 +6,7 @@ import { FooterHint, Screen } from "../../shared/Screen";
 import type { WalkTab } from "../../shared/paths";
 import { Button } from "../../shared/ui";
 import { useNav } from "../../shared/useNav";
+import { technicalChecksAvailable } from "../../shared/miniHost";
 import { KeyPoints } from "./KeyPoints";
 import { RecordsTab } from "./RecordsTab";
 import { Tabs } from "./Tabs";
@@ -24,9 +25,12 @@ export function WalkScreen() {
   const run = state.run;
   if (!run) return null;
   const pending = pendingPointIds(index, run).length;
+  const position = zone ? index.zoneIds.indexOf(zone) : -1;
+  const previousZone = position > 0 ? index.zoneIds[position - 1] : undefined;
+  const nextZone = position >= 0 ? index.zoneIds[position + 1] : undefined;
 
   let body;
-  if (zone) body = <ZoneView zone={zone} />;
+  if (zone) body = <ZoneView key={zone} zone={zone} />;
   else if (tab === "records") body = <RecordsTab />;
   else if (tab === "important") body = <KeyPoints />;
   else body = <WalkHome />;
@@ -37,11 +41,15 @@ export function WalkScreen() {
       <Screen
         footer={
           <>
+            {zone ? <div className="mb-s3 grid grid-cols-2 gap-s3">
+              <Button small disabled={!previousZone} onClick={() => { if (previousZone) nav.openZone(previousZone); }}>{t("zone.previous")}</Button>
+              <Button small disabled={!nextZone} onClick={() => { if (nextZone) nav.openZone(nextZone); }}>{t("zone.next")}</Button>
+            </div> : null}
             <Button variant="primary" wide onClick={nav.toReview} data-testid="to-review">
               {t("footer.toReview")}
             </Button>
             <FooterHint>
-              {pending ? t("footer.pending", { n: pending }) : t("footer.allAnswered")}
+              {pending ? t("footer.pending", { n: pending }) : t(technicalChecksAvailable() ? "footer.checkTechnical" : "footer.allAnswered")}
             </FooterHint>
           </>
         }

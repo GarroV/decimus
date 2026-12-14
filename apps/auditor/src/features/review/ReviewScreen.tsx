@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { inMiniApp, nativeAction } from "../../shared/miniHost";
+import { inMiniApp, nativeAction, technicalChecksAvailable } from "../../shared/miniHost";
 import { canCalculate, finishBlock, startClassification } from "../../domain/review";
 import { needsAnalysis, pendingPointIds, unconfirmedRecords } from "../../domain/run";
 import { useI18n, type Key } from "../../i18n";
@@ -36,6 +36,7 @@ export function ReviewScreen() {
   const calculate = () => {
     ctrl.calculate(false).catch(reportError);
   };
+  const technical = () => { void ctrl.flush().then(() => nativeAction("technical")).catch(reportError); };
   const finish = () => {
     if (inMiniApp) {
       void ctrl.calculate(false).then(() => nativeAction("finish")).catch(reportError);
@@ -108,7 +109,7 @@ export function ReviewScreen() {
         </Button>
       ) : null}
       {score && unconfirmedRecords(run).length === 0 ? <ScoreCard score={score} /> : null}
-
+      {technicalChecksAvailable() ? <Button wide onClick={technical}>{t("head.technical")}</Button> : null}
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { matchesQuery, pointsInZone } from "../../domain/catalogue";
+import { answerOf } from "../../domain/run";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
 import { Button, Card, H1, Sub } from "../../shared/ui";
@@ -9,10 +10,11 @@ import { RecordCard } from "./RecordCard";
 
 /** Зона: в чек-листе — её пункты с поиском, в свободном режиме — наблюдения этой зоны. */
 export function ZoneView({ zone }: { zone: string }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { state, index } = useSession();
   const nav = useNav();
   const [query, setQuery] = useState("");
+  const [unansweredOnly, setUnansweredOnly] = useState(true);
   const run = state.run;
   if (!run) return null;
   const title = index.catalogue.zones[zone] ?? zone;
@@ -53,13 +55,23 @@ export function ZoneView({ zone }: { zone: string }) {
   }
 
   const rows = pointsInZone(index, zone);
-  const visible = rows.filter((p) => matchesQuery(p, query));
+  const unanswered = rows.filter((p) => !answerOf(run, p.id));
+  const visible = (unansweredOnly ? unanswered : rows).filter((p) => matchesQuery(p, query));
+  const number = new Intl.NumberFormat(lang);
   return (
     <>
       {back}
       <div>
         <H1>{title}</H1>
         <Sub>{t("zone.subTrue")}</Sub>
+      </div>
+      <div className="flex flex-wrap gap-s3" role="group" aria-label={t("zone.filter")}>
+        <Button small aria-pressed={unansweredOnly} variant={unansweredOnly ? "primary" : "default"} onClick={() => { setUnansweredOnly(true); }}>
+          {t("zone.unanswered", { n: number.format(unanswered.length) })}
+        </Button>
+        <Button small aria-pressed={!unansweredOnly} variant={unansweredOnly ? "default" : "primary"} onClick={() => { setUnansweredOnly(false); }}>
+          {t("zone.all", { n: number.format(rows.length) })}
+        </Button>
       </div>
       <div>
         <label className="field-label" htmlFor="zone-search">
@@ -80,7 +92,7 @@ export function ZoneView({ zone }: { zone: string }) {
         {visible.length ? (
           visible.map((p) => <PointRow key={p.id} point={p} />)
         ) : (
-          <p className="p-s7 text-ink-2">{t("zone.noMatch")}</p>
+          <p className="p-s7 text-ink-2" role="status">{t(unansweredOnly && !unanswered.length && !query.trim() ? "zone.complete" : "zone.noMatch")}</p>
         )}
       </Card>
     </>
