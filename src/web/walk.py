@@ -266,8 +266,8 @@ def build_walk(
                     )
                 )
         indexed = {row["code"]: row for row in item_rows}
-        for zone in by_zone.values():
-            for row in zone.get("unseen", []):
+        for zone_payload in by_zone.values():
+            for row in zone_payload.get("unseen", []):
                 row.update(
                     {key: indexed[row["code"]][key] for key in ("observed_zones", "applicability")}
                 )
