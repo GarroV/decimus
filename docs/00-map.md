@@ -136,7 +136,7 @@ Flask-приложение управляющей компании и партн
 Страница = модуль с маршрутами (`install` или `_register_*` в `app.py`) + шаблон в
 `src/web/templates/<раздел>/` + тексты в `texts_<раздел>.py`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_history,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/action_plans.py` | Экшн-планы в вебе: вкладка «Экшн-планы» раздела «Действия» (волна 2, D263–D274, D526) |
@@ -192,9 +192,10 @@ Flask-приложение управляющей компании и партн
 | `src/web/proofread.py` | «Добавить нарушение» на вычитке: подбор пункта по словам и кадрам (D535) |
 | `src/web/quality_cells.py` | Ячейки таблицы «Качества»: текст значения, движение к прошлому месяцу, подсветка |
 | `src/web/quality_evidence.py` | Пояснение качества: исходные метрики, охват, история и параметры действующего расчёта |
+| `src/web/quality_history.py` | Помесячная динамика метрик качества: отложенное чтение в охвате пользователя |
 | `src/web/quality_inputs.py` | Ручные месячные оценки на странице «Качество», с правом управления рейтингами |
 | `src/web/quality_page.py` | Экран «Качество»: рабочая страница здоровья по странам и пиццериям за период |
-| `src/web/quality_visuals.py` | Три представления качества: готовые оценки и предварительные визуальные ориентиры |
+| `src/web/quality_visuals.py` | Представления качества: готовые оценки и предварительные визуальные ориентиры |
 | `src/web/ratings.py` | Раздел «Рейтинги» (спека 2026-10-08) и подраздел «Загрузки» |
 | `src/web/ratings_calendar.py` | Период раздела «Рейтинги»: «‹ 2026 Q3 ›», по щелчку — календарь «с — по» |
 | `src/web/ratings_freshness.py` | Таблица свежести под значком «?» у заголовка «Рейтингов» (D659) |
@@ -232,7 +233,7 @@ Flask-приложение управляющей компании и партн
 «Подключения» (состояние подключений, D638) и «Ключи и API» (ключи сервисов и ключи API, D650), подключение
 Claude входом через сайт (OAuth).
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/access_policy.py` | Кто кого ведёт на экране «Пользователи» (#585, D362, D364) — одно правило на экран |
@@ -269,6 +270,7 @@ Claude входом через сайт (OAuth).
 | `src/web/peek.py` | Переключатель пространств главного админа: дверь и заслон «только просмотр» (D726) |
 | `src/web/people.py` | Правка человека на вкладке «Пользователи»: роль и почта входа через Google (#399) |
 | `src/web/photo_upload.py` | Загрузка кадров к черновику загрузки проверки по подписанному адресу (мимо Claude) |
+| `src/web/product_updates.py` | Account-bound release cards, explicit read receipts and release history |
 | `src/web/profile.py` | Свой пароль с экрана (#324): что форма пропускает к базе и что отвечает |
 | `src/web/prove_return.py` | Возврат после подтверждения второго шага: куда вести и что принимать (D670) |
 | `src/web/proxy.py` | Что сказать `waitress` про звенья перед нами — и кому из соседей верить |
@@ -397,6 +399,7 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_log_view.py` | Журнал обхода на карточке проверки (D710): шаги человеческими словами |
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
+| `src/web/walk_preview.py` | HQ membership and passwordless launch of the isolated auditor UI preview |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
 | `src/web/walk_rate.py` | Предел частоты запросов мини-аппа обхода по чату (#529, #710) |
 | `src/web/walk_search_tags.py` | Semantic search shortcuts: edition data selects codes; no class or model decisions |
@@ -407,6 +410,7 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_technical.py` | Authenticated acknowledgement of technical checkpoints in the current walk |
 | `src/web/walk_translate.py` | Мини-апп обхода: перевод свободного текста на другой язык (D394) — `POST /tg/walk/translate` |
 | `src/web/walk_unseen.py` | Мини-апп обхода: «Ещё не смотрели» — пункты зоны, по которым записи пока нет (#837, D492b) |
+| `src/web/walk_updates.py` | Signed Telegram adapter for account-bound product update receipts |
 | `src/web/walk_voice.py` | Мини-апп обхода: голос → текст в поле (D652) — `POST /tg/walk/transcribe` |
 | `src/web/walk_write.py` | Запись из мини-аппа обхода (D312): кадр, нарушение, замер, рекомендация, сведения о визите |
 | `src/web/walk_write_timing.py` | Numeric-only, request-local HTTP write timing, including early/raised refusals |
@@ -422,7 +426,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/templates -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/templates/` | 29 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _inspections_branch.html, _langpick.html, _login_lang.html, … (+21) |
+| `src/web/templates/` | 31 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _inspections_branch.html, _langpick.html, _login_lang.html, … (+23) |
 | `src/web/templates/actions/` | 11 | _columns.html, _list_plans.html, _list_rx.html, _panel_fragment.html, _panel_plan.html, _panel_rx.html, _plan_file.html, _plan_rows.html, … (+3) |
 | `src/web/templates/administration/` | 17 | _content_editor.html, _coverage.html, _health.html, _nav.html, _parts.html, _ratings_aggregators.html, aggregators.html, connections.html, … (+9) |
 | `src/web/templates/calendar/` | 2 | _trip.html, index.html |
@@ -437,7 +441,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |
 | `src/web/templates/prescriptions/` | 1 | not_found.html |
-| `src/web/templates/quality/` | 9 | _comparison.html, _evidence.html, _manual.html, _map.html, _map_point.html, _overview.html, _visual.html, _visual_parts.html, … (+1) |
+| `src/web/templates/quality/` | 9 | _comparison.html, _evidence.html, _manual.html, _map.html, _metrics.html, _overview.html, _visual.html, _visual_parts.html, … (+1) |
 | `src/web/templates/ratings/` | 17 | _country_picker.html, _macros.html, _period.html, _period_tiles.html, _s_agg.html, _s_clients.html, _s_compare.html, _s_maps.html, … (+9) |
 | `src/web/templates/settings/` | 5 | _ai.html, confirm.html, continue.html, index.html, security.html |
 | `src/web/templates/training/` | 1 | index.html |
@@ -449,7 +453,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 103 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+95) |
+| `src/web/static/` | 106 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+98) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -766,6 +770,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0146_history_no_score.sql` | D794: историческая проверка без оценки — визит был, а в старом отчёте нет процента (только текст замечаний, таблица без итога, пустая строка с датой, письмо без балла) |
 | `0147_technical_review_freeze.sql` | The acceptance role already updates the review status; grant only this snapshot column |
 | `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
+| `0150_product_updates.sql` | simultaneous first-page requests |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1094,6 +1099,7 @@ Telegram, ни HTTP, ни SQL.
 | Файл | Что делает |
 |---|---|
 | `src/domain/action_plan_rule.py` | Запрос плана по счётчикам движка: любое нарушение D1/D2/D3, независимо от оценки |
+| `src/domain/assessment_scope.py` | Pinned assessment presentation mode; scoring remains exclusively in the engine |
 | `src/domain/auditor_name.py` | Написание имени проверяющего: латиницей, одно место для всех (D644) |
 | `src/domain/auditor_preview.py` | Short-lived HQ preview tickets; no Telegram credentials cross the preview boundary |
 | `src/domain/bot_checklists.py` | Чек-листы, по которым аудитор может начать проверку в боте (волна 3, D221) |
@@ -1139,6 +1145,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/permissions.py` | Матрица «роль × действие» и проверка `can` — единственное место, где решается, что роли можно (D408; роли — D440, D420, D429; партнёр — D341, D346, D367) |
 | `src/domain/photo_upload_link.py` | Адрес загрузки кадров к черновику загрузки проверки: подписанный токен без срока |
 | `src/domain/plan_due.py` | Срок ответа партнёра планом исправлений — один на письмо, бот и веб (D617) |
+| `src/domain/product_updates.py` | Published product releases: stable ids and translated content, no build-SHA releases |
 | `src/domain/public_urls.py` | Публичные адреса админки и MCP — для подключения Claude через OAuth (D417) |
 | `src/domain/quality.py` | Расчёты страницы «Качество» (docs/21-quality.md): средние КР, карт и агрегаторов, доли заказов, веса и итоговый рейтинг по методике аналитика (D719) |
 | `src/domain/quality_manual.py` | Проверка месячного наблюдения агрегатора до записи в базу |
@@ -1156,6 +1163,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/split.py` | Human-confirmed split, staged through the existing engine and committed once |
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |
+| `src/domain/technical_policy.py` | Reviewed completion policies shared by live and stored technical snapshots |
 | `src/domain/tenants.py` | Код тенанта управляющей компании и перевод старого кода (D234, #439) |
 | `src/domain/timing.py` | Server visit timestamps; elapsed time is derived once from the primary pair |
 | `src/domain/training_metrics.py` | Метрики экрана «Обучение» — определения в одном месте (D574, D575, #906; docs/20-training.md) |
@@ -1254,7 +1262,7 @@ Telegram, ни HTTP, ни SQL.
 |---|---|
 | `engine/audit.py` | Движок проверки пиццерии: чек-лист, фиксация нарушений, расчёт оценки |
 | `engine/manage.py` | Правка самого чек-листа: добавить, убрать, изменить вопрос; импорт из xlsx-шаблона IMF |
-| `engine/process_score.py` | Opt-in process proposal for the isolated methodology comparison stand |
+| `engine/process_score.py` | Opt-in process budgets and one scored unit per checklist item (T375) |
 | `engine/report.py` | Собирает итоговый PDF-отчёт и черновик письма партнёру из inspection.json |
 | `engine/technical_report.py` | Technical evidence appendix from the frozen inspection input, without scoring |
 <!-- map:end -->
@@ -1279,6 +1287,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/fastpath_measure.py` | T113, T125: доля срабатываний быстрого пути — так, как его зовёт живой бот |
 | `tools/gen_map.py` | Карта кода: перегенерация таблиц в docs/ между маркерами (`make map`, #731) |
 | `tools/image_preflight.py` | Check copied source readability and application imports under the runtime UID |
+| `tools/import_checklist_bundle.py` | Validate and install a separate checklist bundle without changing the production default |
 | `tools/inspection_release_smoke.py` | Живой смоук перед выездами: демо-вход и экраны, публичные двери прода |
 | `tools/landing_shots.py` | Снимки живых экранов для посадочной страницы (D545) — одной командой |
 | `tools/loadcheck.py` | Замер потолка нагрузки: сколько одновременных проверок продукт держит |

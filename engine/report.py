@@ -33,6 +33,13 @@ REPORT_DIR_NAME = "reports"
 
 T = {
     "ru": {
+        'process_method': 'Пункт учитывается один раз за проверку по наибольшему подтверждённому классу во всех местах. D1: {d1} п.п.; D2: {d2} п.п.; подтверждённый повтор: ×{repeat}. D3 обнуляет только процесс. Потеря ограничена весом процесса; буква зависит только от итогового процента. Все наблюдения сохранены ниже.',
+        'item_deductions': 'Вычеты по пунктам',
+        'places': 'Места наблюдений',
+        'same_item': 'учтено вместе с наблюдением №{n}; дополнительного вычета нет',
+        'process_zeroed': 'вычета нет: процесс обнулён D3',
+        'process_cap': 'вычет ограничен весом процесса',
+        'process_zone_note': 'Зоны показывают места наблюдений и не имеют отдельного бюджета. Счётчики ниже относятся к наблюдениям; сводка — к уникальным пунктам.',
         "title": "Отчёт о проверке пиццерии", "unit": "Пиццерия", "city": "Город",
         "partner": "Партнёр", "auditor": "Аудитор", "type": "Вид проверки", "date": "Дата проверки",
         "time": "Время проверки", "started": "начало",
@@ -66,6 +73,13 @@ T = {
         "no_photo": "Без фотофиксации",
     },
     "en": {
+        'process_method': 'Each item is scored once per audit using the highest confirmed class across all locations. D1: {d1} pp; D2: {d2} pp; confirmed repeat: ×{repeat}. D3 zeros only its process. Loss is capped at the process weight; the grade depends only on the final percentage. All observations are retained below.',
+        'item_deductions': 'Deductions by item',
+        'places': 'Observation locations',
+        'same_item': 'included with observation #{n}; no additional deduction',
+        'process_zeroed': 'no deduction: process zeroed by D3',
+        'process_cap': 'deduction capped at process weight',
+        'process_zone_note': 'Zones show observation locations and have no separate budget. Counts below refer to observations; the summary counts unique items.',
         "title": "Pizzeria inspection report", "unit": "Store", "city": "City",
         "partner": "Partner", "auditor": "Auditor", "type": "Inspection type", "date": "Inspection date",
         "time": "Inspection time", "started": "started",
@@ -99,6 +113,13 @@ T = {
         "no_photo": "No photo taken",
     },
     "tr": {
+        'process_method': 'Her madde, tüm konumlardaki en yüksek onaylanmış sınıfıyla denetim başına bir kez puanlanır. D1: {d1} puan; D2: {d2} puan; onaylanmış tekrar: ×{repeat}. D3 yalnızca ilgili süreci sıfırlar. Kayıp süreç ağırlığıyla sınırlıdır; not yalnızca sonuç yüzdesine bağlıdır. Tüm gözlemler aşağıda korunur.',
+        'item_deductions': 'Madde bazında kesintiler',
+        'places': 'Gözlem konumları',
+        'same_item': '#{n} numaralı gözlemle birlikte hesaplandı; ek kesinti yok',
+        'process_zeroed': 'kesinti yok: süreç D3 nedeniyle sıfırlandı',
+        'process_cap': 'kesinti süreç ağırlığıyla sınırlandı',
+        'process_zone_note': 'Bölgeler gözlem konumlarını gösterir ve ayrı puan bütçesi taşımaz. Aşağıdaki sayılar gözlemleri, özet ise benzersiz maddeleri sayar.',
         "title": "Pizzacı denetim raporu", "unit": "Pizzacı", "city": "Şehir",
         "partner": "Ortak", "auditor": "Denetçi", "type": "Denetim türü", "date": "Denetim tarihi",
         "time": "Denetim saati", "started": "başlangıç",
@@ -490,13 +511,14 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
         h.append("</div>")
 
     c = res["counts"]
+    process_model = bool(res.get("scoring_model"))
     cfg = load_cfg()
     h.append(f"<h2>{esc(t['summary'])}</h2>")
     h.append(f'<table class="d"><tr><th>{esc(t["crit"])}</th><th>{esc(t["count"])}</th><th>{esc(t["cost"])}</th></tr>')
     for lv in ("D1", "D2", "D3"):
         if lv == "D3":
             cost = "-" if not c["D3"] else ", ".join(
-                f"{z[nk]} → 0" for z in res["zones"].values() if z["zeroed"])
+                f"{z[nk]} → 0" for z in (res["by_process"] if process_model else res["zones"]).values() if z["zeroed"])
         else:
             actual = sum(x["cost"] for x in res["findings"] if x["level"] == lv)
             cost = f"−{actual:g}%" if c[lv] else "—"
@@ -508,7 +530,9 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
     # шкале, что и у зон, и сумма по столбцу равна общему вычету.
     h.append(f"<h2>{esc(t['processes'])}</h2>")
     h.append(f'<table class="d"><tr><th>{esc(t["process"])}</th>'
-             f'<th>D1</th><th>D2</th><th>D3</th><th>{esc(t["lost"])}</th></tr>')
+             f'<th>D1</th><th>D2</th><th>D3</th><th>{esc(t["lost"])}</th>'
+             + (f'<th>{esc(t["share"])}</th><th>{esc(t["left"])}</th>' if process_model else "")
+             + "</tr>")
     procs = sorted(res["by_process"].items(), key=lambda kv: (-kv[1]["loss"], kv[1][nk]))
     for _code, pr in procs:
         # Прочерк — только у процесса, которому нечему быть нарушением
@@ -517,18 +541,40 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
         lost = f'{pr["loss"]:g}%' if pr.get("scored", True) else "—"
         h.append(f'<tr><td>{esc(pr[nk])}</td>'
                  f'<td class="n">{pr["D1"] or ""}</td><td class="n">{pr["D2"] or ""}</td>'
-                 f'<td class="n">{pr["D3"] or ""}</td><td class="n">{lost}</td></tr>')
+                 f'<td class="n">{pr["D3"] or ""}</td><td class="n">{lost}</td>'
+                 + (f'<td class="n">{pr["weight"]:g}%</td><td class="n">{pr["score"]:g}%</td>'
+                    if process_model and pr["scored"] else "<td>—</td><td>—</td>"
+                    if process_model else "") + "</tr>")
     h.append("</table>")
+
+    if process_model:
+        h.append(f"<h2>{esc(t['item_deductions'])}</h2>")
+        h.append(f'<table class="d"><tr><th>{esc(t["process"])}</th>'
+                 f'<th>{esc(t["crit"])}</th><th>{esc(t["places"])}</th>'
+                 f'<th>{esc(t["cost"])}</th></tr>')
+        scored_items = {f["qid"]: f for f in res["findings"]}
+        for line in res["breakdown"]["lines"]:
+            places = ", ".join(res["zones"][z][nk] for z in line["zones"])
+            note = t.get(line["loss_reason"], "")
+            if line["repeat"] and line["level"] != "D3":
+                note = f"{t['repeat']} · {note}" if note else t["repeat"]
+            h.append(f'<tr><td>{esc(item_title(scored_items[line["qid"]], qk))}</td>'
+                     f'<td>{esc(line["level"])}</td><td>{esc(places)}</td>'
+                     f'<td>−{line["loss"]:g}% {esc(note)}</td></tr>')
+        h.append('</table>')
+        h.append(f'<p class="note">{esc(t["process_zone_note"])}</p>')
 
     h.append(f"<h2>{esc(t['zones'])}</h2>")
     h.append(f'<table class="d"><tr><th>{esc(t["zone"])}</th>'
-             f'<th>D1</th><th>D2</th><th>D3</th><th>{esc(t["lost"])}</th><th>{esc(t["left"])}</th></tr>')
+             f'<th>D1</th><th>D2</th><th>D3</th>'
+             + ("" if process_model else f'<th>{esc(t["lost"])}</th><th>{esc(t["left"])}</th>') + "</tr>")
     for code, z in res["zones"].items():
         cls = ' class="z0"' if z["zeroed"] else ""
         h.append(f'<tr{cls}><td>{esc(z[nk])}</td>'
                  f'<td class="n">{z["D1"] or ""}</td><td class="n">{z["D2"] or ""}</td>'
-                 f'<td class="n">{z["D3"] or ""}</td><td class="n">{z["loss"]:g}%</td>'
-                 f'<td class="n">{z.get("score", 0):g}%</td></tr>')
+                 f'<td class="n">{z["D3"] or ""}</td>'
+                 + ("" if process_model else f'<td class="n">{z["loss"]:g}%</td>'
+                    f'<td class="n">{z.get("score", 0):g}%</td>') + "</tr>")
     h.append("</table>")
 
     h.append(f"<h2 class=\"sec-findings\">{esc(t['findings'])}</h2>")
@@ -547,7 +593,7 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
     for f in fs + advice:
         by_zone.setdefault(f[zk], []).append(f)
     for zname, lst in by_zone.items():
-        zeroed = any(x["level"] == "D3" for x in lst)
+        zeroed = not process_model and any(x["level"] == "D3" for x in lst)
         suffix = f" — {t['zeroed']}" if zeroed else ""
         h.append(f'<div class="zh">{esc(zname)}{esc(suffix)}</div>')
         for f in sorted(lst, key=lambda x: (order.get(x["level"], 9), x["n"])):
@@ -555,11 +601,14 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
                 h.extend(advice_html(f, t, qk, src))
                 continue
             nc = "" if f["counted"] or f["level"] == "D3" else f' · {t["not_counted"]}'
+            if process_model:
+                reason = f.get("loss_reason", "")
+                nc = f' · {t[reason].format(n=f.get("collapsed_into"))}' if reason in t else ""
             # Повтор назван у самой записи, а не только в разделе методики:
             # партнёр сверяет цену по строке, и вычет, выросший вдвое без
             # объяснения рядом, читается как ошибка расчёта (#359). У записи,
             # не попавшей в цену, пометка молчит — удваивать там нечего.
-            if f.get("repeat") and f["counted"] and f["level"] != "D3":
+            if f.get("score_repeat", f.get("repeat")) and f["counted"] and f["level"] != "D3":
                 nc += f' · {t["repeat"]}'
             h.append(f'<div class="f" id="finding-{f["n"]}">')
             h.append(f'<div class="h"><span class="badge {f["level"]}">{f["level"]}</span> '
@@ -650,7 +699,8 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
                            {code: z.get(nk) or z.get("name_ru") or code
                             for code, z in res["zones"].items()}))
     h.append(f'<div class="note"><b>{esc(t["method"])}.</b> '
-             + esc(t["method_text"].format(d1=cfg["penalty"]["D1"], d2=cfg["penalty"]["D2"])) + "</div>")
+             + esc(t["process_method" if process_model else "method_text"].format(
+                 d1=cfg["penalty"]["D1"], d2=cfg["penalty"]["D2"], repeat=cfg.get("repeat_multiplier", 1))) + "</div>")
     return "<html><head><meta charset='utf-8'/></head><body>" + "".join(h) + "</body></html>"
 
 
@@ -930,6 +980,8 @@ def summary_lines(res, lang, clean):
     zk = f"zone_name_{lang}"
     qk = f"question_{lang}"
     lines = [LETTER_COUNTS[lang].format(d1=c["D1"], d2=c["D2"], d3=c["D3"])]
+    if res.get("scoring_model"):
+        lines.append(T[lang]["process_zone_note"])
     shown = ("D1", "D2", "D3")
     by_zone = {}
     for f in res["findings"]:

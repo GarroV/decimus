@@ -98,6 +98,7 @@ from . import (
     peek,
     photo_upload,
     prescriptions,
+    product_updates,
     proofread,
     prove_return,
     quality_page,
@@ -282,6 +283,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     users_screen.install(app, conf)
     settings_screen.install(app, conf)
     notifications.install(app, conf)
+    product_updates.install(app, conf)
     security_screen.install(app, conf)
     prescriptions.install(app, conf)
     osb.install(app, conf)
@@ -2113,7 +2115,8 @@ def _card_context(
             detail.inspection, accepted_by=actor_labels.actor_label(detail.inspection.accepted_by)
         ),
         zones=zone_lines,
-        grade_explain=grade_explain.build(detail, lang),
+        grade_explain=grade_explain.build(detail, lang, item_name=метка_пункта),
+        processes=view.process_lines(detail.by_process, lang),
         loss_zones=view.loss_zones(zone_lines),
         counts=view.count_lines(detail.counts),
         # Перечень допустимых классов убран из вопроса; класс записи показан отдельно.

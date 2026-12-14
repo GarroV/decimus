@@ -197,7 +197,10 @@
     {% endif %}
     <span class="find-row__num">{{ finding.n }}</span>
     <span class="find-row__main">
-      {% if can_proof and not informational %}<span class="find-row__title">{{ c.plain(pick.question) if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) }}</span>{% endif %}
+      {% if can_proof and not informational %}
+      {% set requirement = c.plain(pick.question) if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) %}
+      <span class="find-row__title">{{ t('card.processes.requirement', text=requirement) if c.processes else requirement }}</span>
+      {% endif %}
       {% if informational or not can_proof or not shots %}<span class="find-row__text" lang="{{ finding.lang }}">{{ finding.text or '—' }}</span>{% endif %}
       <span class="find-row__meta">
         {% if finding.repeat and not informational %}<b class="find-row__repeat" title="{{ t('card.findings.repeat_hint') }}">{{ t('card.findings.repeat') }}</b> · {% endif %}
@@ -282,13 +285,27 @@
      D401): строки с нулями растягивали блок ни о чём. Числа — записанные, ни
      одно не пересчитано. У исторической разбивки по зонам нет (D332) —
      блока тоже нет, а не «потеряно 0». #}
-  {% if not head.is_legacy %}
+  {% if not head.is_legacy and (not c.zones or c.processes or c.zones|selectattr('scored')|list) %}
   <section class="ov-card ov-card--wide">
     <div class="ov-card__head">
-      <div class="ov-card__title">{{ t('card.zones.title') }}</div>
+      <div class="ov-card__title">{{ t('card.processes.title') if c.processes else t('card.zones.title') }}</div>
       {% if loss_zones %}<div class="ov-card__count">{{ t('card.zones.total', loss=detail.deductions) }}</div>{% endif %}
     </div>
-    <div class="ov-card__body">{{ loss_zone_list(c) }}</div>
+    <div class="ov-card__body">
+      {% if c.processes %}
+      <ul class="zlist zlist--processes">
+        {% for process in c.processes %}
+        <li class="{% if process.zeroed %}is-zeroed{% endif %}">
+          <span class="zlist__name">{{ process.name }}{% if process.zeroed %} · {{ t('card.processes.zeroed') }}{% endif %}</span>
+          <span class="zlist__value">
+            <span class="mono">{{ t('card.processes.remaining', score=process.score, weight=process.weight) }}</span>
+            <small class="zlist__deduction">{{ t('card.processes.loss', loss=process.loss) }}</small>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ loss_zone_list(c) }}{% endif %}
+    </div>
   </section>
   {% endif %}
 

@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
@@ -151,6 +152,7 @@ OPEN_ENDPOINTS = frozenset(
         "settings_lang",
         "notifications_read",
         "notifications_read_all",
+        "product_updates_read",
         "country_filter",
         # Онбординг (D756): в демо пометка тура лежит в куке браузера, а не в общей учётке.
         "settings_onboarding",
@@ -248,6 +250,43 @@ def install(
 
     if not conf.demo:
         return
+
+    if conf.demo_auto_role:
+
+        @app.after_request
+        def _open_preview(response: Response) -> Response:
+            """An anonymous GET enters the seeded demo role and keeps its destination."""
+            if request.method != "GET":
+                return response
+            entry = request.endpoint in {"login", "landing", "demo_pick"}
+            if request.endpoint == "demo_pick" and request.args.get("roles") == "1":
+                return response
+            destination = urlsplit(response.headers.get("Location", "")).path
+            to_login = response.status_code in {301, 302, 303, 307, 308} and destination in {
+                url_for("login"),
+                url_for("landing"),
+            }
+            if not entry and not to_login:
+                return response
+            role = demo_role(conf.demo_auto_role or "")
+            account = find_by_login(role.login) if role else None
+            if role is None or account is None or account.tenant != role.tenant:
+                return app.make_response(
+                    (
+                        render_template(
+                            "demo/pick.html", roles=DEMO_ROLES, not_ready=True, walk_href=None
+                        ),
+                        503,
+                    )
+                )
+            ip, browser = web_journal.login_origin(conf)
+            session = open_session(account, ip=ip, user_agent=browser, step_waived=True)
+            target = (
+                url_for("quality")
+                if entry or request.endpoint == "home"
+                else (request.script_root + request.full_path.rstrip("?"))
+            )
+            return remember(redirect(target), session)
 
     @app.before_request
     def _в_демо_выключено() -> tuple[str, int] | None:

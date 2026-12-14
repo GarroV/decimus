@@ -90,6 +90,7 @@ class ZoneLine:
     #: считает ничего вовсе — иначе туда однажды переедет и арифметика
     #: оценки.
     fill: float = 0.0
+    scored: bool = True
 
 
 def _fill(loss: Any, share: Any) -> float:
@@ -128,6 +129,7 @@ def zone_lines(by_zone: dict[str, Any], lang: str) -> tuple[ZoneLine, ...]:
                 left=_as_text(zone.get("left")),
                 zeroed=bool(zone.get("zeroed", False)),
                 fill=_fill(zone.get("loss"), zone.get("share")),
+                scored=zone.get("scored") is not False,
             )
         )
     return tuple(lines)
@@ -148,7 +150,37 @@ def loss_zones(lines: tuple[ZoneLine, ...]) -> tuple[ZoneLine, ...]:
     говорит, а список из всех зон растягивал блок ради нулей. Числа не
     трогаются — отбирается и упорядочивается, а не считается.
     """
-    return tuple(sorted((x for x in lines if _loss_value(x) > 0), key=_loss_value, reverse=True))
+    return tuple(
+        sorted((x for x in lines if x.scored and _loss_value(x) > 0), key=_loss_value, reverse=True)
+    )
+
+
+@dataclass(frozen=True)
+class ProcessLine:
+    """Stored process contributions; no score is calculated by the view."""
+
+    name: str
+    score: str
+    weight: str
+    loss: str
+    zeroed: bool
+
+
+def process_lines(by_process: dict[str, Any] | None, lang: str) -> tuple[ProcessLine, ...]:
+    """Only process-budget responses contain a remaining score and a weight."""
+    from src.domain.models import fallback_chain, localized
+
+    return tuple(
+        ProcessLine(
+            name=localized(row, "name", lang, fall_back=fallback_chain(lang)) or code,
+            score=_as_text(row["score"]),
+            weight=_as_text(row["weight"]),
+            loss=_as_text(row.get("loss")),
+            zeroed=bool(row.get("zeroed")),
+        )
+        for code, row in (by_process or {}).items()
+        if row.get("scored") and row.get("score") is not None and "weight" in row
+    )
 
 
 @dataclass(frozen=True)

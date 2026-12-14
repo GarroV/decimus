@@ -431,6 +431,18 @@ def cmd_index(a):
         print(f"{r['id']} | {r['process_ru']} | {r['question_ru']} | {'/'.join(r['levels'])} | {zl} | {r['days']}д")
 
 
+def criteria_text(block, lang):
+    """Select an edition's localized criteria; legacy unlabelled sections stay intact."""
+    localized = dict(re.findall(
+        r"(?:^|\n)### ([a-z][a-z0-9-]*)\s*\n(.*?)(?=\n### [a-z][a-z0-9-]*\s*\n|\Z)",
+        block, re.S,
+    ))
+    if not localized:
+        return block.strip()
+    return next((localized[key].strip() for key in (lang, "en", BASE_LANG)
+                 if localized.get(key, "").strip()), "")
+
+
 def cmd_detail(a):
     ids = [x.strip().upper() for x in re.split(r"[,\s]+", a.ids) if x.strip()]
     text = open(data_path("criteria.md"), encoding="utf-8").read()
@@ -443,8 +455,9 @@ def cmd_detail(a):
             continue
         zl = "все зоны" if (r["zones"] == ["*"] or not r["zones"]) else ",".join(r["zones"])
         print(f"\n## {i} [{'/'.join(r['levels'])}] зоны: {zl}, срок {r['days']}д")
-        print(r["question_ru"])
-        print(blocks.get(i, "(критерии не заданы)").strip())
+        lang = getattr(a, "lang", None) or BASE_LANG
+        print(text_in(r, "question", lang))
+        print(criteria_text(blocks.get(i, "(критерии не заданы)"), lang))
 
 
 def cmd_zones(a):
@@ -962,9 +975,9 @@ def grade_rule(pct, counts, cfg):
             continue
         if "pct_below" in c and not pct < c["pct_below"]:
             continue
-        if "pct_at_least" in c and not pct >= c["pct_at_least"]:
+        if "pct_above" in c and not pct > c["pct_above"]:
             continue
-        if "min_process_loss_ratio" in c and counts.get("max_process_loss_ratio", 0) < c["min_process_loss_ratio"]:
+        if "pct_at_least" in c and not pct >= c["pct_at_least"]:
             continue
         return index, rule
     return -1, cfg["grades"]["fallback"]
@@ -1025,11 +1038,14 @@ def breakdown(items, per_zone, cfg, pct):
 
 
 def compute(st, cl_rows, zones, cfg):
+    model = cfg.get("scoring_model")
+    if model and model != "process_proposal_20261201":
+        raise ValueError(f"Unknown scoring_model: {model}")
     inspected = inspection_date(st)
     cl = {r["id"]: r for r in cl_rows}
     zmap = {z["code"]: z for z in zones}
     pen = cfg["penalty"]
-    d3cfg = cfg["d3"]
+    d3cfg = cfg.get("d3", {}) if model else cfg["d3"]
     d3_zones = {f["zone"] for f in st["findings"] if f["level"] == "D3"}
     counts = {"D1": 0, "D2": 0, "D3": 0}
     per_zone = {z["code"]: {**lang_fields("name", lambda lang, z=z: text_in(z, "name", lang)),
@@ -1075,17 +1091,17 @@ def compute(st, cl_rows, zones, cfg):
                       **lang_fields("zone_name", lambda lang: zmap.get(f["zone"], {}).get(f"name_{lang}", f["zone"])),
                       "days": days, "due": due, "counted": counted, "cost": cost})
 
-    if cfg.get("scoring_model") == "process_proposal_20261201":
-        from process_score import compute as process_compute
+    if model:
+        try:
+            from process_score import compute as process_compute
+        except ModuleNotFoundError:
+            from engine.process_score import compute as process_compute
         result = process_compute(items, cl_rows, per_zone, cfg)
-        rule_index, grade = grade_rule(result["pct"], {**result["counts"], "max_process_loss_ratio": result["max_process_loss_ratio"]}, cfg)
-        return {**result, "meta": st["meta"],
-                "grade": grade["grade"],
+        rule_index, grade = grade_rule(result["pct"], result["counts"], cfg)
+        return {**result, "meta": st["meta"], "grade": grade["grade"],
                 "grade_rule": {"index": rule_index, "if": dict(grade.get("if") or {}),
                                "better_if": better_rule_if(grade, cfg)},
                 **lang_fields("grade_label", lambda lang: grade.get(f"label_{lang}", "")),
-                "breakdown": {"start": cfg["start_pct"], "lines": [], "skipped": {},
-                              "total": result["pct"], "exact": False},
                 "info": {k: info_field(v) for k, v in (st.get("info") or {}).items()}}
 
     deductions = 0.0
@@ -1193,6 +1209,13 @@ def cmd_score(a):
     c = res["counts"]
     print(f"Итог: {res['pct']:g}%  оценка {res['grade']} — {res['grade_label_ru']}")
     print(f"Нарушений: D1 = {c['D1']}, D2 = {c['D2']}, D3 = {c['D3']}. Вычтено {res['deductions']:g} п.п.")
+    if res.get("scoring_model"):
+        for process in res["by_process"].values():
+            if process["scored"]:
+                print(f"  {process.get('name_ru') or process['code']}: "
+                      f"D1 {process['D1']}, D2 {process['D2']}, D3 {process['D3']}, "
+                      f"потеряно {process['loss']:g} из {process['weight']:g}%")
+        return
     for code, z in res["zones"].items():
         if z["D1"] or z["D2"] or z["D3"]:
             tag = "  ← обнулена (D3)" if z["zeroed"] else ""
@@ -1208,7 +1231,7 @@ def main():
     s = p.add_subparsers(dest="cmd", required=True)
 
     i = s.add_parser("index"); i.add_argument("--zone"); i.add_argument("--process"); i.add_argument("--q"); i.set_defaults(fn=cmd_index)
-    d = s.add_parser("detail"); d.add_argument("ids"); d.set_defaults(fn=cmd_detail)
+    d = s.add_parser("detail"); d.add_argument("ids"); d.add_argument("--lang", choices=LANGS); d.set_defaults(fn=cmd_detail)
     z = s.add_parser("zones"); z.set_defaults(fn=cmd_zones)
     k = s.add_parser("kinds"); k.set_defaults(fn=cmd_kinds)
     n = s.add_parser("init")

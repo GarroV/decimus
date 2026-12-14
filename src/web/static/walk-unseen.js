@@ -20,6 +20,43 @@
     return Object.prototype.hasOwnProperty.call(chosen, zone.code) ? chosen[zone.code] : zone.recorded.length === 0;
   }
 
+  W.itemContextHint = function (item, common) {
+    if (!W.state.data.process_assessment) return null;
+    var names = (item.observed_zones || []).map(function (code) {
+      var zone = W.state.data.zones.filter(function (z) { return z.code === code; })[0];
+      return zone ? zone.title : code;
+    });
+    var hints = [];
+    if (names.length) hints.push(tx(common ? "walk.scope.observations_common" : "walk.scope.observations", {zones: names.join(", ")}));
+    if (item.applicability) hints.push(item.applicability);
+    return hints.length ? el("p", "walk-form__hint", hints.join(" ")) : null;
+  };
+
+  /** A shared checklist section, never a physical location or a visit mark. */
+  W.commonBlock = function (writable) {
+    var items = W.state.data.common_items || [];
+    if (!items.length) return null;
+    var box = el("details", "walk-cl");
+    box.appendChild(el("summary", "walk-cl__head", tx("walk.scope.common")));
+    box.appendChild(el("p", "walk-cl__hint", tx("walk.scope.common_hint")));
+    var list = el("ul", "walk-cl__list");
+    items.forEach(function (item) {
+      var li = el("li");
+      var b = W.button("walk-cl__item", null, function () {
+        if (writable) W.sheet.open({mode: "violation", code: item.code, requirePlace: true});
+      });
+      b.disabled = !writable;
+      b.appendChild(el("span", "walk-cl__text", item.q));
+      b.appendChild(el("span", "walk-cl__act", "+"));
+      li.appendChild(b);
+      var hint = W.itemContextHint(item, true);
+      if (hint) li.appendChild(hint);
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    return box;
+  };
+
   /** Блок для зоны или null, если показывать нечего (или запись закрыта). */
   W.unseenBlock = function (zone, writable) {
     var unseen = zone.unseen || [];
@@ -54,6 +91,8 @@
         b.appendChild(el("span", "walk-cl__text", i.q));
         b.appendChild(el("span", "walk-cl__act", "+"));
         li.appendChild(b);
+        var hint = W.itemContextHint(i);
+        if (hint) li.appendChild(hint);
         list.appendChild(li);
       });
       inner.appendChild(list);

@@ -41,6 +41,7 @@
   <script src="{{ url_for('static', filename='walk-split.js') }}" defer></script>
   <script src="{{ url_for('static', filename='walk-batch.js') }}" defer></script>
   <script src="{{ url_for('static', filename='walk-app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='walk-updates.js') }}" defer></script>
   <script src="{{ url_for('static', filename='walk-finish.js') }}" defer></script>
   <script src="{{ url_for('static', filename='walk-finish-photos.js') }}" defer></script>
   <script src="{{ url_for('static', filename='walk-finish-native.js') }}" defer></script>
@@ -65,6 +66,8 @@
         data-translate="{{ url_for('walk_translate') }}"
         data-voice="{{ url_for('walk_voice') }}"
         data-app="{{ url_for('walk_app') }}"
+        data-updates="{{ url_for('walk_updates') }}"
+        data-updates-read="{{ url_for('walk_updates_read') }}"
         data-start="{{ url_for('walk_start') }}">
     <p class="walk__loading">…</p>
   </main>

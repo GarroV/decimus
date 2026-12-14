@@ -1,6 +1,54 @@
 """Пояснения метрик и методики страницы качества; язык интерфейса — параметр."""
 
 QUALITY_EXPLAIN_TEXTS: dict[str, dict[str, str]] = {
+    "quality.analysis.back": {"ru": "Все страны и сравнение", "en": "All countries and comparison"},
+    "quality.analysis.compare_hint": {
+        "ru": (
+            "ЛКО, стандарты и аудит рядом. Выберите страну для разбора "
+            "или показатель для его динамики."
+        ),
+        "en": (
+            "Customer experience, standards and audit side by side. "
+            "Select a country for analysis or a metric for its history."
+        ),
+    },
+    "quality.analysis.scale": {
+        "ru": (
+            "Оценки приведены к шкале 0–5. Прочерк — нет данных; охват показывает, "
+            "сколько пиццерий участвует. Веса 50/25/25 предварительные."
+        ),
+        "en": (
+            "Scores use a 0–5 scale. A dash means no data; coverage shows participating "
+            "pizzerias. The 50/25/25 weights are provisional."
+        ),
+    },
+    "quality.analysis.board": {
+        "ru": "Состояние блоков по странам",
+        "en": "Quality areas by country",
+    },
+    "quality.analysis.board_hint": {
+        "ru": (
+            "Названия и значения остаются на своих местах. Откройте показатель страны, "
+            "чтобы увидеть причины и историю."
+        ),
+        "en": (
+            "Names and scores stay aligned. Open a country’s metric to see its context and history."
+        ),
+    },
+    "quality.history.open": {"ru": "Динамика за 6 месяцев", "en": "6-month history"},
+    "quality.history.loading": {"ru": "Загружаем динамику…", "en": "Loading history…"},
+    "quality.history.failed": {
+        "ru": "Динамика не загрузилась. Повторить",
+        "en": "History could not be loaded. Retry",
+    },
+    "quality.history.empty": {
+        "ru": "За эти месяцы данных нет. Пропуски не считаются нулём.",
+        "en": "No data for these months. Missing observations are not zero.",
+    },
+    "quality.history.coverage": {"ru": "Охват пиццерий", "en": "Pizzeria coverage"},
+    "quality.history.carried": {"ru": "Из истории", "en": "Carried forward"},
+    "quality.history.period": {"ru": "Месяц", "en": "Month"},
+    "quality.history.value": {"ru": "Оценка / 5", "en": "Score / 5"},
     "quality.explain.why_risk_units": {
         "ru": "Блок ниже 4 есть у {n} из {total} пиццерий; средний итог не снимает этот сигнал.",
         "en": (

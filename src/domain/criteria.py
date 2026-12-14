@@ -10,6 +10,7 @@ from pathlib import Path
 from .checklist import get_item
 from .errors import InspectionNotStarted, ValidationError
 from .handover import guard_writable, holding_notes
+from .models import FALLBACK_LANG, REPORT_LANGS
 from .state import assert_checklist_version, get_state, settings_for
 
 
@@ -30,14 +31,37 @@ class ItemCriteria:
     title: str = ""
 
 
-def criteria_section(directory: Path, code: str) -> str:
-    """Read the complete section by code; absent sections remain explicitly empty."""
+def criteria_section(directory: Path, code: str, lang: str | None = None) -> str:
+    """Read a code's criterion, optionally selecting a language with English fallback.
+
+    Legacy sections without language headings and callers without a language retain
+    their complete section. Only registry language headings delimit translations;
+    severity subheadings remain part of the selected criterion.
+    """
     path = directory / "criteria.md"
     if not path.is_file():
         return ""
     content = path.read_text(encoding="utf-8")
     found = re.search(rf"(?:^|\n)## {re.escape(code)}\n(.*?)(?=\n## |\Z)", content, re.S)
-    return found.group(1).strip() if found else ""
+    section = found.group(1).strip() if found else ""
+    if lang is None or not section:
+        return section
+    pattern = r"^### (" + "|".join(re.escape(code) for code in REPORT_LANGS) + r")\s*$"
+    headings = list(re.finditer(pattern, section, re.M))
+    if not headings:
+        return section
+    translations = {
+        heading.group(1): section[
+            heading.end() : headings[index + 1].start()
+            if index + 1 < len(headings)
+            else len(section)
+        ].strip()
+        for index, heading in enumerate(headings)
+    }
+    for candidate in dict.fromkeys((lang, FALLBACK_LANG)):
+        if translations.get(candidate):
+            return translations[candidate]
+    return ""
 
 
 def item_criteria(chat_id: int, code: str) -> ItemCriteria:
@@ -54,7 +78,7 @@ def item_criteria(chat_id: int, code: str) -> ItemCriteria:
         item = get_item(code, chat_id=chat_id)
         if item.kind != "violation" or not item.levels:
             raise ValidationError("Выбранный пункт не классифицируется как нарушение")
-        criteria = criteria_section(settings.data_dir, item.code)
+        criteria = criteria_section(settings.data_dir, item.code, lang=state.ui_lang)
         if not criteria:
             raise CriteriaUnavailable("Критерии выбранного пункта отсутствуют")
         return ItemCriteria(

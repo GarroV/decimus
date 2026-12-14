@@ -16,6 +16,7 @@ from .engine import DOMAIN_KEY, state_file
 from .errors import ValidationError
 from .models import Inspection, fallback_chain
 from .revisions import finding_revision
+from .technical_policy import policy_allowed
 
 FILE_NAME = "technical_checks.json"
 KEY = "technical_checks"
@@ -30,8 +31,7 @@ def completion_required(data_dir: Path | None = None) -> bool:
         return True
     try:
         options = json.loads((data_dir / FILE_NAME).read_text(encoding="utf-8"))
-        required_policy = os.environ.get("TECHNICAL_COMPLETION_POLICY", "")
-        if required_policy and options.get("policy") != required_policy:
+        if not policy_allowed(options.get("policy")):
             return False
         value = options.get("completion_required", True)
     except (OSError, ValueError, AttributeError) as exc:
@@ -280,8 +280,7 @@ def snapshot(
 
 def public_payload(chat_id: int, lang: str, *, country: str | None = None) -> dict[str, Any]:
     data = snapshot(chat_id, country=country)
-    required_policy = os.environ.get("TECHNICAL_COMPLETION_POLICY", "")
-    if required_policy and data.get("important_policy") != required_policy:
+    if not policy_allowed(data.get("important_policy")):
         return {
             "enabled": False,
             "checks": [],

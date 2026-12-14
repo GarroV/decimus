@@ -931,6 +931,9 @@ html[data-nav-collapsed="true"] .sidenav__sub { margin: 0; border-left: 0; }
 .zlist .zlist__bar { min-width: 0; flex: none; width: 100%; }
 .zlist__loss { color: var(--err); font-weight: var(--w-semibold); font-variant-numeric: tabular-nums; }
 .zlist__none { margin: 0; font-size: var(--fs-dense); color: var(--ink-3); }
+.zlist.zlist--processes li { grid-template-columns: minmax(0, 1fr) max-content; align-items: start; }
+.zlist__value { display: grid; gap: 2px; text-align: right; white-space: nowrap; }
+.zlist__deduction { color: var(--ink-3); font-size: var(--fs-micro); }
 .ov-card__body { padding: var(--space-5) var(--space-7); }
 
 /* Карточка проверки на странице не растягивается на весь экран (D401). */
