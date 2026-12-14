@@ -1,5 +1,5 @@
 import { pointsInZone } from "../../domain/catalogue";
-import { answerOf } from "../../domain/run";
+import { checklistAnswer } from "../../domain/focus";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
 import { useNav } from "../../shared/useNav";
@@ -7,7 +7,7 @@ import { useNav } from "../../shared/useNav";
 /** Список зон: в чек-листе — «отвечено / всего», в свободном режиме — число наблюдений. */
 export function ZoneList() {
   const { t } = useI18n();
-  const { state, index } = useSession();
+  const { state, index, focus } = useSession();
   const nav = useNav();
   const run = state.run;
   if (!run) return null;
@@ -16,7 +16,7 @@ export function ZoneList() {
     <div className="grid grid-cols-2 gap-s3 lg:grid-cols-3">
       {Object.entries(index.catalogue.zones).map(([id, title]) => {
         const rows = pointsInZone(index, id);
-        const done = rows.filter((p) => answerOf(run, p.id)).length;
+        const done = rows.filter((p) => checklistAnswer(run, p, focus)).length;
         const notes = run.records.filter((r) => (r.analysis?.zone ?? r.zone) === id).length;
         return (
           <button

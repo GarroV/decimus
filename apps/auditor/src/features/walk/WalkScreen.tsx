@@ -18,13 +18,13 @@ const tabOf = (value: string | null): WalkTab =>
 
 export function WalkScreen() {
   const { t } = useI18n();
-  const { state, index } = useSession();
+  const { state, index, focus } = useSession();
   const nav = useNav();
   const zone = useParams().zone;
   const tab = tabOf(useSearchParams()[0].get("tab"));
   const run = state.run;
   if (!run) return null;
-  const pending = pendingPointIds(index, run).length;
+  const pending = pendingPointIds(index, run, focus).length;
   const position = zone ? index.zoneIds.indexOf(zone) : -1;
   const previousZone = position > 0 ? index.zoneIds[position - 1] : undefined;
   const nextZone = position >= 0 ? index.zoneIds[position + 1] : undefined;

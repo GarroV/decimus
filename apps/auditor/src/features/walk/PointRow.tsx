@@ -1,18 +1,20 @@
 import type { Point } from "../../domain/schemas";
-import { answerGood, answerOf } from "../../domain/run";
+import { answerGood } from "../../domain/run";
+import { checklistAnswer, violationChecksForPoint } from "../../domain/focus";
 import { useI18n } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
-import { Button, Tag, cx } from "../../shared/ui";
+import { Button, cx } from "../../shared/ui";
 import { useNav } from "../../shared/useNav";
 
 /** Пункт чек-листа: критерии, ответ «Всё хорошо» или замечание с карточкой. */
 export function PointRow({ point }: { point: Point }) {
   const { t } = useI18n();
-  const { state, ctrl, notify } = useSession();
+  const { state, ctrl, notify, focus } = useSession();
   const nav = useNav();
   const run = state.run;
   if (!run) return null;
-  const answer = answerOf(run, point.id);
+  const answer = checklistAnswer(run, point, focus);
+  const sharedChecks = violationChecksForPoint(focus, point);
   const record = answer?.type === "issue" ? run.records.find((r) => r.id === answer.recordId) : undefined;
 
   const markGood = () => {
@@ -25,11 +27,10 @@ export function PointRow({ point }: { point: Point }) {
     <article className="border-b border-line p-s7 last:border-b-0" data-point={point.id}>
       <div className="flex items-center justify-between gap-s5">
         <h3 className="text-body font-medium">{point.title}</h3>
-        {point.required ? <Tag tone="err">{t("point.important")}</Tag> : null}
       </div>
       {point.guidance ? <p className="mt-s3 text-meta text-ink-2">{point.guidance}</p> : null}
       <p className="mt-s3 text-meta text-ink-2">
-        {point.code} · {point.process}
+        {point.process}
       </p>
       <details className="mt-s3 text-meta text-ink-2">
         <summary className="cursor-pointer">{t("point.criteria", { levels: point.levels.join(" / ") })}</summary>
@@ -37,7 +38,7 @@ export function PointRow({ point }: { point: Point }) {
           {point.criteria}
         </pre>
       </details>
-      <div className="mt-s6 flex flex-wrap gap-s4">
+      {sharedChecks.length ? <div className="mt-s6"><Button small onClick={() => { nav.openTab("important"); }}>{t(answer?.type === "good" ? "focus.goodSaved" : answer?.type === "sharedIssue" ? "focus.issueSaved" : "focus.answerShared")}</Button></div> : <div className="mt-s6 flex flex-wrap gap-s4">
         <Button
           small
           data-testid="answer-good"
@@ -58,7 +59,7 @@ export function PointRow({ point }: { point: Point }) {
         >
           {t("point.issue")}
         </Button>
-      </div>
+      </div>}
       {answer?.type === "na" ? (
         <p className="mt-s4 text-meta text-ink-2">{t("point.reason", { reason: answer.reason })}</p>
       ) : null}

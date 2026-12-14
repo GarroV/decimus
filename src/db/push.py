@@ -466,6 +466,14 @@ def _push(conn: psycopg.Connection[Any], inspection: Inspection, result: Score) 
 
         _push_info(cur, inspection, inspection_id=inspection_id)
 
+        for check in (inspection.technical_snapshot or {}).get("checks", []):
+            for ref in dict.fromkeys(check.get("photos") or []):
+                cur.execute(
+                    "insert into photos (technical_key, inspection_id, telegram_file_id) "
+                    "values (%s, %s, %s)",
+                    (f"{check['id']}:{check['zone']}", inspection_id, ref),
+                )
+
         for lang in REPORT_LANGS:
             label = result.label(lang)
             if label:

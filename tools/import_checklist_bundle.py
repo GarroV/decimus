@@ -2,6 +2,7 @@
 
 Run as ``python -m tools.import_checklist_bundle --help``. Dry-run is the default.
 Only the canonical registry/edit/publish operations write the selected checklist.
+``--install --draft-only`` stores a reviewed draft without publishing or enabling it.
 """
 
 from __future__ import annotations
@@ -122,12 +123,14 @@ def import_bundle(
     name_en: str,
     tenant: str,
     install: bool = False,
+    draft_only: bool = False,
     replace_existing: bool = False,
     version_name: str | None = None,
     day: date | None = None,
 ) -> dict[str, object]:
     """Prevalidate immutable bytes, then install under a non-default registry code.
 
+    Draft-only imports may target only a new or already inactive draft checklist.
     If an operation fails after create, its draft remains visible for recovery.
     Neither failure nor success may move or rewrite the applied methodology.
     """
@@ -172,11 +175,19 @@ def import_bundle(
         "items": len(rows),
         "scored_items": scored,
         "installed": False,
+        "draft_only": draft_only,
+        "published": False,
         "production_default_changed": False,
     }
     # Reading existing state must never invoke bootstrap for a new code.
     existing = read_meta(store)
-    current = published_edition(store) if existing else None
+    if draft_only and existing and (existing.state != DRAFT or existing.in_bot is True):
+        raise BundleError("Draft-only import requires a new or inactive draft checklist")
+    current = (
+        (checklist.tip_version(store) if draft_only else published_edition(store))
+        if existing
+        else None
+    )
     identical = bool(current and _bytes(store.home / VERSIONS_DIR / current) == frozen)
     if existing and not identical and not replace_existing:
         raise BundleError("Existing checklist differs; explicit --replace-existing is required")
@@ -216,20 +227,22 @@ def import_bundle(
                 raise BundleError("Import rejected after create; inspect the retained draft")
             if outcome.version != version:
                 raise BundleError("Imported edition differs from the validated bundle")
-            checklist.publish(
-                store,
-                tenant=tenant,
-                version=outcome.version,
-                expected_current=published_edition(store),
-            )
-        meta = read_meta(store)
-        if meta is None or meta.state != ACTIVE:
-            checklists.set_state(store, tenant=tenant, state=ACTIVE)
-        meta = read_meta(store)
-        if meta is None or meta.in_bot is not True:
-            checklists.set_bot_access(store, tenant=tenant, on=True)
+            if not draft_only:
+                checklist.publish(
+                    store,
+                    tenant=tenant,
+                    version=outcome.version,
+                    expected_current=published_edition(store),
+                )
+        if not draft_only:
+            meta = read_meta(store)
+            if meta is None or meta.state != ACTIVE:
+                checklists.set_state(store, tenant=tenant, state=ACTIVE)
+            meta = read_meta(store)
+            if meta is None or meta.in_bot is not True:
+                checklists.set_bot_access(store, tenant=tenant, on=True)
     except Exception:
-        if existing is None and read_meta(store) is not None:
+        if not draft_only and existing is None and read_meta(store) is not None:
             # A new failed import is visible but cannot be selected for inspections.
             checklists.set_state(store, tenant=tenant, state=DRAFT)
         raise
@@ -238,8 +251,9 @@ def import_bundle(
             raise BundleError("Production default changed during import; inspect concurrent writes")
     return {
         **result,
-        "status": "unchanged" if identical else "installed",
+        "status": "unchanged" if identical else ("staged" if draft_only else "installed"),
         "installed": True,
+        "published": not draft_only,
         "default_fingerprint": before.fingerprint,
         "bundle_sha256": hashlib.sha256(b"".join(frozen.values())).hexdigest(),
     }
@@ -258,6 +272,11 @@ def main() -> int:
     parser.add_argument("--version-name")
     parser.add_argument("--day", type=date.fromisoformat)
     parser.add_argument("--install", action="store_true")
+    parser.add_argument(
+        "--draft-only",
+        action="store_true",
+        help="With --install, retain an unpublished draft; never enable it for inspections",
+    )
     parser.add_argument("--replace-existing", action="store_true")
     args = parser.parse_args()
     try:
@@ -268,6 +287,7 @@ def main() -> int:
             name_en=args.name_en,
             tenant=args.actor,
             install=args.install,
+            draft_only=args.draft_only,
             replace_existing=args.replace_existing,
             version_name=args.version_name,
             day=args.day,

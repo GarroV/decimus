@@ -4,6 +4,58 @@
   var W = window.DecimusWalk, el = W.el, tx = W.tx;
   var T = W.technical = {zone: "", filter: "all", busy: false, selected: null};
   var overlay = null, continueFinish = null, finishIntent = false;
+  var photoDrafts = Object.create(null), photoSequence = 0;
+
+  function draftKey(c) { return W.state.data.run_id + ":" + key(c); }
+  function photosFor(c) { return photoDrafts[draftKey(c)] || []; }
+  function uploadCapture(c, photo) {
+    photo.state = "uploading";
+    T.refresh();
+    W.photo.compress(photo.file).then(function (blob) {
+      return W.photo.upload(blob, photo.run_id);
+    }).then(function (ref) {
+      photo.ref = ref;
+      photo.state = "done";
+    }).catch(function (err) {
+      photo.state = "failed";
+      W.toast(err.message || tx("walk.err.network"), "err");
+    }).finally(function () { T.refresh(); });
+  }
+
+  function capture(c) {
+    var box = el("div", "walk-photos"), photos = photosFor(c);
+    box.appendChild(el("p", "walk-technical__hint", tx("walk.technical.capture_hint")));
+    photos.forEach(function (photo) {
+      var cell = el("div", "walk-strip__cell");
+      cell.appendChild(W.photo.thumb(photo));
+      if (photo.state === "uploading") cell.appendChild(el("span", "", tx("walk.photo.uploading")));
+      if (photo.state === "failed") cell.appendChild(btn("walk-link", tx("walk.photo.failed"), function () { uploadCapture(c, photo); }));
+      cell.appendChild(btn("walk-link", tx("walk.photo.remove"), function () {
+        photoDrafts[draftKey(c)] = photos.filter(function (p) { return p !== photo; });
+        URL.revokeObjectURL(photo.url);
+        T.refresh();
+      }));
+      box.appendChild(cell);
+    });
+    box.appendChild(W.photo.picker(tx("walk.technical.capture"), function (files) {
+      if (!writable()) return;
+      var current = photosFor(c);
+      Array.from(files).slice(0, Math.max(0, 6 - current.length)).forEach(function (file) {
+        var photo = {id: ++photoSequence, file: file, url: URL.createObjectURL(file), own: true,
+          run_id: W.state.data.run_id, state: "uploading"};
+        current.push(photo);
+        photoDrafts[draftKey(c)] = current;
+        uploadCapture(c, photo);
+      });
+    }));
+    var ready = photos.length > 0 && photos.every(function (photo) { return photo.state === "done" && photo.ref; });
+    var confirm = btn("walk-btn", tx("walk.technical.capture_save"), function () {
+      save(c, c.kind === "info" ? "recorded" : "ok", {photos: photos.map(function (photo) { return photo.ref; })});
+    });
+    confirm.disabled = !ready || !writable();
+    box.appendChild(confirm);
+    return box;
+  }
 
   function data() { return (W.state.data || {}).technical || {}; }
   function enabled() { return !!data().enabled; }
@@ -25,6 +77,8 @@
     T.refresh();
     W.post(W.urls.technical, body).then(function (res) {
       if (!res.ok) throw new Error((res.body || {}).message || tx("walk.error"));
+      photosFor(c).forEach(function (photo) { URL.revokeObjectURL(photo.url); });
+      delete photoDrafts[runId + ":" + key(c)];
       T.selected = null;
       W.haptic("success");
       if (W.state.data.run_id === runId) W.apply(res.body);
@@ -116,6 +170,10 @@
       node.appendChild(d);
     }
     if (c.reason) node.appendChild(el("p", "walk-technical__reason", c.reason));
+    (c.photos || []).forEach(function (photo) {
+      var ref = typeof photo === "string" ? photo : photo.ref;
+      if (ref) node.appendChild(W.photo.thumb({ref: ref, own: true, url: photo.data}));
+    });
     (c.finding_numbers || []).forEach(function (n) {
       var f = finding(n);
       if (f) node.appendChild(btn("walk-link", f.record.text, function () { T.close(); W.sheet.open(f); }));
@@ -126,11 +184,11 @@
         actions.appendChild(btn("walk-btn", tx("walk.technical.ok"), function () { save(c, "ok"); }));
       }
       if (!terminal(c)) {
+        if (c.kind === "info" || c.requires_photo) node.appendChild(capture(c));
         if ((c.candidate_finding_numbers || []).length) {
           node.appendChild(el("p", "walk-technical__hint", tx("walk.technical.link_hint")));
           actions.appendChild(btn("walk-btn", tx("walk.technical.link"), function () { link(c); }));
         }
-        if (c.kind === "info") actions.appendChild(btn("walk-link", tx("walk.technical.info"), function () { addRecord(c, "measure"); }));
         if ((c.item_codes || []).some(hasViolationLevel)) actions.appendChild(btn("walk-link", tx("walk.technical.issue"), function () { addRecord(c, "violation"); }));
       }
       if (terminal(c)) actions.appendChild(btn("walk-link", tx("walk.technical.reset"), function () { save(c, "pending"); }));

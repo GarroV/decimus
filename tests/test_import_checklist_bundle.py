@@ -56,6 +56,46 @@ def test_two_sets_and_idempotent_import_preserve_old_bytes(bundle, store):
     assert default_snapshot(store) == before
 
 
+def test_draft_only_stores_idempotently_without_publication_or_activation(
+    bundle, store, monkeypatch
+):
+    from src.mcp import checklists
+
+    before = default_snapshot(store)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Draft-only import attempted publication or activation")
+
+    monkeypatch.setattr(checklist, "publish", forbidden)
+    monkeypatch.setattr(checklists, "set_state", forbidden)
+    monkeypatch.setattr(checklists, "set_bot_access", forbidden)
+    first = run(bundle, store, install=True, draft_only=True)
+    assert first["status"] == "staged" and first["installed"]
+    assert first["draft_only"] is True and first["published"] is False
+    assert checklist.tip_version(store) == first["version"]
+    assert published_edition(store) != first["version"]
+    meta = read_meta(store)
+    assert meta and meta.state == DRAFT and meta.in_bot is not True
+    published = published_edition(store)
+    versions = set((store.home / "versions").iterdir())
+    again = run(bundle, store, install=True, draft_only=True)
+    assert again["status"] == "unchanged" and again["published"] is False
+    assert set((store.home / "versions").iterdir()) == versions
+    assert published_edition(store) == published
+    assert default_snapshot(store) == before
+
+
+def test_draft_only_refuses_active_checklist_without_demoting_it(bundle, store):
+    first = run(bundle, store, install=True)
+    before = default_snapshot(store)
+    meta = read_meta(store)
+    with pytest.raises(BundleError, match="inactive draft"):
+        run(bundle, store, install=True, draft_only=True, replace_existing=True)
+    assert read_meta(store) == meta
+    assert published_edition(store) == first["version"]
+    assert default_snapshot(store) == before
+
+
 def test_invalid_bundle_does_not_create_registry_entry(bundle, store):
     before = default_snapshot(store)
     scoring = bundle / "scoring.json"
@@ -120,15 +160,15 @@ def test_failure_after_create_keeps_visible_draft_and_default(bundle, store, mon
 
 
 def test_failure_after_activation_returns_new_set_to_draft(bundle, store, monkeypatch):
-    from src.mcp import checklists
-
     before = default_snapshot(store)
+    publish = checklist.publish
 
     def fail(*args, **kwargs):
-        raise BundleError("simulated bot-access failure")
+        publish(*args, **kwargs)
+        raise BundleError("simulated post-publication failure")
 
-    monkeypatch.setattr(checklists, "set_bot_access", fail)
-    with pytest.raises(BundleError, match="bot-access failure"):
+    monkeypatch.setattr(checklist, "publish", fail)
+    with pytest.raises(BundleError, match="post-publication failure"):
         run(bundle, store, install=True)
     assert read_meta(store).state == DRAFT
     assert default_snapshot(store) == before

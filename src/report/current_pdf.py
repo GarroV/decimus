@@ -82,6 +82,7 @@ def _rebuild_report(
     store = S3PhotoStorage(load_storage_settings(), fail_fast=True)
     photos: dict[int, list[bytes]] = {}
     info_photos: dict[str, list[bytes]] = {}
+    technical_photos: dict[str, list[bytes]] = {}
     for shot in shots:
         path = shot.storage_path or shot.preview_path
         if path is None:
@@ -93,12 +94,19 @@ def _rebuild_report(
             photos.setdefault(shot.finding_n, []).append(data)
         elif shot.info_code:
             info_photos.setdefault(shot.info_code, []).append(data)
+        elif shot.technical_key:
+            technical_photos.setdefault(shot.technical_key, []).append(data)
         else:
             raise StorageError("Не определено место фотографии в актуальном PDF")
     language = _lang(detail, lang)
     rendered = localized.detail_in(detail, lang=language, reach=reach)
     data = detail_pdf.build_bytes(
-        rendered, lang=lang, papers=letter_sources(), photos=photos, info_photos=info_photos
+        rendered,
+        lang=lang,
+        papers=letter_sources(),
+        photos=photos,
+        info_photos=info_photos,
+        technical_photos=technical_photos,
     )
     head = detail.inspection
     _assert_report_source(head.id, fingerprint=fingerprint, reach=reach, lang=language)

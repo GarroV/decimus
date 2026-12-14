@@ -17,6 +17,26 @@ export const photoSchema = z.looseObject({
 });
 export type Photo = z.infer<typeof photoSchema>;
 
+/** One server-side checkpoint, shared by every view and applicable zone. */
+export const focusCheckSchema = z.looseObject({
+  id: z.string(), zone: z.string(), title: z.string(), guidance: z.string().default(""),
+  applicability: z.string().default(""), item_codes: z.array(z.string()), zones: z.array(z.string()),
+  required: z.boolean(), requires_photo: z.boolean(), kind: z.enum(["info", "violation"]),
+  status: z.string(), terminal: z.boolean(), photos: z.array(photoSchema).default([]),
+  candidate_finding_numbers: z.array(z.number()).default([]), finding_numbers: z.array(z.number()).default([]),
+  candidate_findings: z.array(z.object({n: z.number(), text: z.string()})).default([]),
+});
+export type FocusCheck = z.infer<typeof focusCheckSchema>;
+export const focusSchema = z.looseObject({
+  run_id: z.string(), revision: z.string(), enabled: z.boolean(),
+  checks: z.array(focusCheckSchema), required_pending: z.number(),
+});
+export type Focus = z.infer<typeof focusSchema>;
+export type FocusAnswer = {
+  check_id: string; zone: string; status: "ok" | "recorded" | "issue" | "pending";
+  photos: readonly string[]; finding_numbers?: readonly number[];
+};
+
 export const analysisSchema = z.looseObject({
   item: z.string(),
   zone: z.string(),

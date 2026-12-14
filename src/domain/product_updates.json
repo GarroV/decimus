@@ -1,5 +1,22 @@
 [
   {
+    "id": "process-scoring-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "bizdev",
+    "texts": {
+      "ru": {
+        "title": "Новая оценка и фото технического состояния",
+        "summary": "В новых проверках оценка рассчитывается по процессам, а техническое состояние подтверждается фотографиями даже без нарушений. Уже начатые проверки продолжаются по прежним правилам. Новый состав чек-листа пока не включён.",
+        "detail": "В новых проверках оценка складывается из результатов по процессам. Уже начатые проверки продолжаются по прежним правилам. Нарушение одного пункта снижает оценку один раз за всю проверку, даже если найдено в нескольких зонах. Все наблюдения и фотографии из этих зон сохраняются. Буква определяется итоговым процентом. По 12 обязательным техническим пунктам нужно сохранить фотографии состояния, в том числе когда всё исправно. Фотофиксация сама по себе не снижает оценку. Новый состав чек-листа пока не включён: продолжаем работать по действующему составу."
+      },
+      "en": {
+        "title": "New scoring and technical condition photos",
+        "summary": "For new inspections, scores are calculated by process and technical condition is documented with photos even when there are no violations. Inspections already started continue under their previous rules. The new checklist content has not been activated yet.",
+        "detail": "For new inspections, the overall score combines the results for each process. Inspections already started continue under their previous rules. A violation of the same checklist item reduces the score once per inspection, even if it is found in several zones. All observations and photos from those zones are retained. The letter grade is determined by the final percentage. Condition photos must be saved for 12 mandatory technical checks, including when everything is in working order. Recording these photos does not itself reduce the score. The new checklist content has not been activated yet: inspections continue with the current checklist content."
+      }
+    }
+  },
+  {
     "id": "process-2026-2026-12-14",
     "date": "2026-12-14",
     "checklist": "process-2026",

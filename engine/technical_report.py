@@ -59,7 +59,7 @@ def _text(row, name, lang):
     )
 
 
-def render(snapshot, lang, zones):
+def render(snapshot, lang, zones, photo_html=None):
     """Pending, not applicable and absent evidence are never displayed as good."""
     t = TEXTS[lang]
     h = [f'<h2 class="sec-findings">{escape(t["title"])}</h2>']
@@ -93,5 +93,9 @@ def render(snapshot, lang, zones):
         for n in row.get("finding_numbers") or []:
             if isinstance(n, int) and not isinstance(n, bool) and n > 0:
                 h.append(f'<a href="#finding-{n}">' + escape(t["finding"].format(n=n)) + "</a> ")
+        if photo_html and row.get("photos"):
+            h.append('<div class="photos">')
+            h.extend(photo_html(ref) for ref in row["photos"])
+            h.append("</div>")
         h.append("</div>")
     return "".join(h)

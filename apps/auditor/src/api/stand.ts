@@ -4,6 +4,7 @@ import { inMiniApp, requestHeaders, requestPath } from "../shared/miniHost";
 import type { z } from "zod";
 import {
   catalogueSchema, optionsSchema, reportLanguagesSchema, zUnknownState,
+  focusSchema, type Focus, type FocusAnswer,
   draftAckSchema,
   errorBodySchema,
   photoUploadSchema,
@@ -78,6 +79,11 @@ const json = (body: unknown): RequestInit => ({
 });
 
 export const standApi = {
+  focus: (method: Method, lang: string): Promise<Focus> =>
+    send(base(method) + "/focus?lang=" + encodeURIComponent(lang), focusSchema),
+
+  saveFocus: (method: Method, lang: string, identity: {run_id: string; revision: string}, answer: FocusAnswer): Promise<Focus> =>
+    send(base(method) + "/focus?lang=" + encodeURIComponent(lang), focusSchema, json({...identity, ...answer})),
   catalogue: (method: Method, lang?: string): Promise<Catalogue> =>
     send(base(method) + "/catalogue?lang=" + encodeURIComponent(lang ?? document.documentElement.lang), catalogueSchema),
 

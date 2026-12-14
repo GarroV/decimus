@@ -1,9 +1,11 @@
 // Чистые переходы состояния проверки. Каждая функция возвращает новое состояние,
 // входное не изменяется; побочных эффектов (сеть, хранилище, DOM) здесь нет.
 import type { CatalogueIndex } from "./catalogue";
+import { checklistAnswer } from "./focus";
 import type {
   Answer,
   EditorDraft,
+  Focus,
   Mode,
   ObservationRecord,
   Photo,
@@ -32,9 +34,9 @@ export function mapRun(state: SessionState, change: (run: Run) => Run): SessionS
 export const answerOf = (run: Run, pointId: string): Answer | null => run.answers[pointId] ?? null;
 
 /** В режиме чек-листа ответ нужен по каждому пункту, в свободном — ни по одному. */
-export function pendingPointIds(index: CatalogueIndex, run: Run): readonly string[] {
+export function pendingPointIds(index: CatalogueIndex, run: Run, focus?: Focus | null): readonly string[] {
   if (run.mode !== "true") return [];
-  return index.items.filter((p) => !answerOf(run, p.id)).map((p) => p.id);
+  return index.items.filter((p) => !checklistAnswer(run, p, focus)).map((p) => p.id);
 }
 
 export const requiredCount = (index: CatalogueIndex, run: Run): number =>
@@ -66,10 +68,10 @@ export const openScreen = (state: SessionState, screen: Run["screen"]): SessionS
   mapRun(state, (run) => ({ ...run, screen }));
 
 /** «Перейти к пунктам без ответа»: в чек-листе — в зону первого, иначе — на вкладку ключевых. */
-export function openMissing(state: SessionState, index: CatalogueIndex): SessionState {
+export function openMissing(state: SessionState, index: CatalogueIndex, focus?: Focus | null): SessionState {
   return mapRun(state, (run) => {
     if (run.mode !== "true") return { ...run, screen: "walk", zone: null, tab: "important" };
-    const firstId = pendingPointIds(index, run)[0];
+    const firstId = pendingPointIds(index, run, focus)[0];
     const zone = firstId ? (index.byId.get(firstId)?.zone ?? null) : null;
     return { ...run, screen: "walk", tab: "walk", zone };
   });

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router";
-import { inMiniApp, nativeAction, technicalChecksAvailable } from "../../shared/miniHost";
+import { inMiniApp, nativeAction } from "../../shared/miniHost";
+import { focusNeedsAnswer } from "../../domain/focus";
 import { canCalculate, finishBlock, startClassification } from "../../domain/review";
 import { needsAnalysis, pendingPointIds, unconfirmedRecords } from "../../domain/run";
 import { useI18n, type Key } from "../../i18n";
@@ -11,6 +12,7 @@ import { useNav } from "../../shared/useNav";
 import { ScoreCard } from "../report/ScoreCard";
 import { RecordCard } from "../walk/RecordCard";
 import { ReviewBox } from "./ReviewBox";
+import { FocusProgress } from "../walk/FocusProgress";
 
 const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
   unanswered: "footer.blockUnanswered",
@@ -21,14 +23,15 @@ const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
 /** Вычитка: пункт и класс каждого наблюдения подтверждает человек; затем расчёт и сохранение. */
 export function ReviewScreen() {
   const { t } = useI18n();
-  const { method, state, index, score, busy, ctrl, notify } = useSession();
+  const { method, state, index, score, busy, ctrl, notify, focus, focusLoading, focusError, focusSaving, refreshFocus } = useSession();
   const nav = useNav();
   const navigate = useNavigate();
   const run = state.run;
   if (!run) return null;
 
-  const pending = pendingPointIds(index, run).length;
-  const block = finishBlock(state, index, busy);
+  const pending = pendingPointIds(index, run, focus).length;
+  const block = finishBlock(state, index, busy, focus);
+  const focusBlocked = focusLoading || !!focusError || focusSaving || focusNeedsAnswer(focus);
   const reportError = (error: unknown) => {
     notify(error instanceof Error ? error.message : t("error.generic"));
   };
@@ -36,16 +39,14 @@ export function ReviewScreen() {
   const calculate = () => {
     ctrl.calculate(false).catch(reportError);
   };
-  const technical = () => { void ctrl.flush().then(() => nativeAction("technical")).catch(reportError); };
-  const finish = () => {
-    if (inMiniApp) {
-      void ctrl.calculate(false).then(() => nativeAction("finish")).catch(reportError);
-      return;
-    }
-    ctrl
-      .calculate(true)
-      .then(() => navigate(paths.report(method)))
-      .catch(reportError);
+  const finish = async () => {
+    try {
+      await ctrl.flush();
+      const latest = await refreshFocus();
+      if (focusNeedsAnswer(latest)) { notify(t("focus.blockFinish")); return; }
+      if (inMiniApp) { await ctrl.calculate(false); await nativeAction("finish"); }
+      else { await ctrl.calculate(true); await navigate(paths.report(method)); }
+    } catch (error) { reportError(error); }
   };
 
   return (
@@ -55,10 +56,10 @@ export function ReviewScreen() {
           <Button small variant="ghost" onClick={nav.backToWalk} data-testid="back-walk">
             {t("footer.backToWalk")}
           </Button>
-          <Button variant="primary" wide disabled={block !== null} onClick={finish} data-testid="finish">
+          <Button variant="primary" wide disabled={block !== null || focusBlocked} onClick={() => { void finish(); }} data-testid="finish">
             {t(busy ? "footer.finishing" : "footer.finish")}
           </Button>
-          <FooterHint>{block ? t(BLOCK_KEY[block]) : t("footer.finishReady")}</FooterHint>
+          <FooterHint>{block ? t(BLOCK_KEY[block]) : focusBlocked ? t("focus.blockFinish") : t("footer.finishReady")}</FooterHint>
         </>
       }
     >
@@ -66,6 +67,7 @@ export function ReviewScreen() {
         <H1>{t("review.title")}</H1>
         <Sub>{t("review.sub")}</Sub>
       </div>
+      <FocusProgress />
       <div className="flex flex-wrap gap-s4 text-dense">
         <span className="rounded-control border border-line px-s5 py-s4">
           {t("review.statRecords", { n: run.records.length })}
@@ -103,13 +105,12 @@ export function ReviewScreen() {
           ))}
         </Card>
       ) : null}
-      {canCalculate(state, index) ? (
+      {canCalculate(state, index, focus) ? (
         <Button wide disabled={busy} onClick={calculate} data-testid="calculate">
           {t(busy ? "review.calculating" : "review.calculate")}
         </Button>
       ) : null}
       {score && unconfirmedRecords(run).length === 0 ? <ScoreCard score={score} /> : null}
-      {technicalChecksAvailable() ? <Button wide onClick={technical}>{t("head.technical")}</Button> : null}
     </Screen>
   );
 }

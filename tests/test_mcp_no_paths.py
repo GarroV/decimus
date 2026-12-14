@@ -240,7 +240,7 @@ from src.mcp.errors import McpError
     # сама, и успешного ответа у неё батарея не увидела бы (T348).
     "scoring": {},
     "set_scoring": {"d1": 0.75, "version_name": "imf"},
-    "configure_checklist": {"patch":{"scoring":{"plan_due_days":8}},"version_name":"imf"},
+    "configure_checklist": {"patch": {"scoring": {"plan_due_days": 8}}, "version_name": "imf"},
     "publish_checklist_version": {"version": None},
     "photo_cues": {},
     "add_photo_cue": {
@@ -410,7 +410,7 @@ from src.mcp.errors import McpError
     # Ни одной названной ставки — отказ двери, а не версия, ничем не
     # отличающаяся от предыдущей.
     "set_scoring": {},
-    "configure_checklist": {"patch":{}},
+    "configure_checklist": {"patch": {}},
     "photo_cues": {"version": ЗАГЛУШКА_ВЕРСИИ},
     "add_photo_cue": {"section": "Чистата", "phrase": "Пятно", "codes": ["CLN01"]},
     "edit_photo_cue": {"phrase": "Стена в потёках", "codes": ["ZZZ99"]},

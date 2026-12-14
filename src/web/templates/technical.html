@@ -48,7 +48,10 @@
           </tr></thead>
           <tbody>{% for row in group.rows %}<tr data-technical-row="{{ row.id }}:{{ row.zone }}">
             <th scope="row"><button type="button" class="technical-point" data-technical-guidance="{{ row.guidance or row.title }}" data-technical-title="{{ row.title }}">{{ row.title }}</button></th>
-            {% for cell in row.cells %}<td>{{ technical_state(cell.status, cell.reason) }}</td>{% endfor %}
+            {% for cell in row.cells %}<td>{{ technical_state(cell.status, cell.reason) }}
+              {% set visit = technical.matrix.columns[loop.index0] %}
+              {% for photo_id in cell.photo_ids %}<a href="{{ url('/inspections/' ~ visit.inspection_id ~ '/photos/' ~ photo_id) }}" target="_blank" rel="noopener"><img src="{{ url('/inspections/' ~ visit.inspection_id ~ '/photos/' ~ photo_id) }}" alt="{{ row.title }}" loading="lazy" width="64" height="48"></a>{% endfor %}
+            </td>{% endfor %}
           </tr>{% endfor %}</tbody>
         </table>
       </div>

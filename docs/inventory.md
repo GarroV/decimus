@@ -437,7 +437,7 @@
 | `API_TOKEN_BY` | `tools/api_token.py` | да |
 | `ATTACHMENT_MAX_MB` | `src/db/config.py` | да |
 | `AUDITOR_NAMES` | `src/bot/config.py` | да |
-| `AUDITOR_UI_DIST` | `src/web/walk_preview_gateway.py` | **нет** |
+| `AUDITOR_UI_DIST` | `src/web/walk_preview_gateway.py` | да |
 | `AUDIT_DATA_DIR` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 11 | да |
 | `BACKUP_DIR` | `tools/state_backup.py` | да |
 | `BACKUP_KEEP_DAYS` | `tools/state_backup.py` | да |
@@ -528,8 +528,8 @@
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
-| `WALK_NEW_UI_ENABLED` | `src/web/walk_preview.py` | **нет** |
-| `WALK_NEW_UI_PREVIEW_ENABLED` | `src/web/walk_preview.py` | **нет** |
+| `WALK_NEW_UI_ENABLED` | `src/web/walk_preview.py` | да |
+| `WALK_NEW_UI_PREVIEW_ENABLED` | `src/web/walk_preview.py` | да |
 | `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
@@ -743,6 +743,7 @@
 | `0147_technical_review_freeze.sql` | — |
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
 | `0150_product_updates.sql` | — |
+| `0151_technical_photos.sql` | — |
 <!-- map:end -->
 
 ## Makefile

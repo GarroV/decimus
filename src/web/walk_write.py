@@ -559,7 +559,9 @@ def _info_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None
 def _owns(inspection: Inspection, ref: str) -> bool:
     if any(ref in f.photos for f in inspection.findings):
         return True
-    return any(ref in answer.photos for answer in inspection.info.values())
+    return any(ref in answer.photos for answer in inspection.info.values()) or any(
+        ref in answer.get("photos", []) for answer in inspection.technical_checks.values()
+    )
 
 
 #: Строка журнала процесса, по которой решают, можно ли снять совместимость без run_id.
@@ -708,6 +710,9 @@ def install(
                     return changed(inspection.ui_lang)
                 with measure("mutation"):
                     ref = save_upload(request.get_data(cache=False), check_environment(), owner=who)
+                    from src.domain.technical import register_photo
+
+                    register_photo(who, inspection.run_id, ref)
         except HandedOverError:
             return refused(said("walk.sealed", ui_lang), 409)
         except UploadQuotaError as exc:

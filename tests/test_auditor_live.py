@@ -2,6 +2,8 @@
 """New UI mutates the same authenticated inspection as the original mini-app."""
 
 import io
+import json
+import shutil
 
 from PIL import Image
 from test_web_walk import подписать
@@ -16,6 +18,65 @@ BASE = "/tg/walk/visual/api/current/"
 
 def headers(who=АУДИТОР):
     return {INIT_DATA_HEADER: подписать(who)}
+
+
+def test_focus_photo_confirmation_never_creates_a_finding(база, monkeypatch, tmp_path):
+    from src.domain.config import check_environment
+
+    monkeypatch.setenv("TECHNICAL_COMPLETION_REQUIRED", "1")
+    monkeypatch.delenv("TECHNICAL_COMPLETION_POLICY", raising=False)
+    directory = tmp_path / "methodology"
+    shutil.copytree(check_environment().data_dir, directory)
+    monkeypatch.setenv("AUDIT_DATA_DIR", str(directory))
+    path = directory / "technical_checks.json"
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "checks": [
+                    {
+                        "id": "condition",
+                        "item_codes": ["CLN05"],
+                        "zones": ["hot_kitchen"],
+                        "title_ru": "Состояние печи",
+                        "title_en": "Oven condition",
+                        "kind": "info",
+                        "required": True,
+                        "requires_photo": True,
+                    }
+                ],
+            }
+        )
+    )
+    started = start_inspection(АУДИТОР, unit="Real-1", kind="planned", report_lang="ru")
+    client = _клиент(monkeypatch)
+    focus = client.get(BASE + "focus", headers=headers())
+    assert focus.status_code == 200, focus.text
+    active = focus.json
+    assert active["run_id"] == started.run_id and active["required_pending"] == 1
+    body = {
+        "run_id": started.run_id,
+        "revision": active["revision"],
+        "check_id": "condition",
+        "zone": "hot_kitchen",
+        "status": "recorded",
+    }
+    assert client.post(BASE + "focus", headers=headers(), json=body).status_code == 422
+    stream = io.BytesIO()
+    Image.new("RGB", (32, 24), "green").save(stream, "PNG")
+    uploaded = client.post(BASE + "photo", headers=headers(), data=stream.getvalue())
+    assert uploaded.status_code == 201, uploaded.text
+    saved = client.post(
+        BASE + "focus", headers=headers(), json={**body, "photos": [uploaded.json["ref"]]}
+    )
+    assert saved.status_code == 200, saved.text
+    row = saved.json["checks"][0]
+    assert row["status"] == "recorded" and row["photos"][0]["ref"] == uploaded.json["ref"]
+    assert saved.json["required_pending"] == 0
+    assert get_state(АУДИТОР).findings == []
+    assert client.get(BASE + "photo/" + uploaded.json["ref"], headers=headers()).status_code == 200
+    assert client.post(BASE + "focus", headers=headers(), json=body).status_code == 409
+    assert client.get(BASE + "focus").status_code == 401
 
 
 def test_live_ui_reads_existing_inspection_and_writes_back_to_same_run(база, monkeypatch):

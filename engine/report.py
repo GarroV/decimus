@@ -697,7 +697,8 @@ def build_html(res, lang, photos, src=None, speech_lang=None):
 
     h.append(technical_html(res.get("technical_snapshot"), lang,
                            {code: z.get(nk) or z.get("name_ru") or code
-                            for code, z in res["zones"].items()}))
+                            for code, z in res["zones"].items()},
+                           lambda ref: src.html(ref, t)))
     h.append(f'<div class="note"><b>{esc(t["method"])}.</b> '
              + esc(t["process_method" if process_model else "method_text"].format(
                  d1=cfg["penalty"]["D1"], d2=cfg["penalty"]["D2"], repeat=cfg.get("repeat_multiplier", 1))) + "</div>")

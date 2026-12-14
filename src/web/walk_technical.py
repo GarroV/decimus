@@ -61,6 +61,7 @@ def install(
                 status=body["status"],
                 reason=body.get("reason", ""),
                 finding_numbers=body.get("finding_numbers"),
+                photos=body.get("photos"),
                 expected_revision=expected,
             )
         except TechnicalRefused as exc:

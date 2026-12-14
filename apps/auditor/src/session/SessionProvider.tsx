@@ -17,8 +17,9 @@ import { useI18n } from "../i18n";
 import { Button, Note } from "../shared/ui";
 import { createController, type Controller, type Snapshot } from "./controller";
 import { workingExit } from "./workingExit";
+import { useFocus } from "./useFocus";
 
-type Session = Snapshot & {
+type Session = Snapshot & ReturnType<typeof useFocus> & {
   method: Method;
   index: CatalogueIndex;
   ctrl: Controller;
@@ -94,7 +95,7 @@ function Loaded({
   server: Awaited<ReturnType<typeof standApi.state>>;
   children: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const index = useMemo(() => indexCatalogue(catalogue), [catalogue]);
   const [ctrl] = useState(() =>
     createController({
@@ -106,6 +107,7 @@ function Loaded({
     }),
   );
   const snapshot = useSyncExternalStore(ctrl.subscribe, ctrl.getSnapshot);
+  const focus = useFocus(method, lang, ctrl, snapshot);
   const [notice, setNotice] = useState<string | null>(null);
   const notify = useCallback((message: string | null) => {
     setNotice(message);
@@ -134,7 +136,7 @@ function Loaded({
   }, [ctrl]);
 
   return (
-    <Context value={{ ...snapshot, method, index, ctrl, notice, notify }}>
+    <Context value={{ ...snapshot, ...focus, method, index, ctrl, notice, notify }}>
       {children}
     </Context>
   );
