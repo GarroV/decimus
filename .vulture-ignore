@@ -882,3 +882,8 @@ _.read_url
 _.detail_url
 # Flask g stores the HQ preview restriction; walk_data reads it via g.get().
 _.walk_preview_only
+
+# Same-origin auditor UI/API routes in walk_preview_gateway.install are registered
+# by Flask decorators; src/web/walk.py installs them, Flask invokes the handlers.
+preview_ui
+preview_api
