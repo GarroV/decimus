@@ -515,6 +515,7 @@
 | `SECRETS_KEY` | `src/db/secret_crypto.py` | да |
 | `SEED_WEB_DEMO_FORCE` | `tools/seed_web_demo.py` | да |
 | `STATE_DIR` | `src/dodois/refresh_outbox.py`, `src/domain/config.py`, `src/report/letters.py` и ещё 1 | да |
+| `TECHNICAL_COMPLETION_POLICY` | `src/domain/technical_policy.py` | да |
 | `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
 | `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
@@ -576,7 +577,6 @@
 | `POSTGRES_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `POSTGRES_USER` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `S3_STAND_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
-| `TECHNICAL_COMPLETION_POLICY` | **нигде не читается** — остаток, убрать из `.env.example` |
 | `WEB_HOST_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `WEB_WALK_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 <!-- map:end -->
