@@ -133,6 +133,7 @@ def app_block(chat_id: int, lang: str) -> dict[str, Any]:
         "settings_url": web_settings_url(),
         "sections": ["audit"],
         "preview": walk_preview.visible(chat_id),
+        "preview_default": walk_preview.enabled() and walk_preview.visible(chat_id),
     }
 
 

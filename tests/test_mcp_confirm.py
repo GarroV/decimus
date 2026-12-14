@@ -21,6 +21,7 @@ from src.mcp.catalogue import TOOLS, find
     "apply_checklist",
     "publish_checklist_version",
     "set_scoring",
+    "configure_checklist",
     "set_zone_shares",
     "set_checklist_state",
     "set_route",

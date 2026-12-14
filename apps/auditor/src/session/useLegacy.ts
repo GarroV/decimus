@@ -15,7 +15,7 @@ export function useLegacyLauncher(): (event: MouseEvent) => void {
   return (event) => {
     event.preventDefault();
     if (inMiniApp) {
-      void ctrl.flush().then(() => { returnToMiniApp(); }).catch((error: unknown) => {
+      void ctrl.flush().then(returnToMiniApp).catch((error: unknown) => {
         notify(error instanceof Error ? error.message : t("error.generic"));
       });
       return;

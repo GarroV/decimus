@@ -9,11 +9,11 @@ class Node {
   appendChild(node) { this.children.push(node); return node; }
   setAttribute(key, value) { this[key] = value; }
 }
-function fixture({ member = true, telegram = true, active = false } = {}) {
+function fixture({ member = true, telegram = true, active = false, defaultNew = false } = {}) {
   const native = [], navigated = [], requests = [];
   const W = {
     tg: telegram ? { openLink: url => native.push(url) } : null,
-    state: { data: { app: { preview: member }, lang: 'en', texts: {},
+    state: { data: { app: { preview: member, preview_default: defaultNew }, lang: 'en', texts: {},
       state: active ? 'active' : 'none', run_id: 'confirmed-run', unit: 'Test-1' } },
     urls: { app: '/tg/walk/app', start: '/tg/walk/start' }, supports: () => false,
     el: (tag) => new Node(tag),
@@ -55,7 +55,7 @@ test('cancel requires confirmation and sends the displayed run identity', async(
 });
 
 for (const active of [false, true]) test(`new interface is the initial screen; old interface retains active state (${active})`, () => {
-  const {W,native,navigated}=fixture({active});
+  const {W,native,navigated}=fixture({active, defaultNew:true});
   W.app.route=null; W.app.start();
   assert.equal(W.app.route,'preview');
   assert.equal(W.app.previewUrl,'https://product.example/tg/walk/visual/app/current?lang=en');
@@ -70,4 +70,10 @@ for (const active of [false, true]) test(`new interface is the initial screen; o
 test('unavailable new UI leaves the original initial screen',()=>{
   const {W}=fixture({member:false}); W.app.route=null; W.app.start();
   assert.equal(W.app.route,'home');
+});
+
+for (const active of [false, true]) test(`HQ preview button keeps classic entry (${active})`,()=>{
+  const {W}=fixture({active}); W.app.route=null; W.app.start();
+  assert.equal(W.app.route,active?'walk':'home');
+  assert.ok(W.app.previewButton());
 });

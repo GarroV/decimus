@@ -118,6 +118,7 @@ TOOL_CLASSES: dict[str, ToolClass] = {
     "remove_checklist_item": _destructive(True),
     "remove_zone": _destructive(True),
     "set_zone_shares": _destructive(True),
+    "configure_checklist": _destructive(False),
     "set_scoring": _destructive(True),
     "set_route": _destructive(True),
     "remove_photo_cue": _destructive(True),

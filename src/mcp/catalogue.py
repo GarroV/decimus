@@ -421,6 +421,39 @@ _NO_SCORE_NOTE = (
 
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
+        name="configure_checklist",
+        description=(
+            "Edit a checklist edition through the same validated version store as the "
+            "website constructor. Patch sections: items (item code to string fields, except "
+            "id/kind), scoring (complete scoring configuration, recursively merged), "
+            "technical (checkpoint configuration; checks replaces the list). Creates an "
+            "unpublished edition; publication remains explicit. Expected version prevents "
+            "stale writes."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "patch": {
+                    "type": "object",
+                    "properties": {
+                        "items": {"type": "object"},
+                        "scoring": {"type": "object"},
+                        "technical": {"type": "object"},
+                    },
+                    "additionalProperties": False,
+                },
+                "expected_version": {"type": "string"},
+                "version_name": _VERSION_NAME_PROPERTY,
+                "note": _NOTE_PROPERTY,
+            },
+            "required": ["patch"],
+            "additionalProperties": False,
+        },
+        handler=checklist_tools.configure_checklist,
+        kind=KIND_CHECKLIST,
+        confirm_effect="Сохранит настройки чек-листа новой неопубликованной версией.",
+    ),
+    ToolSpec(
         name="list_inspections",
         description=(
             "These are our own on-site checklist inspections, not the Dodo ratings RS/RKO "
@@ -1282,10 +1315,8 @@ TOOLS: tuple[ToolSpec, ...] = (
             "percentage, the price of each violation class and the repeat "
             "multiplier. These are read from the edition's file, never "
             "recalculated — a score always comes from the engine. Grade "
-            "thresholds and the D3 mode live in the same file but are not "
-            "returned here, because they are not editable through set_scoring "
-            "either, and showing them beside editable fields would promise "
-            "otherwise."
+            "thresholds, D3 policy and process weights are returned as well; "
+            "configure_checklist edits the complete configuration."
         ),
         input_schema={
             "type": "object",
@@ -1307,8 +1338,8 @@ TOOLS: tuple[ToolSpec, ...] = (
             "edition identical to the previous one. A rate is the price of a "
             "violation — the same nature as a zone share, counted by class "
             "instead of by zone. Grade thresholds and the D3 mode are NOT "
-            "changed by this tool: they are an ordered list of rules and are "
-            "edited in the file. As with every checklist-editing tool, the "
+            "changed by this tool: use configure_checklist for complete rules. "
+            "As with every checklist-editing tool, the "
             "change is stored as a NEW checklist version and is not published "
             "automatically (publish_checklist_version does that)."
         ),

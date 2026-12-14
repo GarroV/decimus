@@ -24,6 +24,7 @@ export function useNav() {
   const returnTo = parsedFrom.success ? parsedFrom.data.from : paths.walk(method);
 
   return {
+    returnTo,
     openTab: (tab: WalkTab) => {
       ctrl.update((s) => openTab(s, tab));
       go(paths.walk(method, { tab }));

@@ -10,7 +10,7 @@ from flask import Response, jsonify, request
 
 from src.db import bot_links
 from src.db.errors import DbError
-from src.domain.tenants import canonical_tenant
+from src.domain.tenants import HQ_TENANT, canonical_tenant
 
 from . import walk_access, walk_rate
 from .texts_walk import WALK_TEXTS
@@ -21,7 +21,12 @@ SECRET_VAR = "WALK_PREVIEW_SECRET"  # noqa: S105 — environment variable name
 
 
 def enabled() -> bool:
-    return os.environ.get("WALK_NEW_UI_ENABLED", "1") != "0"
+    return os.environ.get("WALK_NEW_UI_ENABLED", "0") != "0"
+
+
+def preview_enabled() -> bool:
+    """HQ can opt in while the classic interface remains the default."""
+    return os.environ.get("WALK_NEW_UI_PREVIEW_ENABLED", "1") != "0"
 
 
 @dataclass(frozen=True)
@@ -31,16 +36,21 @@ class PreviewAccess:
 
 
 def access_for(chat_id: int) -> PreviewAccess | None:
-    """All active app users; revoked bindings cannot regain access through the roster."""
+    """Active HQ accounts only; partners and revoked bindings stay outside."""
     binding = bot_links.standing(chat_id).binding
     if binding is not None:
-        return PreviewAccess(binding.user_id, canonical_tenant(binding.tenant))
-    tenant = walk_access.space_of(chat_id)
-    return PreviewAccess(f"telegram:{chat_id}", tenant) if tenant else None
+        tenant = canonical_tenant(binding.tenant)
+        return PreviewAccess(binding.user_id, tenant) if tenant == HQ_TENANT else None
+    legacy_tenant = walk_access.space_of(chat_id)
+    return (
+        PreviewAccess(f"telegram:{chat_id}", HQ_TENANT)
+        if legacy_tenant and canonical_tenant(legacy_tenant) == HQ_TENANT
+        else None
+    )
 
 
 def visible(chat_id: int) -> bool:
-    if not enabled():
+    if not preview_enabled():
         return False
     try:
         return access_for(chat_id) is not None
@@ -55,7 +65,7 @@ def launch(conf: WalkSettings, lang: str) -> tuple[Response, int]:
         entry = WALK_TEXTS["walk.app.preview.unavailable"]
         return jsonify(error="preview_unavailable", message=entry.get(lang) or entry["en"]), status
 
-    if not enabled() or conf.bot_token is None:
+    if not preview_enabled() or conf.bot_token is None:
         return refused(503)
     try:
         who = chat_of(request.headers.get(INIT_DATA_HEADER, "")[:8192], conf)
