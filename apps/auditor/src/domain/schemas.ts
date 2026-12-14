@@ -177,11 +177,16 @@ export const errorBodySchema = z.looseObject({
   message: z.string().optional(),
 });
 
+export const reportLanguagesSchema = z.object({langs:z.array(z.object({code:z.string(),label:z.string()}))});
+
 export const optionsSchema = z.looseObject({
   can_start: z.boolean().default(true),
   checklists: z.array(z.object({code:z.string(), name:z.string()})),
   kinds: z.array(z.object({code:z.string(), title:z.string()})),
   langs: z.array(z.object({code:z.string(), label:z.string()})),
+  default_checklist: z.string().optional(),
+  report_langs: z.array(z.object({code:z.string(),label:z.string()})).default([]),
+  can_auto_accept: z.boolean().default(false),
   default_lang: z.string().optional(), auditor: z.string().default(""),
   units: z.array(z.string()).default([]),
 });

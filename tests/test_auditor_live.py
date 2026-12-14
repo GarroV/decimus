@@ -90,10 +90,13 @@ def test_live_ui_reads_existing_inspection_and_writes_back_to_same_run(база,
 def test_real_start_uses_existing_wizard_and_does_not_replace_without_confirmation(
     клиент, monkeypatch
 ):
+    from src.domain.config import check_environment
+    from src.domain.run_options import auto_accept_requested
     from src.web import walk_start
     from src.web.auditor import live
 
     monkeypatch.setattr(live, "name_by_telegram_or_none", lambda _who: None)
+    monkeypatch.setattr(live.bot_links, "resolve", lambda _who: object())
     monkeypatch.setattr(walk_start, "refuse_start_over_limit", lambda *_args: None)
     client = клиент.c
     options = client.get(BASE + "options", headers=headers())
@@ -105,16 +108,28 @@ def test_real_start_uses_existing_wizard_and_does_not_replace_without_confirmati
         "speech_lang": form["default_lang"],
         "checklist": form["checklists"][0]["code"],
         "mode": "normal",
+        "report_lang": "en",
+        "auto_accept": True,
     }
+    rejected = client.post(
+        BASE + "start", headers=headers(), json={**body, "report_lang": "invalid"}
+    )
+    assert rejected.status_code == 400
+    assert get_state(АУДИТОР) is None
     first = client.post(BASE + "start", headers=headers(), json=body)
     assert first.status_code == 200, first.text
     assert first.json["run_id"] == get_state(АУДИТОР).run_id
+    assert get_state(АУДИТОР).report_lang == "en"
+    assert get_state(АУДИТОР).speech_lang == body["speech_lang"]
+    assert auto_accept_requested(АУДИТОР, check_environment())
     second = client.post(BASE + "start", headers=headers(), json=body)
     assert second.status_code == 409
     assert get_state(АУДИТОР).run_id == first.json["run_id"]
     body["replace"] = True
     body["mode"] = "true"
+    body["auto_accept"] = False
     replaced = client.post(BASE + "start", headers=headers(), json=body)
     assert replaced.status_code == 200, replaced.text
     assert get_state(АУДИТОР).run_id == replaced.json["run_id"]
     assert replaced.json["draft"]["run"]["mode"] == "true"
+    assert not auto_accept_requested(АУДИТОР, check_environment())

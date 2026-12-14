@@ -57,3 +57,12 @@ def langs_for_inspection(inspection: domain.Inspection) -> list[str]:
 async def offered_langs(inspection: domain.Inspection) -> list[str]:
     """То же в потоке — чтобы поход в базу не останавливал бот для остальных (T101)."""
     return await asyncio.to_thread(langs_for_inspection, inspection)
+
+
+def langs_for_unit(unit: str, tenant: str) -> list[str]:
+    """Offer the same country languages before the inspection has been created."""
+    from src.domain.unit_name import check_unit_name
+
+    name = check_unit_name(unit).name
+    country = _unit_country(unit, tenant) or (name.country if name else None)
+    return country_report_langs.langs_for(country)

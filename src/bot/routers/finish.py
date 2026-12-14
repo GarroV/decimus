@@ -358,6 +358,15 @@ async def archive(
             ", уже лежал" if stored.already else "",
         )
 
+    if translation_saved:
+        from src.bot import auto_accept
+
+        try:
+            await asyncio.to_thread(auto_accept.complete, inspection_id, chat_id, source_settings)
+        except db.DbError:
+            logger.exception("Автоматическая приёмка отложена; долговечный снимок сохранён")
+            await message.answer(t("finish.auto_accept_pending", lang))
+            return False
     return translation_saved
 
 
