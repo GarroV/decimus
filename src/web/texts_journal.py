@@ -209,6 +209,7 @@ _WEB: dict[str, tuple[str, str]] = {
     "rx_send": ("Предписание отправлено", "Prescription sent"),
     "rx_update": ("Предписание изменено", "Prescription edited"),
     "notifications_read": ("Уведомление отмечено прочитанным", "Notification marked as read"),
+    "product_updates_read": ("Обновление отмечено прочитанным", "Product update marked as read"),
     "notifications_read_all": (
         "Все уведомления отмечены прочитанными",
         "All notifications marked as read",
@@ -474,3 +475,6 @@ def _build() -> dict[str, dict[str, str]]:
 
 
 JOURNAL_TEXTS: dict[str, dict[str, str]] = _build()
+JOURNAL_TEXTS["journal.action.product_updates_read"]["tr"] = (
+    "Ürün güncellemesi okundu olarak işaretlendi"
+)

@@ -521,8 +521,8 @@
 | `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
-| `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | **нет** |
-| `WALK_PREVIEW_URL` | `src/web/walk_preview.py` | **нет** |
+| `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | да |
+| `WALK_PREVIEW_URL` | `src/web/walk_preview.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
 | `WEBAUTHN_RP_ID` | `src/web/config.py` | да |
