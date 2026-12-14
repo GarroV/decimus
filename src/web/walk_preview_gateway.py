@@ -1,4 +1,4 @@
-"""Same-origin preview transport: Telegram stays in the mini app; HQ is checked per API call."""
+"""Same-origin preview transport: Telegram stays in the mini app; access is checked per API call."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def _origin() -> str:
 
 
 def install(app: Flask, *, conf: WalkSettings, ui_lang: str) -> None:
-    """Expose only the public UI bundle and the HQ user's current-method API."""
+    """Expose only the public UI bundle and the app user's current-method API."""
 
     def refused(status: int) -> tuple[Response, int]:
         entry = WALK_TEXTS["walk.app.preview.unavailable"]
@@ -111,7 +111,7 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str) -> None:
         if not walk_rate.CHAT_RATE.allow(who, walk_rate.OTHER):
             return refused(429)
         try:
-            binding = walk_preview.hq_binding(who)
+            binding = walk_preview.access_for(who)
         except DbError:
             return refused(503)
         if binding is None or not name.startswith("current/"):
@@ -120,7 +120,7 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str) -> None:
             return refused(400)
         ticket = issue_ticket(
             os.environ[walk_preview.SECRET_VAR],
-            subject=binding.user_id,
+            subject=binding.subject,
             lang=ui_lang,
             nonce=secrets.token_hex(16),
             now=int(time.time()),

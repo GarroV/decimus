@@ -1,17 +1,18 @@
-"""HQ membership and passwordless launch of the isolated auditor UI preview."""
+"""Authenticated mini-app access and embedded launch of the new auditor UI."""
 
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from urllib.parse import urlencode
 
 from flask import Response, jsonify, request
 
 from src.db import bot_links
 from src.db.errors import DbError
-from src.domain.tenants import HQ_TENANT, canonical_tenant
+from src.domain.tenants import canonical_tenant
 
-from . import walk_rate
+from . import walk_access, walk_rate
 from .texts_walk import WALK_TEXTS
 from .walk_auth import INIT_DATA_HEADER, WalkAccessError, WalkSettings, chat_of
 
@@ -23,23 +24,32 @@ def enabled() -> bool:
     return len(os.environ.get(SECRET_VAR, "")) >= 32
 
 
-def hq_binding(chat_id: int) -> bot_links.Binding | None:
-    """Only live web accounts in HQ; role and the legacy roster do not grant access."""
+@dataclass(frozen=True)
+class PreviewAccess:
+    subject: str
+    tenant: str
+
+
+def access_for(chat_id: int) -> PreviewAccess | None:
+    """All active app users; revoked bindings cannot regain access through the roster."""
     binding = bot_links.standing(chat_id).binding
-    return binding if binding and canonical_tenant(binding.tenant) == HQ_TENANT else None
+    if binding is not None:
+        return PreviewAccess(binding.user_id, canonical_tenant(binding.tenant))
+    tenant = walk_access.space_of(chat_id)
+    return PreviewAccess(f"telegram:{chat_id}", tenant) if tenant else None
 
 
 def visible(chat_id: int) -> bool:
     if not enabled():
         return False
     try:
-        return hq_binding(chat_id) is not None
+        return access_for(chat_id) is not None
     except DbError:
         return False
 
 
 def launch(conf: WalkSettings, lang: str) -> tuple[Response, int]:
-    """Recheck Telegram signature and current HQ account on every launch."""
+    """Recheck Telegram signature and current app access on every launch."""
 
     def refused(status: int) -> tuple[Response, int]:
         entry = WALK_TEXTS["walk.app.preview.unavailable"]
@@ -54,7 +64,7 @@ def launch(conf: WalkSettings, lang: str) -> tuple[Response, int]:
     if not walk_rate.CHAT_RATE.allow(who, walk_rate.OTHER):
         return refused(429)
     try:
-        binding = hq_binding(who)
+        binding = access_for(who)
     except DbError:
         return refused(503)
     if binding is None:

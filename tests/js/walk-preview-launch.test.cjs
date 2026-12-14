@@ -36,9 +36,10 @@ for (const telegram of [true, false]) test(`preview stays in the mini app (Teleg
   const frame=root.children.find(n=>n.tag==='iframe');
   assert.equal(frame.src,'https://product.example/tg/walk/visual/app/current?lang=en');
   assert.equal(frame.sandbox.includes('allow-popups'),false);
+  assert.equal(frame.sandbox.includes('allow-modals'),true);
   W.app.returnFromPreview(); assert.equal(W.app.route,'home');
 });
-test('partner has no preview button',()=>assert.equal(fixture({member:false}).W.app.previewButton(),null));
+test('unauthorized user has no preview button',()=>assert.equal(fixture({member:false}).W.app.previewButton(),null));
 test('cancel requires confirmation and sends the displayed run identity', async()=>{
   const {W,requests}=fixture({active:true});
   W.app.cancelButton().click(); assert.equal(requests.length,0);
@@ -51,4 +52,22 @@ test('cancel requires confirmation and sends the displayed run identity', async(
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests[0].body.run_id,'confirmed-run');
   assert.equal(W.state.data.state,'none'); assert.equal(W.app.route,'home');
+});
+
+for (const active of [false, true]) test(`new interface is the initial screen; old interface retains active state (${active})`, () => {
+  const {W,native,navigated}=fixture({active});
+  W.app.route=null; W.app.start();
+  assert.equal(W.app.route,'preview');
+  assert.equal(W.app.previewUrl,'https://product.example/tg/walk/visual/app/current?lang=en');
+  assert.equal(native.length,0); assert.equal(navigated.length,0);
+  const root=new Node('main'); W.app.render(root);
+  const header=root.children.find(n=>n.tag==='header');
+  header.children.find(n=>n.text==='walk.app.legacy').click();
+  assert.equal(W.app.route,active?'walk':'home');
+  assert.equal(W.state.data.run_id,'confirmed-run');
+  W.app.start(); assert.equal(W.app.route,active?'walk':'home');
+});
+test('unavailable new UI leaves the original initial screen',()=>{
+  const {W}=fixture({member:false}); W.app.route=null; W.app.start();
+  assert.equal(W.app.route,'home');
 });
