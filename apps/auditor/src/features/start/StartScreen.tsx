@@ -24,7 +24,7 @@ export function StartScreen() {
   const [autoAccept,setAutoAccept]=useState(false);
   const [languageUnit,setLanguageUnit]=useState("");
   useEffect(()=>{const timer=window.setTimeout(()=>{setLanguageUnit(unit.trim());},300);return ()=>{window.clearTimeout(timer);};},[unit]);
-  const reportOptions=useQuery({queryKey:["report-languages",method,languageUnit],queryFn:()=>standApi.reportLanguages(method,languageUnit)});
+  const reportOptions=useQuery({queryKey:["report-languages",method,languageUnit],enabled:options.data?.can_start===true,queryFn:()=>standApi.reportLanguages(method,languageUnit)});
   const reportLanguages=reportOptions.data?.langs ?? options.data?.report_langs ?? [];
   const speechLanguage=speech || options.data?.default_lang || "";
   const reportLanguage=reportLanguages.some(value=>value.code===report) ? report :
