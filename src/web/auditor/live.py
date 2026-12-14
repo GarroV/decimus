@@ -10,6 +10,9 @@ from typing import Any
 from flask import Flask, Response, g, jsonify, request, send_file
 
 from src.bot.auditor import auditor_name
+from src.bot.keyboards import REPORT_LANG_LABELS
+from src.bot.report_lang import langs_for_unit
+from src.db import bot_links
 from src.db.auditor_card import name_by_telegram_or_none
 from src.db.errors import DbError
 from src.domain import (
@@ -20,12 +23,16 @@ from src.domain import (
     handed_over,
     holding_notes,
     save_upload,
+    set_report_lang,
     upload_file,
     while_open,
 )
+from src.domain.bot_checklists import DEFAULT_CODE
+from src.domain.checklist_store import applied
 from src.domain.edition import pin
 from src.domain.engine import run_audit
 from src.domain.errors import DomainError
+from src.domain.run_options import set_auto_accept
 from src.web import walk_access, walk_preview, walk_settings, walk_start, walk_write
 from src.web.texts_walk import WALK_TEXTS
 from src.web.walk_auth import INIT_DATA_HEADER, WalkSettings, full_name_of
@@ -59,10 +66,33 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
         else:
             choices = wizard(who, lang).checklists()
             choice = next(
-                (c for c in choices if c.code == request.args.get("checklist")), choices[0]
+                (c for c in choices if c.code == request.args.get("checklist", preferred(choices))),
+                choices[0],
             )
             directory, name = choice.source, choice.name(lang)
-        return catalogue(directory, lang, name=name)
+        return catalogue(directory, inspection.speech_lang if inspection else lang, name=name)
+
+    def preferred(choices: list[Any]) -> str:
+        settings = check_environment()
+        current = applied(settings.checklist_store) if settings.checklist_store else None
+        return str(
+            next(
+                (c.code for c in choices if current == (c.space, c.code)),
+                next((c.code for c in choices if c.code == DEFAULT_CODE), choices[0].code),
+            )
+        )
+
+    def can_auto_accept(who: int) -> bool:
+        try:
+            return bot_links.resolve(who) is not None
+        except DbError:
+            return False
+
+    def report_languages(unit: str, space: str) -> list[dict[str, str]]:
+        return [
+            {"code": code, "label": REPORT_LANG_LABELS[code]}
+            for code in langs_for_unit(unit, space)
+        ]
 
     def score(who: int) -> dict[str, Any]:
         from src.domain.state import assert_checklist_version
@@ -124,18 +154,33 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     can_start=True,
                     auditor=actual_name,
                     units=[unit["name"] for unit in options.get("suggest", {}).get("units", [])],
+                    default_checklist=preferred(form.checklists()),
+                    report_langs=report_languages("", form.space),
+                    can_auto_accept=can_auto_accept(who),
                 )
                 return jsonify(options)
+            if action == "report-langs" and read_only:
+                return jsonify(
+                    langs=report_languages(request.args.get("unit", "")[:150], form.space)
+                )
             if action == "suggest" and request.method == "POST":
                 return jsonify(form.suggest(body))
             if action == "start" and request.method == "POST":
                 mode = body.get("mode")
                 if mode not in ("normal", "true"):
                     raise Refused()
+                auto_accept = body.get("auto_accept", False)
+                if not isinstance(auto_accept, bool) or (auto_accept and not can_auto_accept(who)):
+                    raise Refused("walk.closed", 403)
+                report_lang = body.get("report_lang", body.get("speech_lang"))
+                if report_lang not in langs_for_unit(str(body.get("unit", "")), form.space):
+                    raise Refused("walk.err.bad_request", 400)
                 full_name = full_name_of(request.headers.get(INIT_DATA_HEADER, ""), conf)
                 form.start(body, full_name)
-                cat = selected(who, lang)
                 with while_open(who):
+                    set_report_lang(who, report_lang)
+                    set_auto_accept(who, auto_accept)
+                    cat = selected(who, lang)
                     current = payload(who, cat)
                     state = current["draft"]
                     state["run"]["mode"] = mode

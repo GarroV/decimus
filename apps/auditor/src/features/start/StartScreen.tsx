@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { ApiError, standApi, type StartInput } from "../../api/stand";
@@ -20,14 +20,24 @@ export function StartScreen() {
   const [checklist,setChecklist]=useState("");
   const [kind,setKind]=useState("");
   const [speech,setSpeech]=useState("");
+  const [report,setReport]=useState("");
+  const [autoAccept,setAutoAccept]=useState(false);
+  const [languageUnit,setLanguageUnit]=useState("");
+  useEffect(()=>{const timer=window.setTimeout(()=>{setLanguageUnit(unit.trim());},300);return ()=>{window.clearTimeout(timer);};},[unit]);
+  const reportOptions=useQuery({queryKey:["report-languages",method,languageUnit],queryFn:()=>standApi.reportLanguages(method,languageUnit)});
+  const reportLanguages=reportOptions.data?.langs ?? options.data?.report_langs ?? [];
+  const speechLanguage=speech || options.data?.default_lang || "";
+  const reportLanguage=reportLanguages.some(value=>value.code===report) ? report :
+    reportLanguages.some(value=>value.code===speechLanguage) ? speechLanguage : reportLanguages[0]?.code || "";
   const mode=state.preferred;
   const choose=(next:Mode) => { ctrl.update(s=>({...s,preferred:next})); };
   const begin=async () => {
     if (!options.data) return;
     const input:StartInput={unit:unit.trim(), date:today(), auditor:options.data.auditor, mode,
-      checklist:checklist || options.data.checklists[0]?.code,
+      checklist:checklist || options.data.default_checklist || options.data.checklists[0]?.code,
       kind:kind || options.data.kinds[0]?.code,
-      speech_lang:speech || options.data.default_lang || options.data.langs[0]?.code};
+      speech_lang:speechLanguage || options.data.langs[0]?.code,
+      report_lang:reportLanguage,auto_accept:autoAccept};
     for (let attempt=0;attempt<3;attempt++) {
       try {
         await ctrl.start(input);
@@ -44,13 +54,14 @@ export function StartScreen() {
       }
     }
   };
-  return <Screen footer={<Button variant="primary" wide disabled={busy || !unit.trim() || !options.data?.can_start} onClick={()=>{void begin();}} data-testid="start">{t(busy?"start.beginning":"start.begin")}</Button>}>
+  return <Screen compact footer={<Button variant="primary" wide disabled={busy || !unit.trim() || !options.data?.can_start || reportOptions.isFetching || reportOptions.isError || languageUnit!==unit.trim() || !reportLanguage} onClick={()=>{void begin();}} data-testid="start">{t(busy?"start.beginning":"start.begin")}</Button>}>
     <H1>{t("head.newInspection")}</H1>
     <div className="grid grid-cols-2 gap-s4">
       <ModeCard mode="normal" selected={mode === "normal"} onSelect={choose}/>
       <ModeCard mode="true" selected={mode === "true"} onSelect={choose}/>
     </div>
     {options.isError ? <Note tone="error">{options.error.message}</Note> : null}
+    {reportOptions.isError ? <Note tone="error">{reportOptions.error.message}</Note> : null}
     {options.data && !options.data.can_start ? <Note>{t("start.noAccess")}</Note> : null}
     <div>
       <Label htmlFor="unit">{t("start.unit")}</Label>
@@ -58,13 +69,12 @@ export function StartScreen() {
       <datalist id="available-units">{options.data?.units.map(name=><option key={name} value={name}/>)}</datalist>
     </div>
     <p className="text-meta text-ink-3">{options.data?.auditor} {new Intl.DateTimeFormat(lang,{dateStyle:"medium"}).format(new Date())}</p>
-    <details className="rounded-control border border-line p-s4">
-      <summary className="cursor-pointer text-dense">{t("start.parameters")}</summary>
-      <div className="mt-s4 grid gap-s4 sm:grid-cols-3">
-        <label className="text-meta">{t("start.checklist")}<select className="input" value={checklist || options.data?.checklists[0]?.code || ""} onChange={event=>{setChecklist(event.target.value);}}>{options.data?.checklists.map(value=><option key={value.code} value={value.code}>{value.name}</option>)}</select></label>
-        <label className="text-meta">{t("start.kind")}<select className="input" value={kind || options.data?.kinds[0]?.code || ""} onChange={event=>{setKind(event.target.value);}}>{options.data?.kinds.map(value=><option key={value.code} value={value.code}>{value.title}</option>)}</select></label>
-        <label className="text-meta">{t("start.language")}<select className="input" value={speech || options.data?.default_lang || ""} onChange={event=>{setSpeech(event.target.value);}}>{options.data?.langs.map(value=><option key={value.code} value={value.code}>{value.label}</option>)}</select></label>
-      </div>
-    </details>
+    <section aria-label={t("start.parameters")} className="grid grid-cols-2 gap-s4">
+        <label className="col-span-2 text-meta">{t("start.checklist")}<select className="input" value={checklist || options.data?.default_checklist || options.data?.checklists[0]?.code || ""} onChange={event=>{setChecklist(event.target.value);}}>{options.data?.checklists.map(value=><option key={value.code} value={value.code}>{value.name}</option>)}</select><span className="text-ink-3">{t("start.checklistHint")}</span></label>
+        <label className="col-span-2 text-meta">{t("start.kind")}<select className="input" value={kind || options.data?.kinds[0]?.code || ""} onChange={event=>{setKind(event.target.value);}}>{options.data?.kinds.map(value=><option key={value.code} value={value.code}>{value.title}</option>)}</select></label>
+        <label className="text-meta">{t("start.language")}<select className="input" value={speechLanguage} onChange={event=>{setSpeech(event.target.value);}}>{options.data?.langs.map(value=><option key={value.code} value={value.code}>{value.label}</option>)}</select><span className="text-ink-3">{t("start.languageHint")}</span></label>
+        <label className="text-meta">{t("start.reportLanguage")}<select className="input" value={reportLanguage} onChange={event=>{setReport(event.target.value);}}>{reportLanguages.map(value=><option key={value.code} value={value.code}>{value.label}</option>)}</select><span className="text-ink-3">{t("start.reportLanguageHint")}</span></label>
+        <label className="col-span-2 flex items-start gap-s3 text-meta"><input type="checkbox" className="mt-1 size-5 shrink-0" checked={autoAccept} disabled={!options.data?.can_auto_accept} onChange={event=>{setAutoAccept(event.target.checked);}}/><span><strong className="block text-dense">{t("start.autoAccept")}</strong><span className="block text-ink-3">{t("start.autoAcceptHint")}</span>{options.data && !options.data.can_auto_accept ? <span className="block text-ink-3">{t("start.autoAcceptUnavailable")}</span>:null}</span></label>
+    </section>
   </Screen>;
 }
