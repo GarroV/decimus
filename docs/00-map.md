@@ -146,7 +146,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/batch_letter.py` | Общее письмо по нескольким проверкам страны: окно на экране страны (D739, #1579) |
 | `src/web/calendar_screen.py` | Раздел «Календарь» (D497): сетка месяца с проверками и поездками (D505, D506) |
 | `src/web/calendar_view.py` | Сетка месяца на экране «Календарь» (D497): проверки по дням |
-| `src/web/connect_reminder.py` | Напоминание на «Главной»: привяжите бота и подключите Claude (27.10.2026) |
+| `src/web/connect_reminder.py` | Личные напоминания о подключениях на «Главной» |
 | `src/web/countries_screen.py` | Вкладка «Страны» раздела «Администрирование» (D640, D690) |
 | `src/web/country.py` | Экран «Страны» (прежде «Пиццерии»): снимок страны и история пиццерии (D260, D262, D512) |
 | `src/web/country_contacts_actions.py` | Validated country-contact writes; HQ administration only, without outbound mail |

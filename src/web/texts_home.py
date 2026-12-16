@@ -8,6 +8,21 @@
 from __future__ import annotations
 
 HOME_TEXTS: dict[str, dict[str, str]] = {
+    "home.calendar.title": {
+        "ru": "Подключите Google Календарь",
+        "en": "Connect Google Calendar",
+    },
+    "home.calendar.text": {
+        "ru": (
+            "Нет доступа к вашему календарю. Подключите его, чтобы получать напоминания "
+            "об отправке отчётов по проверкам."
+        ),
+        "en": (
+            "Decimus has no access to your calendar. "
+            "Connect it to receive reminders to send inspection reports."
+        ),
+    },
+    "home.calendar.connect": {"ru": "Настройки календаря", "en": "Calendar settings"},
     "home.partner.countries": {"ru": "Ваши страны", "en": "Your countries"},
     "home.partner.details": {"ru": "Пиццерии и проверки", "en": "Pizzerias and inspections"},
     "home.partner.units": {"ru": "Пиццерии", "en": "Pizzerias"},
