@@ -49,7 +49,8 @@ def test_comparison_sorts_every_column_and_keeps_missing_last(
     html = ук.get(f"/quality?month=2026-09&variant=compare&sort={key}&dir={direction}").get_data(
         as_text=True
     )
-    countries = re.findall(r"data-country-analysis[^>]*>\s*<strong>([^<]+)</strong>", html)
+    active = html.split("<div hidden data-quality-view-store", 1)[0]
+    countries = re.findall(r"data-country-analysis[^>]*>\s*<strong>([^<]+)</strong>", active)
     assert countries == expected
     header = re.search(rf'data-quality-sort="{key}"[^>]*', html).group(0)
     assert f'aria-sort="{"descending" if descending else "ascending"}"' in header
@@ -128,7 +129,9 @@ def test_country_only_loads_its_sources_and_has_expandable_metrics(
     monkeypatch.setattr(quality_data, "load_period", load)
     html = ук.get(f"/quality?country=PL&month=2026-09&variant={variant}").get_data(as_text=True)
     assert scopes and all(scope == ("PL",) for scope in scopes)
-    assert html.count("data-quality-metric=") == 7
+    assert (
+        html.split("<div hidden data-quality-view-store", 1)[0].count("data-quality-metric=") == 7
+    )
     assert "qa-others" not in html
 
 
@@ -136,7 +139,7 @@ def test_metrics_tab_keeps_methodology_and_all_source_indicators_visible(ук: F
     html = ук.get("/quality?country=PL&month=2026-09&variant=metrics&lang=en").get_data(
         as_text=True
     )
-    visible = html.split('id="quality-details"', 1)[0]
+    visible = html.split("<div hidden data-quality-view-store", 1)[0]
     assert "qa-proposal--metrics" in visible
     assert "Metrics and methodology" in visible
     assert 'class="qa-method-visible"' in visible

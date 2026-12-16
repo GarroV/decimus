@@ -2,6 +2,60 @@
 // and calculations; one read-only history request is shared by this country's metrics.
 (function () {
   "use strict";
+  function signature(url) {
+    var params = new URLSearchParams(url.search);
+    params.delete("variant");
+    var month = params.get("month");
+    if (month && /^\d{4}-\d{2}$/.test(month) && !params.has("from") && !params.has("to")) {
+      var pieces = month.split("-"), last = new Date(Date.UTC(Number(pieces[0]), Number(pieces[1]), 0)).getUTCDate();
+      params.delete("month");
+      params.set("from", month + "-01"); params.set("to", month + "-" + last);
+    }
+    params.sort();
+    return url.origin + url.pathname + "?" + params.toString();
+  }
+  function withVariant(href, variant) {
+    var url = new URL(href, location.href);
+    url.searchParams.set("variant", variant);
+    return url.pathname + url.search + url.hash;
+  }
+  // Reuse only a server-rendered view of the same country, dates, language and order.
+  // A new GET/POST or leaving this screen replaces the store; no cross-page data cache.
+  function localView(href) {
+    var target = new URL(href, location.href);
+    if (target.origin !== location.origin || target.pathname !== "/quality") return null;
+    var main = document.querySelector("main.shell__main");
+    var store = main && main.querySelector("[data-quality-view-store]");
+    if (!store || signature(target) !== signature(new URL(store.dataset.qualityBase, location.href))) return null;
+    var variant = target.searchParams.get("variant") || "compare";
+    var template = Array.from(store.querySelectorAll("template")).find(function (node) {
+      return node.dataset.qualityVariant === variant;
+    });
+    if (!template) return null;
+    var fresh = main.cloneNode(true);
+    fresh.querySelector(".qa-proposal").replaceWith(template.content.firstElementChild.cloneNode(true));
+    fresh.querySelectorAll(".qa-variants a").forEach(function (link) {
+      if (new URL(link.href).searchParams.get("variant") === variant) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    fresh.querySelectorAll("[data-quality-filters] a[href], .qa-sort[href]").forEach(function (link) {
+      link.setAttribute("href", withVariant(link.getAttribute("href"), variant));
+    });
+    fresh.querySelectorAll("[data-quality-country] option").forEach(function (option) {
+      var url = new URL(option.value, location.href);
+      option.value = withVariant(option.value, url.searchParams.get("country") ? (variant === "metrics" ? "metrics" : "overview") : "compare");
+    });
+    fresh.querySelectorAll("#quality-compare-sort option").forEach(function (option) {
+      option.value = withVariant(option.value, variant);
+    });
+    fresh.querySelectorAll('input[name="variant"]').forEach(function (input) { input.value = variant; });
+    var doc = document.implementation.createHTMLDocument(document.title);
+    doc.body.appendChild(fresh);
+    return doc;
+  }
+  if (window.decimusNavigation && window.decimusNavigation.registerLocal) {
+    window.decimusNavigation.registerLocal("quality", localView);
+  }
   var histories = new WeakMap();
   function element(tag, text, className) {
     var node = document.createElement(tag);

@@ -725,14 +725,13 @@ def render(lang: str) -> str:
             for b in (visual["focus"]["blocks"] if visual["focus"] else [])
         ),
     ]
-    if variant == "compare":
-        visual["countries"] = sorted_by(
-            visual["countries"],
-            sort_key,
-            desc,
-            lambda c: c["title"].casefold(),
-            lambda c: now[c["code"]].values,
-        )
+    visual["countries"] = sorted_by(
+        visual["countries"],
+        sort_key,
+        desc,
+        lambda c: c["title"].casefold(),
+        lambda c: now[c["code"]].values,
+    )
     return render_template(
         "quality/index.html",
         failed=False,
@@ -743,6 +742,14 @@ def render(lang: str) -> str:
         ],
         visual=visual,
         comparison_columns=comparison_columns,
+        local_views=(
+            quality_visuals.VARIANTS
+            if code and set(data_scope) == set(scope)
+            else ("overview", "metrics")
+            if code
+            else ("compare", "map")
+        ),
+        local_view_base=select(variant=variant),
         compare_href=select(country="", variant="compare"),
         history_href=url_for(
             "quality_history",
