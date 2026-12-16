@@ -871,6 +871,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/auditor.py` | Имя проверяющего по Telegram ID (задача T063, решение D032) |
 | `src/bot/auto_accept.py` | Приёмка после сохранения завершённого обхода; общая для бота и мини-аппа |
 | `src/bot/calendar_loader.py` | Событие срока отчёта в календаре проверяющего — фоновая сводка (D740, D741, #1590) |
+| `src/bot/calendar_reminder.py` | Personal calendar setup reminder after a successfully delivered HQ inspection report |
 | `src/bot/config.py` | Окружение бота: токен, кому отвечать, как запускаться |
 | `src/bot/dates.py` | Разбор даты из живой фразы аудитора — перенесён в домен (`src/domain/dates.py`) |
 | `src/bot/dodois_loader.py` | Входы в Dodo IS по странам: ночью продлевает, раз в час проверяет «открыто X из Y» (D640b) |

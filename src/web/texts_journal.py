@@ -240,6 +240,14 @@ _WEB: dict[str, tuple[str, str]] = {
         "Google Calendar connection started",
     ),
     "settings_calendar_off": ("Отключён Google Календарь", "Google Calendar disconnected"),
+    "calendar_connect": (
+        "Результат подключения Google Календаря",
+        "Google Calendar connection result",
+    ),
+    "calendar_disconnect": (
+        "Результат отключения Google Календаря",
+        "Google Calendar disconnection result",
+    ),
     "settings_google_link": ("Привязана почта Google", "Google email linked"),
     "settings_google_unlink": ("Отвязана почта Google", "Google email unlinked"),
     "settings_lang": ("Изменён язык сайта", "Site language changed"),

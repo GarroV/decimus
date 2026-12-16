@@ -57,6 +57,12 @@ SECOND_FACTOR_ENDPOINTS = frozenset(
     }
 )
 
+# Calendar consent changes are personal credentials for every role, too.
+PERSONAL_ACCESS_ENDPOINTS = SECOND_FACTOR_ENDPOINTS | {
+    "settings_calendar_on",
+    "settings_calendar_off",
+}
+
 #: Методы, которые считаются изменением состояния.
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -127,7 +133,8 @@ def install(app: Flask, conf: Settings) -> None:
         # кто на деле нажал, а не вид, в котором он смотрел; вид — пометкой в цели.
         account = None if shown is None else shown.actual
         if account is None or (
-            account.role not in JOURNALED_ROLES and request.endpoint not in SECOND_FACTOR_ENDPOINTS
+            account.role not in JOURNALED_ROLES
+            and request.endpoint not in PERSONAL_ACCESS_ENDPOINTS
         ):
             return response
         сессия = account.session_id

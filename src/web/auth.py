@@ -974,22 +974,29 @@ def install(app: Flask, conf: Settings) -> None:
         account = resolve_session(token) if token else None
         if account is None or token is None:
             return redirect(url_for("login"))
+
+        def calendar_result(result: str, *, reason: str = "") -> Response:
+            calendar_connect.audit_result(
+                account, action="calendar_connect", outcome=result, reason=reason
+            )
+            return google_link.back_to_settings(result)
+
         if not calendar_connect.may_connect(account.tenant):
-            return google_link.back_to_settings("calendar_hq")
+            return calendar_result("calendar_hq")
         if request.args.get("error"):
-            return google_link.back_to_settings("calendar_denied")
+            return calendar_result("calendar_denied")
         код = request.args.get("code") or ""
         if not код:
-            return google_link.back_to_settings("calendar_failed")
+            return calendar_result("calendar_failed", reason="no_code")
         try:
             выдано = calendar_connect.exchange(_google_here(реквизиты), code=код)
         except calendar_connect.CalendarConsentError as сбой:
             current_app.logger.warning("календарь: обмен кода не удался (%s)", сбой.code)
-            return google_link.back_to_settings("calendar_failed")
+            return calendar_result("calendar_failed", reason=сбой.code)
         итог = calendar_connect.finish(
             user_id=account.id, account_email=account.email, state=метка, consent=выдано
         )
-        return google_link.back_to_settings(итог)
+        return calendar_result(итог)
 
     def отказ_входа(
         *, забыть_подсказку: bool = False, другой_аккаунт: bool = False
