@@ -414,8 +414,8 @@ def load_browser(page, html, width):
     page.route("**/*", resource)
     page.goto("http://decimus-qa.invalid/ratings/preview", wait_until="load")
     page.evaluate("document.fonts.ready")
-    # This includes the table foundation and pick controls from the real base shell.
-    assert "/static/decimus-pick.css" in loaded
+    # The shared bundle includes the table foundation and pick controls from the real shell.
+    assert "/static/decimus-shell.css" in loaded
     assert [urlparse(href).path for href in styles.hrefs] == page.locator(
         'link[rel="stylesheet"]'
     ).evaluate_all("nodes => nodes.map(n => new URL(n.href).pathname)")

@@ -1,6 +1,102 @@
 """Пояснения метрик и методики страницы качества; язык интерфейса — параметр."""
 
 QUALITY_EXPLAIN_TEXTS: dict[str, dict[str, str]] = {
+    "quality.guide.title": {
+        "ru": "Схема расчёта: пиццерия → страна",
+        "en": "Calculation flow: pizzeria → country",
+    },
+    "quality.guide.intro": {
+        "ru": (
+            "Сначала считаем показатели пиццерии за месяц, затем итог пиццерии и среднее "
+            "страны. Веса предварительные; ниже показаны параметры действующего расчёта."
+        ),
+        "en": (
+            "First we calculate monthly pizzeria metrics, then the pizzeria total and the "
+            "country mean. Weights are provisional; the rules below use the current "
+            "calculation parameters."
+        ),
+    },
+    "quality.guide.lko": {
+        "ru": "Источники клиентского опыта · ЛКО",
+        "en": "Customer experience sources · LKO",
+    },
+    "quality.guide.kr": {
+        "ru": (
+            "Клиентский рейтинг: оценки ресторана и доставки из Dodo IS, взвешенные по "
+            "количеству оценок."
+        ),
+        "en": (
+            "Customer rating: Dodo IS dine-in and delivery scores, weighted by the number of "
+            "ratings."
+        ),
+    },
+    "quality.guide.maps": {
+        "ru": (
+            "Карты: все доступные площадки Pointer, среднее по количеству отзывов. Вес внутри"
+            " ЛКО — {weight}. Если новых отзывов недостаточно, используется история с "
+            "указанием месяца источника."
+        ),
+        "en": (
+            "Maps: all available Pointer platforms, weighted by the number of reviews. Their "
+            "weight within LKO is {weight}. If there are too few new reviews, history is used"
+            " and its source month is shown."
+        ),
+    },
+    "quality.guide.aggs": {
+        "ru": (
+            "Агрегаторы: последний срез не позже конца месяца, среднее по заказам площадок с "
+            "оценками. Ручная оценка имеет приоритет только в своём месяце."
+        ),
+        "en": (
+            "Aggregators: the latest snapshot by month end, weighted by orders on platforms "
+            "with ratings. A manual rating takes priority only in its own month."
+        ),
+    },
+    "quality.guide.blocks": {"ru": "Стандарты и аудит", "en": "Standards and audit"},
+    "quality.guide.rs": {
+        "ru": (
+            "РС: среднее доступных оценок месяца в шкале 0–100, затем деление на {divisor}. "
+            "Если оценка одна, она не делится на два."
+        ),
+        "en": (
+            "Standards: the mean of available monthly scores on a 0–100 scale, divided by "
+            "{divisor}. A single score is not divided by two."
+        ),
+    },
+    "quality.guide.pizzeria": {"ru": "Итог пиццерии", "en": "Pizzeria total"},
+    "quality.guide.history": {
+        "ru": (
+            "Нет нового ЛКО, РС или аудита — переносим последнее доступное значение. Если у "
+            "блока нет и истории, общего итога нет. Неполный ЛКО нормируется на сумму "
+            "доступных весов и отмечается отдельно."
+        ),
+        "en": (
+            "When there is no new LKO, standards or audit score, the latest available value "
+            "is carried forward. If any area has no history either, there is no overall "
+            "total. Incomplete LKO is normalized to the available weights and marked "
+            "separately."
+        ),
+    },
+    "quality.guide.country": {"ru": "Итог страны", "en": "Country total"},
+    "quality.guide.period": {
+        "ru": (
+            "За несколько месяцев сначала усредняются месяцы каждой пиццерии, затем пиццерии "
+            "страны. Заказы и выручка суммируются. Охват показывает, сколько пиццерий имеют "
+            "рассчитанный итог."
+        ),
+        "en": (
+            "For multiple months, we first average each pizzeria’s months, then the country’s"
+            " pizzerias. Orders and revenue are summed. Coverage shows how many pizzerias "
+            "have a calculated total."
+        ),
+    },
+    "quality.guide.source": {
+        "ru": "Исходная презентация методологии",
+        "en": "Source methodology presentation",
+    },
+    "quality.sort.label": {"ru": "Сортировка", "en": "Sort by"},
+    "quality.sort.asc": {"ru": "По возрастанию", "en": "Ascending"},
+    "quality.sort.desc": {"ru": "По убыванию", "en": "Descending"},
     "quality.analysis.back": {"ru": "Все страны и сравнение", "en": "All countries and comparison"},
     "quality.analysis.compare_hint": {
         "ru": (

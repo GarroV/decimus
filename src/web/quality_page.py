@@ -584,7 +584,7 @@ def render(lang: str) -> str:
         params: dict[str, Any] = {
             "country": code or "",
             "sort": sort_key if sort_key != "name" else "",
-            "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
+            "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
             **period.params(),
@@ -597,7 +597,7 @@ def render(lang: str) -> str:
 
     def order_link(key: str, descending: bool) -> str:
         if key == "name":
-            return select(sort="", dir="")
+            return select(sort="", dir="desc" if descending else "")
         return select(sort=key, dir="desc" if descending else "asc")
 
     try:
@@ -651,6 +651,8 @@ def render(lang: str) -> str:
                 w=_pct_whole(q.MAPS_WEIGHT),
             ),
             "href": order_link(key, not (sort_key == key and desc)),
+            "asc_href": order_link(key, False),
+            "desc_href": order_link(key, True),
             "on": sort_key == key,
             "desc": sort_key == key and desc,
             "group": group,
@@ -692,7 +694,7 @@ def render(lang: str) -> str:
         for k, v in {
             "country": code or "",
             "sort": sort_key if sort_key != "name" else "",
-            "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
+            "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
         }.items()
@@ -702,6 +704,35 @@ def render(lang: str) -> str:
     manual_rows = None
     if code and len(months) == 1 and guard.may("ratings.manage"):
         manual_rows = quality_inputs.rows(now[code], months[0])
+    visual = quality_visuals.build(
+        now,
+        before,
+        code,
+        lang,
+        show_audit,
+        country_title,
+        lambda c: select(country=c or "", variant="overview"),
+    )
+    comparison_columns = [
+        {**column("name"), "label": t("quality.col.country", lang)},
+        column("total"),
+        *(
+            {
+                **column(b["key"] if b["key"] == "lko" else b["key"] + "_adj"),
+                "label": b["title"],
+                "weight": b["weight"],
+            }
+            for b in (visual["focus"]["blocks"] if visual["focus"] else [])
+        ),
+    ]
+    if variant == "compare":
+        visual["countries"] = sorted_by(
+            visual["countries"],
+            sort_key,
+            desc,
+            lambda c: c["title"].casefold(),
+            lambda c: now[c["code"]].values,
+        )
     return render_template(
         "quality/index.html",
         failed=False,
@@ -710,15 +741,8 @@ def render(lang: str) -> str:
             {"key": v, "href": select(variant=v), "title": t(f"quality.visual.variant.{v}", lang)}
             for v in quality_visuals.VARIANTS
         ],
-        visual=quality_visuals.build(
-            now,
-            before,
-            code,
-            lang,
-            show_audit,
-            country_title,
-            lambda c: select(country=c or "", variant="overview"),
-        ),
+        visual=visual,
+        comparison_columns=comparison_columns,
         compare_href=select(country="", variant="compare"),
         history_href=url_for(
             "quality_history",

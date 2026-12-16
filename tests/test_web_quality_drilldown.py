@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from html import unescape
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from flask.testing import FlaskClient
@@ -24,6 +25,69 @@ def test_comparison_opens_country_analysis(ук: FlaskClient) -> None:
     assert all("variant=overview" in unescape(href) for href in links)
     assert 'data-block="rs"' in html
     assert 'data-block="audit"' in html
+
+
+@pytest.mark.parametrize(
+    ("key", "descending", "expected"),
+    [
+        ("name", False, ["Болгария", "Польша"]),
+        ("name", True, ["Польша", "Болгария"]),
+        ("total", False, ["Польша", "Болгария"]),
+        ("total", True, ["Польша", "Болгария"]),
+        ("lko", False, ["Польша", "Болгария"]),
+        ("lko", True, ["Болгария", "Польша"]),
+        ("rs_adj", False, ["Польша", "Болгария"]),
+        ("rs_adj", True, ["Болгария", "Польша"]),
+        ("audit_adj", False, ["Польша", "Болгария"]),
+        ("audit_adj", True, ["Польша", "Болгария"]),
+    ],
+)
+def test_comparison_sorts_every_column_and_keeps_missing_last(
+    ук: FlaskClient, key: str, descending: bool, expected: list[str]
+) -> None:
+    direction = "desc" if descending else "asc"
+    html = ук.get(f"/quality?month=2026-09&variant=compare&sort={key}&dir={direction}").get_data(
+        as_text=True
+    )
+    countries = re.findall(r"data-country-analysis[^>]*>\s*<strong>([^<]+)</strong>", html)
+    assert countries == expected
+    header = re.search(rf'data-quality-sort="{key}"[^>]*', html).group(0)
+    assert f'aria-sort="{"descending" if descending else "ascending"}"' in header
+    assert "На одной шкале" not in html
+
+
+def test_comparison_header_toggles_and_preserves_country_dates_and_language(
+    ук: FlaskClient,
+) -> None:
+    html = ук.get(
+        "/quality?country=PL&from=2026-09-01&to=2026-09-30&variant=compare&lang=en"
+    ).get_data(as_text=True)
+    for direction in ("desc", "asc"):
+        href = unescape(
+            re.search(r'data-quality-sort="rs_adj"[^>]*>\s*<a[^>]*href="([^"]+)"', html).group(1)
+        )
+        args = parse_qs(urlsplit(href).query)
+        assert args["dir"] == [direction]
+        assert args["country"] == ["PL"] and args["lang"] == ["en"]
+        assert args["from"] == ["2026-09-01"] and args["to"] == ["2026-09-30"]
+        assert args["variant"] == ["compare"]
+        html = ук.get(href).get_data(as_text=True)
+
+
+@pytest.mark.parametrize(("lang", "title"), [("ru", "Схема расчёта"), ("en", "Calculation flow")])
+def test_metrics_include_an_expandable_calculation_guide(
+    ук: FlaskClient, lang: str, title: str
+) -> None:
+    html = ук.get(f"/quality?country=PL&month=2026-09&variant=metrics&lang={lang}").get_data(
+        as_text=True
+    )
+    guide = re.search(
+        r'<details class="qa-method qa-calculation-guide">(.*?)</details>', html, re.S
+    ).group(1)
+    assert title in guide
+    assert guide.count("<li>") == 4
+    assert "1a4elmj_SnrVrpCho2A0gV882cWPPVKDNGmFBvL0RMGo" in guide
+    assert "50%" in guide and "25%" in guide
 
 
 def test_audit_links_use_the_snapshot_and_keep_the_selected_country(monkeypatch):

@@ -217,10 +217,6 @@ QUALITY_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Как читать результат",
         "en": "How to read the result",
     },
-    "quality.visual.compare_title": {
-        "ru": "На одной шкале",
-        "en": "On the same scale",
-    },
     "quality.visual.compare_missing": {
         "ru": "Нет оценки:",
         "en": "No score:",

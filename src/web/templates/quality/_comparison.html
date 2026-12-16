@@ -1,11 +1,20 @@
-<header class="qa-compare-heading">
-  <div><h2>{{ t('quality.visual.compare_title') }}</h2><p>{{ t('quality.analysis.compare_hint') }}</p></div>
-</header>
-<div class="qa-country-grid" role="table" aria-label="{{ t('quality.visual.compare_title') }}">
+<p class="qa-compare-intro">{{ t('quality.analysis.compare_hint') }}</p>
+<div class="qa-compare-sort">
+  <label for="quality-compare-sort">{{ t('quality.sort.label') }}</label>
+  <select id="quality-compare-sort" class="pickselect" data-pick-nav>
+    {% for c in comparison_columns %}
+      <option value="{{ c.asc_href }}"{% if c.on and not c.desc %} selected{% endif %}>{{ c.label }} · {{ t('quality.sort.asc') }}</option>
+      <option value="{{ c.desc_href }}"{% if c.on and c.desc %} selected{% endif %}>{{ c.label }} · {{ t('quality.sort.desc') }}</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="qa-country-grid" role="table" aria-label="{{ t('quality.visual.variant.compare') }}">
   <div class="qa-country-head" role="row">
-    <span role="columnheader">{{ t('quality.col.country') }}</span>
-    <span role="columnheader">{{ t('quality.col.total') }}</span>
-    {% for b in focus.blocks %}<span role="columnheader">{{ b.title }}<small>{{ b.weight }}</small></span>{% endfor %}
+    {% for c in comparison_columns %}
+    <span role="columnheader" data-quality-sort="{{ c.key }}"{% if c.on %} aria-sort="{{ 'descending' if c.desc else 'ascending' }}"{% endif %}>
+      {{ sort_link(c, c.label) }}{% if c.weight %}<small>{{ c.weight }}</small>{% endif %}
+    </span>
+    {% endfor %}
   </div>
   {% for c in visual.countries %}
   <div class="qa-country-row qa-signal--{{ c.state }}" role="row">
