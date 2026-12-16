@@ -80,7 +80,7 @@ def test_inspection_checkpoint_opens_native_form_in_chosen_physical_zone(page): 
     }""")
     page.locator("[data-important-entry]").click()
     page.locator("[data-important-check]").first.click()
-    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    page.get_by_role("button", name=WALK_TEXTS["walk.technical.issue"]["ru"], exact=True).click()
     assert page.get_by_text("Где обнаружено замечание?", exact=True).is_visible()
     page.get_by_role("button", name="Staff area", exact=True).click(timeout=1500)
     assert page.evaluate("nativeForm.zone") == "staff"
@@ -101,11 +101,11 @@ def test_issue_item_menu_can_cancel_and_choose_before_the_zone_menu(page):  # no
     }""")
     page.locator("[data-important-entry]").click()
     page.locator("[data-important-check]").first.click()
-    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    page.get_by_role("button", name=WALK_TEXTS["walk.technical.issue"]["ru"], exact=True).click()
     page.keyboard.press("Escape")
     assert page.locator(".walk-menu").count() == 0
     assert page.locator("#walk-important-overlay").is_visible()
-    page.get_by_role("button", name="Есть замечание…", exact=True).click()
+    page.get_by_role("button", name=WALK_TEXTS["walk.technical.issue"]["ru"], exact=True).click()
     page.get_by_role("button", name="Second parameter", exact=True).click(timeout=1500)
     page.get_by_role("button", name="Staff area", exact=True).click(timeout=1500)
     assert page.evaluate("nativeForm.code") == "SECOND"
