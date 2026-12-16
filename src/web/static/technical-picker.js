@@ -58,7 +58,8 @@
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
           event.preventDefault(); if (list.hidden) render();
           if (!matches.length) return;
-          active = (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+          if (active < 0) active = event.key === "ArrowDown" ? 0 : matches.length - 1;
+          else active = (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
           Array.from(list.children).forEach(function (item, index) { item.setAttribute("aria-selected", String(index === active)); });
           input.setAttribute("aria-activedescendant", list.children[active].id);
           list.children[active].scrollIntoView({ block: "nearest" });
