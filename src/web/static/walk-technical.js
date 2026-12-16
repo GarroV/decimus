@@ -5,12 +5,13 @@
   var T = W.technical = {zone: "", filter: "all", busy: false, selected: null};
   var overlay = null, continueFinish = null, finishIntent = false;
   var photoDrafts = Object.create(null), photoSequence = 0;
+  var photoSaveQueue = Object.create(null), photoSaveErrors = Object.create(null);
 
   function draftKey(c) { return W.state.data.run_id + ":" + key(c); }
   function photosFor(c) { return photoDrafts[draftKey(c)] || []; }
   function uploadCapture(c, photo) {
     photo.state = "uploading";
-    T.refresh();
+    refreshCapture();
     W.photo.compress(photo.file).then(function (blob) {
       return W.photo.upload(blob, photo.run_id);
     }).then(function (ref) {
@@ -19,7 +20,28 @@
     }).catch(function (err) {
       photo.state = "failed";
       W.toast(err.message || tx("walk.err.network"), "err");
-    }).finally(function () { T.refresh(); });
+    }).finally(function () { refreshCapture(); queueCapture(c); });
+  }
+
+  function refreshCapture() { W.render(); T.refresh(); }
+  function queueCapture(c) {
+    var photos = photosFor(c);
+    if (!photos.length || !photos.every(function (p) { return p.state === "done" && p.ref; })) return;
+    photoSaveQueue[draftKey(c)] = {run: W.state.data.run_id, check: c};
+    drainCapture();
+  }
+  function drainCapture() {
+    if (T.busy) return;
+    var id = Object.keys(photoSaveQueue)[0];
+    if (!id) return;
+    var queued = photoSaveQueue[id]; delete photoSaveQueue[id];
+    if (queued.run !== W.state.data.run_id) { drainCapture(); return; }
+    var c = (data().checks || []).filter(function (row) { return key(row) === key(queued.check); })[0];
+    if (!c) { drainCapture(); return; }
+    var photos = photosFor(c);
+    if (!photos.length || !photos.every(function (p) { return p.state === "done" && p.ref; })) { drainCapture(); return; }
+    var refs = (c.photos || []).map(function (p) { return typeof p === "string" ? p : p.ref; }).concat(photos.map(function (p) { return p.ref; }));
+    save(c, c.kind === "info" ? "recorded" : "ok", {photos: refs});
   }
 
   function capture(c) {
@@ -33,7 +55,7 @@
       cell.appendChild(btn("walk-link", tx("walk.photo.remove"), function () {
         photoDrafts[draftKey(c)] = photos.filter(function (p) { return p !== photo; });
         URL.revokeObjectURL(photo.url);
-        T.refresh();
+        refreshCapture();
       }));
       box.appendChild(cell);
     });
@@ -48,12 +70,10 @@
         uploadCapture(c, photo);
       });
     }));
-    var ready = photos.length > 0 && photos.every(function (photo) { return photo.state === "done" && photo.ref; });
-    var confirm = btn("walk-btn", tx("walk.technical.capture_save"), function () {
-      save(c, c.kind === "info" ? "recorded" : "ok", {photos: photos.map(function (photo) { return photo.ref; })});
-    });
-    confirm.disabled = !ready || !writable();
-    box.appendChild(confirm);
+    if (photoSaveErrors[draftKey(c)]) {
+      box.appendChild(el("p", "walk-technical__hint", photoSaveErrors[draftKey(c)]));
+      box.appendChild(btn("walk-btn", tx("walk.technical.capture_retry"), function () { queueCapture(c); }));
+    }
     return box;
   }
 
@@ -69,6 +89,8 @@
   function save(c, status, extra) {
     if (!writable()) return;
     var runId = W.state.data.run_id;
+    var photoKey = runId + ":" + key(c), photoRefs = extra && extra.photos;
+    if (photoRefs) delete photoSaveErrors[photoKey];
     var body = Object.assign({run_id: runId, check_id: c.id, zone: c.zone, status: status}, extra || {});
     var revision = W.state.data.revision || data().revision;
     if (revision) body.revision = revision;
@@ -77,16 +99,21 @@
     T.refresh();
     W.post(W.urls.technical, body).then(function (res) {
       if (!res.ok) throw new Error((res.body || {}).message || tx("walk.error"));
-      photosFor(c).forEach(function (photo) { URL.revokeObjectURL(photo.url); });
-      delete photoDrafts[runId + ":" + key(c)];
-      T.selected = null;
+      if (photoRefs) {
+        photoDrafts[photoKey] = (photoDrafts[photoKey] || []).filter(function (photo) {
+          if (photoRefs.indexOf(photo.ref) === -1) return true;
+          URL.revokeObjectURL(photo.url); return false;
+        });
+      }
+      if (!photoRefs) T.selected = null;
       W.haptic("success");
       if (W.state.data.run_id === runId) W.apply(res.body);
       W.toast(tx("walk.technical.saved"));
     }).catch(function (err) {
+      if (photoRefs) photoSaveErrors[photoKey] = err.message === "Failed to fetch" ? tx("walk.err.network") : err.message;
       W.haptic("error");
       W.toast(err.message === "Failed to fetch" ? tx("walk.err.network") : err.message, "err");
-    }).finally(function () { T.busy = false; W.render(); T.refresh(); });
+    }).finally(function () { T.busy = false; W.render(); T.refresh(); drainCapture(); });
   }
 
   function finding(n) {
@@ -101,6 +128,26 @@
     var item = (W.state.data.items || []).filter(function (i) { return i.code === code; })[0];
     return !!(item && (item.levels || []).some(function (level) { return /^D[1-3]$/.test(level); }));
   }
+
+  function analysisPhotos(c) {
+    var refs = (c.photos || []).map(function (p) { return typeof p === "string" ? p : p.ref; });
+    (c.finding_numbers || []).forEach(function (n) {
+      var f = finding(n);
+      if (f) (f.record.photos || []).forEach(function (p) { refs.push(p.ref); });
+    });
+    return refs.filter(function (ref, i, all) { return ref && all.indexOf(ref) === i; }).slice(0, 6);
+  }
+  T.analyze = function (id, area) {
+    var c = (data().checks || []).filter(function (row) { return row.id === id && row.zone === area; })[0];
+    if (!c || !writable()) return;
+    var refs = analysisPhotos(c);
+    if (!refs.length) return;
+    var code = (c.item_codes || []).filter(hasViolationLevel)[0];
+    T.close();
+    W.sheet.open({mode: "violation", code: code, hint: c.zone,
+      zone: c.scope === "inspection" ? null : c.zone, photos: refs, analyze: true,
+      onSaved: function () { T.open(); T.selected = key(c); T.refresh(); }});
+  };
 
   function addRecord(c, mode) {
     mode = mode || (c.kind === "info" ? "measure" : "violation");
@@ -139,21 +186,6 @@
     }), onPick: open});
   }
 
-  function link(c) {
-    var options = (c.candidate_finding_numbers || []).map(function (n) {
-      var f = finding(n);
-      return f ? {label: f.record.text, hint: f.record.level, value: n} : null;
-    }).filter(Boolean);
-    options.push({label: tx("walk.technical.new"), value: "new"});
-    W.menu.open({title: tx("walk.technical.choose"), options: options, onPick: function (n) {
-      if (n === "new") addRecord(c);
-      else {
-        var f = finding(n);
-        save(c, f && f.record.level === "D0" ? "recorded" : "issue", {finding_numbers: [n]});
-      }
-    }});
-  }
-
   function card(c) {
     var node = el("article", "walk-technical__check is-" + c.status);
     node.setAttribute("data-technical-check", key(c));
@@ -183,15 +215,12 @@
       if (c.status !== "issue" && c.status !== "recorded" && c.status !== "ok" && !c.requires_photo) {
         actions.appendChild(btn("walk-btn", tx("walk.technical.ok"), function () { save(c, "ok"); }));
       }
+      if (c.kind === "info" || (c.requires_photo && !terminal(c))) node.appendChild(capture(c));
       if (!terminal(c)) {
-        if (c.kind === "info" || c.requires_photo) node.appendChild(capture(c));
-        if ((c.candidate_finding_numbers || []).length) {
-          node.appendChild(el("p", "walk-technical__hint", tx("walk.technical.link_hint")));
-          actions.appendChild(btn("walk-btn", tx("walk.technical.link"), function () { link(c); }));
-        }
-        if ((c.item_codes || []).some(hasViolationLevel)) actions.appendChild(btn("walk-link", tx("walk.technical.issue"), function () { addRecord(c, "violation"); }));
+        if (!(c.kind === "info" || c.requires_photo) && (c.item_codes || []).some(hasViolationLevel)) actions.appendChild(btn("walk-link", tx("walk.technical.issue"), function () { addRecord(c, "violation"); }));
       }
-      if (terminal(c)) actions.appendChild(btn("walk-link", tx("walk.technical.reset"), function () { save(c, "pending"); }));
+      if (analysisPhotos(c).length) actions.appendChild(btn("walk-btn", tx("walk.technical.analyze"), function () { T.analyze(c.id, c.zone); }));
+      if (terminal(c) && !c.auto_linked) actions.appendChild(btn("walk-link", tx("walk.technical.reset"), function () { save(c, "pending"); }));
       node.appendChild(actions);
     }
     return node;

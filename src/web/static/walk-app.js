@@ -188,6 +188,10 @@
         });
       }
       else if (action === "finish" && W.finish) W.finish.ask();
+      else if (action.indexOf("analyze-focus:") === 0 && W.technical) {
+        var focus = action.split(":");
+        if (focus.length === 3) W.technical.analyze(decodeURIComponent(focus[1]), decodeURIComponent(focus[2]));
+      }
       else if (action === "information" && W.openInfo) W.openInfo();
       else if (action === "technical" && W.technical) { PARENT.technical = "preview"; W.technical.open(); }
       else if (action === "settings") { PARENT.settings = "preview"; A.go("settings"); }

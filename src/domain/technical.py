@@ -149,7 +149,11 @@ def _country(inspection: Inspection) -> str | None:
 
 
 def _rows(
-    inspection: Inspection, checks: list[dict[str, Any]], *, country: str | None
+    inspection: Inspection,
+    checks: list[dict[str, Any]],
+    *,
+    country: str | None,
+    auto_link: bool = False,
 ) -> list[dict[str, Any]]:
     country = country or _country(inspection)
     result = []
@@ -198,6 +202,24 @@ def _rows(
                 status = "pending"
             if status not in TERMINAL:
                 status = "pending"
+            # The reviewed photo checklist reuses facts already confirmed in this run.
+            # This projects their evidence; it neither creates findings nor adds deductions.
+            automatic_sources = {
+                n: finding
+                for n, finding in candidates.items()
+                if check.get("kind") == "info" or finding.level in {"D1", "D2", "D3"}
+            }
+            automatic = auto_link and bool(automatic_sources)
+            if automatic:
+                selected = {
+                    str(n): finding_revision(finding) for n, finding in automatic_sources.items()
+                }
+                valid_sources = True
+                status = (
+                    "issue"
+                    if any(f.level in {"D1", "D2", "D3"} for f in automatic_sources.values())
+                    else "recorded"
+                )
             row = copy.deepcopy(check)
             row.update(
                 zone=zone,
@@ -213,6 +235,7 @@ def _rows(
                 if selected and valid_sources and all(int(n) in candidates for n in selected)
                 else [],
                 candidate_finding_numbers=list(candidates),
+                auto_linked=automatic,
             )
             result.append(row)
     return result
@@ -224,11 +247,12 @@ def snapshot_from(
     *,
     country: str | None = None,
     require_completion: bool | None = None,
+    auto_link: bool = False,
 ) -> dict[str, Any]:
     from .revision import revision
 
     checks = [c for c in checks if c.get("enabled", True)]
-    rows = _rows(inspection, checks, country=country)
+    rows = _rows(inspection, checks, country=country, auto_link=auto_link)
     checked = sum(row["terminal"] for row in rows)
     required = completion_required() if require_completion is None else require_completion
     return {
@@ -276,13 +300,14 @@ def snapshot(
     checks = manifest(pinned.data_dir, include_disabled=True)
     if not checks:
         raise TechnicalRefused()
+    options = json.loads((pinned.data_dir / FILE_NAME).read_text(encoding="utf-8"))
     result = snapshot_from(
         inspection,
         checks,
         country=country,
         require_completion=completion_required(pinned.data_dir),
+        auto_link=options.get("policy") == "important-v1",
     )
-    options = json.loads((pinned.data_dir / FILE_NAME).read_text(encoding="utf-8"))
     result["important_policy"] = options.get("policy", "")
     return result
 

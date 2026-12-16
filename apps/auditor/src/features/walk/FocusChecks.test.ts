@@ -23,7 +23,8 @@ describe("condition photo UI",()=>{
     const html=renderToStaticMarkup(createElement(KeyPoints));
     expect(html.match(/data-focus-check="oven:kitchen"/g)).toHaveLength(1);
     expect(html).toContain(translate("en","focus.photoAlways"));
-    expect(html).toContain("disabled=\"\">"+translate("en","focus.savePhotos"));
+    expect(html).not.toContain(translate("en","focus.savePhotos"));
+    expect(html).toContain(translate("en","focus.autoPhotos"));
     expect(html).not.toContain("textarea");
     expect(html).not.toContain("answer-good");
     expect(html).not.toContain("OVEN");
