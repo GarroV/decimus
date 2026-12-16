@@ -1,9 +1,13 @@
 {% from 'ratings/_macros.html' import dlt with context %}
 <section class="rt-violation-page">
   <nav class="rt-country-topics" aria-label="{{ t('ratings.d746.violation_source') }}">
-  {% for kind in ('rs','rko') %}<a href="{{ section_url('violations', kind=kind) }}"{% if src.kind == kind %} aria-current="page"{% endif %}>{{ t('ratings.' ~ kind) }}</a>{% endfor %}
+  {% for kind in violation_sources %}<a href="{{ section_url('violations', kind=kind) }}"{% if src.kind == kind %} aria-current="page"{% endif %}>{{ t('ratings.' ~ kind) }}</a>{% endfor %}
   </nav>
-  <p class="rt-head__meta">{{ t('ratings.d746.share_help') }}</p>
+  {% if src.kind == 'audit' %}
+  <p class="rt-head__meta">{{ t('ratings.audit.help') }}</p>
+  {% if audit_summary.failed %}<p class="rt-empty" role="alert">{{ t('ratings.audit.unavailable') }}</p>
+  {% else %}<p class="rt-head__meta">{{ t('ratings.audit.coverage', checks=grouped(audit_summary.checks), countries=grouped(audit_summary.countries)) }}</p>{% endif %}
+  {% else %}<p class="rt-head__meta">{{ t('ratings.d746.share_help') }}</p>{% endif %}
   <section class="pk-block">{% set violation_rows = violation_data.rows if violation_data else () %}{% set violation_inline = true %}{% include 'ratings/_violations_table.html' %}</section>
   {% if violation_data and violation_data.countries %}<section class="pk-block"><header class="pk-block__head"><h2 class="pk-block__title">{{ t('ratings.src.countries') }}</h2></header>
     <div class="rt-scroll"><table class="rt-tbl rt-list"><thead><tr><th scope="col">{{ t('ratings.col.country') }}</th><th scope="col" class="num">{{ t('ratings.d746.cases') }}</th><th scope="col" class="num">{{ t('ratings.src.col.units') }}</th></tr></thead><tbody>{% for c in violation_data.countries %}<tr><th><a href="{{ country_topic_url(c.code, 'violations') }}">{{ country_name(c.code) }}</a></th><td class="num">{{ c.cases }}</td><td class="num">{{ c.units }}</td></tr>{% endfor %}</tbody></table></div>

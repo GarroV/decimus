@@ -643,6 +643,43 @@ _REFUSALS: dict[str, dict[str, str]] = {
 }
 
 RATINGS_TEXTS: dict[str, dict[str, str]] = {
+    "ratings.audit": {"ru": "Наши проверки", "en": "Our audits"},
+    "ratings.audit.help": {
+        "ru": (
+            "Нарушения из принятых проверок за выбранный период. "
+            "Доля — от всех записей нарушений. Страны без проверок в статистику не входят."
+        ),
+        "en": (
+            "Findings from accepted audits in the selected period. "
+            "Share is based on all violation records. Countries without audits are not included."
+        ),
+    },
+    "ratings.audit.coverage": {
+        "ru": "Принятых проверок: {checks} · Стран с проверками: {countries}",
+        "en": "Accepted audits: {checks} · Countries with audits: {countries}",
+    },
+    "ratings.audit.no_checks": {
+        "ru": "За выбранный период в этих странах нет принятых проверок.",
+        "en": "No accepted audits for these countries in the selected period.",
+    },
+    "ratings.audit.no_findings": {
+        "ru": (
+            "В выбранных проверках нет сохранённых записей нарушений D1–D3. "
+            "Исторические отчёты могут не содержать подробного разбора."
+        ),
+        "en": (
+            "The selected audits have no saved D1–D3 violation records. "
+            "Historical reports may not include detailed findings."
+        ),
+    },
+    "ratings.audit.unavailable": {
+        "ru": "Не удалось загрузить нарушения проверок. Попробуйте обновить страницу.",
+        "en": "Audit findings could not be loaded. Try refreshing the page.",
+    },
+    "ratings.audit.details": {
+        "ru": "Описание нарушения и фотографии доступны в исходной проверке по ссылке выше.",
+        "en": "The finding description and photos are available in the linked source audit.",
+    },
     **_SCREEN,
     **_IMPORTS,
     **_FORMATS,

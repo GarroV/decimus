@@ -23,6 +23,7 @@ from src.db import (
     action_plans,
     directory,
     imports,
+    inspection_violations,
     move,
     photos,
     plan_flow,
@@ -109,6 +110,7 @@ def _запросы(*модули: ModuleType) -> dict[str, str]:
 def test_каждое_чтение_проверок_стоит_на_охвате() -> None:
     """Запрос по проверкам без `REACH_SQL` — дыра границы, видимая только чтением."""
     запросы = _запросы(
+        inspection_violations,
         queries,
         reports,
         previews,

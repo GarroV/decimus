@@ -59,6 +59,7 @@ from . import (
     auth,
     guard,
     inspection_timeline,
+    inspection_violations,
     ratings_calendar,
     ratings_clients,
     ratings_freshness,
@@ -151,6 +152,8 @@ def _section_help(
 ) -> tuple[str, ...]:
     """Строки под «?» у заголовка раздела: что это, как считается, за какие даты и когда пришло."""
     rows: list[str] = []
+    if key == ratings_nav.VIOLATIONS and "audit_summary" in data:
+        return (t("ratings.audit.help", lang),)
     if key == ratings_nav.CLIENTS:
         view = data.get("clients")
         if isinstance(view, ratings_clients.View):
@@ -514,6 +517,22 @@ def _section_data(
             "no_countries": not codes,
         }
     if key == ratings_nav.VIOLATIONS:
+        if request.args.get("kind") == violations_view.AUDIT:
+            audits = inspection_violations.load(
+                reach=auth.current_reach(),
+                countries=codes,
+                period=sel.period,
+                previous=frame.previous,
+                criterion=request.args.get("criterion"),
+                lang=lang,
+                root=request.script_root,
+            )
+            return {
+                "no_countries": not codes,
+                "src": {"kind": violations_view.AUDIT},
+                "violation_data": audits.view,
+                "audit_summary": audits,
+            }
         return _source_data(RKO if request.args.get("kind") == RKO else RS, frame)
     if key == ratings_nav.CLIENTS:
         return {
@@ -632,7 +651,19 @@ def render_section(
     inspections = bool(account and role_may(account.role, account.tenant, "view.registry"))
     if key not in ratings_nav.visible(is_hq, inspections=inspections):
         abort(404)
-    current_kind = key if key in (RS, RKO) else (RKO if request.args.get("kind") == RKO else RS)
+    audit_access = bool(account and role_may(account.role, account.tenant, "inspection.read"))
+    requested_kind = request.args.get("kind")
+    if (
+        key == ratings_nav.VIOLATIONS
+        and requested_kind == violations_view.AUDIT
+        and not audit_access
+    ):
+        abort(404)
+    current_kind = (
+        key
+        if key in (RS, RKO)
+        else (requested_kind if requested_kind in (RKO, violations_view.AUDIT) else RS)
+    )
     today = date.today()
     scope = ratings_scope.resolve(request.args, today=today)
     selection, found = scope.selection, scope.choices
@@ -652,6 +683,8 @@ def render_section(
     previous = previous_period(selection.period, rs_periods=found.rs_periods)
     actual_period = request.args.get("actual_period")
     actual_period = actual_period if actual_period in (RS, RKO) else None
+    if current_kind == violations_view.AUDIT:
+        actual_period = None
     if actual_period and key in (RS, RKO, ratings_nav.VIOLATIONS):
         actual_period = current_kind
     period_context = request.args.get("period_context")
@@ -703,6 +736,8 @@ def render_section(
         slice_value: str | None = None,
         **extra: str,
     ) -> str:
+        if extra.get("kind") == violations_view.AUDIT:
+            extra.pop("actual_period", None)
         selected = selection
         if scope.query is not None:
             extra.setdefault("countries", scope.query)
@@ -721,7 +756,7 @@ def render_section(
                 if topic in (RS, RKO):
                     extra["actual_period"] = topic
                 extra["period_context"] = period_context or selection.period.key
-        elif actual_period:
+        elif actual_period and extra.get("kind") != violations_view.AUDIT:
             extra["actual_period"] = topic if topic in (RS, RKO) else actual_period
         if period_context:
             extra.setdefault("period_context", period_context)
@@ -796,6 +831,7 @@ def render_section(
         selected_country=country_code.upper() if country_code else None,
         country_topic_url=country_href,
         section_url=section_href,
+        violation_sources=(RS, RKO, violations_view.AUDIT) if audit_access else (RS, RKO),
         personal_countries=tuple(
             row
             for row in scope.available
@@ -839,7 +875,9 @@ def render_section(
         section_dot=clients_status
         if key == ratings_nav.CLIENTS
         else ratings_freshness.section_status(rows, key),
-        freshness=ratings_freshness.lines_of(rows, lang, agg_names, key),
+        freshness=()
+        if key == ratings_nav.VIOLATIONS and current_kind == violations_view.AUDIT
+        else ratings_freshness.lines_of(rows, lang, agg_names, key),
         notice=notice,
         failure=failure,
         clusters=report.CLUSTERS,
