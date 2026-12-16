@@ -4,7 +4,9 @@
 (`src/bot/dodois_metrics_loader.py`), берётся отсюда. Страна — через
 `ratings.units.country_code`, месяц — первое число. Запись — `src/db/dodois_metrics_store.py`.
 Читает роль приложения; заслона по охвату нет намеренно: рейтинги видят все (D327), а здесь те
-же агрегаты по пиццериям.
+же агрегаты по пиццериям. Четыре чтения `unit_*` принимают код страны или
+последовательность кодов: сравнение читает каждый источник один раз за месяц.
+Пустая последовательность не возвращает строки; календарные правила прежние.
 """
 
 from __future__ import annotations
@@ -84,42 +86,48 @@ def _unit_rows(sql: str, params: tuple[Any, ...]) -> list[tuple[Any, ...]]:
     return _rows(with_registry(sql), params)
 
 
-def unit_sales(country_code: str, month: date) -> list[UnitSales]:
-    """Продажи пиццерий страны за месяц по источнику заказа и каналу."""
+def _countries(scope: str | Sequence[str]) -> list[str]:
+    return [scope] if isinstance(scope, str) else list(scope)
+
+
+def unit_sales(country_code: str | Sequence[str], month: date) -> list[UnitSales]:
+    """Продажи пиццерий выбранных стран за месяц по источнику заказа и каналу."""
     rows = _unit_rows(
         "select s.dodo_id, s.order_source, s.sales_channel, s.orders, s.revenue, s.currency "
         "from dodois.unit_sales_month s join source_units u on u.dodo_id = s.dodo_id "
-        "where u.country_code = %s and s.month = %s "
+        "where u.country_code = any(%s) and s.month = %s "
         "order by s.dodo_id, s.order_source, s.sales_channel",
-        (country_code, month),
+        (_countries(country_code), month),
     )
     return [UnitSales(*r) for r in rows]
 
 
-def unit_aggregator_orders(country_code: str, month: date) -> list[UnitAggregatorOrders]:
-    """Заказы пиццерий страны из агрегаторов за месяц."""
+def unit_aggregator_orders(
+    country_code: str | Sequence[str], month: date
+) -> list[UnitAggregatorOrders]:
+    """Заказы пиццерий выбранных стран из агрегаторов за месяц."""
     rows = _unit_rows(
         "select a.dodo_id, a.aggregator, a.orders, a.revenue "
         "from dodois.unit_aggregator_month a join source_units u on u.dodo_id = a.dodo_id "
-        "where u.country_code = %s and a.month = %s order by a.dodo_id, a.aggregator",
-        (country_code, month),
+        "where u.country_code = any(%s) and a.month = %s order by a.dodo_id, a.aggregator",
+        (_countries(country_code), month),
     )
     return [UnitAggregatorOrders(*r) for r in rows]
 
 
-def unit_kr(country_code: str, month: date) -> list[UnitKr]:
-    """Оценки клиентов пиццерий страны за месяц (шкала 0–5, зал и доставка)."""
+def unit_kr(country_code: str | Sequence[str], month: date) -> list[UnitKr]:
+    """Оценки клиентов пиццерий выбранных стран за месяц (шкала 0–5, зал и доставка)."""
     rows = _unit_rows(
         "select k.dodo_id, k.dine_in_avg, k.dine_in_count, k.delivery_avg, k.delivery_count "
         "from dodois.unit_kr_month k join source_units u on u.dodo_id = k.dodo_id "
-        "where u.country_code = %s and k.month = %s order by k.dodo_id",
-        (country_code, month),
+        "where u.country_code = any(%s) and k.month = %s order by k.dodo_id",
+        (_countries(country_code), month),
     )
     return [UnitKr(*r) for r in rows]
 
 
-def unit_rating_periods(country_code: str, month: date) -> list[UnitRatingPeriod]:
-    """Оценки РКО и РС пиццерий страны за месяц и число проверок в периодах.
+def unit_rating_periods(country_code: str | Sequence[str], month: date) -> list[UnitRatingPeriod]:
+    """Оценки РКО и РС пиццерий выбранных стран за месяц и число проверок в периодах.
 
     РКО — все недели, задевшие месяц (D735: неделя на стыке входит в оба месяца); РС —
     периоды, большинство дней которых в месяце (`rating_month`: границы РС не календарные).
@@ -131,11 +139,11 @@ def unit_rating_periods(country_code: str, month: date) -> list[UnitRatingPeriod
         "join source_units u on u.dodo_id = r.dodo_id "
         "left join dodois.unit_checkup_period c on c.dodo_id = r.dodo_id and c.kind = r.kind "
         "and c.period_from = r.period_from "
-        "where u.country_code = %s "
+        "where u.country_code = any(%s) "
         "and r.period_from >= (%s::date - interval '1 month')::date "
         "and r.period_from < (%s::date + interval '1 month')::date "
         "order by r.dodo_id, r.kind, r.period_from",
-        (country_code, month, month),
+        (_countries(country_code), month, month),
     )
     periods = [UnitRatingPeriod(*r) for r in rows]
     return [p for p in periods if in_rating_month(p.kind, p.period_from, p.period_to, month)]

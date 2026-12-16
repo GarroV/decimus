@@ -674,11 +674,18 @@ def _load_month(
             manual_keys[manual.unit].add(manual.aggregator)
             score_dates[manual.unit][manual.aggregator] = manual.observed_on
     connected = _connected()
+    sales = dodois_metrics.unit_sales(countries, month)
+    agg_orders = dodois_metrics.unit_aggregator_orders(countries, month)
+    krs = dodois_metrics.unit_kr(countries, month)
+    rated = dodois_metrics.unit_rating_periods(countries, month)
     out: dict[str, CountryHealth] = {}
     for code in countries:
         out[code] = _load_country(
             code,
-            month,
+            sales,
+            agg_orders,
+            krs,
+            rated,
             scores,
             names,
             audits,
@@ -706,7 +713,10 @@ def _load_month(
 
 def _load_country(
     code: str,
-    month: date,
+    month_sales: Sequence[dodois_metrics.UnitSales],
+    month_agg_orders: Sequence[dodois_metrics.UnitAggregatorOrders],
+    month_krs: Sequence[dodois_metrics.UnitKr],
+    month_rated: Sequence[dodois_metrics.UnitRatingPeriod],
     scores: dict[str, list[quality_read.PeriodScore]],
     names: dict[str, tuple[str, str]],
     audits: dict[str, Decimal],
@@ -717,11 +727,11 @@ def _load_country(
     manual_keys: Mapping[str, set[str]],
     score_dates: Mapping[str, dict[str, date]],
 ) -> CountryHealth:
-    sales = dodois_metrics.unit_sales(code, month)
-    agg_orders = dodois_metrics.unit_aggregator_orders(code, month)
-    krs = {k.dodo_id: k for k in dodois_metrics.unit_kr(code, month)}
-    rated = dodois_metrics.unit_rating_periods(code, month)
     in_country = {u for u, (_, c) in names.items() if c == code}
+    sales = [s for s in month_sales if s.dodo_id in in_country]
+    agg_orders = [a for a in month_agg_orders if a.dodo_id in in_country]
+    krs = {k.dodo_id: k for k in month_krs if k.dodo_id in in_country}
+    rated = [r for r in month_rated if r.dodo_id in in_country]
     ids = (
         in_country
         | {s.dodo_id for s in sales}
