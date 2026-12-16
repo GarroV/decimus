@@ -114,6 +114,7 @@ from . import (
     settings_screen,
     swarm_api,
     technical_condition,
+    technical_photos,
     to_inspect,
     training_page,
     ui_lang,
@@ -258,7 +259,16 @@ def create_app(settings: Settings | None = None) -> Flask:
     _register_overview(app, conf)
     _register_country(app, conf)
     _register_units(app, conf)
-    technical_condition.install(app, conf)
+    technical_condition.install(
+        app, conf, may_edit=lambda detail: _inspection_may("inspection.revise", detail)
+    )
+    technical_photos.install(
+        app,
+        conf,
+        may_edit=lambda detail: _inspection_may("inspection.revise", detail),
+        permit=lambda ident: _permit_inspection("inspection.revise", ident),
+        editor=_editor,
+    )
     unit_add.install(app, conf)
     inspection_followup.install(
         app,

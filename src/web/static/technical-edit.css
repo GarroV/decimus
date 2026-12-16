@@ -1,0 +1,25 @@
+.technical-picker { position: relative; width: min(30rem, 100%); min-width: 0; }
+.technical-picker-input { display: flex; gap: var(--space-3); }
+.technical-picker-input input { flex: 1; min-width: 0; }
+.technical-picker-input > [data-unit-clear] { flex: 0 0 2.5rem; width: 2.5rem; min-width: 2.5rem; }
+.technical-picker-input input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.technical-picker-results { position: absolute; z-index: 20; inset-inline: 0; margin: var(--space-2) 0 0; padding: var(--space-2); list-style: none; max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: 0 4px 16px rgb(0 0 0 / 12%); }
+.technical-picker-results [role=option] { padding: var(--space-4); cursor: pointer; border-radius: var(--r-control); }
+.technical-picker-results [role=option]:hover, .technical-picker-results [aria-selected=true] { background: var(--surface-2); color: var(--accent); outline: 1px solid var(--line-strong); }
+.technical-photo-action { display: block; width: fit-content; max-width: 100%; margin: var(--space-2) auto 0; font-size: .85rem; }
+.technical-photo-page { max-width: 52rem; min-width: 0; }
+.technical-photo-page h2 { margin-block: var(--space-6) var(--space-4); font-size: 1.15rem; }
+.technical-photo-form { display: grid; gap: var(--space-5); margin-block: var(--space-6); }
+.technical-photo-form .btn { justify-self: start; }
+.technical-photo-grid { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-block: var(--space-4); }
+.technical-photo-grid label { display: grid; gap: var(--space-2); }
+.technical-photo-grid img { object-fit: cover; border-radius: var(--r-control); border: 1px solid var(--line); }
+.technical-photo-history { margin-block: var(--space-7); border-top: 1px solid var(--line); padding-top: var(--space-5); }
+.technical-photo-history section { padding-block: var(--space-4); border-bottom: 1px solid var(--line); }
+.technical-photo-page input[type=file] { max-width: 100%; }
+@media (max-width: 600px) {
+  .technical-picker { width: 100%; }
+  .technical-photo-grid img { width: 112px; height: 84px; }
+  .technical-page .technical-matrix[data-visit-count="1"] .table { min-width: 100%; width: 100%; }
+  .technical-page .technical-matrix[data-visit-count="1"] col:first-child { width: 48%; }
+}

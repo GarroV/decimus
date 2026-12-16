@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from flask import Flask
@@ -14,7 +16,14 @@ from src.report.technical import history_matrix
 from .config import Settings
 
 
-def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[str, Any]:
+def unit_context(
+    unit: Any,
+    *,
+    lang: str,
+    reach: Reach,
+    zone: str = "",
+    may_edit: Callable[[Any], bool] | None = None,
+) -> dict[str, Any]:
     """Six accepted visits of a scoped directory unit; never invent a good result."""
     from src.db import queries
     from src.domain.models import localized
@@ -37,18 +46,41 @@ def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[
         lang=lang,
         zone_order=list(details[-1].by_zone) if details else [],
     )
+    from src.db import technical_photos as photo_store
     from src.db.previews import technical_previews
+    from src.domain.technical_photos import editable, recorded_at
 
     for column_index, detail in enumerate(details):
-        if not any(
-            check.get("photos")
-            for check in (detail.inspection.technical_snapshot or {}).get("checks", [])
-        ):
-            continue
-        photos = technical_previews(detail.inspection.id, reach=reach)
+        points = (detail.inspection.technical_snapshot or {}).get("checks", [])
+        photos = (
+            technical_previews(detail.inspection.id, reach=reach)
+            if any(check.get("photos") for check in points)
+            else {}
+        )
+        versions = (
+            photo_store.latest(detail.inspection.id, reach=reach)
+            if any(recorded_at(point) for point in points)
+            else {}
+        )
         for row in matrix["rows"]:
-            shots = photos.get(f"{row['id']}:{row['zone']}")
-            row["cells"][column_index]["photo_ids"] = shots.shown if shots else ()
+            key = f"{row['id']}:{row['zone']}"
+            shots = photos.get(key)
+            current = versions.get(key)
+            cell = row["cells"][column_index]
+            cell["photos_view"] = (
+                current["photos"]
+                if current
+                else [{"id": ident, "source": "original"} for ident in shots.shown]
+                if shots
+                else []
+            )
+            point: dict[str, Any] = next(
+                (p for p in points if p["id"] == row["id"] and p["zone"] == row["zone"]), {}
+            )
+            cell["photo_recorded"] = recorded_at(point) is not None
+            cell["photo_editable"] = bool(
+                may_edit and may_edit(detail) and editable(point, now=datetime.now(UTC))
+            )
     names = {
         code: localized(raw, "name", lang) or code
         for detail in details
@@ -71,7 +103,7 @@ def unit_context(unit: Any, *, lang: str, reach: Reach, zone: str = "") -> dict[
     return {"matrix": matrix, "cooling": cooling, "zone": zone}
 
 
-def install(app: Flask, conf: Settings) -> None:
+def install(app: Flask, conf: Settings, *, may_edit: Callable[[Any], bool] | None = None) -> None:
     from flask import abort, render_template, request
 
     from src.db import directory
@@ -89,7 +121,13 @@ def install(app: Flask, conf: Settings) -> None:
             if unit_id and selected is None:
                 abort(404)
             context = (
-                unit_context(selected, lang=lang, reach=reach, zone=request.args.get("zone", ""))
+                unit_context(
+                    selected,
+                    lang=lang,
+                    reach=reach,
+                    zone=request.args.get("zone", ""),
+                    may_edit=may_edit,
+                )
                 if selected
                 else None
             )
@@ -97,6 +135,13 @@ def install(app: Flask, conf: Settings) -> None:
             return render_template(
                 "technical.html", units=(), selected=None, technical=None, failed=True
             ), 503
+        from .technical_photos import photo_url
+
         return render_template(
-            "technical.html", units=units, selected=selected, technical=context, failed=False
+            "technical.html",
+            units=units,
+            selected=selected,
+            technical=context,
+            failed=False,
+            photo_url=photo_url,
         )

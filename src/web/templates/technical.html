@@ -2,17 +2,31 @@
 {% from 'inspections/_technical.html' import technical_state with context %}
 {% block title %}{{ t('technical.title') }}{% endblock %}
 {% block page_heading %}<header class="page-heading"><h1 class="ov-head__title">{{ t('technical.title') }}</h1></header>{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='technical-edit.css') }}">
+<script src="{{ url_for('static', filename='technical-picker.js') }}" data-swap-safe defer></script>
+{% endblock %}
 {% block body %}
 <div class="technical-page">
   {% if failed %}<p class="note note--warn" role="alert">{{ t('technical.load_failed') }}</p>{% else %}
   <form class="technical-filters" method="get">
     <input type="hidden" name="lang" value="{{ lang }}">
-    <label><span class="field-label">{{ t('technical.unit') }}</span>
-      <select class="input" name="unit" required>
+    <div class="technical-picker" data-technical-picker>
+      <label for="technical-unit"><span class="field-label">{{ t('technical.unit') }}</span></label>
+      <select class="input" name="unit" id="technical-unit" required data-unit-select>
         <option value="">{{ t('technical.choose_unit') }}</option>
-        {% for unit in units %}<option value="{{ unit.id }}"{% if selected and selected.id == unit.id %} selected{% endif %}>{{ unit.name }}</option>{% endfor %}
+        {% for unit in units %}<option value="{{ unit.id }}" data-search="{{ unit.name }} {{ unit.code or '' }} {{ unit.aliases|join(' ') }} {{ unit.city or '' }} {{ unit.country or '' }}"{% if selected and selected.id == unit.id %} selected{% endif %}>{{ unit.name }}{% if unit.city %} · {{ unit.city }}{% endif %}{% if unit.country %} · {{ country_title(unit.country) }}{% endif %}</option>{% endfor %}
       </select>
-    </label>
+      <div data-unit-enhanced hidden>
+        <div class="technical-picker-input">
+          <input class="input" type="search" id="technical-unit-search" role="combobox" autocomplete="off" aria-expanded="false" aria-autocomplete="list" aria-controls="technical-unit-results" aria-label="{{ t('technical.unit.search') }}" placeholder="{{ t('technical.unit.search') }}" data-unit-search>
+          <button type="button" class="btn" data-unit-clear aria-label="{{ t('technical.unit.clear') }}">×</button>
+        </div>
+        <ul id="technical-unit-results" class="technical-picker-results" role="listbox" aria-label="{{ t('technical.unit') }}" data-unit-results hidden></ul>
+        <p class="field-note" data-unit-empty hidden>{{ t('technical.unit.empty') }}</p>
+        <p class="field-note" data-unit-ambiguous hidden>{{ t('technical.unit.ambiguous') }}</p>
+      </div>
+    </div>
     {% if technical and technical.matrix.groups %}<label><span class="field-label">{{ t('technical.zone') }}</span>
       <select class="input" name="zone"><option value="">{{ t('technical.all_zones') }}</option>
         {% for group in technical.matrix.groups %}<option value="{{ group.zone }}"{% if technical.zone == group.zone %} selected{% endif %}>{{ group.name }}</option>{% endfor %}
@@ -33,6 +47,7 @@
   </section>
   <section class="technical-section" data-technical-report>
     <h2>{{ t('technical.history') }}</h2>
+    <p class="field-note">{{ t('technical.photos.window') }}</p>
     {% if technical.matrix.rows %}
     <div class="technical-matrix-legend">
       {% for status in ('ok', 'issue', 'recorded', 'absent') %}<span>{{ technical_state(status) }}<span>{{ t('technical.matrix.ok') if status == 'ok' else t('technical.matrix.absent') if status == 'absent' else t('technical.' ~ status) }}</span></span>{% endfor %}
@@ -40,7 +55,7 @@
     {% for group in technical.matrix.groups if not technical.zone or technical.zone == group.zone %}
     <details class="technical-zone" data-technical-zone="{{ group.zone }}"{% if technical.zone %} open{% endif %}>
       <summary>{{ group.name }}</summary>
-      <div class="ov-table technical-matrix" tabindex="0" aria-label="{{ group.name }}">
+      <div class="ov-table technical-matrix" data-visit-count="{{ technical.matrix.columns|length }}" tabindex="0" aria-label="{{ group.name }}">
         <table class="table">
           <colgroup><col>{% for column in technical.matrix.columns %}<col>{% endfor %}</colgroup>
           <thead><tr><th scope="col">{{ t('technical.matrix.point') }}</th>
@@ -50,7 +65,8 @@
             <th scope="row"><button type="button" class="technical-point" data-technical-guidance="{{ row.guidance or row.title }}" data-technical-title="{{ row.title }}">{{ row.title }}</button></th>
             {% for cell in row.cells %}<td>{{ technical_state(cell.status, cell.reason) }}
               {% set visit = technical.matrix.columns[loop.index0] %}
-              {% for photo_id in cell.photo_ids %}<a href="{{ url('/inspections/' ~ visit.inspection_id ~ '/photos/' ~ photo_id) }}" target="_blank" rel="noopener"><img src="{{ url('/inspections/' ~ visit.inspection_id ~ '/photos/' ~ photo_id) }}" alt="{{ row.title }}" loading="lazy" width="64" height="48"></a>{% endfor %}
+              {% for photo in cell.photos_view %}<a href="{{ photo_url(visit.inspection_id, photo) }}" target="_blank" rel="noopener"><img src="{{ photo_url(visit.inspection_id, photo) }}" alt="{{ row.title }}" loading="lazy" width="64" height="48"></a>{% endfor %}
+              {% if cell.photo_recorded %}<a class="technical-photo-action" href="{{ url_for('technical_photo_editor', inspection_id=visit.inspection_id, check_id=row.id, zone=row.zone, unit=selected.id, lang=lang) }}">{{ t('technical.photos.edit') if cell.photo_editable else t('technical.photos.history') }}</a>{% endif %}
             </td>{% endfor %}
           </tr>{% endfor %}</tbody>
         </table>
