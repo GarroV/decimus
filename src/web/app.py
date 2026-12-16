@@ -38,7 +38,7 @@ from flask import Response as FlaskResponse
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.wrappers import Response
 
-from src.db import directory, request_memo, unit_profiles
+from src.db import directory, request_memo, service_settings, unit_profiles
 from src.db.errors import (
     AcceptError,
     DatabaseTargetError,
@@ -65,6 +65,7 @@ from src.report import letter_markup
 from src.report.errors import ReportError
 from src.report.info_titles import FOUND
 from src.report.letters import LetterError
+from src.settings_read import using_reader
 
 from . import (
     action_plans,
@@ -205,7 +206,8 @@ def _open_memo() -> None:
         # Одно соединение на DSN за весь запрос (#732): чтения страницы не платят
         # выдачей и сбросом пула каждое. Возврат в пул — в `_close_memo`.
         стек = ExitStack()
-        стек.enter_context(shared_connections())
+        стек.enter_context(shared_connections(interactive=True))
+        стек.enter_context(using_reader(service_settings.read_boolean))
         request.environ[_SHARED_DB_ENVIRON_KEY] = стек
 
 

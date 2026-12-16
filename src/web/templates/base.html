@@ -80,28 +80,13 @@
   <script data-shell src="{{ url_for('static', filename='nav-state.js') }}"></script>
   <link rel="preload" href="{{ url_for('static', filename='fonts/golos-text-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   {% if lang == 'ru' %}<link rel="preload" href="{{ url_for('static', filename='fonts/golos-text-cyrillic.woff2') }}" as="font" type="font/woff2" crossorigin>{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='dodo-ds.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='decimus-domain.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='decimus-web.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='inspection-work.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='product-updates.css') }}">
-  <script src="{{ url_for('static', filename='inspection-work.js') }}" data-swap-safe defer></script>
-  <script src="{{ url_for('static', filename='inspection-followup.js') }}" data-swap-safe defer></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='decimus-pick.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='decimus-feedback.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='decimus-shell.css') }}">
   {#- Стили одного раздела — только на его страницах (рейтинги: decimus-rt.css). -#}
-  <script data-shell src="{{ url_for('static', filename='navigation-state.js') }}" defer></script>
+  <script data-shell src="{{ url_for('static', filename='decimus-shell-foundation.js') }}" defer></script>
   {% block head %}{% endblock %}
-  <script data-shell src="{{ url_for('static', filename='pick.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='period.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='shell.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='bell.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='nav.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='photo-zoom.js') }}" defer></script>
-  <script data-shell src="{{ url_for('static', filename='hact.js') }}" defer></script>
+  <script data-shell src="{{ url_for('static', filename='decimus-shell.js') }}" defer></script>
   {#- Тур по интерфейсу (D756): сам контроллер маленький, библиотека подгружается при запуске. -#}
   {% if account and tour %}<script data-shell src="{{ url_for('static', filename='onboarding-tour.js') }}" defer></script>{% endif %}
-  <script data-shell src="{{ url_for('static', filename='feedback.js') }}" defer></script>
 </head>
 <body{% if demo_mode %} class="has-demo"{% endif %}>
   <div class="navigation-status" data-navigation-status role="status" aria-live="polite" hidden>{{ t('navigation.loading') }}</div>

@@ -1,0 +1,5 @@
+{
+  "foundation": ["inspection-work.js", "inspection-followup.js", "navigation-state.js"],
+  "shell": ["pick.js", "period.js", "shell.js", "bell.js", "nav.js", "photo-zoom.js", "hact.js", "feedback.js"],
+  "styles": ["dodo-ds.css", "decimus-domain.css", "decimus-web.css", "inspection-work.css", "product-updates.css", "decimus-pick.css", "decimus-feedback.css"]
+}

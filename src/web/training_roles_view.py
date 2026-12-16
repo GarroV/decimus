@@ -22,8 +22,11 @@ RoleCounters = Mapping[str, Counters]
 def by_unit(courses: Iterable[UnitCourse]) -> dict[str, dict[str, Counters]]:
     """Подразделение → должность → счётчики; нераспознанные курсы в должности не идут."""
     out: dict[str, dict[str, Counters]] = {}
+    roles: dict[str, str | None] = {}
     for c in courses:
-        role = tr.role_of(c.title)
+        if c.title not in roles:
+            roles[c.title] = tr.role_of(c.title)
+        role = roles[c.title]
         if role is None:
             continue
         own = out.setdefault(c.department_id, {})

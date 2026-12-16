@@ -26,6 +26,30 @@ def test_comparison_opens_country_analysis(ук: FlaskClient) -> None:
     assert 'data-block="audit"' in html
 
 
+def test_audit_links_use_the_snapshot_and_keep_the_selected_country(monkeypatch):
+    from types import SimpleNamespace
+
+    from src.db import quality_snapshot
+    from src.web import quality_page
+
+    inputs = SimpleNamespace(
+        audits={
+            "pl": SimpleNamespace(inspection_id="audit-pl"),
+            "bg": SimpleNamespace(inspection_id="audit-bg"),
+        },
+        audit_countries={"pl": "PL", "bg": "BG"},
+    )
+    monkeypatch.setattr(
+        quality_snapshot, "find", lambda *_a, **_kw: SimpleNamespace(months={MONTH: inputs})
+    )
+    monkeypatch.setattr(
+        quality_read, "audit_inspections", lambda *_: pytest.fail("Repeated audit read")
+    )
+    assert quality_page._audit_inspections(Reach("HQ", None, None), "PL", MONTH) == {
+        "pl": "audit-pl"
+    }
+
+
 @pytest.mark.parametrize("variant", ["overview", "metrics"])
 def test_country_only_loads_its_sources_and_has_expandable_metrics(
     monkeypatch: pytest.MonkeyPatch, ук: FlaskClient, variant: str

@@ -66,6 +66,9 @@ def _poland_sales(code: str | tuple[str, ...], month: date) -> list[dodois_metri
 
 @pytest.fixture
 def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.db import quality_snapshot
+
+    monkeypatch.setattr(quality_snapshot, "prepare", lambda *_a, **_kw: None)
     monkeypatch.setattr(maps_reviews_store, "providers", lambda: ((1, "Yandex"), (2, "Google")))
     monkeypatch.setattr(quality_manual, "monthly", lambda *_: ())
     monkeypatch.setattr(quality_read, "months_before", lambda *_: ())

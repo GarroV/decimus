@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "package.json": "e89ef6ddadc93727a7531394a8c53f5eacd5e5c00ce90e78f5c0e48a5f024a36",
+    "package-lock.json": "567ddfad0abb1370c1cbf7cdf2e44554706273737a8c01ac61df5791a3f74529",
+    "tools/build-web-shell.mjs": "2c5c4e45f13b2a326f4b89a4a459da209c652c9877f81c0f755a0310dc66a864",
+    "src/web/shell-assets.json": "4d1a1b293b3c2177feef7ae67fcbd049ed01ab92ec8ec4e374ea9e968f0990af",
+    "src/web/static/inspection-work.js": "0de458b8ea7927ffa72d5891d031af331ed3f9551b3c271aa704a3b417d2b93f",
+    "src/web/static/inspection-followup.js": "121db9e2cd818369477efdbeb5e65b3872962ad09512ad2aa3779bc61b3cdc92",
+    "src/web/static/navigation-state.js": "d53fa4cea3c5188cf067abd5dfea16e0e9e13d4e9dee260bd835b5f3493ee5ba",
+    "src/web/static/pick.js": "6736429bac202631f6d5fae7a9c187914f6a142227dde59a8f63d3a7a3c570d2",
+    "src/web/static/period.js": "02363b9d21ba7d8c2bb8acec63c10dddd1293b6b2e3a56b94a8c87a413760916",
+    "src/web/static/shell.js": "da7e67f5deb025635b7062fab604eadbd3b674847d45ccc7bf70001b3535a284",
+    "src/web/static/bell.js": "315b6e2b5bfff571011650c32c48c9c4c05bf3f6b3570c72ba87958c1f6b91d3",
+    "src/web/static/nav.js": "ab708f9a623ad8e8f05f9e91f3d7daf9cff313bafcde07ac9a082b483a6cd567",
+    "src/web/static/photo-zoom.js": "23dce5845fc00a97afbad34d714314e738d89740870bf9099a2cd7b8eb3853d6",
+    "src/web/static/hact.js": "291fb4454939b5283d197519703ebff4b0b5f4f6efbf6954ee6a0943749a6ff4",
+    "src/web/static/feedback.js": "ecb846f5a16db3c3ce6083a6498a7466f4265aaf3a7619ec1192d80fb2d7f134",
+    "src/web/static/dodo-ds.css": "819d5e9128d8321462e5e0bcdd188b909af9877a4de099c43ff71602e964c847",
+    "src/web/static/decimus-domain.css": "4f624c8e61910a4d32979e9274dcd8ee714afce83482d9b59c61d82f9087ec94",
+    "src/web/static/decimus-web.css": "63313149cda5c0c4dba7ef430cbe616e12b826635d015e91debed405d4bf9ab1",
+    "src/web/static/inspection-work.css": "69a9f56f383a86b4676991601eee39b2b5acd30303f6840ff7907a8e34474d89",
+    "src/web/static/product-updates.css": "790847087524f3fc400a16d5b4f536ee19aa9b718f75863659f4b61f454e342e",
+    "src/web/static/decimus-pick.css": "5a114d397300ffe75dcedde754a591d96f622ded60bd525712fcdf2e04a291f9",
+    "src/web/static/decimus-feedback.css": "8fe269d586d0571e19c0bd69bbaf83397f6fdb4b623f2239e33bb93696da31e8"
+  },
+  "outputs": {
+    "src/web/static/decimus-shell-foundation.js": "caa5707514d8fedfc7d67cb8fc31ae5a72ff2add65681db5a293106c839618a5",
+    "src/web/static/decimus-shell.js": "bfcf9d6182a0a5aed86f20e643d56e923c2998e7d0ef00b80c1dd6b86ad88d7b",
+    "src/web/static/decimus-shell.css": "6905697a12ebe28d0af3f11cba42715653b41054e400b2b244dd4c3f4acf74ae"
+  }
+}

@@ -23,13 +23,13 @@ from src.db import (
     maps_reviews_store,
     quality_manual,
     quality_read,
+    quality_snapshot,
     request_memo,
 )
 from src.db.errors import DbError
 from src.db.reach import Reach
 from src.domain import maps_month
 from src.domain import quality as q
-from src.ratings import pointer
 from src.ratings.aggregators import collect
 from src.ratings.sales import sales_channel as sales_channel
 from src.ratings.sales import sales_totals
@@ -598,6 +598,7 @@ def _map_stats(provider: int, until: date) -> maps_reviews_store.MonthlyStats:
 
 def _load_month_maps(
     month: date,
+    sources: Sequence[tuple[str, maps_reviews_store.MonthlyStats]] | None = None,
 ) -> tuple[dict[str, dict[str, tuple[Decimal, int]]], dict[str, dict[str, date]]]:
     """Карты пиццерий за месяц по оценкам, поставленным в нём (D732, D733).
 
@@ -606,11 +607,11 @@ def _load_month_maps(
     которого взято значение."""
     values: dict[str, dict[str, tuple[Decimal, int]]] = {}
     carried: dict[str, dict[str, date]] = {}
-    providers = request_memo.memoized("quality.maps.providers", maps_reviews_store.providers)
-    for provider_id, provider_name in providers:
-        provider = pointer.MapProvider(provider_id, provider_name)
-        stats = _map_stats(provider.id, _month_end(month))
-        values[provider.name], carried[provider.name] = {}, {}
+    if sources is None:
+        providers = request_memo.memoized("quality.maps.providers", maps_reviews_store.providers)
+        sources = tuple((name, _map_stats(key, _month_end(month))) for key, name in providers)
+    for provider_name, stats in sources:
+        values[provider_name], carried[provider_name] = {}, {}
         if stats.floor is None:
             continue
         for unit, months in stats.by_unit.items():
@@ -621,9 +622,9 @@ def _load_month_maps(
             )
             if found is None:
                 continue
-            values[provider.name][unit] = (found.score, found.count)
+            values[provider_name][unit] = (found.score, found.count)
             if found.carried_from is not None:
-                carried[provider.name][unit] = found.carried_from
+                carried[provider_name][unit] = found.carried_from
     return values, carried
 
 
@@ -648,36 +649,65 @@ def _load_month(
 
     `with_audit=False` — проверки decimus не читаются вовсе (контроль их не видит, D420)."""
     until = _month_end(month)
+    snapshot = quality_snapshot.find(reach, countries, month, audit=with_audit)
+    inputs = snapshot.months[month] if snapshot is not None else None
     scores: dict[str, list[quality_read.PeriodScore]] = defaultdict(list)
-    names = {uid: (name, country) for uid, name, country in quality_read.unit_names(countries)}
-    for row in quality_read.period_scores(countries, month):
+    names = (
+        dict(snapshot.names)
+        if snapshot is not None
+        else {uid: (name, country) for uid, name, country in quality_read.unit_names(countries)}
+    )
+    for row in (
+        inputs.scores if inputs is not None else quality_read.period_scores(countries, month)
+    ):
         scores[row.unit].append(row)
         names[row.unit] = (row.name, row.country)
-    for reg in agg_store.units(countries):
-        if reg.working:
-            names.setdefault(reg.dodo_id, (reg.name, reg.country))
-    audit_meta = quality_read.audit_observations(reach, countries, month) if with_audit else {}
+    if snapshot is None:
+        for reg in agg_store.units(countries):
+            if reg.working:
+                names.setdefault(reg.dodo_id, (reg.name, reg.country))
+    audit_meta = (
+        (
+            inputs.audits
+            if inputs is not None
+            else quality_read.audit_observations(reach, countries, month)
+        )
+        if with_audit
+        else {}
+    )
     audits = {key: value.pct for key, value in audit_meta.items()}
-    maps_by_provider, maps_carried = _month_maps(month)
+    maps_by_provider, maps_carried = (
+        _load_month_maps(month, snapshot.maps) if snapshot is not None else _month_maps(month)
+    )
     agg_scores: dict[str, dict[str, tuple[Decimal, int]]] = defaultdict(dict)
     score_dates: dict[str, dict[str, date]] = defaultdict(dict)
-    for rating in agg_store.latest(countries, until=until):
+    for rating in (
+        inputs.aggregators if inputs is not None else agg_store.latest(countries, until=until)
+    ):
         agg_scores[rating.dodo_id][rating.aggregator] = (
             Decimal(str(rating.score)),
             rating.scale,
         )
         score_dates[rating.dodo_id][rating.aggregator] = rating.on_date
     manual_keys: dict[str, set[str]] = defaultdict(set)
-    for manual in quality_manual.monthly(countries, month):
+    for manual in inputs.manual if inputs is not None else quality_manual.monthly(countries, month):
         if manual.score is not None:
             agg_scores[manual.unit][manual.aggregator] = (manual.score, manual.scale)
             manual_keys[manual.unit].add(manual.aggregator)
             score_dates[manual.unit][manual.aggregator] = manual.observed_on
-    connected = _connected()
-    sales = dodois_metrics.unit_sales(countries, month)
-    agg_orders = dodois_metrics.unit_aggregator_orders(countries, month)
-    krs = dodois_metrics.unit_kr(countries, month)
-    rated = dodois_metrics.unit_rating_periods(countries, month)
+    connected = snapshot.connected if snapshot is not None else _connected()
+    sales = inputs.sales if inputs is not None else dodois_metrics.unit_sales(countries, month)
+    agg_orders = (
+        inputs.orders
+        if inputs is not None
+        else dodois_metrics.unit_aggregator_orders(countries, month)
+    )
+    krs = inputs.kr if inputs is not None else dodois_metrics.unit_kr(countries, month)
+    rated = (
+        inputs.periods
+        if inputs is not None
+        else dodois_metrics.unit_rating_periods(countries, month)
+    )
     out: dict[str, CountryHealth] = {}
     for code in countries:
         out[code] = _load_country(
@@ -936,11 +966,14 @@ def load_period(
         )
         for key in ("lko", "rs")
     }
-    candidates = (
-        quality_read.history_candidates(countries, months[-1], missing_units)
-        if any(missing_units.values())
-        else {}
-    )
+    snapshot = quality_snapshot.find(reach, countries, months[-1], audit=with_audit)
+    candidates = {}
+    if any(missing_units.values()):
+        candidates = (
+            snapshot.candidates(months[-1], missing_units)
+            if snapshot is not None
+            else quality_read.history_candidates(countries, months[-1], missing_units)
+        )
     out = []
     for month in months:
         current = cache[month]

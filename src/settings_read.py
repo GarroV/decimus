@@ -7,6 +7,9 @@ and privileged connection validation remain in db.service_settings.
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -25,12 +28,30 @@ class BooleanSetting:
     changed_at: datetime
 
 
+_READER: ContextVar[Callable[[str], BooleanSetting | None] | None] = ContextVar(
+    "settings_reader", default=None
+)
+
+
+@contextmanager
+def using_reader(reader: Callable[[str], BooleanSetting | None]) -> Iterator[None]:
+    """Install an effect adapter for one operation; other clients keep the default reader."""
+    token = _READER.set(reader)
+    try:
+        yield
+    finally:
+        _READER.reset(token)
+
+
 def read_boolean(key: str) -> BooleanSetting | None:
     """Fresh read, bounded connection/query; None means not configured.
 
     Without a database (standalone domain tools), the environment fallback is
     available. A configured but unavailable database must never enable a feature.
     """
+    reader = _READER.get()
+    if reader is not None:
+        return reader(key)
     dsn = os.environ.get("DATABASE_URL", "").strip()
     if not dsn:
         return None

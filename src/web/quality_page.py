@@ -30,7 +30,7 @@ from typing import Any
 
 from flask import Flask, abort, render_template, request, url_for
 
-from src.db import dodois_metrics, quality_read
+from src.db import dodois_metrics, quality_read, quality_snapshot
 from src.db import ratings_read as read
 from src.db.errors import DbError, RatingsError
 from src.domain import quality as q
@@ -547,6 +547,14 @@ def _next_link(
 def _audit_inspections(reach: Any, code: str, month: date) -> dict[str, str]:
     """Проверки для ссылок из ячейки «Проверка»; сбой чтения — без ссылок, таблица жива."""
     try:
+        snapshot = quality_snapshot.find(reach, (code,), month, audit=True)
+        if snapshot is not None:
+            inputs = snapshot.months[month]
+            return {
+                unit: row.inspection_id
+                for unit, row in inputs.audits.items()
+                if inputs.audit_countries[unit] == code
+            }
         return quality_read.audit_inspections(reach, (code,), month)
     except (DbError, RatingsError):
         log.warning("Качество: проверки для ссылок не прочитались", exc_info=True)
@@ -599,8 +607,9 @@ def render(lang: str) -> str:
         if not code and variant in {"overview", "metrics"}:
             code = next(iter(sorted(scope, key=lambda c: country_title(c, lang).casefold())), None)
         data_scope = (code,) if code and variant in {"overview", "metrics"} else scope
-        now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before_months = tuple(shift(m, -len(months)) for m in months)
+        quality_snapshot.prepare(reach, data_scope, (*months, *before_months), audit=show_audit)
+        now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before = quality_data.load_period(reach, data_scope, before_months, with_audit=show_audit)
     except (DbError, RatingsError):
         log.exception("Качество: данные не прочитались")

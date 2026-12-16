@@ -22,6 +22,7 @@ import psycopg
 from src.domain.dodois_metrics import KINDS, in_rating_month, rating_month
 
 from .config import check_environment
+from .dodois_metrics_sql import AGG_ORDERS_SQL, KR_SQL, RATING_PERIODS_SQL, SALES_SQL
 from .errors import RatingsError
 from .pool import connection
 from .source_units import with_registry
@@ -93,10 +94,7 @@ def _countries(scope: str | Sequence[str]) -> list[str]:
 def unit_sales(country_code: str | Sequence[str], month: date) -> list[UnitSales]:
     """Продажи пиццерий выбранных стран за месяц по источнику заказа и каналу."""
     rows = _unit_rows(
-        "select s.dodo_id, s.order_source, s.sales_channel, s.orders, s.revenue, s.currency "
-        "from dodois.unit_sales_month s join source_units u on u.dodo_id = s.dodo_id "
-        "where u.country_code = any(%s) and s.month = %s "
-        "order by s.dodo_id, s.order_source, s.sales_channel",
+        SALES_SQL,
         (_countries(country_code), month),
     )
     return [UnitSales(*r) for r in rows]
@@ -107,9 +105,7 @@ def unit_aggregator_orders(
 ) -> list[UnitAggregatorOrders]:
     """Заказы пиццерий выбранных стран из агрегаторов за месяц."""
     rows = _unit_rows(
-        "select a.dodo_id, a.aggregator, a.orders, a.revenue "
-        "from dodois.unit_aggregator_month a join source_units u on u.dodo_id = a.dodo_id "
-        "where u.country_code = any(%s) and a.month = %s order by a.dodo_id, a.aggregator",
+        AGG_ORDERS_SQL,
         (_countries(country_code), month),
     )
     return [UnitAggregatorOrders(*r) for r in rows]
@@ -118,9 +114,7 @@ def unit_aggregator_orders(
 def unit_kr(country_code: str | Sequence[str], month: date) -> list[UnitKr]:
     """Оценки клиентов пиццерий выбранных стран за месяц (шкала 0–5, зал и доставка)."""
     rows = _unit_rows(
-        "select k.dodo_id, k.dine_in_avg, k.dine_in_count, k.delivery_avg, k.delivery_count "
-        "from dodois.unit_kr_month k join source_units u on u.dodo_id = k.dodo_id "
-        "where u.country_code = any(%s) and k.month = %s order by k.dodo_id",
+        KR_SQL,
         (_countries(country_code), month),
     )
     return [UnitKr(*r) for r in rows]
@@ -134,15 +128,7 @@ def unit_rating_periods(country_code: str | Sequence[str], month: date) -> list[
     `kind` — `rko` или `rs`; `checkups` — `None`, если счёта проверок за период нет.
     """
     rows = _unit_rows(
-        "select r.dodo_id, r.kind, r.period_from, r.period_to, r.rate, r.publish_status, "
-        "c.checkups from dodois.unit_rating_period r "
-        "join source_units u on u.dodo_id = r.dodo_id "
-        "left join dodois.unit_checkup_period c on c.dodo_id = r.dodo_id and c.kind = r.kind "
-        "and c.period_from = r.period_from "
-        "where u.country_code = any(%s) "
-        "and r.period_from >= (%s::date - interval '1 month')::date "
-        "and r.period_from < (%s::date + interval '1 month')::date "
-        "order by r.dodo_id, r.kind, r.period_from",
+        RATING_PERIODS_SQL,
         (_countries(country_code), month, month),
     )
     periods = [UnitRatingPeriod(*r) for r in rows]
@@ -166,11 +152,14 @@ def load_states() -> list[LoadState]:
     `last_error` — ошибка последней загрузки вида, если эта загрузка не удалась.
     """
     rows = _rows(
-        "select distinct on (country, kind) country, kind, ok, error, "
-        "  (select max(finished_at) from dodois.metric_loads o "
-        "   where o.country = l.country and o.kind = l.kind and o.ok) "
-        "from dodois.metric_loads l where finished_at is not null "
-        "order by country, kind, started_at desc",
+        "with latest as ("
+        "select distinct on (country, kind) country, kind, ok, error "
+        "from dodois.metric_loads where finished_at is not null "
+        "order by country, kind, started_at desc), successes as ("
+        "select country,kind,max(finished_at) last_ok from dodois.metric_loads "
+        "where ok group by country,kind) "
+        "select l.country,l.kind,l.ok,l.error,s.last_ok from latest l "
+        "left join successes s using(country,kind) order by l.country,l.kind",
         (),
     )
     by_country: dict[str, dict[str, tuple[bool, str | None, datetime | None]]] = {}
