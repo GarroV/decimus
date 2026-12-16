@@ -2,15 +2,21 @@
 
 TECHNICAL_UI_TEXTS = {
     "walk.technical.capture": {"ru": "Фото состояния", "en": "Condition photo"},
+    "walk.technical.analyze": {"ru": "Разобрать с ИИ", "en": "Analyze with AI"},
     "walk.technical.capture_save": {"ru": "Сохранить фотофиксацию", "en": "Save condition photos"},
+    "walk.technical.capture_retry": {
+        "ru": "Повторить сохранение фото",
+        "en": "Retry saving photos",
+    },
     "walk.technical.capture_hint": {
         "ru": (
             "Сфотографируйте состояние, даже если всё исправно. "
-            "Фото сохраняются без распознавания нарушения и не снижают оценку."
+            "Фото сохраняются сразу в этом пункте, без анализа ИИ и снижения оценки."
         ),
         "en": (
             "Photograph the condition even when everything is working. "
-            "Photos are saved without issue recognition and do not reduce the score."
+            "Photos are saved to this checkpoint immediately, "
+            "without AI analysis or a score deduction."
         ),
     },
     "walk.technical.whole_inspection": {"ru": "Вся пиццерия", "en": "Whole pizzeria"},
@@ -79,10 +85,10 @@ TECHNICAL_UI_TEXTS = {
     "walk.technical.status.pending": {"ru": "Не проверено", "en": "Not checked"},
     "walk.technical.status.ok": {"ru": "Проверено · всё хорошо", "en": "Checked · all good"},
     "walk.technical.status.issue": {"ru": "Есть замечание", "en": "Issue recorded"},
-    "walk.technical.status.recorded": {"ru": "Сведения записаны", "en": "Information recorded"},
+    "walk.technical.status.recorded": {"ru": "Фото сохранены", "en": "Photos saved"},
     "walk.technical.status.na": {"ru": "—", "en": "—"},
     "walk.technical.ok": {"ru": "✓ Проверено, всё хорошо", "en": "✓ Checked, all good"},
-    "walk.technical.issue": {"ru": "Есть замечание…", "en": "Record an issue…"},
+    "walk.technical.issue": {"ru": "Описать нарушение", "en": "Describe an issue"},
     "walk.technical.info": {"ru": "Фото и сведения…", "en": "Photo and information…"},
     "walk.technical.link": {"ru": "Учесть существующую запись…", "en": "Use an existing finding…"},
     "walk.technical.link_hint": {

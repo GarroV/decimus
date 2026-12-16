@@ -538,6 +538,8 @@ async def deliver(
         raise
     refs = [ref for finding in inspection.findings for ref in finding.photos]
     refs += [ref for field in inspection.info.values() for ref in field.photos]
+    technical = inspection.technical_snapshot or {"checks": inspection.technical_checks.values()}
+    refs += [ref for check in technical.get("checks", []) for ref in check.get("photos", [])]
     with tempfile.TemporaryDirectory(prefix="bot-report-") as tmp:
         # Кадры живут только на время сборки: своего хранилища фотографий у
         # продукта нет (`docs/06-mvp-bot.md`, технические требования), хватает

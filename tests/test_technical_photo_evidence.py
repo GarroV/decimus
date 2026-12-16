@@ -42,6 +42,40 @@ def acknowledge(run, status, **kwargs):
     confirm(88, run_id=run.run_id, check_id="TC001", zone="hot_kitchen", status=status, **kwargs)
 
 
+def test_important_photo_checkpoint_uses_existing_finding_without_link_step(technical_env):
+    from src.domain import add_finding, drop_finding
+
+    path = technical_env / "technical_checks.json"
+    data = json.loads(path.read_text())
+    data["policy"] = "important-v1"
+    data["checks"] = [dict(data["checks"][0], kind="info", requires_photo=True)]
+    path.write_text(json.dumps(data))
+    start_inspection(88, unit="Sample-1", kind="planned", report_lang="en")
+    ref = upload()
+    finding = add_finding(
+        88,
+        code="CLN05",
+        zone="hot_kitchen",
+        level="D1",
+        text="Confirmed observation",
+        photos=[ref],
+    )
+    row = snapshot(88)["checks"][0]
+    assert row["terminal"] is True
+    assert row["status"] == "issue"
+    assert row["finding_numbers"] == [finding.n]
+    assert len(get_state(88).findings) == 1
+    assert snapshot(88)["required_pending"] == 0
+    from src.domain import completion
+    from src.domain.state import read_state
+
+    current = get_state(88)
+    frozen = completion.snapshot(88, current.run_id, revision(current))
+    assert read_state(88, frozen).technical_snapshot["required_pending"] == 0
+    drop_finding(88, finding.n)
+    assert snapshot(88)["required_pending"] == 1
+
+
 @pytest.mark.parametrize(("kind", "status"), [("info", "recorded"), ("violation", "ok")])
 def test_required_photo_is_bound_to_run_and_saved_without_findings(technical_env, kind, status):
     run = begin(technical_env, kind=kind)

@@ -2584,6 +2584,7 @@
       var editForm = f;
       W.editDraft.activate(editForm, function () { changed(); redraw("photos", "footer"); }, function () {return f === editForm;});
     }
+    if (opts.analyze === true && !rec && f.photos.length) find();
   }
 
   function build() {
