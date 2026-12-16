@@ -13,6 +13,7 @@
 <ul class="rt-vunits">{% for u in c.units %}<li><span class="rt-vunits__name">{% if u.rating_url %}<a href="{{ u.rating_url }}" target="_blank" rel="noopener">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</span><span class="rt-vunits__n">{{ t('ratings.d746.cases') }}: {{ u.cases }}</span>
 <span class="rt-vunits__checks">{{ t('ratings.d746.source_checks') }}: {% for check in u.checks %}{% if check.url %}<a href="{{ check.url }}" target="_blank" rel="noopener">{{ check.occurred_at.strftime('%d.%m.%Y') if check.occurred_at else t('ratings.d746.source_check') }}</a>{% if not loop.last %} · {% endif %}{% endif %}{% endfor %}</span></li>{% endfor %}</ul>
 </details>{% endfor %}
-{% if not detail.photos_available %}<p class="rt-empty">{{ t('ratings.d746.no_source_photos') }}</p>{% endif %}
+{% if src.kind == 'audit' %}<p class="rt-empty">{{ t('ratings.audit.details') }}</p>{% elif not detail.photos_available %}<p class="rt-empty">{{ t('ratings.d746.no_source_photos') }}</p>{% endif %}
 </td></tr>{% endif %}{% endfor %}</tbody></table></div>
+{% elif src.kind == 'audit' %}{% if not audit_summary.failed %}<p class="rt-empty">{{ t('ratings.audit.no_checks') if not audit_summary.checks else t('ratings.audit.no_findings') }}</p>{% endif %}
 {% else %}<p class="rt-empty">{{ t('ratings.d746.no_violations_data') }}</p>{% endif %}

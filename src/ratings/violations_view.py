@@ -22,6 +22,9 @@ from .model import CATEGORY_REMARK, CATEGORY_VIOLATION, RKO, RS
 from .periods import KIND_RATING, ReportPeriod
 from .summary import normalize_text
 
+AUDIT = "audit"
+SourceLinks = Callable[[Occurrence], tuple[str, str]]
+
 
 @dataclass(frozen=True)
 class ViolationRow:
@@ -194,7 +197,9 @@ def _rows(
     return tuple(sorted(result, key=lambda row: (-row.cases, normalize(row.text), row.key)))
 
 
-def _detail(kind: str, row: ViolationRow, facts: Sequence[Occurrence]) -> ViolationDetail:
+def _detail(
+    kind: str, row: ViolationRow, facts: Sequence[Occurrence], links: SourceLinks | None = None
+) -> ViolationDetail:
     groups: dict[str, list[Occurrence]] = {}
     for fact in facts:
         if identity(fact) == row.key:
@@ -204,15 +209,17 @@ def _detail(kind: str, row: ViolationRow, facts: Sequence[Occurrence]) -> Violat
         first = min(group, key=lambda f: f.row_id)
         checks: dict[str, list[Occurrence]] = {}
         for fact in group:
-            if checkup := hex_id(fact.checkup_id):
+            if checkup := (fact.checkup_id if links else hex_id(fact.checkup_id)):
                 checks.setdefault(checkup, []).append(fact)
-        links = []
+        check_links = []
         for checkup, rows in sorted(checks.items()):
             source = rows[0]
-            links.append(
+            check_links.append(
                 SourceCheck(
                     checkup,
-                    checkup_rating_url(unit, kind, checkup, hex_id(source.source_period_id)),
+                    links(source)[0]
+                    if links
+                    else checkup_rating_url(unit, kind, checkup, hex_id(source.source_period_id)),
                     source.occurred_at,
                     sum(f.amount for f in rows),
                 )
@@ -223,8 +230,8 @@ def _detail(kind: str, row: ViolationRow, facts: Sequence[Occurrence]) -> Violat
                 first.unit_name,
                 first.country,
                 sum(f.amount for f in group),
-                unit_rating_url(unit, kind),
-                tuple(links),
+                links(first)[1] if links else unit_rating_url(unit, kind),
+                tuple(check_links),
             )
         )
     return ViolationDetail(row, tuple(sorted(units, key=lambda u: (-u.cases, u.name, u.unit))))
@@ -241,9 +248,10 @@ def assemble(
     criterion: str | None = None,
     observed_checkups: int = 0,
     checkups_loaded_at: datetime | None = None,
+    links: SourceLinks | None = None,
 ) -> ViolationView:
     """Pure assembly; shares are percentages of cases, never percentages of checks."""
-    if kind not in (RS, RKO):
+    if kind not in (RS, RKO, AUDIT):
         raise ValueError("Unsupported rating type")
     current = _scoped(kind, countries, facts)
     past = _scoped(kind, countries, before) if previous is not None else ()
@@ -293,8 +301,9 @@ def assemble(
         len({f.unit for f in current}),
         rows,
         by_country,
-        _detail(kind, chosen, current) if chosen is not None else None,
+        _detail(kind, chosen, current, links) if chosen is not None else None,
         max((f.loaded_at for f in current), default=None),
+        source="inspections" if kind == AUDIT else "ratings_exports",
         observed_checkups=observed_checkups,
         checkups_loaded_at=checkups_loaded_at,
     )

@@ -15,6 +15,7 @@ import pytest
 
 from src.db import (
     inspection_timeline,
+    inspection_violations,
     quality_read,
     queries,
     swarm_read,
@@ -24,6 +25,7 @@ from src.db.reach import COUNTED_SQL, Reach, reach_of
 
 #: Запросы, считающие или перечисляющие проверки для статистики, списков и истории точки УК.
 СТАТИСТИКА = {
+    inspection_violations: ["_FACTS_SQL", "_COVERAGE_SQL"],
     queries: [
         "_LIST_ALL_TEMPLATE",
         "_LIST_BY_UNIT_TEMPLATE",
