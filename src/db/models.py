@@ -130,6 +130,7 @@ class InspectionRow:
     speech_lang: str = ""
     started_at: str | None = None
     finished_at: str | None = None
+    revision_deadline_at: str | None = None
     #: Страна пиццерии (`units.country`): по ней выбирается часовой пояс времени проверки
     #: (D730). Пусто — страна неизвестна, время печатается в UTC с пометкой.
     unit_country: str = ""

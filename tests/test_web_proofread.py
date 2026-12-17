@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -40,7 +41,9 @@ def test_вычитка_выделяет_пункт_и_даёт_формулир
 ) -> None:
     _приёмка(monkeypatch)
     _лист(monkeypatch)
-    деталь = карточка(шапка(on_review=True, tenant_code=ТЕНАНТ))
+    деталь = карточка(
+        шапка(on_review=True, tenant_code=ТЕНАНТ, pushed_at=datetime.now(UTC).isoformat())
+    )
     запись = replace(деталь.findings[0], code="CLN02", text='Пыль <слева> и "сверху"')
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: replace(деталь, findings=(запись,)))
     monkeypatch.setattr(
@@ -145,7 +148,7 @@ def test_удалить_запись_можно_у_любого_класса_в�
     _приёмка(monkeypatch)
     _лист(monkeypatch)
     деталь = карточка(
-        шапка(on_review=True, tenant_code=ТЕНАНТ),
+        шапка(on_review=True, tenant_code=ТЕНАНТ, pushed_at=datetime.now(UTC).isoformat()),
         findings=(replace(ЗАПИСЬ, id="fz", level=класс),),
     )
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
@@ -166,7 +169,7 @@ def test_у_строки_пиктограммы_а_не_большая_кноп�
     _приёмка(monkeypatch)
     _лист(monkeypatch)
     деталь = карточка(
-        шапка(on_review=True, tenant_code=ТЕНАНТ),
+        шапка(on_review=True, tenant_code=ТЕНАНТ, pushed_at=datetime.now(UTC).isoformat()),
         findings=(replace(ЗАПИСЬ, id="fz", level=класс),),
     )
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
@@ -264,7 +267,7 @@ def test_замер_и_рекомендацию_правкой_класса_не
     """D201: у записи вне D1–D3 карандаша нет, как не было формы."""
     _приёмка(monkeypatch)
     _лист(monkeypatch)
-    базовая = карточка(шапка(on_review=True))
+    базовая = карточка(шапка(on_review=True, pushed_at=datetime.now(UTC).isoformat()))
     замер = replace(базовая.findings[0], level="D0")
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: replace(базовая, findings=(замер,)))
 

@@ -241,6 +241,7 @@ def _review_point(
             raise TechnicalReviewRefused()
         if status == "recorded" and (level != "D0" or point.get("kind") != "info"):
             raise TechnicalReviewRefused()
+    point.setdefault("recorded_at", point.get("confirmed_at") or datetime.now(UTC).isoformat())
     point.update(
         status=status,
         terminal=True,

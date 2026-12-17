@@ -557,12 +557,15 @@ TEXTS: dict[str, dict[str, str]] = {
     "accept.title": {"ru": "Принять", "en": "Accept"},
     "accept.hint": {
         "ru": (
-            "После подтверждения проверка входит в историю сети, а её записи больше не "
-            "правятся. Вернуть на приёмку нельзя."
+            "После подтверждения проверка входит в историю сети. Правки доступны 72 часа "
+            "после завершения проверки. Без подтверждения она войдёт в историю автоматически "
+            "по истечении этого срока."
         ),
         "en": (
-            "Once accepted, the inspection joins the network history and its records can no "
-            "longer be edited. It cannot be sent back for review."
+            "Once accepted, the inspection joins the network history. Corrections remain available "
+            "for 72 hours after completion. Without manual acceptance it joins "
+            "the history automatically "
+            "at that deadline."
         ),
     },
     "accept.submit": {"ru": "Принять", "en": "Accept"},
@@ -701,6 +704,21 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "The photo was not changed: {reason}",
     },
     # --- правка прямо в записях и «Добавить нарушение» на вычитке (D535) ------
+    "proofread.edit_action": {"ru": "Изменить", "en": "Edit"},
+    "review_window.hint": {
+        "ru": (
+            "Правки доступны 72 часа после завершения проверки. "
+            "Приёмка и правки этот срок не продлевают."
+        ),
+        "en": (
+            "Corrections are available for 72 hours after completion. "
+            "Acceptance and edits do not extend this window."
+        ),
+    },
+    "review_window.expired": {
+        "ru": "Срок редактирования проверки истёк (72 часа после завершения).",
+        "en": "The editing window has closed (72 hours after completion).",
+    },
     "proofread.edit": {"ru": "Изменить запись {n}", "en": "Edit record {n}"},
     "proofread.save": {"ru": "Сохранить", "en": "Save"},
     "proofread.open_all": {"ru": "Открыть все фото", "en": "Expand all photos"},

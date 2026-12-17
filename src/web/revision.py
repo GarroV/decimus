@@ -33,7 +33,7 @@ from src.db.models import FindingRow, InspectionDetail
 from src.db.previews import make_preview
 from src.db.reach import reach_of
 from src.db.storage import PhotoStorage, S3PhotoStorage
-from src.domain import item_label
+from src.domain import item_label, review_window
 from src.domain.models import READING_MAX_C, READING_MIN_C
 from src.domain.tenants import canonical_tenant
 from src.report.letters import LetterError
@@ -151,12 +151,8 @@ def _editable(inspection_id: str, *, tenant: str, lang: str) -> InspectionDetail
         raise ReviseError(
             "Исправлять можно только проверки своего пространства", code="revise_foreign"
         )
-    if not detail.inspection.on_review:
-        raise ReviseError(
-            "Проверка уже принята — записи принятой не исправляются (D200). "
-            "Поправить можно только шапку, под журналом",
-            code="revise_accepted",
-        )
+    if not detail.inspection.is_legacy and not review_window.editable(detail.inspection):
+        raise ReviseError(t("review_window.expired", lang), code="revise_expired")
     if detail.inspection.is_legacy:
         # Историческая (D332): чек-листа её методики в хранилище нет и не
         # будет, а оценку движок не пересчитывает никогда — сверять запись не

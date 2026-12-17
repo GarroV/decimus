@@ -152,10 +152,17 @@ def test_занятая_пара_пункт_зона_отклоняется(се
     assert after_count(get_inspection(ident, reach=УК, include_on_review=True)) == 1
 
 
-def test_у_принятой_запись_не_добавляется(сеть: None, db_env: str) -> None:
+def test_у_принятой_запись_не_добавляется(сеть: None, db_env: str, pg_dsn: str) -> None:
     ident, _ = _ждущая(704)
     accept_pushed(ident, dsn=db_env)
-    with pytest.raises(ReviseError, match="уже принята"):
+    with psycopg.connect(pg_dsn) as admin:
+        admin.execute("alter table inspections disable trigger inspections_revision_head")
+        admin.execute(
+            "update inspections set revision_deadline_at=now()-interval '1 second' where id=%s",
+            (ident,),
+        )
+        admin.execute("alter table inspections enable trigger inspections_revision_head")
+    with pytest.raises(ReviseError, match="Срок редактирования"):
         add_finding(ident, tenant="HQ", addition=НОВАЯ, editor=ПРАВИТ, score_of=_по(ОЦЕНКА))
     assert after_count(get_inspection(ident, reach=УК)) == 1
 
@@ -220,15 +227,22 @@ def test_не_изображение_и_лежащее_хранилище_кад
     assert _кадры_записи(ident, запись) == []
 
 
-def test_у_принятой_кадры_не_меняются(сеть: None, db_env: str) -> None:
+def test_у_принятой_кадры_не_меняются(сеть: None, db_env: str, pg_dsn: str) -> None:
     ident, запись = _ждущая(714)
     склад = Склад()
     кадр = attach_photo(ident, запись, tenant="HQ", data=_кадр(), storage=склад)
     accept_pushed(ident, dsn=db_env)
+    with psycopg.connect(pg_dsn) as admin:
+        admin.execute("alter table inspections disable trigger inspections_revision_head")
+        admin.execute(
+            "update inspections set revision_deadline_at=now()-interval '1 second' where id=%s",
+            (ident,),
+        )
+        admin.execute("alter table inspections enable trigger inspections_revision_head")
 
-    with pytest.raises(ReviseError, match="уже принята"):
+    with pytest.raises(ReviseError, match="Срок редактирования"):
         attach_photo(ident, запись, tenant="HQ", data=_кадр(), storage=склад)
-    with pytest.raises(ReviseError, match="уже принята"):
+    with pytest.raises(ReviseError, match="Срок редактирования"):
         detach_photo(ident, кадр, tenant="HQ", storage=склад)
     assert _кадры_записи(ident, запись) == [кадр]
     assert len(склад.объекты) == 1
@@ -354,10 +368,17 @@ def test_несуществующая_запись_не_снимается(се�
         )
 
 
-def test_у_принятой_запись_не_снимается(сеть: None, db_env: str) -> None:
+def test_у_принятой_запись_не_снимается(сеть: None, db_env: str, pg_dsn: str) -> None:
     ident, запись = _ждущая(723)
     accept_pushed(ident, dsn=db_env)
-    with pytest.raises(ReviseError, match="уже принята"):
+    with psycopg.connect(pg_dsn) as admin:
+        admin.execute("alter table inspections disable trigger inspections_revision_head")
+        admin.execute(
+            "update inspections set revision_deadline_at=now()-interval '1 second' where id=%s",
+            (ident,),
+        )
+        admin.execute("alter table inspections enable trigger inspections_revision_head")
+    with pytest.raises(ReviseError, match="Срок редактирования"):
         delete_finding(
             ident, запись, tenant="HQ", editor=ПРАВИТ, score_of=_по(ОЦЕНКА), storage=Склад()
         )

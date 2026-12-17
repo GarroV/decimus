@@ -1,6 +1,109 @@
 """Technical condition report and comparison labels, RU/EN."""
 
 TECHNICAL_TEXTS = {
+    "technical.unit.search": {"ru": "Номер или название пиццерии", "en": "Pizzeria number or name"},
+    "technical.unit.clear": {"ru": "Очистить выбор", "en": "Clear selection"},
+    "technical.unit.empty": {
+        "ru": "Ничего не найдено. Измените номер или название.",
+        "en": "No matches. Change the number or name.",
+    },
+    "technical.unit.ambiguous": {
+        "ru": "Выберите пиццерию из списка: найдено несколько совпадений.",
+        "en": "Choose a pizzeria from the list: several matches were found.",
+    },
+    "technical.photos.title": {
+        "ru": "Фотографии технического состояния",
+        "en": "Technical condition photos",
+    },
+    "technical.photos.window": {
+        "ru": (
+            "Фотографии можно дополнить или заменить в течение 72 часов с первоначальной записи. "
+            "Правки не продлевают этот срок; предыдущие фото сохраняются в истории."
+        ),
+        "en": (
+            "Add or replace photos within 72 hours of the original record. "
+            "Edits do not extend this window; previous photos remain in history."
+        ),
+    },
+    "technical.photos.edit": {"ru": "Изменить фото", "en": "Edit photos"},
+    "technical.photos.history": {"ru": "История фото", "en": "Photo history"},
+    "technical.photos.history_note": {
+        "ru": "Последние 20 версий и исходные фотографии. Отчёт проверки не изменяется.",
+        "en": "The latest 20 versions and the original photos. The inspection report is preserved.",
+    },
+    "technical.photos.original": {"ru": "Исходные фотографии", "en": "Original photos"},
+    "technical.photos.version": {"ru": "Версия {n}", "en": "Version {n}"},
+    "technical.photos.photo": {
+        "ru": "Фото технического состояния",
+        "en": "Technical condition photo",
+    },
+    "technical.photos.back": {
+        "ru": "К техническому состоянию",
+        "en": "Back to technical condition",
+    },
+    "technical.photos.deadline": {"ru": "Можно редактировать до", "en": "Editable until"},
+    "technical.photos.keep": {
+        "ru": (
+            "Оставьте отмеченными нужные фото. "
+            "Чтобы заменить фото, снимите отметку и загрузите новое."
+        ),
+        "en": (
+            "Keep the photos you need checked. To replace a photo, uncheck it and upload a new one."
+        ),
+    },
+    "technical.photos.retain": {"ru": "Оставить", "en": "Keep"},
+    "technical.photos.add": {"ru": "Добавить фотографии", "en": "Add photos"},
+    "technical.photos.limits": {
+        "ru": (
+            "До 12 новых фото за раз: не более 12 МБ на файл и 25 МБ суммарно. "
+            "Должна остаться хотя бы одна фотография."
+        ),
+        "en": (
+            "Up to 12 new photos at once: 12 MB per file and 25 MB total. "
+            "At least one photo must remain."
+        ),
+    },
+    "technical.photos.confirm": {
+        "ru": "Подтверждаю новую подборку фотографий",
+        "en": "I confirm the new photo selection",
+    },
+    "technical.photos.save": {"ru": "Сохранить фотографии", "en": "Save photos"},
+    "technical.photos.saved": {
+        "ru": "Фотографии сохранены. Исходный срок редактирования не изменился.",
+        "en": "Photos saved. The original editing deadline has not changed.",
+    },
+    "technical.photos.closed": {
+        "ru": (
+            "Редактирование недоступно: 72 часа истекли или время первоначальной записи "
+            "не зафиксировано. История доступна для просмотра."
+        ),
+        "en": (
+            "Editing is unavailable: 72 hours have elapsed or the original timestamp "
+            "was not recorded. History is still available."
+        ),
+    },
+    "technical.photos.readonly": {
+        "ru": "У вашей роли есть доступ только к просмотру фотографий.",
+        "en": "Your role can only view photos.",
+    },
+    "technical.photos.conflict": {
+        "ru": "Фотографии уже изменены. Обновите страницу перед сохранением.",
+        "en": "Photos have changed. Reload the page before saving.",
+    },
+    "technical.photos.invalid": {
+        "ru": (
+            "Проверьте подборку: оставьте или добавьте хотя бы одно фото и подтвердите сохранение."
+        ),
+        "en": "Check the selection: keep or add at least one photo and confirm saving.",
+    },
+    "technical.photos.size": {
+        "ru": "Фотографии слишком большие: до 12 МБ на файл и 25 МБ суммарно.",
+        "en": "Photos are too large: 12 MB per file and 25 MB total.",
+    },
+    "technical.photos.failed": {
+        "ru": "Фотографии не сохранены. Проверьте формат изображений и повторите попытку.",
+        "en": "Photos were not saved. Check the image format and try again.",
+    },
     "technical.unit": {"ru": "Пиццерия", "en": "Pizzeria"},
     "technical.choose_unit": {"ru": "Выберите пиццерию", "en": "Choose a pizzeria"},
     "technical.choose_hint": {

@@ -229,8 +229,8 @@
     {#- Пиктограммы у строки: правка (D535; у D0, R, без класса её нет — D624) и удаление (любой класс). -#}
     <div class="find-item__acts">
       {% if editable %}
-      <button class="hbtn hbtn--icon" type="button" data-proofread-edit aria-expanded="false"
-              aria-controls="edit-{{ finding.id }}" aria-label="{{ t('proofread.edit', n=finding.n) }}" title="{{ t('proofread.edit', n=finding.n) }}">{{ icon('pencil') }}</button>
+      <button class="hbtn" type="button" data-proofread-edit aria-expanded="false"
+              aria-controls="edit-{{ finding.id }}" aria-label="{{ t('proofread.edit', n=finding.n) }}" title="{{ t('proofread.edit', n=finding.n) }}">{{ icon('pencil') }} {{ t('proofread.edit_action') }}</button>
       {% endif %}
       <button class="hbtn hbtn--icon find-item__del" type="button" data-del-open aria-expanded="false"
               aria-controls="del-{{ finding.id }}" aria-label="{{ t('proofread.delete', n=finding.n) }}" title="{{ t('proofread.delete', n=finding.n) }}">{{ icon('trash') }}</button>
@@ -317,6 +317,7 @@
   {# Править записи на месте — пока проверка на вычитке и вошедший вправе её править
      (D535); без прочитанного чек-листа версии править не из чего. #}
   {% set can_proof = may_revise and sheet and not head.is_legacy %}
+  {% if can_proof %}<p class="muted">{{ t('review_window.hint') }}</p>{% endif %}
   {# Пункты и тексты для скрипта — атрибутом секции, а не встроенным `<script>`:
      политика источников исполняет только свои файлы. `tojson` экранирует `'`,
      поэтому кавычки атрибута — одинарные. #}

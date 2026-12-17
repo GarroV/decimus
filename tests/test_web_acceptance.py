@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -58,7 +59,13 @@ def _приёмка(
     def подтвердить(inspection_id: str, **kw: Any) -> None:
         вызовы.append({"id": inspection_id, **kw})
 
-    деталь = карточка(шапка(on_review=ждёт, tenant_code=пространство))
+    деталь = карточка(
+        шапка(
+            on_review=ждёт,
+            tenant_code=пространство,
+            pushed_at=datetime.now(UTC).isoformat() if ждёт else "2026-09-18T10:00:00Z",
+        )
+    )
     monkeypatch.setattr(data, "accept_card", подтвердить)
     monkeypatch.setattr(data, "load_moves", lambda *_a, **_k: ())
     monkeypatch.setattr(data, "load_units", lambda **_: ())
