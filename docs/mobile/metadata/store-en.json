@@ -1,0 +1,13 @@
+{
+  "locale": "en",
+  "status": "draft_for_owner_review",
+  "app_name": "DECIMUS: Inspections",
+  "apple_subtitle": "Audits, photos and reports",
+  "apple_keywords": "audit,inspection,checklist,pizzeria,quality,report",
+  "google_short_description": "Conduct inspections, record observations and keep your audit history.",
+  "full_description": "DECIMUS helps authorized business teams conduct workplace inspections of pizzerias. Follow a checklist, record answers and observations, attach photos and confirm the result before completing an inspection.\n\nConduct an inspection, prepare a report and return to your inspection history in one app. Your work account determines which organizations and actions you can access.\n\nThe app is intended for users of organizations connected to DECIMUS. If you do not have access yet, contact the responsible person in your team.",
+  "category_proposal": "Business",
+  "support_url": null,
+  "privacy_url": null,
+  "notes": "Validate against the implemented release candidate before publication. Offline, voice and push are not claimed."
+}
