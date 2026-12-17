@@ -146,7 +146,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/batch_letter.py` | Общее письмо по нескольким проверкам страны: окно на экране страны (D739, #1579) |
 | `src/web/calendar_screen.py` | Раздел «Календарь» (D497): сетка месяца с проверками и поездками (D505, D506) |
 | `src/web/calendar_view.py` | Сетка месяца на экране «Календарь» (D497): проверки по дням |
-| `src/web/connect_reminder.py` | Напоминание на «Главной»: привяжите бота и подключите Claude (27.10.2026) |
+| `src/web/connect_reminder.py` | Личные напоминания о подключениях на «Главной» |
 | `src/web/countries_screen.py` | Вкладка «Страны» раздела «Администрирование» (D640, D690) |
 | `src/web/country.py` | Экран «Страны» (прежде «Пиццерии»): снимок страны и история пиццерии (D260, D262, D512) |
 | `src/web/country_contacts_actions.py` | Validated country-contact writes; HQ administration only, without outbound mail |
@@ -871,6 +871,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/auditor.py` | Имя проверяющего по Telegram ID (задача T063, решение D032) |
 | `src/bot/auto_accept.py` | Приёмка после сохранения завершённого обхода; общая для бота и мини-аппа |
 | `src/bot/calendar_loader.py` | Событие срока отчёта в календаре проверяющего — фоновая сводка (D740, D741, #1590) |
+| `src/bot/calendar_reminder.py` | Personal calendar setup reminder after a successfully delivered HQ inspection report |
 | `src/bot/config.py` | Окружение бота: токен, кому отвечать, как запускаться |
 | `src/bot/dates.py` | Разбор даты из живой фразы аудитора — перенесён в домен (`src/domain/dates.py`) |
 | `src/bot/dodois_loader.py` | Входы в Dodo IS по странам: ночью продлевает, раз в час проверяет «открыто X из Y» (D640b) |

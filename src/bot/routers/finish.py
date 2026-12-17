@@ -51,7 +51,7 @@ from src.domain.timing import utc_now
 from src.domain.translation import untranslated
 from src.report import PhotoMissing, ReportError, build_letter_notes, build_pdf, snapshot_text
 
-from .. import item_labels, sealed, sidecar, stops, view
+from .. import calendar_reminder, item_labels, sealed, sidecar, stops, view
 from ..config import walk_url_from_env
 from ..errors import BotNotesError, ChangedSinceReviewError
 from ..finish_translate import translate_comments
@@ -651,6 +651,7 @@ async def deliver(
                     )
                 )
 
+        await calendar_reminder.remind(message, chat_id, lang)
         # Последним сообщением: отчёт предварительный, принять его надо в вебе. После
         # слива, а не до: ссылка ведёт на строку истории, которой до него нет.
         await remind(message, chat_id, lang)

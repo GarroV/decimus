@@ -260,6 +260,18 @@ _LEGACY_WEB: dict[str, tuple[str, str]] = {
     "ratings_layout": ("Изменён состав блока рейтингов", "Ratings layout changed"),
 }
 
+#: Результаты OAuth и отзыва доступа, записываемые явно, отдельно от POST-маршрутов.
+_CALENDAR: dict[str, tuple[str, str]] = {
+    "calendar_connect": (
+        "Результат подключения Google Календаря",
+        "Google Calendar connection result",
+    ),
+    "calendar_disconnect": (
+        "Результат отключения Google Календаря",
+        "Google Calendar disconnection result",
+    ),
+}
+
 #: Действия, что журнал пишет сам, без изменяющего маршрута: просмотр страниц главным админом,
 #: пока он смотрит глазами партнёра (D726).
 _VIEW: dict[str, tuple[str, str]] = {
@@ -468,7 +480,7 @@ _SCREEN: dict[str, dict[str, str]] = {
 def _build() -> dict[str, dict[str, str]]:
     return {
         **_SCREEN,
-        **_pairs("journal.action", {**_MCP, **_LEGACY_WEB, **_WEB, **_VIEW, **_CLI}),
+        **_pairs("journal.action", {**_MCP, **_LEGACY_WEB, **_CALENDAR, **_WEB, **_VIEW, **_CLI}),
         **_pairs("journal.method", _METHODS),
         **_pairs("journal.result", _RESULTS),
         **_pairs("journal.door", _DOORS),

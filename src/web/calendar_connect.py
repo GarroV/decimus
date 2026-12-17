@@ -25,13 +25,14 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from src.db import calendar_store, secret_crypto
+from src.db import calendar_store, journals, secret_crypto
 from src.db.errors import DbError
-from src.db.web_access import claim_google_sub
+from src.db.web_access import Account, claim_google_sub
 from src.domain.log_ids import log_id
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 from src.gcal.client import (
@@ -53,6 +54,24 @@ from .google_auth import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def audit_result(account: Account, *, action: str, outcome: str, reason: str = "") -> None:
+    """Record a calendar outcome for every role, without OAuth query or credential values."""
+    person = account.actual
+    safe_reason = reason if re.fullmatch(r"[a-z0-9_]{1,64}", reason) else ""
+    journals.record_action(
+        user_id=person.id,
+        role=person.role,
+        tenant=person.tenant,
+        action=action,
+        target=f"reason={safe_reason}" if safe_reason else "",
+        outcome=outcome,
+        ip=None,
+        credential=None,
+        door="web",
+    )
+
 
 #: Вид метки в куке захода: подключение календаря (рядом с `link` и `reauth`).
 KIND = "calendar"
