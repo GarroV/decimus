@@ -5,7 +5,18 @@
   var active = null;
   var target = null;
   var sequence = 0;
+  // Screen-owned, synchronous adapters. They may only reuse data already in the page.
+  var localPages = {};
   window.decimusNavigation = {
+    registerLocal: function (name, resolve) { localPages[name] = resolve; },
+    localDocument: function (href) {
+      var names = Object.keys(localPages);
+      for (var i = 0; i < names.length; i++) {
+        var doc = localPages[names[i]](href);
+        if (doc) return doc;
+      }
+      return null;
+    },
     isPending: function (href) {
       return active !== null && target === new URL(href, location.href).href;
     },

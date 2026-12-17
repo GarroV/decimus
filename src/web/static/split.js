@@ -131,9 +131,11 @@
   // «Назад» браузера: адрес уже сменился — панель приводится к нему.
   // Шаг между разделами (другой путь, чем у показанной страницы) ведёт `nav.js`:
   // сюда он не относится, а запрос панели с чужой страницы кончился бы перезагрузкой.
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (event) {
     var shown = document.documentElement.dataset.navPath;
     if (shown && shown !== window.location.pathname) return;
+    // A shared pick layout is not an open drawer. Page history belongs to nav.js.
+    if (!drawer() && !(event.state && event.state.split)) return;
     if (!document.querySelector(".split, .pk-shell")) return;
     openDrawer(window.location.href, false);
   });

@@ -30,7 +30,7 @@ from typing import Any
 
 from flask import Flask, abort, render_template, request, url_for
 
-from src.db import dodois_metrics, quality_read
+from src.db import dodois_metrics, quality_read, quality_snapshot
 from src.db import ratings_read as read
 from src.db.errors import DbError, RatingsError
 from src.domain import quality as q
@@ -547,6 +547,14 @@ def _next_link(
 def _audit_inspections(reach: Any, code: str, month: date) -> dict[str, str]:
     """Проверки для ссылок из ячейки «Проверка»; сбой чтения — без ссылок, таблица жива."""
     try:
+        snapshot = quality_snapshot.find(reach, (code,), month, audit=True)
+        if snapshot is not None:
+            inputs = snapshot.months[month]
+            return {
+                unit: row.inspection_id
+                for unit, row in inputs.audits.items()
+                if inputs.audit_countries[unit] == code
+            }
         return quality_read.audit_inspections(reach, (code,), month)
     except (DbError, RatingsError):
         log.warning("Качество: проверки для ссылок не прочитались", exc_info=True)
@@ -576,7 +584,7 @@ def render(lang: str) -> str:
         params: dict[str, Any] = {
             "country": code or "",
             "sort": sort_key if sort_key != "name" else "",
-            "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
+            "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
             **period.params(),
@@ -589,7 +597,7 @@ def render(lang: str) -> str:
 
     def order_link(key: str, descending: bool) -> str:
         if key == "name":
-            return select(sort="", dir="")
+            return select(sort="", dir="desc" if descending else "")
         return select(sort=key, dir="desc" if descending else "asc")
 
     try:
@@ -599,8 +607,9 @@ def render(lang: str) -> str:
         if not code and variant in {"overview", "metrics"}:
             code = next(iter(sorted(scope, key=lambda c: country_title(c, lang).casefold())), None)
         data_scope = (code,) if code and variant in {"overview", "metrics"} else scope
-        now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before_months = tuple(shift(m, -len(months)) for m in months)
+        quality_snapshot.prepare(reach, data_scope, (*months, *before_months), audit=show_audit)
+        now = quality_data.load_period(reach, data_scope, months, with_audit=show_audit)
         before = quality_data.load_period(reach, data_scope, before_months, with_audit=show_audit)
     except (DbError, RatingsError):
         log.exception("Качество: данные не прочитались")
@@ -642,6 +651,8 @@ def render(lang: str) -> str:
                 w=_pct_whole(q.MAPS_WEIGHT),
             ),
             "href": order_link(key, not (sort_key == key and desc)),
+            "asc_href": order_link(key, False),
+            "desc_href": order_link(key, True),
             "on": sort_key == key,
             "desc": sort_key == key and desc,
             "group": group,
@@ -683,7 +694,7 @@ def render(lang: str) -> str:
         for k, v in {
             "country": code or "",
             "sort": sort_key if sort_key != "name" else "",
-            "dir": ("desc" if desc else "asc") if sort_key != "name" else "",
+            "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
         }.items()
@@ -693,6 +704,34 @@ def render(lang: str) -> str:
     manual_rows = None
     if code and len(months) == 1 and guard.may("ratings.manage"):
         manual_rows = quality_inputs.rows(now[code], months[0])
+    visual = quality_visuals.build(
+        now,
+        before,
+        code,
+        lang,
+        show_audit,
+        country_title,
+        lambda c: select(country=c or "", variant="overview"),
+    )
+    comparison_columns = [
+        {**column("name"), "label": t("quality.col.country", lang)},
+        column("total"),
+        *(
+            {
+                **column(b["key"] if b["key"] == "lko" else b["key"] + "_adj"),
+                "label": b["title"],
+                "weight": b["weight"],
+            }
+            for b in (visual["focus"]["blocks"] if visual["focus"] else [])
+        ),
+    ]
+    visual["countries"] = sorted_by(
+        visual["countries"],
+        sort_key,
+        desc,
+        lambda c: c["title"].casefold(),
+        lambda c: now[c["code"]].values,
+    )
     return render_template(
         "quality/index.html",
         failed=False,
@@ -701,15 +740,16 @@ def render(lang: str) -> str:
             {"key": v, "href": select(variant=v), "title": t(f"quality.visual.variant.{v}", lang)}
             for v in quality_visuals.VARIANTS
         ],
-        visual=quality_visuals.build(
-            now,
-            before,
-            code,
-            lang,
-            show_audit,
-            country_title,
-            lambda c: select(country=c or "", variant="overview"),
+        visual=visual,
+        comparison_columns=comparison_columns,
+        local_views=(
+            quality_visuals.VARIANTS
+            if code and set(data_scope) == set(scope)
+            else ("overview", "metrics")
+            if code
+            else ("compare", "map")
         ),
+        local_view_base=select(variant=variant),
         compare_href=select(country="", variant="compare"),
         history_href=url_for(
             "quality_history",

@@ -11,6 +11,7 @@ examples/
 
 # Секреты — .env читается снаружи через compose, в образ не идёт никогда.
 .env
+node_modules/
 .env.*
 !.env.example
 

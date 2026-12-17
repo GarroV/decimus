@@ -32,6 +32,22 @@ def _pid(conn: psycopg.Connection) -> int:
     return conn.info.backend_pid
 
 
+def test_interactive_jit_setting_is_reset_before_next_borrower(пул: str, monkeypatch):
+    monkeypatch.setenv(pool.POOL_MAX_VAR, "1")
+    with pool.connection(пул) as conn:
+        original = conn.execute("show jit").fetchone()
+        pid = _pid(conn)
+    with pool.shared_connections(interactive=True):
+        with pool.connection(пул) as conn:
+            assert conn.execute("show jit").fetchone() == ("off",)
+            assert _pid(conn) == pid
+        with pool.connection(пул) as conn:
+            assert conn.execute("show jit").fetchone() == ("off",)
+    with pool.connection(пул) as conn:
+        assert _pid(conn) == pid
+        assert conn.execute("show jit").fetchone() == original
+
+
 def test_чтения_запроса_идут_одним_соединением(пул: str) -> None:
     with pool.shared_connections():
         with pool.connection(пул) as a:

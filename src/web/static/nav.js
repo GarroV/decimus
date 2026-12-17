@@ -179,15 +179,18 @@
     if (!window.decimusNavigation) { window.location.assign(url); return; }
     var current = ++navigation;
     var pending = window.decimusNavigation.start(url);
-    return fetch(url, { credentials: "same-origin", signal: pending.signal, headers: { "X-Requested-With": "fetch" } })
-      .then(function (r) {
-        if (!r.ok || r.redirected) throw new Error("status " + r.status);
-        if (!/html/i.test(r.headers.get("content-type") || "")) throw new Error("not html");
-        return r.text();
+    return Promise.resolve().then(function () {
+        var local = window.decimusNavigation.localDocument && window.decimusNavigation.localDocument(url);
+        if (local) return local;
+        return fetch(url, { credentials: "same-origin", signal: pending.signal, headers: { "X-Requested-With": "fetch" } })
+          .then(function (r) {
+            if (!r.ok || r.redirected) throw new Error("status " + r.status);
+            if (!/html/i.test(r.headers.get("content-type") || "")) throw new Error("not html");
+            return r.text();
+          }).then(function (html) { return new DOMParser().parseFromString(html, "text/html"); });
       })
-      .then(function (html) {
+      .then(function (doc) {
         if (current !== navigation || !pending.current()) return null;
-        var doc = new DOMParser().parseFromString(html, "text/html");
         if (hasPageHeadScripts(doc)) throw new Error("head scripts");
         return ensureStyles(doc).then(function () { return doc; });
       })

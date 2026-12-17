@@ -150,6 +150,13 @@
 .qa-country-head, .qa-country-row { display:grid; grid-template-columns:var(--qa-cols); gap:20px; align-items:center; padding:14px 20px; }
 .qa-country-head { background:var(--surface-3); font-size:12px; color:var(--ink-2); }
 .qa-country-head small { display:block; color:var(--ink-3); margin-top:3px; }
+.qa-compare-intro { font-size:13px; color:var(--ink-3); margin:0 0 14px; max-width:75ch; }
+.qa-compare-sort { display:none; }
+.qa-calculation-guide { margin:0 0 18px; }
+.qa-calculation-guide > p { font-size:12px; line-height:1.5; margin:12px 0 0; }
+.qa-calculation-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 32px; padding-left:22px; margin:18px 0; }
+.qa-calculation-steps h3 { font-size:13px; }
+.qa-calculation-steps p { font-size:12px; line-height:1.5; margin-top:8px; }
 .qa-country-row { border-top:1px solid var(--line); }
 .qa-country-row:hover { background:var(--surface-2); }
 .qa-country-row a { color:var(--ink); text-decoration:none; min-width:0; }
@@ -210,6 +217,9 @@ details[data-quality-metric] > summary:focus-visible { outline:2px solid var(--a
   .qa-explanation { grid-template-columns:1fr; gap:20px; }
 }
 @media (max-width:719px) {
+  .qa-calculation-steps { grid-template-columns:1fr; }
+  .qa-compare-sort { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; font-size:12px; }
+  .qa-compare-sort select { min-width:0; max-width:100%; }
   .qa-country-head { display:none; }
   .qa-country-row { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:14px; }
   .qa-country-row > a:first-child { grid-column:1/3; }
@@ -222,7 +232,10 @@ details[data-quality-metric] > summary:focus-visible { outline:2px solid var(--a
   .qa-block[open] > summary { grid-template-columns:minmax(0,1fr) auto; }
   .qa-block { padding:16px; }
   .qa-history-bars { gap:6px; }
-  .qa-metric { grid-template-columns:minmax(0,1fr) auto auto; }
+  .qa-metric { grid-template-columns:minmax(0,1fr) auto; }
+  .qa-metric__label { grid-column:1/-1; }
+  .qa-metric__value { grid-column:1; }
+  .qa-metric__weight { grid-column:2; }
   .qa-metric__coverage { grid-column:1/-1; display:flex; gap:12px; flex-wrap:wrap; }
   .qa-method-visible > p { font-size:12px; }
   .qa-variants { width:100%; gap:0; }

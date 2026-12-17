@@ -51,9 +51,10 @@
   <nav class="qa-variants" aria-label="{{ t('quality.visual.switch') }}">
     {% for v in variants %}<a href="{{ v.href }}"{% if v.key == variant %} aria-current="page"{% endif %}>{{ v.title }}</a>{% endfor %}
   </nav>
+  <div data-quality-filters>
   {% call strip() %}
     {% call field(t('quality.filters.country')) %}
-      <select class="pickselect" data-pick-nav aria-label="{{ t('quality.filters.country') }}">
+      <select class="pickselect" data-pick-nav data-quality-country aria-label="{{ t('quality.filters.country') }}">
         {% for o in countries %}<option value="{{ o.href }}"{% if o.on %} selected{% endif %}>{{ o.title }}</option>{% endfor %}
       </select>
     {% endcall %}
@@ -68,7 +69,13 @@
       <a href="{{ latest_data_href }}">{{ t('quality.latest_open') }}</a>
     </p>
   {% endif %}
+  </div>
   {% include 'quality/_visual.html' %}
+  <div hidden data-quality-view-store data-quality-base="{{ local_view_base }}">
+    {% for local_variant in local_views %}
+    <template data-quality-variant="{{ local_variant }}">{% with variant=local_variant %}{% include 'quality/_visual.html' %}{% endwith %}</template>
+    {% endfor %}
+  </div>
   <details class="qa-details" id="quality-details"{% if details_open or manual_result %} open{% endif %}>
   <summary>{{ t('quality.visual.details') }}</summary>
   <div class="qa-details__body">

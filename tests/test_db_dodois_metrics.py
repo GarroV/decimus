@@ -33,6 +33,35 @@ pytestmark = requires_db
 В = "c" * 32  # RS
 
 
+def test_batch_matches_country_reads_and_empty_scope(пиццерии: str) -> None:
+    store.replace_sales(
+        СЕНТЯБРЬ,
+        [А, В],
+        [SalesRow(uid, "Website", "Delivery", 2, Decimal(10), None) for uid in (А, В)],
+    )
+    store.replace_aggregators(СЕНТЯБРЬ, [А, В], [AggregatorMonth(uid, "Wolt", 1) for uid in (А, В)])
+    store.replace_kr(СЕНТЯБРЬ, [А, В], [KrRow(uid, Decimal(4), 1, None, 0) for uid in (А, В)])
+    store.replace_rating_periods(
+        СЕНТЯБРЬ,
+        ОКТЯБРЬ,
+        [А, В],
+        [
+            RatingPeriod(uid, "rko", date(2026, 9, 28), date(2026, 10, 4), Decimal(90), None)
+            for uid in (А, В)
+        ],
+    )
+    for reader in (
+        read.unit_sales,
+        read.unit_aggregator_orders,
+        read.unit_kr,
+        read.unit_rating_periods,
+    ):
+        assert reader(("BG", "RS"), СЕНТЯБРЬ) == reader("BG", СЕНТЯБРЬ) + reader("RS", СЕНТЯБРЬ)
+        assert reader(("RS",), СЕНТЯБРЬ) == reader("RS", СЕНТЯБРЬ)
+        assert reader((), СЕНТЯБРЬ) == []
+    assert len(read.unit_rating_periods(("BG", "RS"), ОКТЯБРЬ)) == 2
+
+
 @pytest.fixture
 def пиццерии(db_env: str) -> str:
     with psycopg.connect(db_env) as conn:

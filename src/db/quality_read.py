@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from .dodois_metrics_sql import HISTORY_SQL
 from .ratings_read import _rows
 from .reach import Reach
 from .reach import require_reach as _require_reach
@@ -58,30 +59,7 @@ def _history_rows(
 ) -> tuple[tuple[str, str, date], ...]:
     if not countries:
         return ()
-    sql = """with history as (
-      select u.country_code, u.dodo_id,
-        case when p.rating_type='rs' then 'rs' else 'lko' end as block,
-        date_trunc('month',m)::date as month
-      from ratings.scores s join ratings.periods p on p.id=s.period_id
-      join source_units u on u.dodo_id=s.unit_dodo_id
-      cross join lateral generate_series(date_trunc('month',p.begin_on),
-        date_trunc('month',coalesce(p.end_on,p.begin_on+6)), interval '1 month') m
-      union select u.country_code, u.dodo_id, 'lko', r.month from dodois.unit_kr_month r
-      join source_units u on u.dodo_id=r.dodo_id
-      union select u.country_code, u.dodo_id, case when r.kind='rs' then 'rs' else 'lko' end,
-        date_trunc('month',m)::date
-      from dodois.unit_rating_period r join source_units u on u.dodo_id=r.dodo_id
-      cross join lateral generate_series(date_trunc('month',r.period_from),
-        date_trunc('month',r.period_to),interval '1 month') m
-      union select p.country_code, p.dodo_id, 'lko', date_trunc('month',r.on_date)::date
-      from agg.ratings r join agg.points p using(aggregator,point_key)
-      where p.dodo_id is not null and p.excluded_reason is null
-      union select country_code, dodo_id, 'lko', month from agg.manual_ratings
-      union select c.country_code, c.dodo_id, 'lko', date_trunc('month',r.published_at)::date
-      from maps.reviews r join maps.companies c on c.uuid=r.company_uuid
-      where c.dodo_id is not null and c.excluded_reason is null and not r.is_deleted
-    ) select distinct dodo_id,block,month from history where country_code=any(%s) and month<%s
-      order by month desc"""
+    sql = HISTORY_SQL
     params: tuple[object, ...] = (list(countries), before)
     if missing is not None:
         sql = sql.replace(

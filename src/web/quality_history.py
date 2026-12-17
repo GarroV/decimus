@@ -4,6 +4,7 @@ from datetime import date
 
 from flask import Response, jsonify
 
+from src.db import quality_snapshot
 from src.db.errors import DbError, RatingsError
 from src.db.reach import Reach
 from src.ratings import quality_data
@@ -31,6 +32,7 @@ def response(reach: Reach, code: str, end: date, audit: bool, lang: str) -> Resp
     months = [date((index + i) // 12, (index + i) % 12 + 1, 1) for i in range(-5, 1)]
     series = []
     try:
+        quality_snapshot.prepare(reach, (code,), months, audit=audit)
         for month in reversed(months):
             country = quality_data.load_period(reach, (code,), (month,), with_audit=audit)[code]
             values = {
