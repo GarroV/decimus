@@ -10,7 +10,7 @@ from flask import Response, jsonify, request
 
 from src.db import bot_links
 from src.db.errors import DbError
-from src.domain.tenants import HQ_TENANT, canonical_tenant
+from src.domain.tenants import canonical_tenant
 
 from . import walk_access, walk_rate
 from .texts_walk import WALK_TEXTS
@@ -20,11 +20,11 @@ SECRET_VAR = "WALK_PREVIEW_SECRET"  # noqa: S105 — environment variable name
 
 
 def enabled() -> bool:
-    return os.environ.get("WALK_NEW_UI_ENABLED", "0") != "0"
+    return os.environ.get("WALK_NEW_UI_ENABLED", "1") != "0"
 
 
 def preview_enabled() -> bool:
-    """HQ can opt in while the classic interface remains the default."""
+    """Keep an explicit rollback switch for access to the new interface."""
     return os.environ.get("WALK_NEW_UI_PREVIEW_ENABLED", "1") != "0"
 
 
@@ -35,15 +35,14 @@ class PreviewAccess:
 
 
 def access_for(chat_id: int) -> PreviewAccess | None:
-    """Active HQ accounts only; partners and revoked bindings stay outside."""
+    """All currently admitted users; revoked bindings remain outside."""
     binding = bot_links.standing(chat_id).binding
     if binding is not None:
-        tenant = canonical_tenant(binding.tenant)
-        return PreviewAccess(binding.user_id, tenant) if tenant == HQ_TENANT else None
+        return PreviewAccess(binding.user_id, canonical_tenant(binding.tenant))
     legacy_tenant = walk_access.space_of(chat_id)
     return (
-        PreviewAccess(f"telegram:{chat_id}", HQ_TENANT)
-        if legacy_tenant and canonical_tenant(legacy_tenant) == HQ_TENANT
+        PreviewAccess(f"telegram:{chat_id}", canonical_tenant(legacy_tenant))
+        if legacy_tenant
         else None
     )
 
