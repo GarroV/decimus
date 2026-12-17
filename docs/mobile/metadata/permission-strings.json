@@ -1,0 +1,27 @@
+{
+  "status": "draft_not_installed_in_native_projects",
+  "camera": {
+    "condition": "Only when the selected native capture API requires camera permission",
+    "ios_key": "NSCameraUsageDescription",
+    "ru": "Камера нужна, чтобы прикладывать фотографии к замечаниям проверки.",
+    "en": "Camera access lets you attach photos to inspection observations."
+  },
+  "microphone": {
+    "condition": "Only if voice input is included and the user starts recording",
+    "ios_key": "NSMicrophoneUsageDescription",
+    "ru": "Микрофон нужен для ввода комментария голосом. Можно продолжить печатать вручную.",
+    "en": "Microphone access is used for voice comments. You can continue typing manually."
+  },
+  "photo_picker": {
+    "condition": "Use a system picker for selected files; do not request broad library access by default",
+    "ru": "Выберите фотографии, которые нужно приложить к проверке.",
+    "en": "Choose the photos to attach to the inspection."
+  },
+  "excluded_from_proposed_mvp": [
+    "device_location",
+    "contacts",
+    "all_files_access",
+    "accessibility_service",
+    "device_calendar_access"
+  ]
+}
