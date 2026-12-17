@@ -53,6 +53,7 @@ from src.db.migrate import discover_migrations
 from src.db.models import InspectionRow
 from src.db.pool import shared_connections
 from src.db.reports import ReportRef
+from src.domain import review_window
 from src.domain.errors import ValidationError
 from src.domain.features import action_plans_enabled, begin_feature_scope, end_feature_scope
 from src.domain.kinds import kind_title
@@ -1616,7 +1617,7 @@ def _partner_may_review(detail: Any) -> bool:
     return (
         _own(detail)
         and проверка.origin == "field"
-        and проверка.on_review
+        and review_window.editable(проверка)
         and not проверка.retracted
     )
 
@@ -1998,9 +1999,14 @@ def _card_context(
         and detail.inspection.on_review
         and not detail.inspection.retracted
     )
-    # Лист вычитки — только на приёмке (D199): у принятой проверки вычитывать
-    # уже нечего, а чтение чек-листа версии на каждом открытии не бесплатно.
-    лист = review.load_sheet(detail.inspection, lang=lang) if detail.inspection.on_review else None
+    # Лист правок нужен до общего срока, в том числе после ранней приёмки.
+    можно_править = (
+        своя
+        and data.retraction_available()
+        and _inspection_may("inspection.revise", detail)
+        and review_window.editable(detail.inspection)
+    )
+    лист = review.load_sheet(detail.inspection, lang=lang) if можно_править else None
     # Есть ли PDF — спрашивается при каждом открытии: кнопка, ведущая в отказ,
     # хуже отсутствующей. Отказ базы здесь карточку не роняет, а честно
     # говорит, что наличие отчёта сейчас неизвестно (как у истории переносов).
@@ -2098,7 +2104,8 @@ def _card_context(
         ),
         sheet=лист,
         may_accept=можно_подтвердить,
-        may_revise=можно_подтвердить and _inspection_may("inspection.revise", detail),
+        may_revise=можно_править,
+        revision_deadline=review_window.deadline(detail.inspection),
         levels=REVISE_LEVELS,
         report=отчёт,
         report_langs=data.offered_report_langs(detail.inspection)

@@ -463,6 +463,10 @@ REFUSAL_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Исправлять можно только проверки своего пространства.",
         "en": "Only inspections of your own space can be corrected.",
     },
+    "refusal.domain.revise_expired": {
+        "ru": "Срок редактирования проверки истёк (72 часа после завершения).",
+        "en": "The editing window has closed (72 hours after completion).",
+    },
     "refusal.domain.revise_accepted": {
         "ru": "Проверка уже принята: записи принятой не исправляются. Поправить можно только "
         "шапку, под журналом.",

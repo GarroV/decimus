@@ -1,31 +1,8 @@
-"""Правка проверки на приёмке сверх исправления записи: новая запись и кадры (D465).
+"""Добавление, удаление находок и изменение фото в общем окне редактирования.
 
-Владелец 13.10.2026: на приёмке «поменять фотографию, добавить пункт» — прямо в
-панели проверки. Исправление существующей записи уже есть (`revise.py`, D200);
-здесь три недостающих действия: добавить запись, приложить кадр к записи, снять
-кадр с записи.
-
-Снять запись (#1164) — четвёртое: ошибочно занесённое на вычитке убирается, а не
-правится. Номера остальных записей не сдвигаются (как у черновика загрузки,
-`imports.remove_finding`); оценку пересчитывает тот же движок вызывающего по
-проверке без этой записи, всё — одной транзакцией со строкой журнала правок.
-
-Всё идёт тем же замком, что правка и подтверждение (`revise._LOCK_SQL`):
-проверка СВОЕГО пространства, `status = 'draft'`, не отклонена. Принятая
-отвечает отказом из базы, а не из этого модуля — политиками `0004`.
-
-Запись добавляется (и снимается) вместе с пересчётом: оценку считает движок вызывающего
-(`score_of`, обычно `src/report/rescore.py`) по проверке, уже содержащей новую
-запись, и обе вещи ложатся одной транзакцией — как у правки. Кадры оценку не
-трогают и пересчёта не вызывают.
-
-Кадр кладётся в хранилище ДО строки, как у загрузки (`imports.add_photo`): в
-хранилище уходит только сжатая копия (D219, D250, D253) — тот же `make_preview`,
-не второй конвейер. Хранилище не приняло — строки нет; строку не приняла база —
-объект остаётся сиротой, его находит сверка хранилища (`storage_reconcile`). Снятый
-кадр: строка уходит транзакцией, объект убирается после неё; отказ уборки — в
-журнал, а не откат.
-"""
+Обход доступен 72 часа после завершения, включая уже принятую проверку.
+Все действия используют замок revise._LOCK_SQL; оценку считает движок.
+Исходные объекты фото обходов сохраняются для восстановления по снимку."""
 
 from __future__ import annotations
 
@@ -324,7 +301,8 @@ def delete_finding(
         raise
     except psycopg.Error as exc:
         raise _fail(exc, "Снять запись") from exc
-    forget_objects(storage, объекты)
+    if detail.inspection.origin != "field" or detail.inspection.on_review:
+        forget_objects(storage, объекты)
 
 
 def attach_photo(
@@ -404,6 +382,10 @@ def detach_photo(inspection_id: str, photo_id: str, *, tenant: str, storage: Pho
             cur.execute(_LOCK_SQL, {"id": ident, "tenant": tenant_code})
             if cur.fetchone() is None:
                 raise _refuse_lock(cur, ident, tenant_code)
+            preserve = cur.execute(
+                "select origin = 'field' and status='finalized' from inspections where id=%s",
+                (ident,),
+            ).fetchone()[0]
             cur.execute(_PHOTO_PATH_SQL, (кадр, ident))
             найден = cur.fetchone()
             if найден is None:
@@ -418,4 +400,5 @@ def detach_photo(inspection_id: str, photo_id: str, *, tenant: str, storage: Pho
         raise
     except psycopg.Error as exc:
         raise _fail(exc, "Снять кадр") from exc
-    forget_objects(storage, sorted({str(p) for p in найден if p}))
+    if not preserve:
+        forget_objects(storage, sorted({str(p) for p in найден if p}))

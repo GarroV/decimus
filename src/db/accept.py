@@ -1,30 +1,8 @@
-"""Подтверждение проверки на приёмке (D199).
+"""Приёмка проверки вручную или по истечении 72 часов вычитки.
 
-После обхода проверка лежит в базе `draft` — на приёмке: её вычитывают и,
-пока она не подтверждена, правят (D200). Подтверждение переводит её в
-`finalized`: с этого момента она часть истории сети, а тело документа
-заморожено политиками `0004`.
-
-Идёт под ролью администратора истории (`DATABASE_RETRACTION_URL`). Что
-подтверждает только она, держит не эта функция, а база (миграция `0034`):
-триггер `inspections_acceptance_guarded` не даёт роли приложения перевести
-ждущую в `finalized` и не даёт никому подтвердить отклонённую, а триггер
-`inspections_insert_on_review` не даёт ей вставить проверку сразу принятой
-(явным статусом или умолчанием колонки) — бот обойти приёмку не может, даже
-минуя этот модуль. Владелец таблицы этими триггерами не держится: он может их
-и выключить.
-
-Подтверждение берёт замок строки (`for update`) — тот же, что берёт правка
-записи (`revise.py`), поэтому правка и подтверждение одной проверки идут по
-очереди. Переходы разных проверок одной точки дополнительно сериализуются
-транзакционным advisory lock: после ожидания поиск дубля видит commit первого
-подтверждения, даже если даты и строки проверок разные.
-
-Подтверждение обойдённой проверки с любым D1/D2/D3 тем же движением открывает
-запрос экшн-плана. Загруженная задним числом — текущая (`origin = 'import'`) и
-историческая (`'legacy'`, D334) — его не открывает (D310): решает строка базы, а
-не тот, кто подтверждает.
-"""
+Обычная приёмка сериализует изменения, фиксирует технический снимок и
+создаёт запрос экшн-плана согласно действующим настройкам. Ранняя приёмка
+не закрывает оставшееся окно правок. Повторная приёмка не меняет запись."""
 
 from __future__ import annotations
 
@@ -69,6 +47,7 @@ def accept_inspection(
     actor: str,
     terms: TermsProvider | None = None,
     allow_duplicate: bool = False,
+    require_review_deadline: bool = False,
 ) -> None:
     """Подтвердить проверку на приёмке.
 
@@ -90,7 +69,9 @@ def accept_inspection(
     settings = load_retraction_settings()
     try:
         with connection(settings.dsn) as conn:
-            происхождение = _apply(conn, ident, tenant_code, автор, allow_duplicate)
+            происхождение = _apply(
+                conn, ident, tenant_code, автор, allow_duplicate, require_review_deadline
+            )
             # Загруженная задним числом проверка (текущая или историческая,
             # D334) запроса экшн-плана не открывает и никому ничего не шлёт
             # (D310): проверка трёхлетней давности не может требовать от
@@ -113,7 +94,12 @@ def accept_inspection(
 
 
 def _apply(
-    conn: psycopg.Connection[Any], ident: str, tenant: str, автор: str, allow_duplicate: bool
+    conn: psycopg.Connection[Any],
+    ident: str,
+    tenant: str,
+    автор: str,
+    allow_duplicate: bool,
+    require_review_deadline: bool = False,
 ) -> str:
     """Перевести ждущую в принятые; вернуть происхождение проверки (0038)."""
     with conn.cursor() as cur:
@@ -135,6 +121,15 @@ def _apply(
                 f"Проверка {ident} уже принята — подтверждать второй раз нечего",
                 code="accept_already",
             )
+        if require_review_deadline:
+            cur.execute(
+                "select origin='field' and revision_deadline_at <= clock_timestamp() "
+                "from inspections where id=%s",
+                (ident,),
+            )
+            due = cur.fetchone()
+            if not due or not due[0]:
+                raise AcceptError("Review deadline has not elapsed", code="accept_not_due")
         # Разные черновики одной точки имеют разные row locks. Сериализуем
         # весь переход в finalized: импорт должен видеть и одновременно
         # принимаемый обход. Следующий запрос READ COMMITTED увидит его commit.

@@ -6,7 +6,6 @@ import io
 import logging
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
 
 from flask import Flask, abort, redirect, render_template, request, send_file, url_for
@@ -19,7 +18,8 @@ from src.db.errors import DbError, StorageError
 from src.db.inspection_edits import Editor
 from src.db.previews import make_preview, technical_previews
 from src.db.storage import S3PhotoStorage, key_of_uri
-from src.domain.technical_photos import EDIT_WINDOW, editable, recorded_at
+from src.domain import review_window
+from src.domain.technical_photos import recorded_at
 
 from . import auth, guard, ui_lang
 from .config import Settings
@@ -61,8 +61,8 @@ def context(inspection_id: str, check_id: str, zone: str) -> dict[str, Any]:
         versions=versions,
         current=current,
         initial=initial,
-        deadline=initial + EDIT_WINDOW if initial else None,
-        within_window=editable(point, now=datetime.now(UTC)),
+        deadline=review_window.deadline(detail.inspection),
+        within_window=review_window.editable(detail.inspection),
     )
 
 

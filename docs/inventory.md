@@ -748,6 +748,7 @@
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
 | `0152_technical_photo_edits.sql` | `technical_photo_edits` |
+| `0153_inspection_review_window.sql` | `inspection_revision_originals` |
 <!-- map:end -->
 
 ## Makefile

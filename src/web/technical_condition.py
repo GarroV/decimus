@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
 
 from flask import Flask
@@ -48,7 +47,8 @@ def unit_context(
     )
     from src.db import technical_photos as photo_store
     from src.db.previews import technical_previews
-    from src.domain.technical_photos import editable, recorded_at
+    from src.domain import review_window
+    from src.domain.technical_photos import recorded_at
 
     for column_index, detail in enumerate(details):
         points = (detail.inspection.technical_snapshot or {}).get("checks", [])
@@ -79,7 +79,7 @@ def unit_context(
             )
             cell["photo_recorded"] = recorded_at(point) is not None
             cell["photo_editable"] = bool(
-                may_edit and may_edit(detail) and editable(point, now=datetime.now(UTC))
+                may_edit and may_edit(detail) and review_window.editable(detail.inspection)
             )
     names = {
         code: localized(raw, "name", lang) or code

@@ -480,7 +480,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{auto_accept,review_deadline,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
@@ -502,6 +502,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/recipe_audit.py` | T203 (#170): можно ли снять прежний рецепт отпечатка на ЭТОЙ базе |
 | `src/db/reports.py` | T336 (#317): готовый отчёт проверки уезжает в хранилище |
 | `src/db/request_memo.py` | Память одного HTTP-запроса для чтений, которые страница просит из разных блоков |
+| `src/db/review_deadline.py` | Bounded discovery of completed field inspections whose review time elapsed |
 | `src/db/service_settings.py` | Manual service settings; no backlog processing or notifications on toggle |
 | `src/db/space.py` | Пространство, от имени которого идёт обращение к базе (аудит 12.10, F-037, F-005) |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
@@ -520,7 +521,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,accept,duplicates,photo_intake,bot_langs,bot_links,auditor_card,checklist_langs,directory,fingerprint,finish_modes,imports,imports_legacy,inspection_edits,technical_photos,letters,mcp_access,move,push,pushed,queries,reach,retract,review_edit,revise,spaces,swarm_read,synonyms,translate_modes,trips,unit_limits,unit_profiles,unit_scores,units}.py -->
 | Файл | Что делает |
 |---|---|
-| `src/db/accept.py` | Подтверждение проверки на приёмке (D199) |
+| `src/db/accept.py` | Приёмка проверки вручную или по истечении 72 часов вычитки |
 | `src/db/auditor_card.py` | Имя проверяющего из карточки человека (D642) |
 | `src/db/bot_langs.py` | Язык бота, выбранный человеком (D303, #411): чтение и запись |
 | `src/db/bot_links.py` | Привязка бота к учётке через веб (D286): выпуск ссылки, погашение, привязка, отвязка |
@@ -544,8 +545,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/queries.py` | Чтение уже слитых проверок |
 | `src/db/reach.py` | Охват чтения: что видит пространство (волна 1, #340; D283, D284, D289) |
 | `src/db/retract.py` | T210, T233: снятие сданной проверки из истории |
-| `src/db/review_edit.py` | Правка проверки на приёмке сверх исправления записи: новая запись и кадры (D465) |
-| `src/db/revise.py` | Правка записи проверки на приёмке — вместе с пересчитанной оценкой (D200) |
+| `src/db/review_edit.py` | Добавление, удаление находок и изменение фото в общем окне редактирования |
+| `src/db/revise.py` | Правка пунктов своего пространства в течение 72 часов после завершения |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
 | `src/db/space_limits.py` | Лимиты пространства партнёра в базе (D759, `0141`): чтение, правка, расход за месяц |
 | `src/db/spaces.py` | Пространства и их страны — заводит команда проекта (D284, D287, волна 1 — #340) |
@@ -787,6 +788,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0152_technical_photo_edits.sql` | (нет описания) |
+| `0153_inspection_review_window.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -910,6 +912,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/repeats.py` | Вопрос о повторе: такой же пункт уже был нарушением в предыдущей проверке точки |
 | `src/bot/reply_words.py` | Короткие ответы словами, которые правят запись без разбора (D254, D255) |
 | `src/bot/report_lang.py` | Язык отчёта в конце проверки (D415): какие языки предложить этой пиццерии |
+| `src/bot/review_deadline.py` | Accept unreviewed field inspections after 72 hours, without sending messages |
 | `src/bot/roster.py` | Связки «юзернейм → Telegram ID», собранные по приглашениям до D286 (#230) |
 | `src/bot/run_guard.py` | Память бота о проверке и чужой старт: сверка личности проверки (D392) |
 | `src/bot/sealed.py` | Сданная проверка не правится (задача T201, решение владельца D080) |
@@ -1170,6 +1173,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/repeat_rule.py` | Правило «пункт уже был нарушением в прошлой проверке» (D191, D255) |
 | `src/domain/report_deadline.py` | Срок отправки отчёта партнёру и название события в календаре проверяющего (D740) |
 | `src/domain/report_langs.py` | Языки отчёта по странам (D415): перечень — данные, а не код |
+| `src/domain/review_window.py` | One immutable deadline for completed field inspection review and corrections |
 | `src/domain/revision.py` | Отпечаток состояния проверки: поймать правку между «увидел» и «запечатал» |
 | `src/domain/revisions.py` | Stable record identity shared by manual edits and human splits |
 | `src/domain/route.py` | Маршрут обхода: в каком порядке аудитор идёт по зонам и по пунктам внутри них |
