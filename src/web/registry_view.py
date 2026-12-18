@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from src.db.models import InspectionRow
@@ -26,6 +26,15 @@ if TYPE_CHECKING:
 #: «за период или вообще», а признак «ни разу не проверялась» живёт в карточке
 #: страны. Код, тексты и тесты остались — вернуть одной строкой.
 UNCHECKED_SHOWN = False
+
+
+def review_queued_at(row: InspectionRow) -> datetime:
+    """The queue starts on submission, independently of a backdated visit."""
+    return datetime.fromisoformat(row.pushed_at).astimezone(UTC)
+
+
+def review_wait_days(row: InspectionRow, today: date) -> int:
+    return max((today - review_queued_at(row).astimezone().date()).days, 0)
 
 
 @dataclass(frozen=True)

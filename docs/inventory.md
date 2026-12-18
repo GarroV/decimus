@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 262 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -149,6 +149,7 @@
 | `/inspections/<inspection_id>/letter/draft` | POST | `letter_draft` | `src/web/letter_draft.py` |
 | `/inspections/<inspection_id>/letter/save` | POST | `save_letter` | `src/web/app.py` |
 | `/inspections/<inspection_id>/move` | POST | `do_move` | `src/web/app.py` |
+| `/inspections/<inspection_id>/notes` | POST | `inspection_notes_save` | `src/web/inspection_notes.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>` | GET | `photo` | `src/web/app.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>/delete` | POST | `do_delete_photo` | `src/web/app.py` |
 | `/inspections/<inspection_id>/repairs/<finding_id>/review/<decision>` | POST | `inspection_repair_review` | `src/web/inspection_remediation.py` |

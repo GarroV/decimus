@@ -34,6 +34,7 @@ from .texts_feedback import FEEDBACK_TEXTS
 from .texts_grade import GRADE_TEXTS
 from .texts_home import HOME_TEXTS
 from .texts_inspection_followup import WORK_TEXTS
+from .texts_inspection_notes import NOTE_TEXTS
 from .texts_inspection_remediation import REPAIR_TEXTS
 from .texts_inspection_timeline import TIMELINE_TEXTS
 from .texts_journal import JOURNAL_TEXTS
@@ -535,14 +536,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "registry.review.no_findings": {"ru": "без нарушений", "en": "no violations"},
     "registry.review.wait_new": {"ru": "ждёт меньше суток", "en": "waiting under a day"},
     "registry.review.hint": {
-        "ru": (
-            "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет, "
-            "давно ждущие первыми."
-        ),
-        "en": (
-            "Awaiting review. Country and city filter here too; the period and other filters "
-            "do not, longest waiting first."
-        ),
+        "ru": "Сначала показаны проверки, которые дольше ждут приёмки.",
+        "en": "Inspections waiting longest are shown first.",
     },
     "accept.foreign": {
         "ru": (
@@ -2083,6 +2078,7 @@ def lang_or_default(lang: str | None, *, fallback: str) -> str:
 TEXTS.update(TIMELINE_TEXTS)
 TEXTS.update(TECHNICAL_TEXTS)
 TEXTS.update(WORK_TEXTS)
+TEXTS.update(NOTE_TEXTS)
 TEXTS.update(REPAIR_TEXTS)
 
 TEXTS.update(CONTACT_TEXTS)
