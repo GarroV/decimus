@@ -8,13 +8,15 @@ Migros отвечает 403 адресу сервера площадки цел�
     POST /yandex/search[?host=uz]  →  POST https://eda.yandex.by/eats/v1/full-text-search/v1/search
     GET  /yandex/catalog/<slug>?latitude=&longitude=[&host=uz]
                          →  GET  https://eda.yandex.by/api/v2/catalog/<slug>?latitude=&longitude=
+    GET  /yandex/catalog/<slug>[?host=uz|ru] → та же карточка без адреса доставки
 
 Хост Яндекс Еды — по стране (#1429): Армению `.by` не знает, её Додо находится на
-`.uz`. Необязательный параметр `host` берётся только из списка `YANDEX_HOSTS`;
+`.uz`. У карточек дополнительно разрешён общий каталог `.ru` (`YANDEX_CARD_HOSTS`);
+у поиска `host` берётся только из списка `YANDEX_HOSTS`.
 без него — `.by`, поэтому прод, ещё не знающий о параметре, работает как раньше.
 
 Это не открытый прокси: хосты зашиты, `slug` и координаты проверяются по шаблону,
-тело поиска — только `text` и `location` с числами и пересобирается заново,
+тело поиска — `text`, `location` и проверенный `pagination.context`, пересобирается заново,
 редиректы не идут, тело ограничено. Ответ площадки отдаётся как есть, с её
 кодом, — решает сборщик на проде (`migros.py`, `yandex_eda.py`). Пауза между
 запросами — своя у каждой площадки и на стороне ретранслятора. `GET /health` —
@@ -43,6 +45,7 @@ _PATH = re.compile(r"^/stores/(?P<slug>[a-z0-9][a-z0-9-]{0,159})$")
 YANDEX_ORIGIN = "https://eda.yandex."
 #: Разрешённые зоны Яндекс Еды; первая — по умолчанию. Другого хоста ретранслятор не берёт.
 YANDEX_HOSTS = ("by", "uz")
+YANDEX_CARD_HOSTS = (*YANDEX_HOSTS, "ru")
 YANDEX_SEARCH = "/eats/v1/full-text-search/v1/search"
 YANDEX_CARD = "/api/v2/catalog/{slug}?latitude={lat}&longitude={lng}"
 YANDEX_HEADERS = {"x-platform": "desktop_web"}
@@ -50,6 +53,10 @@ _YANDEX_CARD_PATH = re.compile(
     r"^/yandex/catalog/(?P<slug>[A-Za-z0-9][A-Za-z0-9_-]{0,159})"
     r"\?latitude=(?P<lat>-?\d{1,3}(?:\.\d{1,10})?)&longitude=(?P<lng>-?\d{1,3}(?:\.\d{1,10})?)"
     r"(?:&host=(?P<host>[a-z]{2,3}))?$"
+)
+_YANDEX_CARD_WITHOUT_LOCATION = re.compile(
+    r"^/yandex/catalog/(?P<slug>[A-Za-z0-9][A-Za-z0-9_-]{0,159})"
+    r"(?:\?host=(?P<host>[a-z]{2,3}))?$"
 )
 _YANDEX_SEARCH_PATH = re.compile(r"^/yandex/search(?:\?host=(?P<host>[a-z]{2,3}))?$")
 BODY_MAX_BYTES = 2_000_000
@@ -77,18 +84,20 @@ def target(path: str) -> str | None:
     return UPSTREAM.format(slug=match["slug"]) if match else None
 
 
-def _yandex_origin(host: str | None) -> str | None:
+def _yandex_origin(host: str | None, allowed: tuple[str, ...] = YANDEX_HOSTS) -> str | None:
     """Адрес Яндекс Еды по зоне из запроса; не из списка — `None`."""
     zone = host or YANDEX_HOSTS[0]
-    return YANDEX_ORIGIN + zone if zone in YANDEX_HOSTS else None
+    return YANDEX_ORIGIN + zone if zone in allowed else None
 
 
 def yandex_card_target(path: str) -> str | None:
     """Адрес карточки Яндекс Еды для пути запроса или `None`."""
-    match = _YANDEX_CARD_PATH.fullmatch(path)
-    origin = _yandex_origin(match["host"]) if match else None
+    match = _YANDEX_CARD_PATH.fullmatch(path) or _YANDEX_CARD_WITHOUT_LOCATION.fullmatch(path)
+    origin = _yandex_origin(match["host"], YANDEX_CARD_HOSTS) if match else None
     if not match or origin is None:
         return None
+    if "lat" not in match.groupdict():
+        return origin + "/api/v2/catalog/" + match["slug"]
     return origin + YANDEX_CARD.format(slug=match["slug"], lat=match["lat"], lng=match["lng"])
 
 

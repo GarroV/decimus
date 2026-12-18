@@ -5,6 +5,11 @@
 переезды страниц. *Известная точка* (`KNOWN`): поиска с сервера нет, точка
 берётся из справочника `agg.points`, оценка снимается по её id.
 
+Яндекс Еда сначала обновляет известные карточки без адреса доставки; только
+ещё не покрытые пиццерии идут в поиск. Адрес доставки может скрывать живую
+карточку. Предпочитаются недавно виденные slug, затем прежние; привязка
+проверяется координатами и ручными закреплениями, идентичность — в самой карточке.
+
 **Привязка** точки к пиццерии — ближайшая не дальше `MAX_LINK_M`, одна точка —
 одной пиццерии и наоборот: пары разбираются от самой близкой. Закреплённые
 вручную пары (`agg.point_links`, D700) берутся первыми и из расчёта по расстоянию
@@ -188,6 +193,50 @@ def _rating(aggregator: str, found: Found, today: date) -> RatingRow | None:
     )
 
 
+def _known_yandex(
+    http: base.Http,
+    units: Sequence[DodoUnit],
+    pins: Mapping[str, str] | None,
+    cache: MutableMapping[str, object],
+) -> dict[str, tuple[Found, str]]:
+    """Refresh known identities before delivery discovery; never accept another location."""
+    active = {u.dodo_id: u for u in units}
+    pinned = pins or {}
+    rows = sorted(
+        agg_store.known_points(yandex_eda.KEY, recent_first=True),
+        key=lambda row: row.point_key not in pinned,
+    )
+    seen: dict[str, tuple[Found, str]] = {}
+    covered: set[str] = set()
+    for row in rows:
+        uid = pinned.get(row.point_key, row.dodo_id)
+        unit = active.get(uid) if uid else None
+        if unit is None or uid in covered or row.country_code != unit.country:
+            continue
+        try:
+            found = yandex_eda.refresh(http, row)
+        except AggregatorError:
+            # A retired alias may have a newer page; discovery remains the fallback.
+            continue
+        if (
+            found.score is None
+            or not 0 <= found.score <= found.scale
+            or found.lat is None
+            or found.lng is None
+        ):
+            continue
+        distance = maps_link.distance_m(unit.lat, unit.lng, found.lat, found.lng)
+        if distance > MAX_LINK_M and pinned.get(row.point_key) != uid:
+            logger.warning(
+                "yandex_eda: known card %s does not match its restaurant location", row.point_key
+            )
+            continue
+        seen[row.point_key] = (found, unit.country)
+        cache[f"{yandex_eda.KEY}:{row.point_key}"] = found
+        covered.add(unit.dodo_id)
+    return seen
+
+
 def _search_one(
     module: ModuleType,
     units: Sequence[DodoUnit],
@@ -199,9 +248,14 @@ def _search_one(
     cache: MutableMapping[str, object] = {}
     mine = [u for u in units if u.working and u.country in module.COUNTRIES]
     seen: dict[str, tuple[Found, str]] = {}
+    if module is yandex_eda:
+        seen = _known_yandex(http, mine, pins, cache)
+    covered = {uid for uid, _ in assign(_candidates(seen, mine), pins, _quality(seen)).values()}
     errors, first_error = 0, None
     failed: list[DodoUnit] = []
     for unit in mine:
+        if unit.dodo_id in covered:
+            continue
         try:
             found = module.search(http, unit.lat, unit.lng, unit.country, cache)
         except AggregatorError as exc:

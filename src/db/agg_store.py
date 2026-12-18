@@ -191,17 +191,17 @@ def last_ok_points(aggregator: str) -> int:
     return int(row[0]) if row else 0
 
 
-def known_points(aggregator: str) -> tuple[PointRow, ...]:
-    """Точки агрегатора из справочника — для сборщиков «по известной точке»."""
+def known_points(aggregator: str, *, recent_first: bool = False) -> tuple[PointRow, ...]:
+    """Точки из справочника; `recent_first` предпочитает недавно виденные карточки."""
     sql = """
         select aggregator, point_key, country_code, name, url, lat, lng, dodo_id, dodo_name,
                link_distance_m, extra
         from agg.points where aggregator = %s and excluded_reason is null
-        order by point_key
+        order by case when %s then seen_at end desc, point_key
     """
     try:
         with connection(check_environment().dsn) as conn:
-            rows = conn.execute(sql, (aggregator,)).fetchall()
+            rows = conn.execute(sql, (aggregator, recent_first)).fetchall()
     except psycopg.Error as exc:
         raise _fail("Точки агрегатора не прочитались", exc) from exc
     return tuple(

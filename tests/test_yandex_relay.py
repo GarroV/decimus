@@ -92,7 +92,6 @@ def test_путь_карточки_ведёт_только_на_яндекс() -
     [
         "/yandex/catalog/../admin?latitude=1&longitude=2",
         "/yandex/catalog/a/b?latitude=1&longitude=2",
-        "/yandex/catalog/a",
         "/yandex/catalog/a?latitude=1",
         "/yandex/catalog/a?latitude=1&longitude=2&x=3",
         "/yandex/catalog/a?latitude=x&longitude=2",
@@ -229,7 +228,10 @@ def test_хост_карточки_только_из_списка() -> None:
     assert (migros_relay.yandex_card_target(база + "&host=uz") or "").startswith(
         "https://eda.yandex.uz/"
     )
-    assert migros_relay.yandex_card_target(база + "&host=ru") is None
+    assert (
+        migros_relay.yandex_card_target(база + "&host=ru")
+        == "https://eda.yandex.ru/api/v2/catalog/dodo_x?latitude=40.1&longitude=44.5"
+    )
     assert migros_relay.yandex_card_target(база + "&host=uz/../x") is None
 
 
