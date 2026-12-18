@@ -86,6 +86,7 @@ from . import (
     guard,
     home_page,
     inspection_followup,
+    inspection_notes,
     inspection_remediation,
     item_labels,
     journal,
@@ -266,6 +267,13 @@ def create_app(settings: Settings | None = None) -> Flask:
         app,
         conf,
         render_card=lambda ident: _render_card(ident, conf=conf, notice=None, failure=None),
+    )
+    inspection_notes.install(
+        app,
+        conf,
+        permit=_permit_inspection,
+        editor=_editor,
+        render_card=lambda ident, **kw: _render_card(ident, conf=conf, **kw),
     )
     inspection_remediation.install(
         app,
@@ -844,10 +852,10 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         на_приёмке = tuple(
             sorted(
                 (row for row in registry_data.review if срез_места.keeps(row, место(row))),
-                key=lambda row: (row.inspection_date, row.pushed_at),
+                key=registry_view.review_queued_at,
             )
         )
-        ждёт_дней = {row.id: max((сегодня - row.inspection_date).days, 0) for row in на_приёмке}
+        ждёт_дней = {row.id: registry_view.review_wait_days(row, сегодня) for row in на_приёмке}
         # Страны и города считаются и по ждущим приёмки: блок «На приёмке» режется
         # по стране (D548), и страна, где всё ещё на приёмке, иначе пропадала из
         # рейла — выбрать её было нельзя (#1047). Буква и вид — только по принятым.
@@ -2052,6 +2060,7 @@ def _card_context(
     return dict(
         **журнал_обхода,
         **inspection_remediation.card_context(detail),
+        **inspection_notes.card_context(detail),
         **inspection_followup.card_context(
             inspection_id,
             finalized=not detail.inspection.on_review,
