@@ -94,6 +94,17 @@ PARTIAL_SHARE = 0.6
 #: Ниже такого числа точек в прошлом сборе долю не сверяем: у малой выборки скачки естественны.
 PARTIAL_MIN_POINTS = 10
 
+COVERAGE_ERRORS = {
+    "en": "Missing previously known restaurants: {restaurants}",
+    "ru": "Не найдены ранее известные пиццерии: {restaurants}",
+}
+
+
+def coverage_error(restaurants: Sequence[str], lang: str = "en") -> str:
+    return COVERAGE_ERRORS.get(lang, COVERAGE_ERRORS["en"]).format(
+        restaurants=", ".join(restaurants)
+    )
+
 
 @dataclass(frozen=True)
 class Outcome:
@@ -198,12 +209,13 @@ def _known_yandex(
     units: Sequence[DodoUnit],
     pins: Mapping[str, str] | None,
     cache: MutableMapping[str, object],
+    known: Sequence[PointRow] | None = None,
 ) -> dict[str, tuple[Found, str]]:
     """Refresh known identities before delivery discovery; never accept another location."""
     active = {u.dodo_id: u for u in units}
     pinned = pins or {}
     rows = sorted(
-        agg_store.known_points(yandex_eda.KEY, recent_first=True),
+        known if known is not None else agg_store.known_points(yandex_eda.KEY, recent_first=True),
         key=lambda row: row.point_key not in pinned,
     )
     seen: dict[str, tuple[Found, str]] = {}
@@ -242,6 +254,8 @@ def _search_one(
     units: Sequence[DodoUnit],
     today: date,
     pins: Mapping[str, str] | None = None,
+    *,
+    known: Sequence[PointRow] | None = None,
 ) -> tuple[list[PointRow], list[RatingRow], int, int, str | None]:
     """Обойти пиццерии агрегатора: точки, оценки, ошибок, попыток, первая ошибка."""
     http = base.Http(module.GAP_SEC, getattr(module, "HEADERS", None))
@@ -249,7 +263,7 @@ def _search_one(
     mine = [u for u in units if u.working and u.country in module.COUNTRIES]
     seen: dict[str, tuple[Found, str]] = {}
     if module is yandex_eda:
-        seen = _known_yandex(http, mine, pins, cache)
+        seen = _known_yandex(http, mine, pins, cache, known)
     covered = {uid for uid, _ in assign(_candidates(seen, mine), pins, _quality(seen)).values()}
     errors, first_error = 0, None
     failed: list[DodoUnit] = []
@@ -376,11 +390,29 @@ def _known_with_http(
 def run_one(module: ModuleType, units: Sequence[DodoUnit], today: date) -> Outcome:
     """Один агрегатор: собрать, проверить стражем, записать снимок и журнал."""
     try:
+        missing: list[str] = []
         if module in KNOWN:
             points, ratings, errors, attempts, first = _known_one(module, units, today)
         else:
             pins = agg_store.pins(module.KEY)
-            points, ratings, errors, attempts, first = _search_one(module, units, today, pins)
+            if module is yandex_eda:
+                known = agg_store.known_points(module.KEY, recent_first=True)
+                points, ratings, errors, attempts, first = _search_one(
+                    module, units, today, pins, known=known
+                )
+                active = {
+                    u.dodo_id: u for u in units if u.working and u.country in module.COUNTRIES
+                }
+                expected = {
+                    uid
+                    for row in known
+                    if (uid := pins.get(row.point_key, row.dodo_id)) in active
+                    and row.country_code == active[uid].country
+                }
+                covered = {p.dodo_id for p in points if p.dodo_id}
+                missing = sorted(active[uid].name for uid in expected - covered)
+            else:
+                points, ratings, errors, attempts, first = _search_one(module, units, today, pins)
         failure = verdict(len(points), errors, attempts, agg_store.last_ok_points(module.KEY))
         if failure:
             outcome = Outcome(
@@ -389,7 +421,10 @@ def run_one(module: ModuleType, units: Sequence[DodoUnit], today: date) -> Outco
         else:
             saved = agg_store.save(points, ratings)
             note = f"ошибок {errors} из {attempts}: {first}" if errors else None
-            outcome = Outcome(module.KEY, True, saved[0], saved[1], note)
+            if missing:
+                note = "; ".join(filter(None, (coverage_error(missing), note)))
+            incomplete = bool(missing) or (module is glovo and errors > 0)
+            outcome = Outcome(module.KEY, not incomplete, saved[0], saved[1], note)
     except Exception as exc:  # сбой одного агрегатора не останавливает остальные
         logger.exception("%s: сбор упал", module.KEY)
         outcome = Outcome(module.KEY, False, 0, 0, f"{exc.__class__.__name__}: {exc}")

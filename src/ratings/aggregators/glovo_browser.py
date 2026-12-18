@@ -23,7 +23,10 @@ HOME = "https://glovoapp.com/en/"
 BOOTSTRAP_MS = 15_000
 FETCH_MS = 25_000
 MAX_BYTES = 2_000_000
-_STORE = re.compile(r"https://api\.glovoapp\.com/v3/stores/[0-9]{1,12}")
+_STORE = re.compile(
+    r"https://api\.glovoapp\.com/v3/stores/[0-9]{1,12}"
+    r"(?:\?includeClosed=true&includeDisabled=false)?"
+)
 
 
 # Diagnostics are stored in the service language (English by default). The

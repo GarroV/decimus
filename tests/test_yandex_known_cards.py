@@ -1,11 +1,12 @@
 """A restaurant hidden from delivery search still has its own public rating."""
 
+from dataclasses import replace
 from datetime import date
 from unittest.mock import Mock
 
 import pytest
 
-from src.db.agg_store import PointRow
+from src.db.agg_store import PointRow, RatingRow
 from src.ratings.aggregators import base, collect, migros_relay
 from src.ratings.aggregators import yandex_eda as yandex
 from src.ratings.maps_link import DodoUnit
@@ -157,3 +158,39 @@ def test_known_card_errors_have_product_languages_and_english_fallback():
     for code, entry in yandex.CARD_ERRORS.items():
         assert all(entry.get(lang) for lang in UI_LANGS)
         assert str(yandex.card_error(code, "unknown")) == entry["en"]
+
+
+@pytest.mark.parametrize("missing", [True, False])
+def test_missing_known_restaurant_is_reported_while_valid_ratings_are_saved(monkeypatch, missing):
+    other = replace(UNIT, dodo_id="2" * 32, name="Минск-19")
+    old = replace(POINT, point_key="old-card", dodo_id=other.dodo_id, dodo_name=other.name)
+    # A replacement slug still covers the same restaurant identity.
+    found = [POINT] if missing else [POINT, replace(old, point_key="new-card")]
+    ratings = [
+        RatingRow(yandex.KEY, p.point_key, date(2026, 12, 18), 4.7, 5, 102, True, None)
+        for p in found
+    ]
+    known = Mock(return_value=(POINT, old))
+    monkeypatch.setattr(collect.agg_store, "known_points", known)
+    monkeypatch.setattr(collect.agg_store, "pins", lambda _: {})
+    monkeypatch.setattr(collect.agg_store, "last_ok_points", lambda _: 2)
+    monkeypatch.setattr(collect, "_search_one", lambda *a, **k: (found, ratings, 0, 2, None))
+    save = Mock(side_effect=lambda p, r: (len(p), len(r)))
+    log = Mock()
+    monkeypatch.setattr(collect.agg_store, "save", save)
+    monkeypatch.setattr(collect.agg_store, "log_load", log)
+    result = collect.run_one(yandex, [UNIT, other], date(2026, 12, 18))
+    assert result.ok is not missing
+    assert result.points == len(found)
+    assert result.ratings == len(ratings)
+    save.assert_called_once_with(found, ratings)
+    assert (other.name in (result.error or "")) is missing
+    assert log.call_args.kwargs["ok"] is not missing
+    known.assert_called_once_with(yandex.KEY, recent_first=True)
+
+
+def test_coverage_warning_has_product_languages_and_english_fallback():
+    from src.web.texts import UI_LANGS
+
+    assert all(collect.COVERAGE_ERRORS.get(lang) for lang in UI_LANGS)
+    assert collect.coverage_error([UNIT.name], "unknown") == collect.coverage_error([UNIT.name])

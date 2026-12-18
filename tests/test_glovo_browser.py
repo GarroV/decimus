@@ -4,12 +4,97 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from src.db.agg_store import PointRow
 from src.ratings.aggregators import glovo, glovo_browser
 from src.ratings.aggregators.base import AggregatorError
+
+
+def test_temporarily_closed_store_uses_the_public_website_lookup():
+    """The old request returned404 for a live branch missing from delivery selection."""
+    browser = Mock()
+
+    def public_store(url, headers):
+        if parse_qs(urlsplit(url).query) != {
+            "includeClosed": ["true"],
+            "includeDisabled": ["false"],
+        }:
+            raise AggregatorError("HTTP 404")
+        glovo_browser.delivery_request(url, headers)
+        return {
+            "addressId": 933377,
+            "open": False,
+            "ratingInfo": {"ratingValue": 0.96, "ratingCount": 123},
+        }
+
+    browser.get.side_effect = public_store
+    point = PointRow(
+        "glovo",
+        "933377",
+        "BG",
+        "Dodo Pizza",
+        None,
+        42.424,
+        25.626,
+        None,
+        "Stara Zagora-1",
+        None,
+        {"store_id": 579071, "city_code": "SZR", "country": "BG", "lat": 42.424, "lng": 25.626},
+    )
+    found = glovo.refresh(browser, point)
+    assert found.point_key == "933377" and found.score == 96 and found.is_open is False
+
+
+@pytest.mark.parametrize("closed", [AggregatorError("Glovo browser HTTP 404"), {"addressId": 999}])
+def test_closed_selection_can_fall_back_only_to_the_exact_original_address(closed):
+    point = PointRow(
+        "glovo", "921881", "RO", "Dodo", None, 44.45, 26.12, None, None, None, {"store_id": 175859}
+    )
+    browser = Mock()
+    browser.get.side_effect = [
+        closed,
+        {"addressId": 921881, "ratingInfo": {"ratingValue": 0.978, "ratingCount": 876}},
+    ]
+    found = glovo.refresh(browser, point)
+    assert found.point_key == "921881" and found.score == 97.8
+    assert urlsplit(browser.get.call_args_list[1].args[0]).query == ""
+
+
+@pytest.mark.parametrize("status", [401, 403, 429, 503])
+def test_public_store_selection_does_not_fall_back_on_access_or_transient_failure(status):
+    point = PointRow(
+        "glovo", "921881", "RO", "Dodo", None, 44.45, 26.12, None, None, None, {"store_id": 175859}
+    )
+    browser = Mock()
+    browser.get.side_effect = AggregatorError(f"Glovo browser HTTP {status}")
+    with pytest.raises(AggregatorError):
+        glovo.refresh(browser, point)
+    browser.get.assert_called_once()
+
+
+def test_partial_glovo_collection_keeps_valid_values_and_reports_failure(monkeypatch):
+    from datetime import date
+
+    from src.db import agg_store
+    from src.db.agg_store import RatingRow
+    from src.ratings.aggregators import collect
+
+    point = PointRow("glovo", "933377", "BG", "Dodo", None, None, None, None, None, None, {})
+    ratings = [RatingRow("glovo", point.point_key, date(2026, 12, 18), 96.8, 100, 87, True, False)]
+    monkeypatch.setattr(
+        collect, "_known_one", lambda *a: ([point], ratings, 1, 2, "Abuja-4: HTTP 404")
+    )
+    monkeypatch.setattr(agg_store, "last_ok_points", lambda _: 2)
+    monkeypatch.setattr(agg_store, "log_load", Mock())
+    save = Mock(return_value=(1, 1))
+    monkeypatch.setattr(agg_store, "save", save)
+    result = collect.run_one(glovo, [], date(2026, 12, 18))
+    assert not result.ok and result.ratings == 1
+    assert "Abuja-4" in result.error
+    save.assert_called_once_with([point], ratings)
 
 
 def test_browser_transport_is_used_for_the_actual_delivery_location(monkeypatch):

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 import uuid
 from collections.abc import Iterator, Mapping
@@ -31,7 +32,8 @@ from .base import AggregatorError, Found, Http, dig, number, votes_of
 KEY = "glovo"
 GAP_SEC = 2.0
 SCALE = 100
-STORE = "https://api.glovoapp.com/v3/stores/{store_id}"
+# Matches the public website: a temporarily closed branch still has a rating.
+STORE = "https://api.glovoapp.com/v3/stores/{store_id}?includeClosed=true&includeDisabled=false"
 
 
 class StoreClient(Protocol):
@@ -98,4 +100,17 @@ def refresh(http: StoreClient, point: PointRow) -> Found:
     store_id = point.extra.get("store_id")
     if store_id is None:
         raise AggregatorError(f"У точки Glovo {point.point_key} нет store_id в справочнике")
-    return parse(http.get(STORE.format(store_id=store_id), headers(point.extra)), point)
+    url, location = STORE.format(store_id=store_id), headers(point.extra)
+    try:
+        payload = http.get(url, location)
+    except AggregatorError as exc:
+        # Both are public delivery selections, not alternate identities. A
+        # forbidden/rate-limited request must never trigger another selection.
+        if not re.search(r"\bHTTP 404\b", str(exc)):
+            raise
+    else:
+        if str(dig(payload, "addressId")) == point.point_key:
+            return parse(payload, point)
+    # includeClosed may choose a neighboring branch. The original selection is
+    # useful only if it returns precisely the stored addressId.
+    return parse(http.get(url.split("?", 1)[0], location), point)
