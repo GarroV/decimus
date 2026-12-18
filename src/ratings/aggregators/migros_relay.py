@@ -53,8 +53,9 @@ _YANDEX_CARD_PATH = re.compile(
 )
 _YANDEX_SEARCH_PATH = re.compile(r"^/yandex/search(?:\?host=(?P<host>[a-z]{2,3}))?$")
 BODY_MAX_BYTES = 2_000_000
-REQUEST_MAX_BYTES = 1_000
+REQUEST_MAX_BYTES = 12_000
 TEXT_MAX_CHARS = 64
+PAGINATION_MAX_CHARS = 8192
 TIMEOUT_SEC = 20
 GAP_SEC = 1.0
 #: Пауза до следующего запроса к Яндексу: на 1,5 с он отвечал 429 (D397).
@@ -107,15 +108,18 @@ def _coordinate(value: object, limit: float) -> float | None:
 def yandex_search_body(raw: bytes) -> bytes | None:
     """Тело поиска для Яндекс Еды, пересобранное из проверенных полей, или `None`.
 
-    Пропускаются ровно `text` (короткая строка) и `location` с числами
-    `latitude`, `longitude`; любое другое поле — отказ."""
+    Пропускаются `text`, `location` и необязательный `pagination.context`.
+    Другие поля и произвольные адреса по-прежнему запрещены."""
     if len(raw) > REQUEST_MAX_BYTES:
         return None
     try:
         body = json.loads(raw)
     except ValueError:
         return None
-    if not isinstance(body, dict) or set(body) != {"text", "location"}:
+    if not isinstance(body, dict) or set(body) not in (
+        {"text", "location"},
+        {"text", "location", "pagination"},
+    ):
         return None
     text, location = body["text"], body["location"]
     if not isinstance(text, str) or not 0 < len(text) <= TEXT_MAX_CHARS:
@@ -125,7 +129,16 @@ def yandex_search_body(raw: bytes) -> bytes | None:
     lat, lng = _coordinate(location["latitude"], 90), _coordinate(location["longitude"], 180)
     if lat is None or lng is None:
         return None
-    return json.dumps({"text": text, "location": {"latitude": lat, "longitude": lng}}).encode()
+    checked: dict[str, object] = {"text": text, "location": {"latitude": lat, "longitude": lng}}
+    if "pagination" in body:
+        pagination = body["pagination"]
+        if not isinstance(pagination, dict) or set(pagination) != {"context"}:
+            return None
+        context = pagination["context"]
+        if not isinstance(context, str) or not 0 < len(context) <= PAGINATION_MAX_CHARS:
+            return None
+        checked["pagination"] = {"context": context}
+    return json.dumps(checked).encode()
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):

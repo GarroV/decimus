@@ -28,16 +28,6 @@
   одобрения приложения, `eats.report` и разрешения ресторанов; доступ к нашим точкам не
   подтверждён. Источники: [отчёты](https://developer.uber.com/docs/eats/api-change-log),
   [доступ](https://developer.uber.com/docs/eats/guides/authentication).
-  Рабочий путь получения: Uber Eats Manager → Feedback → Store показывает
-  рейтинг ресторана из 5; Reports → Customer and Delivery Feedback позволяет
-  скачать CSV по точкам и периоду (до 31 дня). Рейтинг ресторана, оценки блюд
-  и передачи курьеру — разные показатели; их нельзя смешивать или выдавать
-  среднее отзывов за месяц за накопленный рейтинг витрины.
-  Автоматизация — через одобренное приложение Reporting API, а не повторение
-  заблокированного публичного запроса. Доступ к кабинетам наших партнёров и
-  автоматический импорт этих CSV пока не подтверждены/не подключены.
-  Источники: [кабинет и CSV](https://help.uber.com/en-GB/merchants-and-restaurants/article/understanding-customer-and-order-data-in-uber-eats-manager?nodeId=49fc4e14-cd2e-4224-99e5-3b922cf78dc8),
-  [Reporting API](https://developer.uber.com/docs/eats/guides/reporting).
   Для «Качества» предусмотрен ручной месячный ввод (`docs/21-quality.md`, D804).
 
 ## Часовой пояс отчёта

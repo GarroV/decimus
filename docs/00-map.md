@@ -446,7 +446,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/country/` | 9 | _batch.html, _contacts.html, _head.html, _mine.html, _parts.html, _reference.html, _settings.html, _summary.html, … (+1) |
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
 | `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
-| `src/web/templates/inspections/` | 17 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+9) |
+| `src/web/templates/inspections/` | 18 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+10) |
 | `src/web/templates/journal/` | 1 | page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
 | `src/web/templates/methodology/` | 9 | _configuration.html, _fields.html, _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, … (+1) |
@@ -535,7 +535,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/imports.py` | Загрузка проверки задним числом поштучно: черновик, записи, кадры (D305–D310, D334) |
 | `src/db/imports_legacy.py` | Записи исторической проверки (`origin = 'legacy'`, D332): без движка |
 | `src/db/inspection_edits.py` | Журнал правок записей проверки на приёмке (F-134, `0081`) |
-| `src/db/inspection_notes.py` | Add or revise canonical NOTE/R entries while an inspection awaits acceptance |
+| `src/db/inspection_notes.py` | Add or revise canonical NOTE/R entries under the inspection's edit policy |
 | `src/db/letters.py` | T333 (#310): письмо партнёру, зафиксированное человеком |
 | `src/db/mcp_access.py` | Личный доступ к MCP: токены учёток сайта (T253, D098; аудит 12.10, D448) |
 | `src/db/move.py` | Перенос проверки по дате и пиццерии — с историей каждой правки (D195) |
@@ -583,7 +583,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/feedback.py` | D761 п.6: отзывы из кнопки «Обратная связь» — запись, чтение для админки, отметки |
 | `src/db/health_store.py` | Двери базы для вкладки «Подключения» (D638): исходы проб и последние заходы сборов |
 | `src/db/inspection_followup.py` | Файлы проведённой работы и комментарии к принятой проверке: неизменяемая история |
-| `src/db/inspection_notes.py` | Add or revise canonical NOTE/R entries while an inspection awaits acceptance |
+| `src/db/inspection_notes.py` | Add or revise canonical NOTE/R entries under the inspection's edit policy |
 | `src/db/inspection_remediation.py` | Состояния исправлений находок, решения проверяющего и неизменяемая история |
 | `src/db/inspection_timeline.py` | История принятых проверок по датам и месяцам, без лимита реестра |
 | `src/db/job_lock.py` | Замки плановых загрузчиков бота (F-125): один процесс на загрузку |
