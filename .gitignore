@@ -88,3 +88,6 @@ sbom.cdx.json
 /apps/auditor/node_modules
 /apps/auditor/dist/
 /apps/auditor/dist-mini/
+
+# Isolated throwaway prototype build
+/apps/auditor/dist-prototype/
