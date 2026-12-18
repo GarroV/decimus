@@ -25,9 +25,6 @@ export function WalkScreen() {
   const run = state.run;
   if (!run) return null;
   const pending = pendingPointIds(index, run, focus).length;
-  const position = zone ? index.zoneIds.indexOf(zone) : -1;
-  const previousZone = position > 0 ? index.zoneIds[position - 1] : undefined;
-  const nextZone = position >= 0 ? index.zoneIds[position + 1] : undefined;
 
   let body;
   if (zone) body = <ZoneView key={zone} zone={zone} />;
@@ -41,10 +38,6 @@ export function WalkScreen() {
       <Screen
         footer={
           <>
-            {zone ? <div className="mb-s3 grid grid-cols-2 gap-s3">
-              <Button small disabled={!previousZone} onClick={() => { if (previousZone) nav.openZone(previousZone); }}>{t("zone.previous")}</Button>
-              <Button small disabled={!nextZone} onClick={() => { if (nextZone) nav.openZone(nextZone); }}>{t("zone.next")}</Button>
-            </div> : null}
             <Button variant="primary" wide onClick={nav.toReview} data-testid="to-review">
               {t("footer.toReview")}
             </Button>

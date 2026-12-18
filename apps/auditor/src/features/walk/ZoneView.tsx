@@ -8,21 +8,26 @@ import { useNav } from "../../shared/useNav";
 import { PointRow } from "./PointRow";
 import { RecordCard } from "./RecordCard";
 import { FocusChecks } from "./FocusChecks";
+import { nativeAction } from "../../shared/miniHost";
 
 /** Зона: в чек-листе — её пункты с поиском, в свободном режиме — наблюдения этой зоны. */
 export function ZoneView({ zone }: { zone: string }) {
   const { t, lang } = useI18n();
-  const { state, index, focus } = useSession();
+  const { state, index, focus, ctrl, notify } = useSession();
   const nav = useNav();
   const [query, setQuery] = useState("");
   const [unansweredOnly, setUnansweredOnly] = useState(true);
   const run = state.run;
   if (!run) return null;
   const title = index.catalogue.zones[zone] ?? zone;
+  const position = index.zoneIds.indexOf(zone);
+  const previous = index.zoneIds[position - 1];
+  const next = index.zoneIds[position + 1];
+  const measurements = () => { void ctrl.flush().then(() => nativeAction("measurements:" + encodeURIComponent(zone))).catch((error: unknown) => { notify(error instanceof Error ? error.message : t("error.generic")); }); };
   const back = (
-    <Button small variant="ghost" onClick={nav.closeZone} data-testid="zone-back">
+    <div className="flex items-center justify-between gap-s3"><Button small onClick={nav.closeZone} data-testid="zone-back">
       {t("zone.back")}
-    </Button>
+    </Button><div className="flex gap-s3"><Button small disabled={!previous} aria-label={t("zone.previous")} onClick={() => { if (previous) nav.openZone(previous); }}>‹</Button><Button small disabled={!next} aria-label={t("zone.next")} onClick={() => { if (next) nav.openZone(next); }}>›</Button></div></div>
   );
 
   if (run.mode === "normal") {
@@ -34,17 +39,17 @@ export function ZoneView({ zone }: { zone: string }) {
           <H1>{title}</H1>
           <Sub>{t("zone.subNormal")}</Sub>
         </div>
-        <FocusChecks zone={zone} />
-        <Button
+        <div className="flex flex-wrap gap-s3"><Button
           variant="primary"
-          wide
+          className="flex-1"
           data-testid="add-record"
           onClick={() => {
             nav.openEditor({});
           }}
         >
           {t("walk.add")}
-        </Button>
+        </Button><Button onClick={measurements}>{t("walk.measurements")}</Button></div>
+        <FocusChecks zone={zone} compact />
         <Card>
           {notes.length ? (
             notes.map((r) => <RecordCard key={r.id} record={r} />)
@@ -67,7 +72,6 @@ export function ZoneView({ zone }: { zone: string }) {
         <H1>{title}</H1>
         <Sub>{t("zone.subTrue")}</Sub>
       </div>
-      <FocusChecks zone={zone} />
       <div className="flex flex-wrap gap-s3" role="group" aria-label={t("zone.filter")}>
         <Button small aria-pressed={unansweredOnly} variant={unansweredOnly ? "primary" : "default"} onClick={() => { setUnansweredOnly(true); }}>
           {t("zone.unanswered", { n: number.format(unanswered.length) })}
@@ -91,6 +95,8 @@ export function ZoneView({ zone }: { zone: string }) {
           }}
         />
       </div>
+      <Button className="self-start" onClick={measurements}>{t("walk.measurements")}</Button>
+      <FocusChecks zone={zone} compact />
       <Card>
         {visible.length ? (
           visible.map((p) => <PointRow key={p.id} point={p} />)

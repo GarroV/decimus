@@ -103,3 +103,8 @@
     }
   }
 }
+
+/* The embedded app owns one viewport; only Screen scrolls. */
+@layer utilities {
+  html, body, #root { height: 100%; min-width: 0; overflow: hidden; }
+}

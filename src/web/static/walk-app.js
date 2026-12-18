@@ -136,9 +136,9 @@
     card.appendChild(el("p", "walk-app__card-text", W.day(d.date) + " · " + tx("walk.app.audit.records", { count: records })));
     card.appendChild(W.hinted(W.button("walk-mark", tx("walk.app.audit.continue"), function () { A.go("walk"); }), "continue"));
     if (d.technical && d.technical.enabled && W.technical) {
-      card.appendChild(W.button("walk-mark", tx("walk.technical.open"), W.technical.open));
+      card.appendChild(W.button("walk-btn", tx("walk.technical.open"), W.technical.open));
     }
-    card.appendChild(W.hinted(W.button("walk-link", tx("walk.app.audit.new_other"), A.openStart), "start"));
+    card.appendChild(W.hinted(W.button("walk-btn", tx("walk.app.audit.new_other"), A.openStart), "start"));
     var cancel = A.cancelButton();
     if (cancel) card.appendChild(cancel);
     return card;
@@ -149,7 +149,7 @@
 
   A.previewButton = function () {
     if (!app().preview) return null;
-    return W.button("walk-link", tx("walk.app.preview"), function () {
+    return W.button("walk-btn", tx("walk.app.preview"), function () {
       act({ op: "preview", lang: data().lang }).then(function (body) {
         if (body && body.url) {
           var url = new URL(body.url, window.location.href);
@@ -195,6 +195,26 @@
       else if (action === "information" && W.openInfo) W.openInfo();
       else if (action === "technical" && W.technical) { PARENT.technical = "preview"; W.technical.open(); }
       else if (action === "settings") { PARENT.settings = "preview"; A.go("settings"); }
+      else if ((action === "measurements" || action.indexOf("measurements:") === 0) && W.sheet && W.menu) {
+        if (data().state !== "active" || data().sealed) return;
+        var area = action === "measurements" ? null : decodeURIComponent(action.slice(13));
+        var areas = (data().zones || []).filter(function (z) { return !z.equipment; });
+        if (area && !areas.some(function (z) { return z.code === area; })) return;
+        var items = (data().items || []).filter(function (i) {
+          return i.measure && (!area || !i.zones.length || i.zones.indexOf("*") !== -1 || i.zones.indexOf(area) !== -1);
+        });
+        W.menu.open({title: tx("walk.sheet.item_measure"), options: items.map(function (i) {
+          return {label: i.q, value: i.code};
+        }), onPick: function (code) {
+          var item = items.filter(function (i) { return i.code === code; })[0];
+          if (!item) return;
+          function open(zone) { W.sheet.open({mode: "measure", code: code, zone: zone, level: "D0"}); }
+          if (area) open(area);
+          else W.menu.open({title: tx("walk.sheet.zone"), options: areas.filter(function (z) {
+            return !item.zones.length || item.zones.indexOf("*") !== -1 || item.zones.indexOf(z.code) !== -1;
+          }).map(function (z) { return {label: z.title, value: z.code}; }), onPick: open});
+        }});
+      }
       else if (action === "extras" && W.sheet) { W.sheet.open({}); }
     });
   };
@@ -215,7 +235,7 @@
 
   A.cancelButton = function () {
     if (data().state !== "active" || data().sealed) return null;
-    return W.button("walk-link", tx("walk.app.cancel"), function () {
+    return W.button("walk-btn walk-btn--danger-quiet", tx("walk.app.cancel"), function () {
       PARENT.cancel = A.route || "home";
       A.cancelRun = data().run_id;
       A.cancelUnit = data().unit;

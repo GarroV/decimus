@@ -19,7 +19,7 @@ export function indexCatalogue(catalogue: Catalogue): CatalogueIndex {
     important,
     items,
     byId: new Map(items.map((p) => [p.id, p])),
-    zoneIds: Object.keys(catalogue.zones),
+    zoneIds: [...new Set([...(catalogue.zone_order ?? []), ...Object.keys(catalogue.zones)])].filter(id => id in catalogue.zones),
   };
 }
 

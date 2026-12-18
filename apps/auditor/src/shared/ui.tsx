@@ -10,7 +10,7 @@ type Variant = "default" | "primary" | "ghost" | "danger";
 const VARIANT: Record<Variant, string> = {
   default: "btn",
   primary: "btn btn--primary",
-  ghost: "btn btn--ghost",
+  ghost: "btn",
   danger: "btn btn--danger",
 };
 

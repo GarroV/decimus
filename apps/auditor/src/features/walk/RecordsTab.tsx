@@ -7,7 +7,7 @@ import { RecordCard } from "./RecordCard";
 
 export function RecordsTab() {
   const { t } = useI18n();
-  const { state, ctrl, notify } = useSession();
+  const { state, ctrl, notify, index } = useSession();
   const nav = useNav();
   const records = state.run?.records ?? [];
   return (
@@ -29,10 +29,9 @@ export function RecordsTab() {
         </Card>
       )}
       {(state.run?.extras ?? []).map(record => <Card key={record.id} className="p-s4">
-        <div className="flex justify-between gap-s4"><strong>{record.code} · {record.level}</strong><Button small onClick={() => { void ctrl.flush().then(() => nativeAction(`edit:${String(record.server_n)}`)).catch((error:unknown)=>{notify(error instanceof Error?error.message:t("error.generic"));}); }}>{t("records.edit")}</Button></div><p className="mt-s3">{record.text}</p>
+        <div className="flex justify-between gap-s4"><strong>{index.catalogue.measurements?.find(item => item.code === record.code)?.title || index.items.find(item => item.code === record.code)?.label || t("records.additional")}</strong><Button small onClick={() => { void ctrl.flush().then(() => nativeAction(`edit:${String(record.server_n)}`)).catch((error:unknown)=>{notify(error instanceof Error?error.message:t("error.generic"));}); }}>{t("records.edit")}</Button></div><p className="mt-s3">{record.text}</p>
       </Card>)}
       <Button
-        variant="primary"
         wide
         data-testid="add-record"
         onClick={() => {

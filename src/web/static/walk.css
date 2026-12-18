@@ -616,6 +616,19 @@
 
 .walk-dock__next:active { transform: scale(.98); }
 
+.walk-dock__row.walk-dock__row--separate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.walk-dock__row.walk-dock__row--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.walk-dock__row.walk-dock__row--separate > button {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 0; min-height: 44px; margin: 0; padding: 0 5px;
+  border-radius: var(--r-control, 8px); font-size: 13px; white-space: nowrap;
+}
+.walk-dock__row--separate .walk-dock__add .walk-icon { display: none; }
+@media (max-width: 359px) {
+  .walk-dock__row.walk-dock__row--separate { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .walk-dock__row--three .walk-dock__next { grid-column: 1 / -1; }
+}
+
 /* лист «Сведения о визите» — тот же лист, что у формы записи */
 
 .walk-sheet--info .walk-info { margin: 12px 0 0; padding: 0; border: 0; }

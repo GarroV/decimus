@@ -240,7 +240,8 @@
     if (info.total) {
       var pill = W.hinted(W.button("walk-pill" + (info.done === info.total ? " is-done" : ""), null, openInfo), "info");
       pill.appendChild(el("span", null, tx("walk.info.open")));
-      pill.appendChild(el("span", "walk-pill__count", info.done + "/" + info.total));
+      if (info.done) pill.appendChild(el("span", "walk-pill__count", String(info.done)));
+      pill.title = tx("walk.info.hint");
       row.appendChild(pill);
     }
     top.appendChild(row);
@@ -682,8 +683,8 @@
 
   function renderDock(zone) {
     var dock = el("div", "walk-dock");
-    var row = el("div", "walk-dock__row");
-    var add = W.hinted(W.button(W.batch ? "walk-dock__add walk-dock__add--main" : "walk-mark walk-dock__add", null, function () {
+    var row = el("div", "walk-dock__row walk-dock__row--separate" + (W.batch ? " walk-dock__row--three" : ""));
+    var add = W.hinted(W.button("walk-mark walk-dock__add walk-dock__add--main", null, function () {
       // Нарушение не привязано к зоне на экране (D445): зона — мягкая подсказка,
       // запись встанет в зону пункта и слов. На «Оборудовании» подсказки нет.
       W.sheet.open({ mode: "violation", hint: zone.equipment ? null : zone.code });
@@ -691,19 +692,17 @@
     add.appendChild(W.icon("camera"));
     add.appendChild(el("span", null, "+ " + tx("walk.add.short")));
     if (W.batch) {
-      // Сплит-кнопка: слева одно нарушение, справа несколько кадров со словами.
+      // Отдельные действия: одно нарушение и несколько кадров со словами.
       // Зона — подсказка на экране, в записи её называет аудитор словами.
-      var split = el("div", "walk-mark walk-dock__split");
-      var several = W.button("walk-dock__add walk-dock__add--several", null, function () {
+      var several = W.button("walk-btn walk-dock__add walk-dock__add--several", null, function () {
         W.batch.open(zone.equipment ? null : zone.code);
       });
       several.setAttribute("data-batch-open", "");
       several.setAttribute("aria-label", tx("walk.batch.open_aria"));
       several.appendChild(W.icon("stack"));
       several.appendChild(el("span", null, tx("walk.batch.open")));
-      split.appendChild(add);
-      split.appendChild(several);
-      row.appendChild(split);
+      row.appendChild(add);
+      row.appendChild(several);
     } else {
       row.appendChild(add);
     }

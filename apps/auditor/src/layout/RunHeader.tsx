@@ -8,7 +8,7 @@ export function RunHeader() {
   const run = state.run;
   if (!run) return null;
   const choose = (keep:"local"|"server") => { void ctrl.resolveConflict(keep).catch((error:unknown) => { notify(error instanceof Error ? error.message : t("error.generic")); }); };
-  return <header className="shrink-0 border-b border-line px-s5 py-s4">
+  return <header className="shrink-0 border-b border-line px-s5 py-s2">
     <div className="flex flex-wrap items-center justify-between gap-s3">
       <strong className="min-w-0 truncate text-body">{run.meta.unit}</strong>
       <select className="rounded-control border border-line bg-surface p-s3 text-meta" value={run.mode} disabled={run.saved}

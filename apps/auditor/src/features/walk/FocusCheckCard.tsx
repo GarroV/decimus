@@ -69,9 +69,9 @@ export function FocusCheckCard({check}: {check: FocusCheck}) {
       <Tag tone={check.terminal ? "ok" : "neutral"}>{t(status)}</Tag>
     </div>
     <p className="mt-s2 text-meta text-ink-2">{t(check.required ? "focus.required" : "focus.optional")}{check.kind === "info" ? " · " + t("focus.noScore") : ""}</p>
-    {check.guidance ? <p className="mt-s3 whitespace-pre-wrap text-meta text-ink-2">{check.guidance}</p> : null}
+    {check.guidance ? <details className="mt-s3 text-meta text-ink-2"><summary className="cursor-pointer">{t("focus.guidance")}</summary><p className="mt-s2 whitespace-pre-wrap">{check.guidance}</p></details> : null}
     {check.applicability ? <p className="mt-s2 text-meta text-ink-2">{check.applicability}</p> : null}
-    {photoRequired ? <p className="mt-s3 text-meta">{t("focus.photoAlways")}</p> : null}
+    {photoRequired && !photos.length ? <p className="mt-s3 text-meta">{t("focus.photoAlways")}</p> : null}
     {photoRequired || photos.length ? <>
       <div className="mt-s4 flex flex-wrap gap-s4">
         {photos.map(photo => <span key={photo.ref ?? photo.id} className="relative">
@@ -92,7 +92,6 @@ export function FocusCheckCard({check}: {check: FocusCheck}) {
       {error && added.length ? <Button small disabled={busy} onClick={() => { void save(check.kind === "info" ? "recorded" : "ok"); }}>{t("focus.retrySave")}</Button> : null}
       {photos.length ? <Button small disabled={busy} onClick={openIssue}>{t("focus.analyze")}</Button> : null}
     </div>
-    {check.kind === "info" ? <p className="mt-s3 text-meta text-ink-2">{t("focus.autoPhotos")}</p> : null}
     {candidates.filter(record => check.finding_numbers.includes(record.n)).map(record => <p key={record.n} className="mt-s3 text-meta text-ink-2">{t("focus.autoLinked", {text: record.text})}</p>)}
     {error ? <p className="mt-s3 text-meta text-err" role="alert">{error}</p> : null}
   </article>;

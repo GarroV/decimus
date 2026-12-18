@@ -77,3 +77,16 @@ for (const active of [false, true]) test(`HQ preview button keeps classic entry 
   assert.equal(W.app.route,active?'walk':'home');
   assert.ok(W.app.previewButton());
 });
+
+test('manual measurement opens the current checklist item in the selected physical zone', async()=>{
+  const {W}=fixture({active:true}); const opened=[],menus=[];
+  const data={...W.state.data,items:[{code:'INFO1',label:'Equipment 1',q:'Oven setting',measure:true,zones:['kitchen']}],zones:[{code:'kitchen',title:'Kitchen'}]};
+  W.urls.data='/data'; W.post=async()=>({ok:true,body:data});
+  W.menu={open:opts=>menus.push(opts)}; W.sheet={open:opts=>opened.push(opts)};
+  await W.app.openNative('measurements:kitchen');
+  assert.equal(menus.length,1); assert.equal(menus[0].options[0].value,'INFO1');
+  menus[0].onPick('INFO1');
+  assert.equal(opened.length,1); assert.equal(opened[0].mode,'measure');
+  assert.equal(opened[0].zone,'kitchen'); assert.equal(opened[0].code,'INFO1');
+  assert.equal(W.state.data.run_id,'confirmed-run');
+});

@@ -22,7 +22,7 @@ export function Tabs({ active }: { active: WalkTab }) {
   if (!focus || focus.enabled) tabs.push({ id: "important", label: t("focus.tab"), badge: keyCount });
 
   return (
-    <nav aria-label={t("tabs.label")} className="flex shrink-0 gap-s3 border-b border-line px-s6 py-s4">
+    <nav aria-label={t("tabs.label")} className="flex shrink-0 gap-s3 border-b border-line px-s4 py-s2">
       {tabs.map((tab) => (
         <button
           key={tab.id}
@@ -33,7 +33,7 @@ export function Tabs({ active }: { active: WalkTab }) {
             nav.openTab(tab.id);
           }}
           className={cx(
-            "flex min-w-0 flex-1 items-center justify-center gap-s3 rounded-control px-s3 py-s5 text-dense font-medium",
+            "flex min-h-tap min-w-0 flex-1 items-center justify-center gap-s3 rounded-control px-s3 py-s2 text-dense font-medium",
             tab.id === active ? "bg-accent-soft text-accent" : "text-ink-2",
             tab.id === "important" && keyCount > 0 && "text-err",
             tab.id === "important" && keyCount > 0 && tab.id === active && "bg-err-soft",

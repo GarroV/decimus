@@ -174,9 +174,9 @@ export function EditorScreen() {
               ctrl.update((s) => setEditorZone(s, index, zone));
             }}
           >
-            {Object.entries(index.catalogue.zones).map(([id, name]) => (
+            {index.zoneIds.map(id => (
               <option key={id} value={id}>
-                {name}
+                {index.catalogue.zones[id]}
               </option>
             ))}
           </select>

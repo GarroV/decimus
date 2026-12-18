@@ -271,7 +271,7 @@ body.walk.is-working-ui .walk-app__preview {
 }
 
 .walk-app__legacy-fallback {
-  position: fixed; z-index: 40; top: calc(var(--walk-top, 0px) + 2px); right: 8px;
+  position: fixed; z-index: 21; top: calc(var(--walk-top, 0px) + 2px); right: 8px;
   min-height: 44px; padding: 4px 8px; border: 1px solid var(--line-control);
   border-radius: var(--r-control, 8px); background: var(--surface); color: var(--ink);
   font: inherit; font-size: 13px; cursor: pointer;

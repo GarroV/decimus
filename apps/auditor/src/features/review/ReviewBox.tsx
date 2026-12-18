@@ -17,6 +17,7 @@ export function ReviewBox({ record }: { record: ObservationRecord }) {
   const { t } = useI18n();
   const { method, state, index, ctrl } = useSession();
   const [query, setQuery] = useState("");
+  const [zone, setZone] = useState<string | null>(null);
   const analysis = hasValidAnalysis(record) ? record.analysis : null;
   if (!analysis || !state.run) return null;
   const point = index.byId.get(analysis.item);
@@ -24,12 +25,21 @@ export function ReviewBox({ record }: { record: ObservationRecord }) {
     point && method === "processes"
       ? state.run.records.filter((r) => r.analysis && index.byId.get(r.analysis.item)?.code === point.code)
       : [];
-  const options = index.items.filter((p) => p.id === analysis.item || matchesQuery(p, query));
+  const selectedZone = zone || point?.zone || analysis.zone || record.zone;
+  const options = index.items.filter((p) => p.zone === selectedZone && (p.id === analysis.item || matchesQuery(p, query)));
   const levelOk = !!point && point.levels.includes(analysis.level);
   const id = record.id;
 
   return (
     <div className="mt-s6 rounded-control border border-accent-line bg-surface-2 p-s6" data-testid="review-box">
+      <Label htmlFor={`review-zone-${id}`}>{t("review.zone")}</Label>
+      <select id={`review-zone-${id}`} className="input" value={selectedZone} onChange={event => {
+        const next = event.target.value;
+        setZone(next);
+        setQuery("");
+        const match = index.items.find(p => p.zone === next && p.code === point?.code);
+        ctrl.update(s => setReviewItem(s, index, id, match?.id ?? ""));
+      }}><option value="">{t("record.noZone")}</option>{index.zoneIds.map(id => <option key={id} value={id}>{index.catalogue.zones[id]}</option>)}</select>
       <Label htmlFor={`find-${id}`}>{t("review.find")}</Label>
       <input
         id={`find-${id}`}
@@ -55,12 +65,13 @@ export function ReviewBox({ record }: { record: ObservationRecord }) {
         <option value="">{t("review.pickItem")}</option>
         {options.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.code} · {p.title} · {index.catalogue.zones[p.zone] ?? p.zone}
+            {p.label || p.process} · {p.title}
           </option>
         ))}
       </select>
+      {point ? <p className="mt-s3 text-meta text-ink-2">{point.title}</p> : null}
       {point ? (
-        <details className="mt-s5 text-meta text-ink-2" open>
+        <details className="mt-s5 text-meta text-ink-2" open={!analysis.confirmed}>
           <summary className="cursor-pointer">{t("review.criteria")}</summary>
           <pre className="mt-s3 max-h-[220px] overflow-auto whitespace-pre-wrap rounded-control bg-surface-3 p-s5 font-sans text-meta">
             {point.criteria}

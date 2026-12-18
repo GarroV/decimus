@@ -14,6 +14,7 @@ export function RecordCard({ record, review }: { record: ObservationRecord; revi
   const nav = useNav();
   const analysis = hasValidAnalysis(record) ? record.analysis : null;
   const zoneId = analysis?.zone ?? record.zone;
+  const point = analysis ? index.byId.get(analysis.item) : undefined;
 
   const remove = () => {
     if (!window.confirm(t("record.deleteConfirm"))) return;
@@ -28,6 +29,7 @@ export function RecordCard({ record, review }: { record: ObservationRecord; revi
           {analysis?.confirmed ? t("record.confirmed") : analysis ? t("record.check") : t("record.saved")}
         </Tag>
       </div>
+      {point ? <p className="mt-s3 text-meta text-ink-2">{point.label || point.process} · {analysis?.level}</p> : null}
       <p className="my-s5 whitespace-pre-wrap text-body" data-testid="record-text">
         {record.text}
       </p>
@@ -51,7 +53,7 @@ export function RecordCard({ record, review }: { record: ObservationRecord; revi
         ))}
       </div>
       {review}
-      <div className="mt-s6 flex gap-s5">
+      <div className="mt-s4 flex flex-wrap gap-s3">
         <Button
           small
           variant="ghost"
@@ -62,7 +64,7 @@ export function RecordCard({ record, review }: { record: ObservationRecord; revi
         >
           {t("record.edit")}
         </Button>
-        <Button small variant="ghost" data-testid="record-delete" onClick={remove}>
+        <Button small variant="danger" data-testid="record-delete" onClick={remove}>
           {t("record.delete")}
         </Button>
       </div>

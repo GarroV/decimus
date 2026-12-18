@@ -53,12 +53,13 @@ export function ReviewScreen() {
     <Screen
       footer={
         <>
-          <Button small variant="ghost" onClick={nav.backToWalk} data-testid="back-walk">
+          <div className="grid grid-cols-[auto_1fr] items-center gap-s3"><Button small onClick={nav.backToWalk} data-testid="back-walk">
             {t("footer.backToWalk")}
           </Button>
           <Button variant="primary" wide disabled={block !== null || focusBlocked} onClick={() => { void finish(); }} data-testid="finish">
             {t(busy ? "footer.finishing" : "footer.finish")}
           </Button>
+          </div>
           <FooterHint>{block ? t(BLOCK_KEY[block]) : focusBlocked ? t("focus.blockFinish") : t("footer.finishReady")}</FooterHint>
         </>
       }

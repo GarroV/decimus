@@ -6,7 +6,7 @@ import { useNav } from "../../shared/useNav";
 
 /** Список зон: в чек-листе — «отвечено / всего», в свободном режиме — число наблюдений. */
 export function ZoneList() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { state, index, focus } = useSession();
   const nav = useNav();
   const run = state.run;
@@ -14,7 +14,8 @@ export function ZoneList() {
   const isTrue = run.mode === "true";
   return (
     <div className="grid grid-cols-2 gap-s3 lg:grid-cols-3">
-      {Object.entries(index.catalogue.zones).map(([id, title]) => {
+      {index.zoneIds.map(id => {
+        const title = index.catalogue.zones[id];
         const rows = pointsInZone(index, id);
         const done = rows.filter((p) => checklistAnswer(run, p, focus)).length;
         const notes = run.records.filter((r) => (r.analysis?.zone ?? r.zone) === id).length;
@@ -35,7 +36,7 @@ export function ZoneList() {
               </small>
             </span>
             <span className="text-dense text-ink-2">
-              {isTrue ? `${done}/${rows.length}` : notes} ›
+              {isTrue ? `${new Intl.NumberFormat(lang).format(done)}/${new Intl.NumberFormat(lang).format(rows.length)} ` : ""}›
             </span>
           </button>
         );

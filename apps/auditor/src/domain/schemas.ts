@@ -114,6 +114,7 @@ export const catalogueSchema = z.object({
     z.object({
       id: z.string(),
       code: z.string(),
+      label: z.string().optional(),
       zone: z.string(),
       title: z.string(),
       process: z.string(),
@@ -126,6 +127,8 @@ export const catalogueSchema = z.object({
     }),
   ),
   zones: z.record(z.string(), z.string()),
+  zone_order: z.array(z.string()).optional(),
+  measurements: z.array(z.object({code: z.string(), title: z.string()})).optional(),
   information: z.array(z.object({ code: z.string(), title: z.string() })),
   requirements: z.number(),
   rows: z.number(),

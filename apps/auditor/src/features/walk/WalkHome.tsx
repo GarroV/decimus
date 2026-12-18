@@ -19,7 +19,7 @@ export function WalkHome() {
     </div>
     <div className="grid grid-cols-2 gap-s3">
       <Button variant="primary" wide onClick={()=>{nav.openEditor({});}} data-testid="add-record">{t("walk.add")}</Button>
-      <Button wide onClick={()=>{open("extras");}}>{t("walk.quickInput")}</Button>
+      <Button wide onClick={()=>{open("measurements");}}>{t("walk.measurements")}</Button>
     </div>
     <Coverage/><ZoneList/>
   </>;

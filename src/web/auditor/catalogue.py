@@ -12,7 +12,9 @@ from typing import Any
 
 from src.domain.config import DATA_FILES
 from src.domain.criteria import criteria_section
+from src.domain.item_label import from_csv, label
 from src.domain.models import lang_texts
+from src.domain.route import arrange, load
 
 
 def catalogue(directory: Path, lang: str, *, name: str) -> dict[str, Any]:
@@ -30,11 +32,14 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
         with (directory / filename).open(encoding="utf-8-sig") as stream:
             return list(csv.DictReader(stream))
 
+    zone_rows = rows("zones.csv")
+    route = load(directory)
+    zone_rows = arrange(zone_rows, route.zones, lambda row: row["code"], what="zones")
     zones = {
         row["code"]: lang_texts(row, "name").get(lang)
         or lang_texts(row, "name").get("en")
         or row["name_ru"]
-        for row in rows("zones.csv")
+        for row in zone_rows
     }
     manifest = directory / "technical_checks.json"
     checks = json.loads(manifest.read_text()).get("checks", []) if manifest.exists() else []
@@ -47,12 +52,20 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
         and check.get("required", True)
         and check.get("kind", "violation") == "violation"
     ]
-    points, information, codes = [], [], set()
-    for row in rows("checklist.csv"):
+    points, information, measurements, codes = [], [], [], set()
+    checklist = rows("checklist.csv")
+    texts = from_csv(checklist)
+    for row in checklist:
         code = row["id"]
         title = lang_texts(row, "question")
         text = title.get(lang) or title.get("en") or row["question_ru"]
         levels = [value.strip() for value in re.split("[;,]", row["levels"]) if value.strip()]
+        if (
+            row.get("kind") == "violation"
+            and "D0" in levels
+            and not set(levels) & {"D1", "D2", "D3"}
+        ):
+            measurements.append({"code": code, "title": text})
         if row.get("kind") in {"info", "aggregate"} or not set(levels) & {"D1", "D2", "D3"}:
             if row.get("kind") == "info":
                 information.append({"code": code, "title": text})
@@ -71,6 +84,7 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
                 {
                     "id": code + "__" + zone,
                     "code": code,
+                    "label": label(code, texts, lang),
                     "zone": zone,
                     "title": text,
                     "process": process.get(lang) or process.get("en") or row.get("process_ru", ""),
@@ -88,6 +102,8 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
     return {
         "points": points,
         "zones": zones,
+        "zone_order": list(zones),
+        "measurements": measurements,
         "information": information,
         "requirements": len(codes),
         "rows": len(points),
