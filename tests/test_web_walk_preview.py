@@ -1,4 +1,4 @@
-"""Only HQ can opt into the new UI; the classic UI remains the default."""
+"""The new UI opens first for admitted users, with existing role and scope checks."""
 
 # ruff: noqa: F811 — imported pytest fixture is injected by name
 
@@ -20,7 +20,7 @@ from src.web import walk
 KEY = "synthetic-preview-key-32-characters-long"
 
 
-@pytest.mark.parametrize("who", [АУДИТОР, КОНТРОЛЬ])
+@pytest.mark.parametrize("who", [АУДИТОР, КОНТРОЛЬ, ПАРТНЁР])
 def test_launch_includes_hq_roles(база, monkeypatch, who):
     monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
     client = _клиент(monkeypatch)
@@ -31,7 +31,7 @@ def test_launch_includes_hq_roles(база, monkeypatch, who):
     assert "no-store" in response.headers["Cache-Control"]
 
 
-@pytest.mark.parametrize("who", [ПОСТОРОННИЙ, ПАРТНЁР])
+@pytest.mark.parametrize("who", [ПОСТОРОННИЙ])
 def test_unbound_has_no_button_or_ticket(база, monkeypatch, who):
     monkeypatch.setenv("WALK_PREVIEW_SECRET", KEY)
     client = _клиент(monkeypatch)
@@ -107,22 +107,23 @@ def test_existing_legacy_app_user_gets_new_interface(monkeypatch):
     assert access_for(АУДИТОР).subject == f"telegram:{АУДИТОР}"
 
 
-def test_partner_keeps_classic_access_but_new_api_is_closed(база, monkeypatch):
+@pytest.mark.parametrize("who", [АУДИТОР, ПАРТНЁР])
+def test_new_ui_is_default_for_admitted_users(база, monkeypatch, who):
     from src.web.walk_auth import INIT_DATA_HEADER
 
-    monkeypatch.setenv("WALK_NEW_UI_ENABLED", "0")
+    monkeypatch.delenv("WALK_NEW_UI_ENABLED", raising=False)
+    monkeypatch.setenv("WALK_NEW_UI_PREVIEW_ENABLED", "1")
     client = _клиент(monkeypatch)
-    response = client.post(walk.DATA_PATH, data=подписать(ПАРТНЁР), content_type="text/plain")
+    response = client.post(walk.DATA_PATH, data=подписать(who), content_type="text/plain")
     assert response.status_code == 200
-    assert response.json["app"]["preview"] is False
-    assert response.json["app"]["preview_default"] is False
-    for method, action in [("get", "state"), ("get", "options"), ("post", "start")]:
-        response = getattr(client, method)(
-            "/tg/walk/visual/api/current/" + action,
-            headers={INIT_DATA_HEADER: подписать(ПАРТНЁР)},
-            **({"json": {}} if method == "post" else {}),
-        )
-        assert response.status_code == 403
+    assert response.json["app"]["preview"] is True
+    assert response.json["app"]["preview_default"] is True
+    assert (
+        client.get(
+            "/tg/walk/visual/api/current/state", headers={INIT_DATA_HEADER: подписать(who)}
+        ).status_code
+        == 200
+    )
 
 
 def test_hq_button_does_not_enable_automatic_entry(база, monkeypatch):
