@@ -7,7 +7,7 @@
   <p class="muted">{{ t('visit_notes.hint') }}</p>
   {% if failed and not c.may_revise %}
     <label class="field-label" for="unsaved-visit-note">{{ t('visit_notes.unsaved') }}</label>
-    <textarea class="input" id="unsaved-visit-note" rows="4" readonly>{{ request.form.get('text', '') }}</textarea>
+    <textarea class="textarea" id="unsaved-visit-note" rows="4" readonly>{{ request.form.get('text', '') }}</textarea>
   {% endif %}
   {% for note in c.visit_notes %}
     <div class="mt-gap" data-visit-note="{{ note.id }}">
@@ -20,7 +20,7 @@
           <input type="hidden" name="finding_id" value="{{ note.id }}">
           <input type="hidden" name="expected" value="{{ c.visit_note_revisions[note.id] }}">
           <label class="field-label" for="note-{{ note.id }}">{{ t('visit_notes.text') }}</label>
-          <textarea class="input" id="note-{{ note.id }}" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if editing else (note.text or '') }}</textarea>
+          <textarea class="textarea" id="note-{{ note.id }}" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if editing else (note.text or '') }}</textarea>
           <button class="btn btn--primary btn--sm" type="submit">{{ t('visit_notes.save') }}</button>
         </form>
       </details>
@@ -32,7 +32,7 @@
     <summary>{{ t('visit_notes.add') }}</summary>
     <form method="post" action="{{ url('/inspections/' ~ c.head.id ~ '/notes') }}"{% if panel %} data-panel-form{% endif %}>
       <label class="field-label" for="new-visit-note">{{ t('visit_notes.text') }}</label>
-      <textarea class="input" id="new-visit-note" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if failed and not request.form.get('finding_id') else '' }}</textarea>
+      <textarea class="textarea" id="new-visit-note" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if failed and not request.form.get('finding_id') else '' }}</textarea>
       <button class="btn btn--primary btn--sm" type="submit">{{ t('visit_notes.save') }}</button>
     </form>
   </details>
