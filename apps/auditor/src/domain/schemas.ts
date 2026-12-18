@@ -93,7 +93,10 @@ export const runSchema = z.looseObject({
     auditor: z.string().default(""),
   }),
   information: z.record(z.string(), z.string()).optional(),
-  extras: z.array(z.object({id:z.string(),server_n:z.number(),code:z.string(),level:z.string(),zone:z.string(),text:z.string(),photos:z.array(photoSchema)})).optional(),
+  visit_note_draft: z.string().optional(),
+  visit_note_number: z.number().nullable().optional(),
+  visit_note_expected: z.string().nullable().optional(),
+  extras: z.array(z.object({id:z.string(),server_n:z.number(),code:z.string(),level:z.string(),zone:z.string(),text:z.string(),note_revision:z.string().optional(),photos:z.array(photoSchema)})).optional(),
 });
 export type Run = z.infer<typeof runSchema>;
 

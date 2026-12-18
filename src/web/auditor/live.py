@@ -33,6 +33,7 @@ from src.domain.checklist_store import applied
 from src.domain.edition import pin
 from src.domain.engine import run_audit
 from src.domain.errors import DomainError
+from src.domain.inspection_notes import NoteRefused
 from src.domain.run_options import set_auto_accept
 from src.web import walk_access, walk_preview, walk_settings, walk_start, walk_write
 from src.web.texts_walk import WALK_TEXTS
@@ -40,7 +41,7 @@ from src.web.walk_auth import INIT_DATA_HEADER, WalkSettings, full_name_of
 from src.web.walk_write import Identify
 
 from .catalogue import catalogue
-from .state import Refused, payload, photo, save, store, verify
+from .state import Refused, payload, photo, save, save_note, store, verify
 
 
 def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify, bot: Any) -> Any:
@@ -288,6 +289,8 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     return jsonify(photo(ref)), 201
                 if action == "draft":
                     return jsonify(save(who, body, cat))
+                if action == "notes":
+                    return jsonify(save_note(who, body, cat))
                 current = verify(who, body, cat)
                 if action == "legacy-sync":
                     return jsonify(revision=current["revision"], digest=current["actual_digest"])
@@ -301,6 +304,14 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify,
                     )
                 # Completion uses the existing review and delivery component.
                 return Response(status=404)
+        except NoteRefused as error:
+            from src.web.texts_inspection_notes import NOTE_TEXTS
+
+            key = f"visit_notes.error.{error}"
+            entry = NOTE_TEXTS.get(key) or WALK_TEXTS["walk.err.bad_request"]
+            return jsonify(
+                error=str(error), message=(entry.get(lang) or entry["en"]).replace("{max}", "1000")
+            ), (409 if str(error) == "conflict" else 422)
         except technical.TechnicalRefused as error:
             from src.web.texts_technical_errors import TECHNICAL_ERROR_TEXTS
 

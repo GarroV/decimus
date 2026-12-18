@@ -17,7 +17,9 @@ from src.domain import (
     get_state,
 )
 from src.domain.engine import state_file
-from src.domain.state import _read_raw, patch_domain_block
+from src.domain.inspection_notes import revise_run
+from src.domain.inspection_notes import revision as note_revision
+from src.domain.state import _read_raw, _write_atomic, patch_domain_block, state_lock
 from src.web import walk_write
 
 KEY = "auditor_ui"
@@ -127,6 +129,7 @@ def payload(who: int, catalogue: dict[str, Any]) -> dict[str, Any]:
             "level": f.level,
             "zone": f.zone,
             "text": f.text,
+            "note_revision": note_revision(f.text),
             "photos": [photo(ref) for ref in f.photos],
         }
         for f in inspection.findings
@@ -172,6 +175,37 @@ def store(who: int, state: dict[str, Any], revision: int) -> dict[str, Any]:
         {KEY: {"state": clean, "revision": revision, "digest": current_digest}},
     )
     return {"revision": revision, "digest": current_digest}
+
+
+def save_note(who: int, body: dict[str, Any], cat: dict[str, Any]) -> dict[str, Any]:
+    """Called under while_open; the same canonical NOTE/R feeds web and PDF."""
+    current = verify(who, body, cat)
+    path = state_file(who, check_environment())
+    number = body.get("number")
+    if not isinstance(body.get("text"), str) or (
+        number is not None and (not isinstance(number, int) or isinstance(number, bool))
+    ):
+        raise Refused()
+    with state_lock(path):
+        raw = _read_raw(path)
+        if digest(raw) != current["actual_digest"]:
+            raise Refused("walk.err.run_changed", 409)
+        updated = revise_run(
+            raw,
+            body["text"],
+            run_id=current["run_id"],
+            number=number,
+            expected=body.get("expected"),
+        )
+        ui = updated.get("domain", {}).get(KEY, {}).get("state", {})
+        if ui.get("run"):
+            ui["run"]["visit_note_draft"] = ""
+            ui["run"]["visit_note_number"] = None
+            ui["run"]["visit_note_expected"] = None
+        _write_atomic(path, updated)
+    # Return the committed snapshot in this response; a failed second GET must
+    # not leave a saved add-form available for an accidental duplicate.
+    return payload(who, cat)
 
 
 def save(who: int, body: dict[str, Any], catalogue: dict[str, Any]) -> dict[str, Any]:

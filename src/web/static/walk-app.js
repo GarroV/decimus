@@ -196,6 +196,7 @@
       else if (action === "technical" && W.technical) { PARENT.technical = "preview"; W.technical.open(); }
       else if (action === "settings") { PARENT.settings = "preview"; A.go("settings"); }
       else if (action === "extras" && W.sheet) { W.sheet.open({}); }
+      else if (action === "measure" && W.sheet) { W.sheet.open({mode: "measure"}); }
     });
   };
 
