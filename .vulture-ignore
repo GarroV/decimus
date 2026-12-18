@@ -887,3 +887,6 @@ _.walk_preview_only
 # by Flask decorators; src/web/walk.py installs them, Flask invokes the handlers.
 preview_ui
 preview_api
+
+# Flask registers this POST handler in inspection_notes.install and invokes it by route.
+inspection_notes_save
