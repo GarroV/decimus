@@ -1,4 +1,4 @@
-"""Add or revise canonical NOTE/R entries while an inspection awaits acceptance."""
+"""Add or revise canonical NOTE/R entries under the inspection's edit policy."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def save(
 ) -> str:
     """Write the note and audit entry atomically; never change score or violations.
 
-    The same inspection lock as acceptance protects its draft status. An edit
+    The shared inspection lock enforces its existing editing window. An edit
     is restricted to NOTE/R, and a stale form cannot overwrite newer wording.
     Notes have no physical zone; existing notes keep any recorded zone/photos.
     """
