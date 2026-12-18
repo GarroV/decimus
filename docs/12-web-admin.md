@@ -260,6 +260,8 @@ IMF» и периода «Главной», то есть среднее гру�
 `test_db_inspection_notes.py`; приёмка — добавление, reload, правка и отказ после
 подтверждения на отдельном MUSPELHEIM, RU/EN, desktop/mobile.
 
+Ночной выпуск этого пакета: [D817 — запуск и откат](operations/2026-12-18-inspection-comments.md).
+
 ## Где она стоит
 
 **С 26.09.2026** — на VPS, в одном проекте compose `decimus` с ботом, MCP и
