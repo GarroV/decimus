@@ -324,6 +324,7 @@ details[data-quality-metric] > summary:focus-visible { outline:2px solid var(--a
 .qc-card__head a:hover { text-decoration:underline; text-underline-offset:4px; }
 .qc-card .qc-meta { margin-top:-8px; }
 .qc-blocks { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin:0; padding-top:14px; border-top:1px solid var(--line-2); }
+.qc-blocks > div { display:flex; flex-direction:column; justify-content:space-between; }
 .qc-blocks dt { font-size:var(--fs-micro); color:var(--ink-3); line-height:1.3; }
 .qc-blocks dd { margin:4px 0 0; font-size:18px; font-weight:var(--w-semibold); }
 .qc-verdict { font-size:14px; line-height:1.5; color:var(--ink); }
