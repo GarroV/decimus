@@ -23,8 +23,14 @@ QUALITY_CLUSTER_TEXTS: dict[str, dict[str, str]] = {
     "quality.cl.in_sample": {"ru": "{n} в выборке", "en": "{n} in selection"},
     "quality.cl.clusters": {"ru": "Кластеры", "en": "Clusters"},
     "quality.cl.clusters_hint": {
-        "ru": "Итог кластера — среднее по пиццериям, у которых он рассчитан. Доли — от всех пиццерий кластера.",
-        "en": "A cluster score is the mean of pizzerias that have one. Shares are of all pizzerias in the cluster.",
+        "ru": (
+            "Итог кластера — среднее по пиццериям, у которых он рассчитан. Доли — от всех "
+            "пиццерий кластера."
+        ),
+        "en": (
+            "A cluster score is the mean of pizzerias that have one. Shares are of all "
+            "pizzerias in the cluster."
+        ),
     },
     "quality.cl.open": {"ru": "Открыть разбор кластера {name}", "en": "Open cluster {name}"},
     "quality.cl.blocks_vs": {"ru": "Блоки против сети", "en": "Areas against the network"},
@@ -53,12 +59,24 @@ QUALITY_CLUSTER_TEXTS: dict[str, dict[str, str]] = {
     "quality.cl.filter.reset": {"ru": "Сбросить", "en": "Reset"},
     "quality.cl.filter.search": {"ru": "Найти пиццерию", "en": "Find a pizzeria"},
     "quality.cl.foot.formula": {
-        "ru": "Итог = клиентский опыт 50% + стандарты 25% + аудит девелопера 25%, шкала 0–5. Веса предварительные.",
-        "en": "Score = customer experience 50% + standards 25% + developer audit 25%, scale 0–5. Weights are provisional.",
+        "ru": (
+            "Итог = клиентский опыт 50% + стандарты 25% + аудит девелопера 25%, шкала 0–5. "
+            "Веса предварительные."
+        ),
+        "en": (
+            "Score = customer experience 50% + standards 25% + developer audit 25%, scale "
+            "0–5. Weights are provisional."
+        ),
     },
     "quality.cl.foot.zones": {
-        "ru": "Зоны: 4.5 и выше — устойчиво, 4.0–4.49 — внимание, ниже 4.0 — слабо. Ориентиры предварительные.",
-        "en": "Zones: 4.5 and above — stable, 4.0–4.49 — attention, below 4.0 — weak. Thresholds are provisional.",
+        "ru": (
+            "Зоны: 4.5 и выше — устойчиво, 4.0–4.49 — внимание, ниже 4.0 — слабо. Ориентиры "
+            "предварительные."
+        ),
+        "en": (
+            "Zones: 4.5 and above — stable, 4.0–4.49 — attention, below 4.0 — weak. "
+            "Thresholds are provisional."
+        ),
     },
     "quality.cl.foot.mean": {
         "ru": "Итог выборки — среднее по её пиццериям, у которых он рассчитан.",
@@ -111,14 +129,23 @@ QUALITY_CLUSTER_TEXTS: dict[str, dict[str, str]] = {
     },
     "quality.cl.with_total": {"ru": "{n} из {total} с итогом", "en": "{n} of {total} scored"},
     "quality.cl.total.none": {"ru": "итог не рассчитан", "en": "no score yet"},
-    "quality.cl.delta.none": {"ru": "нет сравнения с прошлым периодом", "en": "no previous period to compare"},
+    "quality.cl.delta.none": {
+        "ru": "нет сравнения с прошлым периодом",
+        "en": "no previous period to compare",
+    },
     "quality.cl.delta.month": {"ru": "к {month}", "en": "vs {month}"},
     "quality.cl.delta.period": {"ru": "к прошлому периоду", "en": "vs previous period"},
     "quality.cl.total_is": {"ru": "итог {v}", "en": "score {v}"},
-    "quality.cl.weak": {"ru": "Блок ниже 4.0 — у {n} из {total} пиццерий", "en": "An area below 4.0 — {n} of {total} pizzerias"},
+    "quality.cl.weak": {
+        "ru": "Блок ниже 4.0 — у {n} из {total} пиццерий",
+        "en": "An area below 4.0 — {n} of {total} pizzerias",
+    },
     "quality.cl.weak.none": {"ru": "Ни одного блока ниже 4.0", "en": "No area below 4.0"},
     "quality.cl.weak_units": {"ru": "у {n} есть блок ниже 4.0", "en": "{n} have an area below 4.0"},
-    "quality.cl.verdict.empty": {"ru": "В выборке нет пиццерий.", "en": "No pizzerias in the selection."},
+    "quality.cl.verdict.empty": {
+        "ru": "В выборке нет пиццерий.",
+        "en": "No pizzerias in the selection.",
+    },
     "quality.cl.verdict.no_total": {
         "ru": "Итог не рассчитан ни у одной пиццерии в выборке.",
         "en": "No pizzeria in the selection has a score yet.",
@@ -127,16 +154,31 @@ QUALITY_CLUSTER_TEXTS: dict[str, dict[str, str]] = {
         "ru": "{good} пиццерий устойчивы, {low} — в зоне внимания или ниже.",
         "en": "{good} of pizzerias are stable, {low} are in attention or below.",
     },
-    "quality.cl.verdict.weakest": {"ru": "Слабее всего — {block}: {v}.", "en": "Weakest area — {block}: {v}."},
+    "quality.cl.verdict.weakest": {
+        "ru": "Слабее всего — {block}: {v}.",
+        "en": "Weakest area — {block}: {v}.",
+    },
     "quality.cl.att.lowest": {"ru": "Ниже всех по итогу", "en": "Lowest score"},
-    "quality.cl.att.lowest.none": {"ru": "Итог не рассчитан ни у одной пиццерии", "en": "No pizzeria has a score"},
+    "quality.cl.att.lowest.none": {
+        "ru": "Итог не рассчитан ни у одной пиццерии",
+        "en": "No pizzeria has a score",
+    },
     "quality.cl.att.drops": {"ru": "Сильнее всего упали", "en": "Biggest drops"},
-    "quality.cl.att.drops.none": {"ru": "Падений к прошлому периоду нет", "en": "No drops vs the previous period"},
+    "quality.cl.att.drops.none": {
+        "ru": "Падений к прошлому периоду нет",
+        "en": "No drops vs the previous period",
+    },
     "quality.cl.att.weak": {"ru": "Блок ниже 4.0", "en": "Area below 4.0"},
     "quality.cl.att.weak.none": {"ru": "Таких пиццерий нет", "en": "No such pizzerias"},
     "quality.cl.att.rises": {"ru": "Сильнее всего выросли", "en": "Biggest gains"},
-    "quality.cl.att.rises.none": {"ru": "Роста к прошлому периоду нет", "en": "No gains vs the previous period"},
-    "quality.cl.empty": {"ru": "В вашем охвате нет стран с кластером.", "en": "No countries with a cluster in your scope."},
+    "quality.cl.att.rises.none": {
+        "ru": "Роста к прошлому периоду нет",
+        "en": "No gains vs the previous period",
+    },
+    "quality.cl.empty": {
+        "ru": "В вашем охвате нет стран с кластером.",
+        "en": "No countries with a cluster in your scope.",
+    },
     "quality.cl.in_progress": {
         "ru": "Месяц ещё идёт — цифры обновляются каждый день",
         "en": "The month is still running — figures update daily",

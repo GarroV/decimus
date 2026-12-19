@@ -736,8 +736,12 @@ def render(lang: str) -> str:
     if cluster_view is not None:
         cluster_view["hidden"] = {
             k: v
-            for k, v in {"lang": keep_lang, "variant": "cluster", "cluster": cluster_key,
-                         **period.params()}.items()
+            for k, v in {
+                "lang": keep_lang,
+                "variant": "cluster",
+                "cluster": cluster_key,
+                **period.params(),
+            }.items()
             if v
         }
         cluster_view["reset"] = select(c="", u="")
@@ -889,7 +893,9 @@ def _cluster_map(scope: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
 
 def _delta_label(months: tuple[date, ...], lang: str) -> str:
     if len(months) == 1:
-        return t("quality.cl.delta.month", lang, month=delta_month(shift(months[0], -1).month, lang))
+        return t(
+            "quality.cl.delta.month", lang, month=delta_month(shift(months[0], -1).month, lang)
+        )
     return t("quality.cl.delta.period", lang)
 
 

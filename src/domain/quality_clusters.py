@@ -148,7 +148,9 @@ def lowest(units: Sequence[Unit], audit: bool, n: int = 3) -> list[Unit]:
 
 def movers(units: Sequence[Unit], audit: bool, n: int = 3, *, up: bool) -> list[Unit]:
     """Сильнее всего выросли (`up`) или упали; без изменения не попадают."""
-    moved = [(u, d) for u in units if (d := change(u, audit)) is not None and (d > 0 if up else d < 0)]
+    moved = [
+        (u, d) for u in units if (d := change(u, audit)) is not None and (d > 0 if up else d < 0)
+    ]
     moved.sort(key=lambda p: (-p[1] if up else p[1], p[0].name.casefold()))
     return [u for u, _ in moved[:n]]
 

@@ -75,10 +75,17 @@ def units_of(
 def _zones(s: qc.Summary, lang: str) -> dict[str, Any]:
     """Полоса и легенда зон: «без итога» — одна зона из неполных и пустых."""
     none = s.zones[qc.PARTIAL] + s.zones[qc.NODATA]
-    parts = [(qc.GOOD, s.zones[qc.GOOD]), (qc.WATCH, s.zones[qc.WATCH]), (qc.RISK, s.zones[qc.RISK]), ("none", none)]
+    parts = [
+        (qc.GOOD, s.zones[qc.GOOD]),
+        (qc.WATCH, s.zones[qc.WATCH]),
+        (qc.RISK, s.zones[qc.RISK]),
+        ("none", none),
+    ]
     return {
         "bar": [
-            {"tone": z, "n": n, "width": f"{n * 100 / s.units:.2f}%"} for z, n in parts if n and s.units
+            {"tone": z, "n": n, "width": f"{n * 100 / s.units:.2f}%"}
+            for z, n in parts
+            if n and s.units
         ],
         "legend": [
             {
@@ -114,7 +121,9 @@ def _blocks(s: qc.Summary, network: qc.Summary | None, lang: str) -> list[dict[s
                 "text": num(value, 2),
                 "tone": qc.tone(value) if value is not None else "none",
                 "vs": signed(value - base) if value is not None and base is not None else "",
-                "vs_tone": "up" if value is not None and base is not None and value >= base else "down",
+                "vs_tone": "up"
+                if value is not None and base is not None and value >= base
+                else "down",
                 "at": _scale(value),
                 "base_at": _scale(base),
             }
@@ -136,7 +145,12 @@ def _verdict(s: qc.Summary, lang: str) -> str:
     present = [(k, v) for k, v in s.blocks.items() if v is not None]
     weak = min(present, key=lambda p: p[1]) if present else None
     tail = (
-        t("quality.cl.verdict.weakest", lang, block=t(f"quality.cl.block.{weak[0]}", lang), v=num(weak[1], 2))
+        t(
+            "quality.cl.verdict.weakest",
+            lang,
+            block=t(f"quality.cl.block.{weak[0]}", lang),
+            v=num(weak[1], 2),
+        )
         if weak
         else ""
     )
@@ -193,19 +207,39 @@ def _country_chip(
     s = qc.summarize(units_of((code,), now, before), audit)
     base = {"title": title(code), "href": link(code)}
     if s.total is not None:
-        return {**base, "text": num(s.total, 2), "tone": qc.tone(s.total), "strong": True,
-                "rank": (0, -s.total)}
+        return {
+            **base,
+            "text": num(s.total, 2),
+            "tone": qc.tone(s.total),
+            "strong": True,
+            "rank": (0, -s.total),
+        }
     present = [(k, v) for k, v in s.blocks.items() if v is not None]
     if present:
         key, value = min(present, key=lambda p: p[1])
         if value < qc.LOW:
             label = t(f"quality.cl.short.{key}", lang)
-            return {**base, "text": f"{label} {num(value, 2)}", "tone": qc.RISK, "strong": True,
-                    "rank": (1, value)}
-        return {**base, "text": t("quality.cl.no_total", lang), "tone": "none", "strong": False,
-                "rank": (2, Decimal(0))}
-    return {**base, "text": t("quality.cl.no_data", lang), "tone": "none", "strong": False,
-            "rank": (3, Decimal(0))}
+            return {
+                **base,
+                "text": f"{label} {num(value, 2)}",
+                "tone": qc.RISK,
+                "strong": True,
+                "rank": (1, value),
+            }
+        return {
+            **base,
+            "text": t("quality.cl.no_total", lang),
+            "tone": "none",
+            "strong": False,
+            "rank": (2, Decimal(0)),
+        }
+    return {
+        **base,
+        "text": t("quality.cl.no_data", lang),
+        "tone": "none",
+        "strong": False,
+        "rank": (3, Decimal(0)),
+    }
 
 
 def subtitle(codes: Sequence[str], units: int, title: Callable[[str], str], lang: str) -> str:
@@ -245,7 +279,9 @@ def overview(
                 "key": key,
                 "title": t(f"ratings.cluster.{key}", lang),
                 "href": cluster_link(key),
-                "sub": subtitle(sorted(codes, key=lambda c: title(c).casefold()), s.units, title, lang),
+                "sub": subtitle(
+                    sorted(codes, key=lambda c: title(c).casefold()), s.units, title, lang
+                ),
                 **_summary_view(s, lang, delta_label),
                 "blocks": _blocks(s, None, lang),
                 "countries": chips if len(codes) > 1 else [],
@@ -280,8 +316,12 @@ def _unit_row(
 
 
 def _attention(
-    units: Sequence[qc.Unit], audit: bool, title: Callable[[str], str], unit_link: Link,
-    lang: str, many_countries: bool,
+    units: Sequence[qc.Unit],
+    audit: bool,
+    title: Callable[[str], str],
+    unit_link: Link,
+    lang: str,
+    many_countries: bool,
 ) -> list[dict[str, Any]]:
     """Четыре колонки «Что требует внимания»: низкий итог, падение, слабый блок, рост."""
 
@@ -308,7 +348,10 @@ def _attention(
         {
             "title": t("quality.cl.att.drops", lang),
             "empty": t("quality.cl.att.drops.none", lang),
-            "rows": [row(u, signed(qc.change(u, audit)), "down", total_note(u)) for u in qc.movers(units, audit, up=False)],
+            "rows": [
+                row(u, signed(qc.change(u, audit)), "down", total_note(u))
+                for u in qc.movers(units, audit, up=False)
+            ],
         },
         {
             "title": t("quality.cl.att.weak", lang),
@@ -321,7 +364,10 @@ def _attention(
         {
             "title": t("quality.cl.att.rises", lang),
             "empty": t("quality.cl.att.rises.none", lang),
-            "rows": [row(u, signed(qc.change(u, audit)), "up", total_note(u)) for u in qc.movers(units, audit, up=True)],
+            "rows": [
+                row(u, signed(qc.change(u, audit)), "up", total_note(u))
+                for u in qc.movers(units, audit, up=True)
+            ],
         },
     ]
 
@@ -346,30 +392,37 @@ def detail(
     s = qc.summarize(units, audit)
     network = qc.summarize(units_of(tuple(now), now, before), audit)
     ordered_codes = sorted(chosen, key=lambda c: title(c).casefold())
-    countries = []
+    countries: list[tuple[Decimal | None, dict[str, Any]]] = []
     for code in ordered_codes:
         cs = qc.summarize(units_of((code,), now, before, picked_units), audit)
         if not cs.units:
             continue
         countries.append(
-            {
-                "code": code,
-                "title": title(code),
-                "href": country_link(code),
-                "total": num(cs.total, 2),
-                "total_tone": qc.tone(cs.total) if cs.total is not None else "none",
-                "sort": cs.total,
-                "delta": signed(cs.delta) or DASH,
-                "delta_tone": "" if cs.delta is None or cs.delta == 0 else "down" if cs.delta < 0 else "up",
-                "blocks": [
-                    {"text": num(v, 2), "tone": qc.tone(v) if v is not None else "none"}
-                    for v in cs.blocks.values()
-                ],
-                "zones": _zones(cs, lang),
-                "coverage": t("quality.cl.with_total", lang, n=cs.with_total, total=cs.units),
-            }
+            (
+                cs.total,
+                {
+                    "code": code,
+                    "title": title(code),
+                    "href": country_link(code),
+                    "total": num(cs.total, 2),
+                    "total_tone": qc.tone(cs.total) if cs.total is not None else "none",
+                    "delta": signed(cs.delta) or DASH,
+                    "delta_tone": ""
+                    if cs.delta is None or cs.delta == 0
+                    else "down"
+                    if cs.delta < 0
+                    else "up",
+                    "blocks": [
+                        {"text": num(v, 2), "tone": qc.tone(v) if v is not None else "none"}
+                        for v in cs.blocks.values()
+                    ],
+                    "zones": _zones(cs, lang),
+                    "coverage": t("quality.cl.with_total", lang, n=cs.with_total, total=cs.units),
+                },
+            )
         )
-    countries.sort(key=lambda c: (c["sort"] is None, -(c["sort"] or 0), c["title"]))
+    # С итогом — от высокого к низкому, без итога — в конце по названию.
+    countries.sort(key=lambda p: (p[0] is None, -(p[0] or 0), p[1]["title"]))
     pool = units_of(chosen, now, before)
     return {
         "key": key,
@@ -380,8 +433,10 @@ def detail(
         **_summary_view(s, lang, delta_label),
         "blocks": _blocks(s, network, lang),
         "attention": _attention(units, audit, title, unit_link, lang, len(chosen) > 1),
-        "countries": countries if len(chosen) > 1 else [],
-        "units_rows": [_unit_row(u, audit, title, unit_link, lang) for u in qc.ordered(units, audit)],
+        "countries": [c for _, c in countries] if len(chosen) > 1 else [],
+        "units_rows": [
+            _unit_row(u, audit, title, unit_link, lang) for u in qc.ordered(units, audit)
+        ],
         "block_titles": [t(f"quality.cl.title.{k}", lang) for k in qc.keys(audit)],
         "filter_countries": [
             {"code": c, "title": title(c), "on": c in picked_countries}

@@ -45,7 +45,12 @@ def test_empty_selection_is_empty_not_zero():
 
 
 def test_order_puts_missing_totals_last_partial_before_nodata():
-    units = [unit("nodata"), unit("partial", None, D("4.9"), D("3.0")), unit("hi", D("4.9")), unit("lo", D("3.8"))]
+    units = [
+        unit("nodata"),
+        unit("partial", None, D("4.9"), D("3.0")),
+        unit("hi", D("4.9")),
+        unit("lo", D("3.8")),
+    ]
     assert [u.id for u in qc.ordered(units, True)] == ["lo", "hi", "partial", "nodata"]
 
 
