@@ -10,6 +10,7 @@
 #}
 {% from "inspections/_card_parts.html" import loss_zone_list, level_chips with context %}
 {% from "inspections/_repairs.html" import repair_controls with context %}
+{% from "inspections/_visit_notes.html" import visit_notes with context %}
 
 {#
   Правка прямо в записях на вычитке (D535). Отдельного режима «Исправить» нет:
@@ -268,7 +269,10 @@
   {% set info = c.info %}
   {% set info_titles_found = c.info_titles_found %}
   {% set violations = detail.findings|rejectattr('level', 'in', ('D0', 'R'))|list %}
-  {% set information = detail.findings|selectattr('level', 'in', ('D0', 'R'))|list %}
+  {% set information = [] %}
+  {% for finding in detail.findings if finding.level in ('D0', 'R') and finding not in c.visit_notes %}
+    {% set _ = information.append(finding) %}
+  {% endfor %}
   {% set recommendations = [] %}
   {% for finding in detail.findings if finding.comment and finding.comment.strip() %}
     {% set _ = recommendations.append(finding) %}
@@ -280,6 +284,7 @@
   {% set may_retract = c.may_retract %}
   {% set checklist_name = c.checklist_name %}
   {% set build_since = c.build_since %}
+  {{ visit_notes(c, panel) }}
   {# ── Потери по зонам ───────────────────────────────────────────────────
      Только зоны с потерей, от большей к меньшей, полосой с числом рядом (D190,
      D401): строки с нулями растягивали блок ни о чём. Числа — записанные, ни

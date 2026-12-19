@@ -1,0 +1,43 @@
+{% macro visit_notes(c, panel=False) %}
+{% set failed = c.failure and request.endpoint == 'inspection_notes_save' %}
+{% if c.visit_notes or c.may_revise or failed %}
+<section class="ov-card ov-card--wide" id="inspection-notes" data-visit-notes>
+  <div class="ov-card__head"><div class="ov-card__title">{{ t('visit_notes.title') }}</div></div>
+  <div class="card__body">
+  <p class="muted">{{ t('visit_notes.hint') }}</p>
+  {% if failed and not c.may_revise %}
+    <label class="field-label" for="unsaved-visit-note">{{ t('visit_notes.unsaved') }}</label>
+    <textarea class="textarea" id="unsaved-visit-note" rows="4" readonly>{{ request.form.get('text', '') }}</textarea>
+  {% endif %}
+  {% for note in c.visit_notes %}
+    <div class="mt-gap" data-visit-note="{{ note.id }}">
+      <div class="info-field__answer" lang="{{ note.lang }}">{{ note.text or '' }}</div>
+      {% if c.may_revise %}
+      {% set editing = failed and request.form.get('finding_id') == note.id %}
+      <details{% if editing %} open{% endif %}>
+        <summary>{{ t('visit_notes.edit') }}</summary>
+        <form method="post" action="{{ url('/inspections/' ~ c.head.id ~ '/notes') }}"{% if panel %} data-panel-form{% endif %}>
+          <input type="hidden" name="finding_id" value="{{ note.id }}">
+          <input type="hidden" name="expected" value="{{ c.visit_note_revisions[note.id] }}">
+          <label class="field-label" for="note-{{ note.id }}">{{ t('visit_notes.text') }}</label>
+          <textarea class="textarea" id="note-{{ note.id }}" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if editing else (note.text or '') }}</textarea>
+          <button class="btn btn--primary btn--sm" type="submit">{{ t('visit_notes.save') }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if c.may_revise %}
+  <details class="mt-gap"{% if not c.visit_notes or (failed and not request.form.get('finding_id')) %} open{% endif %}>
+    <summary>{{ t('visit_notes.add') }}</summary>
+    <form method="post" action="{{ url('/inspections/' ~ c.head.id ~ '/notes') }}"{% if panel %} data-panel-form{% endif %}>
+      <label class="field-label" for="new-visit-note">{{ t('visit_notes.text') }}</label>
+      <textarea class="textarea" id="new-visit-note" name="text" rows="4" maxlength="{{ c.visit_note_max_length }}" required>{{ request.form.get('text', '') if failed and not request.form.get('finding_id') else '' }}</textarea>
+      <button class="btn btn--primary btn--sm" type="submit">{{ t('visit_notes.save') }}</button>
+    </form>
+  </details>
+  {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endmacro %}
