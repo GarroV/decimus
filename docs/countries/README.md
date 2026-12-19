@@ -39,7 +39,7 @@ Dodo IS, у входа не хватает прав, поменялся хост
 ```markdown
 # <Название по-русски> (<КОД>)
 
-> <English name>. Кластер рейтингов: `<CEE|TR|CAUCASUS|OTHER>`. Что за файл — [README](README.md).
+> <English name>. Кластер рейтингов: `<MENA|TR|BY|CEE|NEW|CAUCASUS|OTHER>`. Что за файл — [README](README.md).
 
 ## Dodo IS
 - Контур: международный (`dodois.com`) или СНГ (`dodois.io`).

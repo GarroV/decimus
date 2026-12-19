@@ -1,0 +1,125 @@
+{#- Разбор кластера (D817): итог выборки, блоки против сети, зоны, «Что требует внимания»,
+    страны (ведут в разбор страны) и пиццерии (ведут в профиль). Фильтр стран и пиццерий —
+    в строке фильтров над экраном (`index.html`). -#}
+{% from 'quality/_cluster_parts.html' import status, zonebar, legend, hero with context %}
+{% set v = cluster_view %}
+<div class="qc">
+  <header class="qc-head">
+    <p class="qc-kicker"><a href="{{ v.back }}">← {{ t('quality.cl.back') }}</a></p>
+    <h2 class="qc-head__title">{{ v.title }}</h2>
+    <p class="qc-head__note">{{ v.sub }} · {{ period_title }}</p>
+  </header>
+
+  <section class="qc-summary">
+    <div class="qc-summary__total">
+      <div class="qc-label"><span>{{ t('quality.cl.cluster_total') }}</span>{{ status(v.status) }}</div>
+      {{ hero(v, '') }}
+      <p class="qc-meta">{{ v.coverage }}</p>
+      <p class="qc-verdict">{{ v.verdict }}</p>
+    </div>
+
+    <div class="qc-summary__blocks">
+      <div class="qc-label"><span>{{ t('quality.cl.blocks_vs') }}</span><span>{{ t('quality.cl.scale') }}</span></div>
+      {% for b in v.blocks %}
+        <div class="qc-track-row">
+          <div class="qc-track-row__head">
+            <span>{{ b.title }} <small>{{ b.weight }}</small></span>
+            <span><b class="qc-tone-text--{{ b.tone }}">{{ b.text }}</b>{% if b.vs %} <small class="qc-delta--{{ b.vs_tone }}">{{ b.vs }} {{ t('quality.cl.vs_network') }}</small>{% elif b.text == '—' %} <small>{{ t('quality.cl.no_values') }}</small>{% endif %}</span>
+          </div>
+          <div class="qc-track" aria-hidden="true">
+            {% if b.base_at %}<i class="qc-track__base" style="left: {{ b.base_at }}"></i>{% endif %}
+            {% if b.at %}<i class="qc-track__dot qc-fill--{{ b.tone }}" style="left: {{ b.at }}"></i>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="qc-summary__zones">
+      <div class="qc-label"><span>{{ t('quality.cl.zones') }}</span><span>{{ t('quality.cl.in_sample', n=v.units) }}</span></div>
+      {{ zonebar(v.zones, t('quality.cl.zones')) }}
+      <ul class="qc-tiles">
+        {% for l in v.zones.legend %}<li><span><i class="qc-mark qc-fill--{{ l.tone }}" aria-hidden="true"></i>{{ l.title }}</span><b>{{ l.n }}</b> <small>{{ l.share }}</small></li>{% endfor %}
+      </ul>
+      <p class="qc-weak{{ ' qc-weak--alert' if v.weak.alert else '' }}">{{ v.weak.text }}</p>
+    </div>
+  </section>
+
+  <section class="qc-block">
+    <h2 class="qc-block__title">{{ t('quality.cl.attention') }}</h2>
+    <div class="qc-attention">
+      {% for col in v.attention %}
+        <div class="qc-attention__col">
+          <h3>{{ col.title }}</h3>
+          {% if not col.rows %}<p class="qc-meta">{{ col.empty }}</p>{% endif %}
+          <ul>
+            {% for r in col.rows %}
+              <li>
+                <span>{% if r.href %}<a href="{{ r.href }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}{% if r.note %}<small>{{ r.note }}</small>{% endif %}</span>
+                <b class="{{ 'qc-delta--' ~ r.tone if r.tone in ['up', 'down'] else 'qc-tone-text--' ~ r.tone }}">{{ r.value }}</b>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if v.countries %}
+  <section class="qc-block">
+    <h2 class="qc-block__title">{{ t('quality.cl.countries') }}</h2>
+    <div class="qa-scroll"><table class="qc-table">
+      <thead><tr>
+        <th scope="col">{{ t('quality.cl.col.country') }}</th>
+        <th scope="col" class="qa-num">{{ t('quality.cl.col.total') }}</th>
+        <th scope="col" class="qa-num">{{ t('quality.cl.col.delta') }}</th>
+        {% for title in v.block_titles %}<th scope="col" class="qa-num">{{ title }}</th>{% endfor %}
+        <th scope="col">{{ t('quality.cl.col.zones') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for c in v.countries %}
+        <tr>
+          <th scope="row"><a href="{{ c.href }}">{{ c.title }}</a></th>
+          <td class="qa-num"><b class="qc-tone-text--{{ c.total_tone }}">{{ c.total }}</b></td>
+          <td class="qa-num qc-delta--{{ c.delta_tone }}">{{ c.delta }}</td>
+          {% for b in c.blocks %}<td class="qa-num qc-tone-text--{{ b.tone }}">{{ b.text }}</td>{% endfor %}
+          <td class="qc-table__zones">{{ zonebar(c.zones, c.title) }}<small>{{ c.coverage }}</small></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  <section class="qc-block">
+    <h2 class="qc-block__title">{{ t('quality.cl.units') }}</h2>
+    <p class="qc-meta">{{ t('quality.cl.units_hint') }}</p>
+    <div class="qa-scroll"><table class="qc-table">
+      <thead><tr>
+        <th scope="col">{{ t('quality.cl.col.unit') }}</th>
+        {% if v.multi_country %}<th scope="col">{{ t('quality.cl.col.country') }}</th>{% endif %}
+        <th scope="col" class="qa-num">{{ t('quality.cl.col.total') }}</th>
+        <th scope="col" class="qa-num">{{ t('quality.cl.col.delta') }}</th>
+        {% for title in v.block_titles %}<th scope="col" class="qa-num">{{ title }}</th>{% endfor %}
+        <th scope="col">{{ t('quality.cl.col.zone') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for u in v.units_rows %}
+        <tr>
+          <th scope="row">{% if u.href %}<a href="{{ u.href }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</th>
+          {% if v.multi_country %}<td class="qc-dim">{{ u.country }}</td>{% endif %}
+          <td class="qa-num"><b class="qc-tone-text--{{ u.total_tone }}">{{ u.total }}</b></td>
+          <td class="qa-num qc-delta--{{ u.delta_tone }}">{{ u.delta }}</td>
+          {% for b in u.blocks %}<td class="qa-num qc-tone-text--{{ b.tone }}">{{ b.text }}</td>{% endfor %}
+          <td><span class="qc-status qc-tone--{{ 'none' if u.zone in ['partial', 'nodata'] else u.zone }}"><i class="qc-mark" aria-hidden="true"></i>{{ u.zone_title }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <footer class="qc-foot">
+    <p>{{ t('quality.cl.foot.formula') }}</p>
+    <p>{{ t('quality.cl.foot.mean') }}</p>
+    <p>{{ t('quality.cl.foot.delta') }}</p>
+  </footer>
+</div>

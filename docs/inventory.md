@@ -745,6 +745,7 @@
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
+| `0154_ratings_clusters_six.sql` | — |
 <!-- map:end -->
 
 ## Makefile

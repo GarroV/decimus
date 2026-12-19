@@ -24,12 +24,17 @@ def test_variant_keeps_scope_period_and_detail_access(ук: FlaskClient, variant
     assert "All indicators and sources" in html
     assert "Customer experience" in html and "Developer audit" in html
     assert f'name="variant" value="{variant}"' in html
-    assert "country=PL" in html and "variant=map" in html
+    assert "country=PL" in html and "variant=clusters" in html
     # Чужая страна не появляется в новом сравнении и карте.
     assert "Russia" not in html
     # Сравнение ведёт в разбор страны; исходные метрики и формула живут в разборе.
     visible = html.split('id="quality-details"', 1)[0]
-    if variant in {"overview", "metrics"}:
+    if variant == "clusters":
+        # Главная кластеров (D817): итог сети, карточка кластера и вход в разбор страны.
+        assert "Network score, out of 5" in visible
+        assert "variant=cluster&amp;cluster=" in visible
+        assert "variant=overview" in visible
+    elif variant in {"overview", "metrics"}:
         assert 'class="qa-method-visible"' in visible
         assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
         assert "Pizzeria total =" in visible

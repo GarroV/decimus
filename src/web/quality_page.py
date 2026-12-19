@@ -37,10 +37,12 @@ from src.domain import quality as q
 from src.ratings import quality_data
 from src.ratings.countries import country_names
 from src.ratings.quality_data import CountryHealth
+from src.ratings.report import CLUSTERS
 
 from . import (
     auth,
     guard,
+    quality_clusters,
     quality_history,
     quality_inputs,
     quality_visuals,
@@ -55,6 +57,7 @@ from .geo_names import country_title as geo_title
 from .quality_cells import COLUMNS, DASH, cells, group_starts, money, num, pct, shown
 from .sections import section
 from .texts import t
+from .texts_quality_clusters import delta_month
 
 log = logging.getLogger(__name__)
 
@@ -573,8 +576,17 @@ def render(lang: str) -> str:
     desc = request.args.get("dir") == "desc"
     base = section("quality").path
     keep_lang = request.args.get("lang", "")
-    variant = request.args.get("variant", "overview" if code else "compare")
-    variant = variant if variant in quality_visuals.VARIANTS else "overview"
+    variant = request.args.get("variant", "overview" if code else "clusters")
+    # Прежняя «Сводка блоков» (`map`) заменена главной страницей кластеров (D817).
+    variant = "clusters" if variant == "map" else variant
+    variant = variant if variant in quality_visuals.ACCEPTED else "overview"
+    cluster_key = (request.args.get("cluster") or "").strip().upper()[:12]
+    # Форма фильтра шлёт `c=PL&c=RS`, ссылки экрана — `c=PL,RS`; принимаются оба вида.
+    picked_codes = _listed(",".join(request.args.getlist("c")), 2)
+    picked_units = frozenset(_listed(",".join(request.args.getlist("u")), 64))
+    if variant in quality_visuals.CLUSTER_VIEWS:
+        # Кластеры читают весь охват: страна выбирается внутри разбора кластера.
+        code = None
     #: Контроль проверок decimus не видит (D420, `inspection.read`): без права ни чтения
     #: проверок, ни столбца «Проверка».
     show_audit = guard.may("inspection.read")
@@ -587,9 +599,14 @@ def render(lang: str) -> str:
             "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
+            "cluster": cluster_key,
+            "c": ",".join(picked_codes),
+            "u": ",".join(sorted(picked_units)),
             **period.params(),
             **changes,
         }
+        if params["variant"] != "cluster":
+            params.update(cluster="", c="", u="")
         return url_for("quality", **{k: v for k, v in params.items() if v})
 
     def link(country: str | None) -> str:
@@ -668,6 +685,19 @@ def render(lang: str) -> str:
         *(column(c.key, c.group, f) for c, f in zip(visible, firsts, strict=True)),
     )
     in_progress = months[-1] >= today.replace(day=1)
+    clusters_view, cluster_view = _cluster_views(
+        variant,
+        cluster_key,
+        picked_codes,
+        picked_units,
+        scope,
+        now,
+        before,
+        months,
+        lang,
+        show_audit,
+        select,
+    )
     view: dict[str, Any] | None = None
     view_source = now[code].rating_source if code else ""
     network: list[dict[str, Any]] = []
@@ -697,9 +727,20 @@ def render(lang: str) -> str:
             "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
+            "cluster": cluster_key if variant == "cluster" else "",
+            "c": ",".join(picked_codes) if variant == "cluster" else "",
+            "u": ",".join(sorted(picked_units)) if variant == "cluster" else "",
         }.items()
         if v
     }
+    if cluster_view is not None:
+        cluster_view["hidden"] = {
+            k: v
+            for k, v in {"lang": keep_lang, "variant": "cluster", "cluster": cluster_key,
+                         **period.params()}.items()
+            if v
+        }
+        cluster_view["reset"] = select(c="", u="")
     span = span_title(months, lang)
     manual_rows = None
     if code and len(months) == 1 and guard.may("ratings.manage"):
@@ -737,17 +778,25 @@ def render(lang: str) -> str:
         failed=False,
         variant=variant,
         variants=[
-            {"key": v, "href": select(variant=v), "title": t(f"quality.visual.variant.{v}", lang)}
+            {
+                "key": v,
+                "href": select(variant=v),
+                "title": t(f"quality.visual.variant.{v}", lang),
+                "on": v == variant or (v == "clusters" and variant == "cluster"),
+            }
             for v in quality_visuals.VARIANTS
         ],
+        clusters_view=clusters_view,
+        cluster_view=cluster_view,
+        in_progress=in_progress,
         visual=visual,
         comparison_columns=comparison_columns,
         local_views=(
-            quality_visuals.VARIANTS
+            quality_visuals.COUNTRY_VIEWS
             if code and set(data_scope) == set(scope)
             else ("overview", "metrics")
             if code
-            else ("compare", "map")
+            else ("compare",)
         ),
         local_view_base=select(variant=variant),
         compare_href=select(country="", variant="compare"),
@@ -810,6 +859,97 @@ def render(lang: str) -> str:
         ),
         section_path=base,
     )
+
+
+def _listed(raw: str, size: int) -> tuple[str, ...]:
+    """Коды через запятую из адреса (`c=PL,RS`), без пустых и повторов, ограниченной длины."""
+    seen: dict[str, None] = {}
+    for part in raw.split(",")[:500]:
+        value = part.strip()[:size]
+        if value:
+            seen[value.upper() if size == 2 else value] = None
+    return tuple(seen)
+
+
+def _cluster_map(scope: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
+    """Непустые кластеры охвата в порядке справочника (`report.CLUSTERS`)."""
+    rows = read.countries()
+    shown = set(scope)
+    found: dict[str, tuple[str, ...]] = {}
+    for key in CLUSTERS:
+        members = tuple(r.code for r in rows if r.cluster == key and r.code in shown)
+        if members:
+            found[key] = members
+    return found
+
+
+def _delta_label(months: tuple[date, ...], lang: str) -> str:
+    if len(months) == 1:
+        return t("quality.cl.delta.month", lang, month=delta_month(shift(months[0], -1).month, lang))
+    return t("quality.cl.delta.period", lang)
+
+
+def _cluster_views(
+    variant: str,
+    key: str,
+    picked_codes: tuple[str, ...],
+    picked_units: frozenset[str],
+    scope: tuple[str, ...],
+    now: Mapping[str, CountryHealth],
+    before: Mapping[str, CountryHealth],
+    months: tuple[date, ...],
+    lang: str,
+    audit: bool,
+    select: Callable[..., str],
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Главная «Кластеры» или разбор кластера (D817); остальные вкладки — `None, None`."""
+    if variant not in quality_visuals.CLUSTER_VIEWS:
+        return None, None
+    clusters = _cluster_map(scope)
+    label = _delta_label(months, lang)
+
+    def title(c: str) -> str:
+        return country_title(c, lang)
+
+    def cluster_link(k: str) -> str:
+        return select(variant="cluster", cluster=k, c="", u="", country="")
+
+    def country_link(c: str) -> str:
+        return select(variant="overview", country=c)
+
+    if variant == "clusters":
+        view = quality_clusters.overview(
+            clusters, now, before, lang, audit, title, cluster_link, country_link, label
+        )
+        view["switch"] = [
+            {"href": cluster_link(k), "title": t(f"ratings.cluster.{k}", lang), "on": False}
+            for k in clusters
+        ]
+        return view, None
+    if key not in clusters:
+        abort(404)
+    targets = unit_links.by_code()
+    codes = clusters[key]
+    view = quality_clusters.detail(
+        key,
+        codes,
+        tuple(c for c in picked_codes if c in codes),
+        picked_units,
+        now,
+        before,
+        lang,
+        audit,
+        title,
+        country_link,
+        lambda unit_id: unit_links.unit_href(targets.get(unit_id), lang=lang),
+        label,
+    )
+    view["switch"] = [
+        {"href": cluster_link(k), "title": t(f"ratings.cluster.{k}", lang), "on": k == key}
+        for k in clusters
+    ]
+    view["back"] = select(variant="clusters", cluster="", c="", u="")
+    return None, view
 
 
 def install(app: Flask, conf: Settings) -> None:
