@@ -873,7 +873,11 @@ def _listed(raw: str, size: int) -> tuple[str, ...]:
 
 def _cluster_map(scope: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
     """Непустые кластеры охвата в порядке справочника (`report.CLUSTERS`)."""
-    rows = read.countries()
+    try:
+        rows = read.countries()
+    except (DbError, RatingsError):
+        log.exception("Качество: справочник кластеров не прочитался")
+        return {}
     shown = set(scope)
     found: dict[str, tuple[str, ...]] = {}
     for key in CLUSTERS:
