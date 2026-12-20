@@ -530,6 +530,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0151_technical_photos.sql": (
         "sql1:4a64ba56c4de790820de345033ac50fe39135de2b87a1bf7a7e6b5338885457a"
     ),
+    "0154_ratings_clusters_six.sql": (
+        "sql1:f723b7ed9aa3065d394472651ed3725bf1a4faa749ffc7e5d1f1fa7dc5395e17"
+    ),
 }
 
 
