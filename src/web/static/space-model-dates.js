@@ -11,6 +11,11 @@
       var date = new Date(node.dateTime);
       if (!Number.isNaN(date.getTime())) node.textContent = formatter.format(date);
     });
+    var currency = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
+    document.querySelectorAll("[data-model-currency]").forEach(function (node) {
+      var value = Number(node.dataset.modelCurrency);
+      if (Number.isFinite(value)) node.textContent = currency.format(value);
+    });
   }
   formatDates();
   new MutationObserver(function (records) {

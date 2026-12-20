@@ -22,8 +22,8 @@
         <td><a href="{{ link(space_code=row.tenant) }}#space-model-key">{{ row.tenant }}</a></td>
         <td>{{ t('space_key.probe.' ~ row.key_state) if row.own else t('space_key.none') }}</td>
         <td>{{ t('space_key.expired', date=row.policy.hq_until) if row.policy.expired else (t('space_key.pilot_until', date=row.policy.hq_until) if row.policy.active_hq and row.policy.hq_until else (t('space_key.hq') if row.policy.active_hq else t('space_key.pilot_off'))) }}{% if row.policy.ending_soon %}<br>{{ t('space_key.ending', date=row.policy.hq_until) }}{% endif %}</td>
-        <td>{{ '$%.2f'|format(row.cost) if row.cost is not none else '—' }} · {{ t('space_key.cost_estimate') }}</td>
-        <td>{{ '$%.2f'|format(row.cap) if row.policy.active_hq and not row.own and row.cap is not none else '—' }}</td>
+        <td>{% if row.cost is not none %}<span data-model-currency="{{ row.cost }}">{{ row.cost }} USD</span>{% else %}—{% endif %} · {{ t('space_key.cost_estimate') }}</td>
+        <td>{% if row.policy.active_hq and not row.own and row.cap is not none %}<span data-model-currency="{{ row.cap }}">{{ row.cap }} USD</span>{% else %}—{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
   </details>

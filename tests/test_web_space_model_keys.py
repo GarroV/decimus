@@ -201,3 +201,17 @@ def test_enrolled_admin_returns_to_own_space_after_second_step(screen, monkeypat
     assert "/settings/security?next=" in response.location
     assert "space_code%3DRS" in response.location
     assert calls == []
+
+
+def test_public_demo_never_checks_or_saves_provider_credentials(screen, monkeypatch):
+    _, calls = screen
+    подменить_двери(monkeypatch, tenant="RS", role="admin")
+    client = собрать(tenant="HQ", demo=True).test_client()
+    войти(client)
+    response = client.post(
+        "/users/spaces/model-key/save",
+        data={"code": "RS", "provider": "openai", "secret_api_key": "synthetic-demo-key"},
+        headers={"Origin": СВОЙ},
+    )
+    assert response.status_code == 403
+    assert calls == []

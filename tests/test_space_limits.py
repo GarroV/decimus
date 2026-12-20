@@ -171,7 +171,9 @@ def test_сбой_базы_останавливает_вызов_и_уходит
     def broken(_tenant: str) -> Spend:
         raise DbError("нет базы")
 
-    with caplog.at_level("WARNING"), pytest.raises(ModelLimitReached):
+    from src.recognize.errors import SpaceModelUnavailable
+
+    with caplog.at_level("WARNING"), pytest.raises(SpaceModelUnavailable):
         ensure_within_cap("GE", read=broken)
     assert "потолок расхода модели не сверен" in caplog.text
 

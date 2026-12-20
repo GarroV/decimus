@@ -44,7 +44,7 @@ from src.domain.space_limits import (
 from src.domain.tenants import canonical_tenant
 
 from .config import model_tenant
-from .errors import ModelLimitReached
+from .errors import ModelLimitReached, SpaceModelUnavailable
 from .pricing import Price, estimate_cost
 
 logger = logging.getLogger(__name__)
@@ -160,7 +160,10 @@ def _cached(
         fresh = read(tenant)
     except (DbError, AccessError, psycopg.Error, OSError) as exc:
         logger.warning("потолок расхода модели не сверен (%s): отказ", type(exc).__name__)
-        raise ModelLimitReached from None
+        raise SpaceModelUnavailable(
+            "Не удалось проверить расход модели; повторите позже или продолжите вручную. / "
+            "Model spending could not be checked; retry later or continue manually."
+        ) from None
     with _lock:
         _cache[tenant] = (now, fresh)
     return fresh
