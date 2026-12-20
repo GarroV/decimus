@@ -35,6 +35,7 @@ UNITS = "units"
 CHECKLIST = "checklist"
 INSPECTION = "inspection"
 CLAUDE = "claude"
+MODEL_KEY = "model_key"
 
 DONE = "done"
 TODO = "todo"
@@ -54,6 +55,7 @@ class SpaceFacts:
     countries: bool | None
     units: bool | None
     checklist: bool | None
+    model_key: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +122,8 @@ def steps_for(role: str, tenant: str, facts: Facts, *, bot_available: bool) -> t
     steps.extend(space_rows(facts.space))
     if conducts:
         steps.append(_ours(facts.first_inspection, INSPECTION))
+    if role_may(role, tenant, "space.model_key.manage"):
+        steps.append(_ours(facts.space.model_key, MODEL_KEY))
     steps.append(_ours(facts.claude_connected, CLAUDE, required=False))
     return tuple(step for step in steps if step.state != UNKNOWN)
 

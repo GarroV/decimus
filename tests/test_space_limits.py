@@ -135,7 +135,10 @@ def test_без_потолка_и_у_ук_расход_не_проверяетс
     seen: list[str] = []
     ensure_within_cap("GE", read=_read("100000", None, seen))
     ensure_within_cap("HQ", read=_read("100000", "1", seen))
-    ensure_within_cap(None, read=_read("100000", "1", seen))  # дверь не назвала пространство
+    from src.recognize.errors import ModelScopeMissing
+
+    with pytest.raises(ModelScopeMissing):
+        ensure_within_cap(None, read=_read("100000", "1", seen))
     assert seen == ["GE"]
 
 
@@ -160,7 +163,7 @@ def test_сумма_и_лимиты_кэшируются_на_секунды_п�
     assert seen == ["GE", "GE"]
 
 
-def test_сбой_базы_вызов_не_останавливает_и_уходит_в_журнал(
+def test_сбой_базы_останавливает_вызов_и_уходит_в_журнал(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     from src.db.errors import DbError
@@ -168,7 +171,7 @@ def test_сбой_базы_вызов_не_останавливает_и_ухо�
     def broken(_tenant: str) -> Spend:
         raise DbError("нет базы")
 
-    with caplog.at_level("WARNING"):
+    with caplog.at_level("WARNING"), pytest.raises(ModelLimitReached):
         ensure_within_cap("GE", read=broken)
     assert "потолок расхода модели не сверен" in caplog.text
 

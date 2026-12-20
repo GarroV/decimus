@@ -844,6 +844,34 @@ def _translate_previous(dsn: str) -> None:
             )
 
 
+def _prepare_report_translation(ident: str, owner: str) -> None:
+    """Selected synthetic webinar report works offline in RU/EN, without HQ billing."""
+    from src.db import document_cache, queries
+    from src.db.reach import Reach
+    from src.report.localized import memo_fingerprint
+
+    memo = {
+        "Footprints by the entrance after the rain.": "Следы обуви у входа после дождя.",
+        "Test order: no remarks.": "Пробный заказ: замечаний нет.",
+    }
+    reach = Reach(owner, None, None)
+    detail = queries.get_inspection(ident, reach=reach, include_on_review=True)
+    if detail is None:
+        return
+    sources = [value for f in detail.findings for value in (f.text, f.comment)]
+    sources.extend(row.text for row in detail.info)
+    if any(value and value not in memo for value in sources):
+        return
+    document_cache.save(
+        ident,
+        lang="ru",
+        kind="translation",
+        fingerprint=memo_fingerprint(sources),
+        payload={"memo": memo},
+        reach=reach,
+    )
+
+
 def _trips(dsn: str, units: dict[str, Unit]) -> int:
     """Поездки проверяющих УК к пиццериям, где прошли проверки, — «Календарь» не пуст.
 
@@ -959,6 +987,8 @@ def seed() -> int:
         # Сроки строк плана — от движка, как при подтверждении в вебе: без них
         # запрос заводился бы файловым, и электронного плана в демо не было бы.
         accept_inspection(ident, tenant=owner, actor=actor, terms=_plan_terms(owner))
+    for ident, owner, _pending in pushed:
+        _prepare_report_translation(ident, owner)
     _translate_previous(admin_dsn)
     trips = _trips(admin_dsn, units)
     network = [(u.name, u.country) for u in UNITS]

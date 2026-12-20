@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from src.domain.model_usage import usage_scope  # noqa: E402
 from src.recognize.classify import classify  # noqa: E402
 from src.recognize.config import NO_CHAT, load_recognize_settings  # noqa: E402
 from src.recognize.errors import ModelUnavailable  # noqa: E402
@@ -61,6 +62,7 @@ def _кадры(limit: int) -> list[Path]:
     return [frames[i % len(frames)] for i in range(limit)]
 
 
+@usage_scope(tenant="HQ")
 def _один(номер: int, кадр: Path, заметка: str) -> dict[str, object]:
     начало = time.perf_counter()
     try:
@@ -77,6 +79,7 @@ def _один(номер: int, кадр: Path, заметка: str) -> dict[str,
         return {"n": номер, "сек": time.perf_counter() - начало, "ошибка": str(exc)[:90]}
 
 
+@usage_scope(tenant="HQ")
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--calls", type=int, default=6, help="сколько вызовов модели сделать")

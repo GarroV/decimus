@@ -32,11 +32,11 @@ DIM_INSPECTION = "inspection"
 _INSERT_SQL = """
     insert into model_usage
         (kind, model, input_tokens, output_tokens, audio_seconds, ok,
-         user_id, telegram_id, tenant_code, inspection_ref, inspection_label)
+         user_id, telegram_id, tenant_code, inspection_ref, inspection_label, key_owner)
     values (%(kind)s, %(model)s, %(input)s, %(output)s, %(audio)s, %(ok)s,
-            %(user)s, %(telegram)s, %(tenant)s, %(inspection)s, %(label)s)
+            %(user)s, %(telegram)s, %(tenant)s, %(inspection)s, %(label)s, %(owner)s)
 """
-_READ_SQL = "select * from model_usage_read(%s, %s, %s)"
+_READ_SQL = "select * from model_usage_read(%s, %s, %s, %s)"
 
 
 @dataclass(frozen=True)
@@ -72,6 +72,7 @@ def record(call: ModelCall) -> None:
                     "tenant": call.tenant,
                     "inspection": call.inspection_ref[:80] if call.inspection_ref else None,
                     "label": call.inspection_label[:120] if call.inspection_label else None,
+                    "owner": call.key_owner,
                 },
             )
     except Exception:
@@ -81,11 +82,15 @@ def record(call: ModelCall) -> None:
 
 
 def read(
-    session_token: str, *, start: datetime | None = None, end: datetime | None = None
+    session_token: str,
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    tenant: str | None = None,
 ) -> tuple[UsageRow, ...]:
     """Сводка расхода за период глазами зрителя; не админу — пусто. `end` не включается."""
     with _connected("прочитать расход модели") as conn, conn.cursor() as cur:
-        cur.execute(_READ_SQL, (session_token, start, end))
+        cur.execute(_READ_SQL, (session_token, start, end, tenant))
         rows = cur.fetchall()
     return tuple(
         UsageRow(

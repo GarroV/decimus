@@ -11,13 +11,31 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.db import model_key
+from src.db.errors import DbError
+from src.domain.model_usage import current_scope
+from src.domain.tenants import HQ_TENANT, canonical_tenant
 
-from .errors import RecognizeConfigError
+from .errors import ModelScopeMissing, RecognizeConfigError, SpaceModelUnavailable
+
+logger = logging.getLogger(__name__)
+
+
+def model_tenant() -> str:
+    """Пространство задаёт доверенная дверь; платный вызов без него запрещён."""
+    tenant = canonical_tenant(current_scope().tenant or "")
+    if not tenant:
+        logger.error("Вызов модели отклонён: не определено пространство")
+        raise ModelScopeMissing(
+            "Не определено пространство проверки. / Inspection space is unavailable."
+        )
+    return tenant
+
 
 MODEL_VAR = "RECOGNIZE_MODEL"
 TRANSCRIBE_MODEL_VAR = "RECOGNIZE_TRANSCRIBE_MODEL"
@@ -92,7 +110,7 @@ class RecognizeSettings:
 
     model: str
     transcribe_model: str
-    api_key: str
+    api_key: str = field(repr=False)
     timeout: float
     min_confidence: float
     max_candidates: int
@@ -102,6 +120,9 @@ class RecognizeSettings:
     merge_model: str = DEFAULT_MERGE_MODEL
     #: Пусто — параметр в запрос не передаётся (глубину выберет провайдер).
     reasoning_effort: str = DEFAULT_REASONING_EFFORT
+    provider: str = "openai"
+    key_owner: str = "hq"
+    bound_tenant: str | None = None
 
 
 def _number(env: Mapping[str, str], name: str, default: float) -> float:
@@ -135,24 +156,45 @@ def _reasoning_effort(env: Mapping[str, str]) -> str:
 
 
 def resolve_api_key(env: Mapping[str, str] | None = None) -> str:
-    """Ключ модели: из базы (вставлен на экране «Подключения», D491), иначе из окружения.
+    """Ключ доверенного пространства; явный env — изолированный тестовый источник.
 
-    Явный `env` (тесты, замеры) — только он, базы нет: подставленное окружение не должно
-    уходить к настоящему ключу. Без `env` — база, затем `OPENAI_API_KEY`: площадка работает
-    на прежнем ключе, пока на экране ничего не вставляли. Кэш на минуту — в `model_key`.
+    Свой ключ имеет приоритет. Отказ его чтения запрещает вызов; ключ УК
+    доступен партнёру только по явному разрешению главного администратора.
     """
     if env is not None:
         return (env.get(API_KEY_VAR) or "").strip()
-    return (model_key.stored_key() or os.environ.get(API_KEY_VAR) or "").strip()
+    try:
+        return model_key.effective(model_tenant()).value
+    except DbError:
+        raise SpaceModelUnavailable(
+            "Ключ пространства недоступен. Обратитесь к администратору пространства. / "
+            "The space API key is unavailable. Contact your space administrator."
+        ) from None
 
 
 def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSettings:
-    """Собрать настройки. Отсутствующий ключ — не отказ здесь, а отказ при вызове."""
+    """Собрать настройки доверенного пространства; отсутствие допуска — отказ до API."""
     src = os.environ if env is None else env
+    if env is None:
+        try:
+            tenant = model_tenant()
+            credential = model_key.effective(tenant)
+        except DbError:
+            raise SpaceModelUnavailable(
+                "Подключите действующий ключ OpenAI в настройках пространства. / "
+                "Connect a valid OpenAI API key in your space settings."
+            ) from None
+        api_key, key_owner = credential.value, credential.owner
+    else:
+        api_key, key_owner = resolve_api_key(env), "hq"
+        tenant = None
     return RecognizeSettings(
         model=(src.get(MODEL_VAR) or "").strip() or DEFAULT_MODEL,
         transcribe_model=(src.get(TRANSCRIBE_MODEL_VAR) or "").strip() or DEFAULT_TRANSCRIBE_MODEL,
-        api_key=resolve_api_key(env),
+        api_key=api_key,
+        key_owner=key_owner,
+        provider=credential.provider if env is None else "openai",
+        bound_tenant=tenant,
         timeout=_number(src, TIMEOUT_VAR, DEFAULT_TIMEOUT),
         min_confidence=_number(src, MIN_CONFIDENCE_VAR, DEFAULT_MIN_CONFIDENCE),
         max_candidates=int(_number(src, MAX_CANDIDATES_VAR, DEFAULT_MAX_CANDIDATES)),
@@ -160,3 +202,36 @@ def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSe
         merge_model=(src.get(MERGE_MODEL_VAR) or "").strip() or DEFAULT_MERGE_MODEL,
         reasoning_effort=_reasoning_effort(src),
     )
+
+
+def authorize(settings: RecognizeSettings) -> None:
+    """Перепроверить пространство и допуск перед платным вызовом уже собранных настроек."""
+    tenant = model_tenant()
+    if settings.bound_tenant is None:
+        # Явно собранные настройки — шов служебного тестового клиента.
+        return
+    if settings.bound_tenant != tenant:
+        raise ModelScopeMissing("Пространство ключа изменилось. / Key space has changed.")
+    if settings.key_owner == "space":
+        try:
+            current = model_key.effective(tenant)
+        except DbError:
+            raise SpaceModelUnavailable("Space key unavailable") from None
+        import hmac
+
+        if (
+            current.owner != "space"
+            or current.provider != settings.provider
+            or not hmac.compare_digest(current.value, settings.api_key)
+        ):
+            raise SpaceModelUnavailable("Space key changed; retry")
+    if tenant != HQ_TENANT and settings.key_owner == "hq":
+        try:
+            allowed = model_key.access(tenant).active_hq
+        except DbError:
+            allowed = False
+        if not allowed:
+            raise SpaceModelUnavailable(
+                "Пилот на ключе УК недоступен. Подключите собственный ключ OpenAI. / "
+                "Company funding is unavailable. Connect your own OpenAI key."
+            )

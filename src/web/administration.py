@@ -191,6 +191,9 @@ def nav(current: str) -> dict[str, object]:
 
 def install(app: Flask, conf: Settings) -> None:
     """Страница раздела. Вкладки ставят свои маршруты действий сами."""
+    from . import space_model_keys
+
+    space_model_keys.install(app)
     from . import (
         aggregators_admin,
         connections_screen,

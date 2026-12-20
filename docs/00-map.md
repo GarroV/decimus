@@ -371,6 +371,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
 | `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль |
+| `src/web/texts_space_model_keys.py` | Ключи моделей и плательщик пространства: RU/EN, без значений секретов |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
 | `src/web/texts_technical_errors.py` | Server refusals for explicit technical checkpoint confirmations |
@@ -462,7 +463,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 9 | _card.html, _connections.html, _key_refusal.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, index.html, … (+1) |
+| `src/web/templates/users/` | 10 | _card.html, _connections.html, _key_refusal.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, … (+2) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
@@ -595,7 +596,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/mailing_templates.py` | Шаблоны писем УК с историей версий (0104, D550, D608, #977, #1130) |
 | `src/db/maps_reviews_store.py` | Оценки на картах поштучно (схема `maps`, миграция 0127): запись, ход загрузки, чтение |
 | `src/db/maps_store.py` | Оценки на картах в базе (схема `maps`, миграция 0044): запись снимка и чтение |
-| `src/db/model_key.py` | Ключ модели из базы (D491): тонкая обёртка над общим хранилищем `service_keys` (D576) |
+| `src/db/model_key.py` | Выбор ключа OpenAI и явного допуска пространства к оплате УК |
 | `src/db/model_usage.py` | Расход модели (D537, `0078`): запись вызова и чтение сводки для экрана |
 | `src/db/notifications.py` | Уведомления в приложении (#1129, D604, D614): запись событий и чтение своих |
 | `src/db/oauth_store.py` | Хранилище OAuth: клиенты, коды, подключения и токены (D417, миграция `0054`) |
@@ -794,6 +795,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
+| `0155_space_model_keys.sql` | (нет описания) |
+| `0156_model_key_pilot_expiry.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1010,6 +1013,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/health/coverage_texts.py` | Тексты оповещений о дырах в данных рейтингов (D704, D706): ru — для владельца, en — запасной |
 | `src/health/probes.py` | Проверка ключа у провайдера до записи (D576): один дешёвый вызов с введённым значением |
 | `src/health/rows.py` | Строки состояния подключений: реестр + факты из базы → цвет каждой (D638, D641) |
+| `src/health/space_model_keys.py` | Проверки ключей пространств: только состояние, без сообщений людям |
 <!-- map:end -->
 
 ## src/notify — отправка в канал FURCA
@@ -1218,6 +1222,8 @@ Telegram, ни HTTP, ни SQL.
 <!-- map:begin files src/recognize/*.py -->
 | Файл | Что делает |
 |---|---|
+| `src/recognize/anthropic_client.py` | Native Anthropic Messages boundary; no OpenAI endpoint or credential fallback |
+| `src/recognize/availability.py` | Доступность ИИ для интерфейса: только метаданные, без чтения значения ключа |
 | `src/recognize/classify.py` | T031: разбор комментария аудитора в предложения записей |
 | `src/recognize/client.py` | T031: единственное место, где блок разговаривает с провайдером модели |
 | `src/recognize/config.py` | Настройки разбора |
@@ -1342,6 +1348,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/porcha_second_factor.py` | Порча второй ступени входа (D463): каждая сломанная защита обязана уронить свой тест |
 | `tools/porcha_walk.py` | Порча защит мини-аппа обхода (D312): каждая сломанная защита обязана уронить свой тест |
 | `tools/pre-push-guard.sh` | Сторож пуша: не пускает наружу значения из приватного списка |
+| `tools/prepare_partner_release.py` | Prepare source overlays against exact running images; never build or deploy |
 | `tools/preview_methodology_snapshot.py` | Prepare a complete preview edition from the canonical methodology file registry |
 | `tools/process_hint_measure.py` | T166 (D077): сколько раз признак «<описание>, это <процесс>» срабатывает зря |
 | `tools/regress_check.py` | Регрессионный якорь: цифры на боевых данных не должны меняться |

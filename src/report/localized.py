@@ -10,6 +10,7 @@ from dataclasses import asdict, replace
 from src.db import document_cache
 from src.db.models import InspectionDetail
 from src.db.reach import Reach
+from src.domain.model_usage import usage_scope
 from src.recognize.errors import RecognizeError
 from src.recognize.translate import translate_texts
 
@@ -76,7 +77,8 @@ def detail_in(detail: InspectionDetail, *, lang: str, reach: Reach) -> Inspectio
             fingerprint=memo_fingerprint(sources),
             reach=reach,
         )
-        memo = translate_sources(sources, lang=lang, memo=(seed or {}).get("memo"))
+        with usage_scope(tenant=head.tenant_code, inspection_ref=str(head.id)):
+            memo = translate_sources(sources, lang=lang, memo=(seed or {}).get("memo"))
 
         def translate(text: str | None) -> str | None:
             if not text or not any(char.isalpha() for char in text):

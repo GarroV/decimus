@@ -278,3 +278,15 @@ def test_длительность_ровно_предел_проходит_на_
     with pytest.raises(TranscriptionFailed, match="слишком длинное"):
         transcribe(b"ogg", settings=_settings())
     assert len(fake.calls) == 1  # платный вызов на длинном файле не ушёл
+
+
+@pytest.fixture(autouse=True)
+def _explicit_hq_model_scope():
+    """These provider tests exercise an explicitly HQ-funded service call.
+
+    Scope rejection is tested separately in test_space_model_keys without this fixture.
+    """
+    from src.domain.model_usage import usage_scope
+
+    with usage_scope(tenant="HQ"):
+        yield
