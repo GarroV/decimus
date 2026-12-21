@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import csv
 import json
-import os
 import re
 from dataclasses import asdict
 from pathlib import Path
@@ -17,6 +16,7 @@ from .errors import ValidationError
 from .models import Inspection, fallback_chain
 from .revisions import finding_revision
 from .technical_policy import policy_allowed
+from .technical_requirement import state as requirement_state
 
 FILE_NAME = "technical_checks.json"
 KEY = "technical_checks"
@@ -26,7 +26,7 @@ TERMINAL = frozenset({"ok", "issue", "recorded", "na"})
 
 def completion_required(data_dir: Path | None = None) -> bool:
     """Technical completion stays optional until the reviewed scope is explicitly enabled."""
-    if os.environ.get("TECHNICAL_COMPLETION_REQUIRED", "0") != "1":
+    if not requirement_state().enabled:
         return False
     if data_dir is None or not (data_dir / FILE_NAME).exists():
         return True
