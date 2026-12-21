@@ -4,6 +4,7 @@ Build the auditor first. Optional --app-dir selects an exact release build;
 --screen-ref compares an earlier committed Screen. Node dependencies and Playwright
 come from the documented project setup, with no browser downloads by this check.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -23,6 +24,7 @@ def main() -> None:
     parser.add_argument("--app-dir", type=Path, default=ROOT / "apps/auditor")
     parser.add_argument("--screen-ref")
     parser.add_argument("--shots-dir", type=Path)
+    parser.add_argument("--chrome", type=Path)
     args = parser.parse_args()
     command = ["node", str(ROOT / "tools/render_auditor_layout.cjs")]
     if args.screen_ref:
@@ -31,9 +33,12 @@ def main() -> None:
         command, cwd=ROOT, env={**os.environ, "AUDITOR_APP_DIR": str(args.app_dir.resolve())}
     )
     assets = args.app_dir / "dist-mini"
-    chrome = os.environ.get("WALK_CHROME_BIN") or str(
-        Path.home() / ".cache/chrome-for-testing/chrome/mac_arm-154.0.8037.57/"
-        "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+    chrome = str(
+        args.chrome
+        or (
+            Path.home() / ".cache/chrome-for-testing/chrome/mac_arm-154.0.8037.57/"
+            "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+        )
     )
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=chrome, headless=True)
