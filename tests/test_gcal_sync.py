@@ -67,6 +67,10 @@ class Google:
             if self.сбой_токена:
                 raise self.сбой_токена
             return Ответ({"access_token": "короткий"})
+        if метод == "GET" and адрес.path.endswith("/events"):
+            if self.сбой_событий:
+                raise self.сбой_событий
+            return Ответ({"timeZone": "Europe/Belgrade", "items": list(self.календарь.values())})
         assert urllib.parse.parse_qs(адрес.query) == (
             {} if метод == "GET" else {"sendUpdates": ["none"]}
         )
@@ -197,7 +201,7 @@ def test_завершённая_проверка_получает_событие
 
     assert итог.created == 1
     событие = next(iter(google.календарь.values()))
-    assert событие["start"] == {"date": "2026-11-11"}, "пятница → среда"
+    assert событие["start"]["dateTime"] == "2026-11-11T09:00:00+01:00", "пятница → среда"
     assert событие["summary"] == "Отправить отчёт по проверке — Белград-1 (06.11)"
     assert событие["description"] == "Проверка в Decimus: https://d.test/i1"
     assert "attendees" not in событие
@@ -238,7 +242,7 @@ def test_перенос_даты_сдвигает_то_же_событие(ба�
     итог = _проход(google)
 
     assert итог.updated == 1 and len(google.календарь) == 1
-    assert google.календарь[база.стоит["i1"][0]]["start"] == {"date": "2026-11-09"}
+    assert google.календарь[база.стоит["i1"][0]]["start"]["dateTime"] == "2026-11-09T09:00:00+01:00"
     assert база.стоит["i1"][0] == original, "номер события не меняется"
 
 
@@ -299,7 +303,7 @@ def test_сбой_google_не_поднимается_и_виден_в_журна
 
     assert итог.failed == 1 and итог.created == 0
     assert база.журнал == [("http_500", "i1")]
-    assert база.проблемы == {ЛЮДИ: "http_500"}, "человеку на экране видно «переподключите»"
+    assert база.проблемы == {}, "временная ошибка чтения не отзывает согласие"
     assert "i1" not in база.стоит
 
 
@@ -484,3 +488,35 @@ def test_physical_request_budget_includes_tombstone_recovery(база, google, m
     assert result.failed == 0
     assert not база.проблемы and not база.журнал
     assert not result.skipped_users
+
+
+def test_full_day_conflict_retries_without_write(база, google, monkeypatch):
+    база.добавить("i1", date(2026, 11, 6))
+    monkeypatch.setattr(
+        sync,
+        "day_events",
+        lambda *a, **kw: (
+            "Europe/Paris",
+            [{"start": {"date": "2026-11-11"}, "end": {"date": "2026-11-12"}}],
+        ),
+    )
+    assert _проход(google).failed == 1
+    assert not google.календарь and not база.стоит and not база.проблемы
+    assert база.журнал == [("calendar_slot_conflict", "i1")]
+    monkeypatch.setattr(sync, "day_events", lambda *a, **kw: ("Europe/Paris", []))
+    assert _проход(google).created == 1
+
+
+def test_targeted_conversion_ignores_self_and_other_candidates(база, google):
+    база.добавить("i1", date(2026, 11, 6))
+    assert _проход(google).created == 1
+    number = база.стоит["i1"][0]
+    база.добавить("i2", date(2026, 11, 6))
+    result = sync.run_pass(
+        today=СЕГОДНЯ, keys=КЛЮЧИ, opener=google, inspection_id="i1", refresh_slot=True
+    )
+    assert result.updated == 1 and result.created == 0
+    assert len(google.календарь) == 1 and база.стоит["i1"][0] == number
+    assert google.календарь[number]["start"]["dateTime"].endswith("09:00:00+01:00")
+    result = sync.run_pass(today=СЕГОДНЯ, keys=КЛЮЧИ, opener=google, inspection_id="i1")
+    assert result == sync.PassResult()

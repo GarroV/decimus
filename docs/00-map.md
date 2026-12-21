@@ -959,6 +959,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 |---|---|
 | `src/gcal/client.py` | Разговор с Google Календарём: продление доступа, события, отзыв ключа |
 | `src/gcal/grant.py` | Отключить календарь: убрать события, отозвать ключ у Google, стереть у себя (D741, #1590) |
+| `src/gcal/slots.py` | Pure local-calendar scheduling and absolute reminder arithmetic |
 | `src/gcal/sync.py` | Событие срока отчёта в календаре проверяющего: свести календарь с проверками (D740, #1590) |
 <!-- map:end -->
 

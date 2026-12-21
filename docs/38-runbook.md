@@ -541,7 +541,7 @@ docker logs --since 2h decimus-bot-1 2>&1 | grep -E "календарь"
 Без клиента Google, при недоступной базе, временном сбое или в партнёрском
 пространстве этого приглашения нет; это не признак успешной синхронизации событий.
 
-**Что сделать.** `invalid_grant` и `secret_unreadable` — человек подключает календарь заново в «Настройках»; `SERVICE_DISABLED` — включить Calendar API в проекте Google Cloud (шаги — «Настройки Google Cloud Console» в `39-calendar-deadline.md`). Бот: `dc ps`, `dc up -d bot`, лог. Принудительно прогнать проход нельзя и не нужно: он идёт каждые 5 минут и сводит всё, что разошлось.
+**Что сделать.** `invalid_grant` и `secret_unreadable` — человек подключает календарь заново в «Настройках»; `SERVICE_DISABLED` — включить Calendar API в проекте Google Cloud (шаги — «Настройки Google Cloud Console» в `39-calendar-deadline.md`). Бот: `dc ps`, `dc up -d bot`, лог. Обычный проход идёт каждые 5 минут. Для согласованной адресной приёмки используйте inspection_id под штатным job_lock; refresh_slot требует один ID (контракт в 39-calendar-deadline.md). Полный день даёт calendar_slot_conflict в calendar_sync; ошибка чтения не означает свободное время. Новое время не записывается, перенос повторяется, прежнее событие остаётся до успеха.
 
 **Когда звать владельца.** Calendar API выключен или скоуп не добавлен в экран согласия Google; Google потребовал проверку приложения; `SECRETS_KEY` менялся.
 

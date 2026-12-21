@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 #: Право на события в календарях, которыми человек владеет: создать, изменить, удалить.
 #: Основной календарь — его собственный. Чужие календари (общие, на которые подписан) не
@@ -174,6 +175,51 @@ def event_body(*, title: str, description: str, due: date) -> dict[str, Any]:
             "overrides": [{"method": "popup", "minutes": REMINDER_MINUTES_BEFORE_START}],
         },
     }
+
+
+def day_events(
+    token: str, due: date, *, opener: Opener = urllib.request.urlopen
+) -> tuple[str, list[dict[str, Any]]]:
+    """Read only primary with the existing owned-events scope; include all pages."""
+    from .slots import day_bounds
+
+    def read(params: dict[str, str]) -> dict[str, Any]:
+        request = urllib.request.Request(  # noqa: S310 — fixed Google endpoint
+            EVENTS_ENDPOINT + "?" + urllib.parse.urlencode(params),
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        return _call(opener, request)
+
+    metadata = read({"maxResults": "1", "fields": "timeZone"})
+    try:
+        timezone = metadata["timeZone"]
+        zone = ZoneInfo(timezone)
+    except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError) as exc:
+        raise CalendarError("calendar_timezone_invalid") from exc
+    left, right = day_bounds(due, zone)
+    params = {
+        "timeMin": left.isoformat(),
+        "timeMax": right.isoformat(),
+        "singleEvents": "true",
+        "showDeleted": "false",
+        "maxResults": "2500",
+        "fields": "nextPageToken,items(id,status,transparency,start,end)",
+    }
+    events: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for _ in range(20):
+        page = read(params)
+        if not isinstance(page.get("items", []), list):
+            raise CalendarError("calendar_busy_invalid")
+        events.extend(page.get("items", []))
+        next_page = page.get("nextPageToken")
+        if not next_page:
+            return timezone, events
+        if not isinstance(next_page, str) or next_page in seen:
+            break
+        seen.add(next_page)
+        params["pageToken"] = next_page
+    raise CalendarError("calendar_busy_incomplete")
 
 
 def _event_request(
