@@ -271,21 +271,27 @@ def violation_block(
     )
 
 
-def _word_start(pattern: str, haystack: str) -> bool:
-    return re.search(r"(?<!\w)" + re.escape(pattern), haystack, re.IGNORECASE) is not None
+def _hard_patterns(
+    rules: Sequence[HardRule], rating_type: str
+) -> tuple[tuple[str, str, re.Pattern[str]], ...]:
+    return tuple(
+        (rule.match, pattern, re.compile(r"(?<!\w)" + re.escape(pattern), re.IGNORECASE))
+        for rule in rules
+        if rule.rating_type == rating_type
+        for pattern in (normalize_text(rule.pattern),)
+    )
 
 
-def is_hard(fact: ViolationFact, rules: Sequence[HardRule], rating_type: str) -> bool:
+def _matches_hard(
+    fact: ViolationFact, patterns: Sequence[tuple[str, str, re.Pattern[str]]]
+) -> bool:
     text = normalize_text(fact.text)
     parent = normalize_text(fact.parent_name or "")
-    for rule in rules:
-        if rule.rating_type != rating_type:
-            continue
-        pattern = normalize_text(rule.pattern)
-        if rule.match == "text" and text == pattern:
+    for match, pattern, compiled in patterns:
+        if match == "text" and text == pattern:
             return True
-        if rule.match == "contains" and (
-            _word_start(pattern, text) or _word_start(pattern, parent)
+        if match == "contains" and (
+            compiled.search(text) is not None or compiled.search(parent) is not None
         ):
             return True
     return False
@@ -294,7 +300,8 @@ def is_hard(fact: ViolationFact, rules: Sequence[HardRule], rating_type: str) ->
 def hard_lines(
     facts: Sequence[ViolationFact], rules: Sequence[HardRule], rating_type: str
 ) -> tuple[ViolationFact, ...]:
-    hard = (fact for fact in facts if is_hard(fact, rules, rating_type))
+    patterns = _hard_patterns(rules, rating_type)
+    hard = (fact for fact in facts if _matches_hard(fact, patterns))
     return tuple(
         sorted(
             hard,

@@ -49,14 +49,56 @@
   <section class="pk-block"><div class="qa-body"><p class="note note--warn" role="status">{{ t('quality.failed') }}</p></div></section>
 {% else %}
   <nav class="qa-variants" aria-label="{{ t('quality.visual.switch') }}">
-    {% for v in variants %}<a href="{{ v.href }}"{% if v.key == variant %} aria-current="page"{% endif %}>{{ v.title }}</a>{% endfor %}
+    {% for v in variants %}<a href="{{ v.href }}"{% if v.on %} aria-current="page"{% endif %}>{{ v.title }}</a>{% endfor %}
   </nav>
+  <div data-quality-filters>
   {% call strip() %}
+    {% if cluster_view %}
+    {% set cv = cluster_view %}
+    {% call field(t('quality.cl.filter.cluster')) %}
+      <select class="pickselect" data-pick-nav aria-label="{{ t('quality.cl.filter.cluster') }}">
+        {% for o in cv.switch %}<option value="{{ o.href }}"{% if o.on %} selected{% endif %}>{{ o.title }}</option>{% endfor %}
+      </select>
+    {% endcall %}
+    {#- Страны и пиццерии кластера — одна форма GET; выбранное уходит в адрес (`c`, `u`). -#}
+    <form class="qc-filter-form" method="get" action="{{ period_action }}" data-qc-filter-form>
+      {% for name, value in cv.hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if cv.all_countries > 1 %}
+      {% call field(t('quality.cl.filter.countries')) %}
+        <details class="cscope pick qc-multi">
+          <summary class="cscope__title">{{ t('quality.cl.filter.some', n=cv.picked_countries, total=cv.all_countries) if cv.picked_countries else t('quality.cl.filter.all', n=cv.all_countries) }}</summary>
+          <div class="cscope__pop">
+            <div class="cscope__countries">
+              {% for o in cv.filter_countries %}<label><input type="checkbox" name="c" value="{{ o.code }}"{% if o.on %} checked{% endif %}> {{ o.title }}</label>{% endfor %}
+            </div>
+            <button class="btn btn--primary btn--sm" type="submit">{{ t('quality.cl.filter.apply') }}</button>
+          </div>
+        </details>
+      {% endcall %}
+      {% endif %}
+      {% call field(t('quality.cl.filter.units')) %}
+        <details class="cscope pick qc-multi">
+          <summary class="cscope__title">{{ t('quality.cl.filter.some', n=cv.picked_units, total=cv.all_units) if cv.picked_units else t('quality.cl.filter.all', n=cv.all_units) }}</summary>
+          <div class="cscope__pop qc-multi__pop">
+            <input class="qc-multi__search" type="search" placeholder="{{ t('quality.cl.filter.search') }}" aria-label="{{ t('quality.cl.filter.search') }}" data-qc-search>
+            <div class="cscope__countries qc-multi__list">
+              {% for o in cv.filter_units %}<label data-qc-item="{{ (o.title ~ ' ' ~ o.country)|lower }}"><input type="checkbox" name="u" value="{{ o.id }}"{% if o.on %} checked{% endif %}> {{ o.title }}{% if cv.all_countries > 1 %} <small>{{ o.country }}</small>{% endif %}</label>{% endfor %}
+            </div>
+            <div class="qc-multi__actions">
+              <button class="btn btn--primary btn--sm" type="submit">{{ t('quality.cl.filter.apply') }}</button>
+              {% if cv.picked_units or cv.picked_countries %}<a class="btn btn--sm" href="{{ cv.reset }}">{{ t('quality.cl.filter.reset') }}</a>{% endif %}
+            </div>
+          </div>
+        </details>
+      {% endcall %}
+    </form>
+    {% else %}
     {% call field(t('quality.filters.country')) %}
-      <select class="pickselect" data-pick-nav aria-label="{{ t('quality.filters.country') }}">
+      <select class="pickselect" data-pick-nav data-quality-country aria-label="{{ t('quality.filters.country') }}">
         {% for o in countries %}<option value="{{ o.href }}"{% if o.on %} selected{% endif %}>{{ o.title }}</option>{% endfor %}
       </select>
     {% endcall %}
+    {% endif %}
     {% call field(t('quality.filters.period')) %}
       {{ period_picker(period, period_title, period_prev, period_next, period_quick, period_action, period_hidden) }}
       {% if period_note %}<span class="qa-filter__note">{{ period_note }}</span>{% endif %}
@@ -68,7 +110,13 @@
       <a href="{{ latest_data_href }}">{{ t('quality.latest_open') }}</a>
     </p>
   {% endif %}
+  </div>
   {% include 'quality/_visual.html' %}
+  <div hidden data-quality-view-store data-quality-base="{{ local_view_base }}">
+    {% for local_variant in local_views %}
+    <template data-quality-variant="{{ local_variant }}">{% with variant=local_variant %}{% include 'quality/_visual.html' %}{% endwith %}</template>
+    {% endfor %}
+  </div>
   <details class="qa-details" id="quality-details"{% if details_open or manual_result %} open{% endif %}>
   <summary>{{ t('quality.visual.details') }}</summary>
   <div class="qa-details__body">

@@ -43,8 +43,8 @@ def test_admin_sees_audit_as_a_plain_column(ук: FlaskClient) -> None:
 def test_dodois_rating_periods_win_over_the_control_sheet(
     monkeypatch: pytest.MonkeyPatch, ук: FlaskClient
 ) -> None:
-    def periods(code: str, month: date) -> list[dodois_metrics.UnitRatingPeriod]:
-        if code != "PL":
+    def periods(code: str | tuple[str, ...], month: date) -> list[dodois_metrics.UnitRatingPeriod]:
+        if "PL" not in code:
             return []
         return [
             dodois_metrics.UnitRatingPeriod(

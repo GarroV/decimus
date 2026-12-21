@@ -199,14 +199,31 @@ class _Held:
     #: Пространство, переданное соединению; `None` — не передавалось.
     space: str | None = None
     busy: bool = field(default=False)
+    jit_disabled: bool = False
 
 
 #: Соединения запроса по DSN; `None` — запрос их не делит (#732).
 _SHARED: ContextVar[dict[str, _Held] | None] = ContextVar("decimus_shared_db", default=None)
+_INTERACTIVE: ContextVar[bool] = ContextVar("decimus_interactive_db", default=False)
 
 
 @contextmanager
-def shared_connections() -> Iterator[None]:
+def shared_connections(*, interactive: bool = False) -> Iterator[None]:
+    """Share request connections; interactive pages skip SQL JIT compilation overhead.
+
+    The pool's RESET ALL restores server defaults before the next borrower.
+    Background clients keep their previous settings.
+    """
+    token = _INTERACTIVE.set(interactive or _INTERACTIVE.get())
+    try:
+        with _shared_connections():
+            yield
+    finally:
+        _INTERACTIVE.reset(token)
+
+
+@contextmanager
+def _shared_connections() -> Iterator[None]:
     """На время блока соединение каждого DSN берётся из пула один раз (#732).
 
     Страница «Обзор» делала 22 чтения, и каждое платило выдачей из пула:
@@ -260,6 +277,10 @@ def _shared(held: dict[str, _Held], dsn: str, h: _Held) -> Iterator[psycopg.Conn
     if h.space != space and space is not None:
         apply_space(h.conn)
         h.space = space
+    if _INTERACTIVE.get() and not h.jit_disabled:
+        h.conn.execute("set jit=off")
+        h.conn.commit()
+        h.jit_disabled = True
     h.busy = True
     try:
         yield h.conn
@@ -289,6 +310,8 @@ def connection(dsn: str, *, timeout: float | None = None) -> Iterator[psycopg.Co
     if max_size == 0:
         with timed_connect(dsn) as conn:
             apply_space(conn)
+            if _INTERACTIVE.get():
+                conn.execute("set local jit=off")
             yield conn
         return
     timeout = cfg.timeout_s if timeout is None else timeout
@@ -304,6 +327,8 @@ def connection(dsn: str, *, timeout: float | None = None) -> Iterator[psycopg.Co
     try:
         with _pool_for(dsn, max_size).connection(timeout=timeout) as conn:
             apply_space(conn)
+            if _INTERACTIVE.get():
+                conn.execute("set local jit=off")
             yield conn
     except PoolTimeout as exc:
         # Тип, а не текст драйвера: в тексте бывает адрес базы.

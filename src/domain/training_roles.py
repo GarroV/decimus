@@ -150,12 +150,15 @@ def _norm(title: str) -> str:
     return _SPACES.sub(" ", title.casefold()).strip()
 
 
+_ROLE_WORDS = tuple((role.key, tuple(_norm(word) for word in role.words)) for role in ROLES)
+
+
 def role_of(title: str) -> str | None:
     """Должность курса по названию; не распознан — `None`."""
     text = _norm(title)
-    for role in ROLES:
-        if any(_norm(w) in text for w in role.words):
-            return role.key
+    for key, words in _ROLE_WORDS:
+        if any(word in text for word in words):
+            return key
     return None
 
 

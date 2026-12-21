@@ -71,6 +71,7 @@ _WEB: dict[str, tuple[str, str]] = {
         "Technical condition confirmed",
     ),
     "do_revise": ("Нарушение исправлено", "Finding revised"),
+    "inspection_notes_save": ("Комментарий к проверке сохранён", "Inspection comment saved"),
     "reset_second_factor": (
         "Сброшена вторая ступень входа у человека",
         "Second sign-in step reset for a person",

@@ -181,9 +181,14 @@ def score_facts(
     Периоды, задевающие `[begin, end]` (D396: выбранная рамка захватывает каждый
     период, попавший в неё хотя бы днём), или ровно `period_ids`, если даны.
     """
-    if period_ids:
-        return _rows(_SCORES_BY_IDS, (list(countries), list(period_ids)))
-    return _rows(_SCORES_BY_DATES, (list(countries), begin, end))
+    key = ("ratings.score_facts", tuple(countries), begin, end, tuple(period_ids))
+
+    def load() -> list[tuple[Any, ...]]:
+        if period_ids:
+            return _rows(_SCORES_BY_IDS, (list(countries), list(period_ids)))
+        return _rows(_SCORES_BY_DATES, (list(countries), begin, end))
+
+    return list(memoized(key, load))
 
 
 #: Проверки РКО среза: дата заказа внутри периода, отклонённые на приёмке — вне
@@ -576,6 +581,15 @@ def source_rating_periods(
     read. The sheet importer synthesizes half-month windows; those are not an
     authoritative source of dates for these period cards.
     """
+    return memoized(
+        ("ratings.source_periods", tuple(countries), rating_type, begin, end),
+        lambda: _source_rating_periods(countries, rating_type, begin, end),
+    )
+
+
+def _source_rating_periods(
+    countries: Sequence[str], rating_type: str, begin: date, end: date
+) -> tuple[SourceRatingPeriod, ...]:
     if not countries:
         return ()
     rows = _rows(

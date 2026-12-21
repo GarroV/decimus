@@ -60,6 +60,34 @@ def test_application_role_cannot_write_global_setting(admin, db_env):
             conn.execute("update service_settings set enabled = true")
 
 
+def test_pooled_page_reader_reuses_connection_and_resets_timeout(admin):
+    from src.db import request_memo
+    from src.db.config import check_environment
+    from src.db.pool import connection, shared_connections
+    from src.settings_read import using_reader
+
+    service_settings.set_action_plans(True, actor="test")
+    dsn = check_environment().dsn
+    with shared_connections(), request_memo.scope():
+        with connection(dsn) as conn:
+            pid = conn.info.backend_pid
+            timeout = conn.execute("show statement_timeout").fetchone()
+        with using_reader(service_settings.read_boolean), feature_scope():
+            assert action_plans_enabled()
+            assert action_plan_state().saved == read_boolean("action_plans_enabled")
+        with connection(dsn) as conn:
+            assert conn.info.backend_pid == pid
+            assert conn.execute("show statement_timeout").fetchone() == timeout
+    service_settings.set_action_plans(False, actor="test")
+    with (
+        shared_connections(),
+        request_memo.scope(),
+        using_reader(service_settings.read_boolean),
+        feature_scope(),
+    ):
+        assert not action_plans_enabled()
+
+
 def test_on_does_not_replay_old_unread_notifications_or_create_plans(admin):
     with psycopg.connect(admin) as conn:
         conn.execute("insert into tenants (code) values ('HQ') on conflict do nothing")

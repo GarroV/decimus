@@ -54,8 +54,8 @@ def _scores(countries: object, month: date) -> tuple[quality_read.PeriodScore, .
     return tuple(rows)
 
 
-def _poland_sales(code: str, month: date) -> list[dodois_metrics.UnitSales]:
-    if code != "PL" or month != MONTH:
+def _poland_sales(code: str | tuple[str, ...], month: date) -> list[dodois_metrics.UnitSales]:
+    if "PL" not in code or month != MONTH:
         return []
     return [
         dodois_metrics.UnitSales(PL1, "Aggregator", "Delivery", 35, D("3500"), "PLN"),
@@ -66,11 +66,22 @@ def _poland_sales(code: str, month: date) -> list[dodois_metrics.UnitSales]:
 
 @pytest.fixture
 def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.db import quality_snapshot
+
+    monkeypatch.setattr(quality_snapshot, "prepare", lambda *_a, **_kw: None)
     monkeypatch.setattr(maps_reviews_store, "providers", lambda: ((1, "Yandex"), (2, "Google")))
     monkeypatch.setattr(quality_manual, "monthly", lambda *_: ())
     monkeypatch.setattr(quality_read, "months_before", lambda *_: ())
     monkeypatch.setattr(quality_read, "history_candidates", lambda *_: {})
-    monkeypatch.setattr(quality_read, "unit_names", lambda *_: ())
+    monkeypatch.setattr(
+        quality_read,
+        "unit_names",
+        lambda countries: tuple(
+            row
+            for row in ((PL1, "Warsaw-1", "PL"), (PL2, "Krakow-1", "PL"), (BG1, "Sofia-1", "BG"))
+            if row[2] in countries
+        ),
+    )
     monkeypatch.setattr(read, "countries", _countries)
     monkeypatch.setattr(read, "period_months", lambda: (MONTH,))
     monkeypatch.setattr(quality_read, "period_scores", _scores)
@@ -106,7 +117,7 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
                 dodois_metrics.UnitAggregatorOrders(PL1, "Wolt", 30, D("3000")),
                 dodois_metrics.UnitAggregatorOrders(PL1, "Pyszne", 5, D("500")),
             ]
-            if code == "PL" and month == MONTH
+            if "PL" in code and month == MONTH
             else []
         ),
     )
@@ -115,7 +126,7 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
         "unit_kr",
         lambda code, month: (
             [dodois_metrics.UnitKr(PL1, D("4.6"), 10, D("4.7"), 30)]
-            if code == "PL" and month == MONTH
+            if "PL" in code and month == MONTH
             else []
         ),
     )
@@ -317,7 +328,10 @@ def test_units_sort_by_column_with_missing_values_last(ук: FlaskClient) -> Non
     assert "aria-sort" in desc
 
 
-def test_month_without_data_is_an_honest_empty_state(ук: FlaskClient) -> None:
+def test_month_without_data_is_an_honest_empty_state(
+    ук: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(quality_read, "unit_names", lambda *_: ())
     html = ук.get("/quality?country=PL&month=2026-08").get_data(as_text=True)
     assert "нет данных качества" in html
 
@@ -615,7 +629,7 @@ def test_period_sums_orders_and_revenue_and_shares_come_from_the_sums(
             _poland_sales(code, month)
             if month == MONTH
             else [dodois_metrics.UnitSales(PL1, "Dine-in", "Dine-in", 60, D("6000"), "PLN")]
-            if code == "PL" and month == october
+            if "PL" in code and month == october
             else []
         ),
     )

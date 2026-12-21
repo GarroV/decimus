@@ -34,6 +34,7 @@ from .texts_feedback import FEEDBACK_TEXTS
 from .texts_grade import GRADE_TEXTS
 from .texts_home import HOME_TEXTS
 from .texts_inspection_followup import WORK_TEXTS
+from .texts_inspection_notes import NOTE_TEXTS
 from .texts_inspection_remediation import REPAIR_TEXTS
 from .texts_inspection_timeline import TIMELINE_TEXTS
 from .texts_journal import JOURNAL_TEXTS
@@ -49,6 +50,7 @@ from .texts_plan_rows import PLAN_ROW_TEXTS
 from .texts_plans import PLAN_TEXTS
 from .texts_prescriptions import PRESCRIPTION_TEXTS
 from .texts_quality import QUALITY_TEXTS
+from .texts_quality_clusters import QUALITY_CLUSTER_TEXTS
 from .texts_ratings import RATINGS_TEXTS
 from .texts_refusals import REFUSAL_TEXTS
 from .texts_registry import REGISTRY_TEXTS
@@ -535,14 +537,8 @@ TEXTS: dict[str, dict[str, str]] = {
     "registry.review.no_findings": {"ru": "без нарушений", "en": "no violations"},
     "registry.review.wait_new": {"ru": "ждёт меньше суток", "en": "waiting under a day"},
     "registry.review.hint": {
-        "ru": (
-            "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет, "
-            "давно ждущие первыми."
-        ),
-        "en": (
-            "Awaiting review. Country and city filter here too; the period and other filters "
-            "do not, longest waiting first."
-        ),
+        "ru": "Сначала показаны проверки, которые дольше ждут приёмки.",
+        "en": "Inspections waiting longest are shown first.",
     },
     "accept.foreign": {
         "ru": (
@@ -1953,6 +1949,7 @@ _ЧАСТИ = (
     PLAN_ROW_TEXTS,
     PRESCRIPTION_TEXTS,
     QUALITY_TEXTS,
+    QUALITY_CLUSTER_TEXTS,
     TRIP_TEXTS,
     RATINGS_TEXTS,
     REFUSAL_TEXTS,
@@ -1997,6 +1994,7 @@ TEXTS = {
     **PLAN_ROW_TEXTS,
     **PRESCRIPTION_TEXTS,
     **QUALITY_TEXTS,
+    **QUALITY_CLUSTER_TEXTS,
     **TRIP_TEXTS,
     **RATINGS_TEXTS,
     **REFUSAL_TEXTS,
@@ -2083,6 +2081,7 @@ def lang_or_default(lang: str | None, *, fallback: str) -> str:
 TEXTS.update(TIMELINE_TEXTS)
 TEXTS.update(TECHNICAL_TEXTS)
 TEXTS.update(WORK_TEXTS)
+TEXTS.update(NOTE_TEXTS)
 TEXTS.update(REPAIR_TEXTS)
 
 TEXTS.update(CONTACT_TEXTS)

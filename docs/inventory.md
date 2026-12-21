@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 262 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -149,6 +149,7 @@
 | `/inspections/<inspection_id>/letter/draft` | POST | `letter_draft` | `src/web/letter_draft.py` |
 | `/inspections/<inspection_id>/letter/save` | POST | `save_letter` | `src/web/app.py` |
 | `/inspections/<inspection_id>/move` | POST | `do_move` | `src/web/app.py` |
+| `/inspections/<inspection_id>/notes` | POST | `inspection_notes_save` | `src/web/inspection_notes.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>` | GET | `photo` | `src/web/app.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>/delete` | POST | `do_delete_photo` | `src/web/app.py` |
 | `/inspections/<inspection_id>/repairs/<finding_id>/review/<decision>` | POST | `inspection_repair_review` | `src/web/inspection_remediation.py` |
@@ -456,7 +457,7 @@
 | `DATABASE_APP_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_URL` | `src/db/config.py`, `tools/seed_web_demo.py` | да |
-| `DATABASE_URL` | `src/db/config.py`, `src/mcp/config.py`, `src/settings_read.py` | да |
+| `DATABASE_URL` | `src/db/config.py`, `src/db/service_settings.py`, `src/mcp/config.py` и ещё 1 | да |
 | `DB_BATCH_STATEMENT_TIMEOUT_S` | `src/db/timeouts.py` | да |
 | `DB_LOCK_TIMEOUT_S` | `src/db/timeouts.py` | да |
 | `DB_POOL_MAX` | `src/db/pool.py` | да |
@@ -747,6 +748,7 @@
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
+| `0154_ratings_clusters_six.sql` | — |
 <!-- map:end -->
 
 ## Makefile
