@@ -120,6 +120,31 @@ def test_failed_class_check_can_retry_directly_from_save_area(browser_page):
     assert page.get_by_role("button", name="Save", exact=True).is_enabled()
 
 
+def test_class_failure_keeps_selected_item_words_and_photo_through_retry_and_save(browser_page):
+    page = browser_page
+    load(page)
+    choose(page, 0)
+    page.wait_for_function("levelCalls.length === 1")
+    page.evaluate("""() => levelReply(0, {
+      error:'unavailable', status:'unavailable', level:null,
+      message:'Could not check the class. Retry or select it manually.'
+    }, false)""")
+    assert page.locator(".walk-found__card.is-on").count() == 1
+    assert page.locator(".walk-area--words").input_value() == "Synthetic observation"
+    assert page.locator(".walk-sheet__why").inner_text() == (
+        "Could not check the class. Retry or select it manually."
+    )
+    page.locator("[data-class-save-action]").click()
+    page.wait_for_function("levelCalls.length === 2")
+    assert page.evaluate("levelCalls[1].photos") == ["synthetic-ref"]
+    resolve(page, 1, level="D1")
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("ops.length === 1")
+    assert page.evaluate("[ops[0].code, ops[0].level, ops[0].photos]") == [
+        "SYN01", "D1", ["synthetic-ref"]
+    ]
+
+
 # Один вариант в ответе: без выбора кадров, проверка класса стартует сразу после выбора.
 PENDING_SEARCH = """() => {
   const W=DecimusWalk, post=W.post;

@@ -115,6 +115,21 @@ def test_missing_and_malformed_need_fact_are_not_success(клиент: Клие�
     assert reply.status_code == 503 and reply.get_json()["level"] is None
 
 
+def test_selected_item_failure_reports_class_check_not_missing_item(клиент: Клиент, model) -> None:
+    """The item was already selected; a failed class call must not claim it was not found."""
+    from src.web.texts_walk import WALK_TEXTS
+
+    before = get_state(АУДИТОР)
+    _, payload = model
+    payload["need_fact"] = None
+    reply = post(клиент, body())
+    assert reply.status_code == 503
+    message = reply.get_json()["message"]
+    assert message in WALK_TEXTS["walk.sheet.class_review.unavailable"].values()
+    assert message not in WALK_TEXTS["walk.err.recognize"].values()
+    assert get_state(АУДИТОР) == before
+
+
 def test_explicit_human_confirmation_can_confirm_model_origin_zero(клиент: Клиент, model) -> None:
     reply = post(
         клиент, body() | {"reading_c": 0, "reading_confirmed": True, "reading_source": "model"}

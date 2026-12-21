@@ -191,7 +191,7 @@ def install(
             # deliberately absent from logs, including failure paths.
             logger.warning("Обход: критерии выбранного пункта не проверены")
             walk_steps.note_error(type(exc).__name__)
-            return refused("unavailable", "walk.err.recognize", lang, 503)
+            return refused("unavailable", "walk.sheet.class_review.unavailable", lang, 503)
         finally:
             gate.leave()
             hold.release()
