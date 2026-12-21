@@ -27,7 +27,7 @@
     var main = document.querySelector("main.shell__main");
     var store = main && main.querySelector("[data-quality-view-store]");
     if (!store || signature(target) !== signature(new URL(store.dataset.qualityBase, location.href))) return null;
-    var variant = target.searchParams.get("variant") || "compare";
+    var variant = target.searchParams.get("variant") || (target.searchParams.get("country") ? "overview" : "clusters");
     var template = Array.from(store.querySelectorAll("template")).find(function (node) {
       return node.dataset.qualityVariant === variant;
     });
@@ -124,6 +124,14 @@
       retry.type = "button"; retry.addEventListener("click", function () { load(details); }); box.replaceChildren(retry);
     });
   }
+  // Cluster filter: narrow the long pizzeria checklist while typing; the form still submits all checks.
+  document.addEventListener("input", function (event) {
+    if (!event.target.matches("[data-qc-search]")) return;
+    var needle = event.target.value.trim().toLowerCase();
+    event.target.closest(".qc-multi__pop").querySelectorAll("[data-qc-item]").forEach(function (item) {
+      item.hidden = needle !== "" && item.dataset.qcItem.indexOf(needle) === -1;
+    });
+  });
   document.addEventListener("toggle", function (event) {
     if (event.target.matches("details[data-quality-metric]")) load(event.target);
   }, true);

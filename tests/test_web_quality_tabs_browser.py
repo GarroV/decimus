@@ -50,16 +50,16 @@ def test_prepared_tabs_do_not_wait_for_another_page_request(
         page.route("**/*", route)
         page.goto(BASE + f"/quality?country=PL&month=2026-09&variant={initial_variant}")
         expected = len(requests)
-        for variant in ("metrics", "overview", "map", "compare"):
+        for variant in ("metrics", "overview", "compare"):
             page.locator(f'.qa-variants a[href*="variant={variant}"]').click()
             playwright.expect(page.locator(f".qa-proposal--{variant}")).to_be_visible()
-            if initial_variant == "overview" and variant == "map":
+            if initial_variant == "overview" and variant == "compare":
                 # A single-country response cannot invent the rest of the network.
                 expected += 1
             assert len(requests) == expected, "A tab requested the same quality data again"
         playwright.expect(page.locator(".qa-country-row")).to_have_count(2)
         page.go_back()
-        playwright.expect(page.locator(".qa-proposal--map")).to_be_visible()
+        playwright.expect(page.locator(".qa-proposal--overview")).to_be_visible()
         assert len(requests) == expected
         page.go_forward()
         playwright.expect(page.locator(".qa-proposal--compare")).to_be_visible()

@@ -50,6 +50,7 @@ from .texts_plan_rows import PLAN_ROW_TEXTS
 from .texts_plans import PLAN_TEXTS
 from .texts_prescriptions import PRESCRIPTION_TEXTS
 from .texts_quality import QUALITY_TEXTS
+from .texts_quality_clusters import QUALITY_CLUSTER_TEXTS
 from .texts_ratings import RATINGS_TEXTS
 from .texts_refusals import REFUSAL_TEXTS
 from .texts_registry import REGISTRY_TEXTS
@@ -1948,6 +1949,7 @@ _ЧАСТИ = (
     PLAN_ROW_TEXTS,
     PRESCRIPTION_TEXTS,
     QUALITY_TEXTS,
+    QUALITY_CLUSTER_TEXTS,
     TRIP_TEXTS,
     RATINGS_TEXTS,
     REFUSAL_TEXTS,
@@ -1992,6 +1994,7 @@ TEXTS = {
     **PLAN_ROW_TEXTS,
     **PRESCRIPTION_TEXTS,
     **QUALITY_TEXTS,
+    **QUALITY_CLUSTER_TEXTS,
     **TRIP_TEXTS,
     **RATINGS_TEXTS,
     **REFUSAL_TEXTS,
