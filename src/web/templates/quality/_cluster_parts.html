@@ -1,0 +1,41 @@
+{#
+  Общие части главной «Кластеры» и разбора кластера (D817): полоса зон, легенда, блоки,
+  статус. Данные готовит `quality_clusters`; здесь только разметка. Стили — `decimus-quality.css`,
+  раздел «Кластеры».
+#}
+
+{% macro status(s) %}<span class="qc-status qc-tone--{{ s.tone }}"><i class="qc-mark" aria-hidden="true"></i>{{ s.title }}</span>{% endmacro %}
+
+{% macro zonebar(z, label) %}
+  <div class="qc-bar" role="img" aria-label="{{ label }}: {% for l in z.legend %}{{ l.title }} {{ l.n }}{{ ', ' if not loop.last }}{% endfor %}">
+    {% for seg in z.bar %}<span class="qc-bar__seg qc-fill--{{ seg.tone }}" style="width: {{ seg.width }}"></span>{% endfor %}
+  </div>
+{% endmacro %}
+
+{#- `full` — подписи зон с диапазонами (сводка сети), иначе — компактно под полосой карточки. -#}
+{% macro legend(z, full=False, weak=None) %}
+  <ul class="qc-legend{{ ' qc-legend--full' if full else '' }}">
+    {% for l in z.legend %}
+      <li>
+        {% if full %}<span class="qc-legend__name"><i class="qc-mark qc-fill--{{ l.tone }}" aria-hidden="true"></i>{{ l.title }}{% if l.range %} · {{ l.range }}{% endif %}</span>{% else %}<i class="qc-mark qc-fill--{{ l.tone }}" aria-hidden="true"></i><span class="sr-only">{{ l.title }}</span>{% endif %}
+        <span class="qc-legend__n{{ ' qc-zero' if l.n == 0 else '' }}">{{ l.n }}</span>
+        <span class="qc-legend__share">{{ l.share }}</span>
+        {% if full and l.tone == 'risk' and weak %}<small class="qc-legend__note">{{ weak }}</small>{% endif %}
+        {% if full and l.tone == 'none' and l.n %}<small class="qc-legend__note">{{ t('quality.cl.none_split', partial=z.partial, nodata=z.nodata) }}</small>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% macro hero(v, label, sub=None) %}
+  <div class="qc-hero">
+    <div class="qc-hero__label"><span>{{ label }}</span>{% if sub %}{{ sub }}{% endif %}</div>
+    <div class="qc-hero__row">
+      <strong class="qc-hero__value{{ ' qc-hero__value--empty' if not v.has_total else '' }}">{{ v.total }}</strong>
+      <span class="qc-hero__delta">
+        {% if v.delta %}<b class="qc-delta--{{ v.delta_tone }}">{{ v.delta }}</b>{% endif %}
+        <small>{{ v.delta_label }}</small>
+      </span>
+    </div>
+  </div>
+{% endmacro %}

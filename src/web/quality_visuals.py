@@ -16,7 +16,13 @@ from . import quality_evidence
 from .quality_cells import num
 from .texts import t
 
-VARIANTS = ("overview", "compare", "map", "metrics")
+#: Вкладки страницы в порядке показа (D817): главная «Кластеры», разбор страны, сравнение, методика.
+VARIANTS = ("clusters", "overview", "compare", "metrics")
+#: Вкладки, которые строит `quality_visuals.build` и можно переключать без запроса.
+COUNTRY_VIEWS = ("overview", "compare", "metrics")
+#: Представления кластеров: главная и разбор одного кластера (из карточки, без своей вкладки).
+CLUSTER_VIEWS = ("clusters", "cluster")
+ACCEPTED = (*VARIANTS, "cluster")
 BLOCKS = (("lko", "lko"), ("rs", "rs_adj"), ("audit", "audit_adj"))
 
 

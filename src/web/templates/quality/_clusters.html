@@ -1,0 +1,61 @@
+{#- Главная страница качества «Кластеры» (D817): итог сети, пиццерии по зонам, карточки кластеров.
+    Карточка ведёт в разбор кластера, страна в карточке — в разбор страны. -#}
+{% from 'quality/_cluster_parts.html' import status, zonebar, legend, hero with context %}
+{% set v = clusters_view %}
+<div class="qc">
+  <header class="qc-head">
+    <p class="qc-kicker">{{ t('quality.cl.kicker') }}</p>
+    <h2 class="qc-head__title">{{ period_title }}</h2>
+    {% if in_progress %}<p class="qc-head__note">{{ t('quality.cl.in_progress') }}</p>{% endif %}
+  </header>
+
+  <section class="qc-network" aria-label="{{ t('quality.cl.network') }}">
+    <div>
+      {{ hero(v.network, t('quality.cl.network')) }}
+      <p class="qc-meta">{{ v.network.coverage }}</p>
+    </div>
+    <div class="qc-network__zones">
+      <div class="qc-label"><span>{{ t('quality.cl.zones') }}</span><span>{{ v.network.units_label }}</span></div>
+      {{ zonebar(v.network.zones, t('quality.cl.zones')) }}
+      {{ legend(v.network.zones, True, t('quality.cl.weak_units', n=v.network.weak_n) if v.network.weak_n else '') }}
+    </div>
+  </section>
+
+  <div class="qc-section-head">
+    <h2>{{ t('quality.cl.clusters') }}</h2>
+    <p>{{ t('quality.cl.clusters_hint') }}</p>
+  </div>
+
+  {% if not v.cards %}<p class="qa-muted">{{ t('quality.cl.empty') }}</p>{% endif %}
+  <div class="qc-cards">
+  {% for c in v.cards %}
+    <article class="qc-card">
+      <header class="qc-card__head">
+        <h3><a href="{{ c.href }}" aria-label="{{ t('quality.cl.open', name=c.title) }}">{{ c.title }} <span aria-hidden="true">→</span></a></h3>
+        {{ status(c.status) }}
+      </header>
+      <p class="qc-meta">{{ c.sub }}</p>
+      {{ hero(c, '') }}
+      {{ zonebar(c.zones, t('quality.cl.zones')) }}
+      {{ legend(c.zones) }}
+      <dl class="qc-blocks">
+        {% for b in c.blocks %}<div><dt>{{ b.title }} · {{ b.weight }}</dt><dd class="qc-tone-text--{{ b.tone }}">{{ b.text }}</dd></div>{% endfor %}
+      </dl>
+      <p class="qc-verdict">{{ c.verdict }}</p>
+      <p class="qc-weak{{ ' qc-weak--alert' if c.weak.alert else '' }}">{{ c.weak.text }}</p>
+      {% if c.countries %}
+      <ul class="qc-chips">
+        {% for ch in c.countries %}
+          <li><a href="{{ ch.href }}">{{ ch.title }}</a><span class="qc-chip__value{{ ' qc-chip__value--strong' if ch.strong else '' }} qc-tone-text--{{ ch.tone }}"><i class="qc-mark qc-fill--{{ ch.tone }}" aria-hidden="true"></i>{{ ch.text }}</span></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </article>
+  {% endfor %}
+  </div>
+
+  <footer class="qc-foot">
+    <p>{{ t('quality.cl.foot.formula') }}</p>
+    <p>{{ t('quality.cl.foot.zones') }}</p>
+  </footer>
+</div>

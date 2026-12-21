@@ -47,9 +47,10 @@ GROUP_DEVELOPER = "developer"
 GROUP_COUNTRY = "country"
 GROUP_CLUSTER = "cluster"
 GROUPS = (GROUP_IMF, GROUP_CLUSTER, GROUP_DEVELOPER, GROUP_COUNTRY)
-#: Кластеры IMF (D502, вместо двух D384): CEE — Европа, TR — Турция, CAUCASUS —
-#: Кавказ, OTHER — остальные страны. Порядок — порядок колонок и выбора.
-CLUSTERS = ("CEE", "TR", "CAUCASUS", "OTHER")
+#: Кластеры IMF (D817, вместо четырёх D502): MENA, TR — Турция, BY — Беларусь, CEE — Европа,
+#: NEW — новые страны, CAUCASUS — Кавказ и Центральная Азия, OTHER — ещё не отнесённые.
+#: Порядок — порядок колонок, выбора и карточек главной страницы качества.
+CLUSTERS = ("MENA", "TR", "BY", "CEE", "NEW", "CAUCASUS", "OTHER")
 LEVEL_CLUSTER = "cluster"
 LEVEL_SLICE = "slice"
 LEVEL_COUNTRY = "country"
