@@ -436,7 +436,7 @@
 |---|---|---|
 | `ACTION_PLANS_ENABLED` | `src/domain/features.py` | да |
 | `ADMIN_PUBLIC_URL` | `src/domain/public_urls.py`, `tools/oauth_smoke.py` | да |
-| `ANTHROPIC_BASE_URL` | `src/recognize/anthropic_client.py` | **нет** |
+| `ANTHROPIC_BASE_URL` | `src/recognize/anthropic_client.py` | да |
 | `ANTHROPIC_MODEL` | `src/recognize/client.py` | да |
 | `API_TOKEN_BY` | `tools/api_token.py` | да |
 | `ATTACHMENT_MAX_MB` | `src/db/config.py` | да |
