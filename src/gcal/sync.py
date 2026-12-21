@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -44,12 +45,13 @@ from .client import (
     Opener,
     access_token,
     create_event,
+    day_events,
     delete_event,
-    event_body,
     get_event,
     keys_from_env,
     update_event,
 )
+from .slots import SlotError, SlotPolicy, choose_slot, timed_body
 
 logger = logging.getLogger(__name__)
 
@@ -159,8 +161,12 @@ def run_pass(
     keys: ClientKeys | None = None,
     link_for: LinkFor = lambda _id: None,
     opener: Opener = urllib.request.urlopen,
+    inspection_id: str | None = None,
+    refresh_slot: bool = False,
 ) -> PassResult:
     """Один проход. Без клиента Google в окружении — пропуск (законная настройка стенда)."""
+    if refresh_slot and inspection_id is None:
+        raise ValueError("refresh_slot requires one inspection_id")
     результат = PassResult()
     ключи = keys or keys_from_env()
     if ключи is None:
@@ -169,7 +175,7 @@ def run_pass(
     budget = _Budget(opener)
     токены = _Tokens(ключи, budget)
 
-    for сирота in calendar_store.orphans():
+    for сирота in [] if inspection_id is not None else calendar_store.orphans():
         if budget.exhausted:
             return результат
         токен = токены.get(сирота.user_id)
@@ -194,9 +200,16 @@ def run_pass(
 
     порог = today - timedelta(days=calendar_store.WORK_WINDOW_DAYS)
     for кандидат in calendar_store.candidates(since=порог, dead=DEAD_CODES):
+        if inspection_id is not None and кандидат.inspection_id != inspection_id:
+            continue
         срок = report_due_date(кандидат.inspection_date)
         название = event_title(кандидат.unit, кандидат.inspection_date, кандидат.ui_lang)
-        if кандидат.event_id and кандидат.event_due == срок and кандидат.event_title == название:
+        if (
+            not refresh_slot
+            and кандидат.event_id
+            and кандидат.event_due == срок
+            and кандидат.event_title == название
+        ):
             continue
         if not кандидат.event_id and срок < today - timedelta(days=STALE_DAYS):
             continue
@@ -209,12 +222,27 @@ def run_pass(
             if кандидат.user_id not in результат.skipped_users:
                 результат.skipped_users.append(кандидат.user_id)
             continue
-        тело = event_body(
-            title=название,
-            description=_description(link_for(кандидат.inspection_id), кандидат.ui_lang),
-            due=срок,
-        )
         try:
+            try:
+                policy = SlotPolicy(
+                    start_hour=int(os.environ.get("CALENDAR_WORK_START_HOUR", "8")),
+                    end_hour=int(os.environ.get("CALENDAR_WORK_END_HOUR", "17")),
+                    preferred_hour=int(os.environ.get("CALENDAR_PREFERRED_HOUR", "9")),
+                )
+                timezone, events = day_events(токен, срок, opener=budget)
+                start, end = choose_slot(
+                    срок, timezone, events, own_id=кандидат.event_id, policy=policy
+                )
+                тело = timed_body(
+                    title=название,
+                    description=_description(link_for(кандидат.inspection_id), кандидат.ui_lang),
+                    start=start,
+                    end=end,
+                    timezone=timezone,
+                )
+            except (SlotError, ValueError) as exc:
+                code = str(exc) if isinstance(exc, SlotError) else "calendar_slot_config"
+                raise CalendarError(code) from exc
             номер, создано = _push(
                 токен,
                 кандидат.event_id,
@@ -227,7 +255,7 @@ def run_pass(
             if сбой.code == BUDGET_EXHAUSTED:
                 break
             результат.failed += 1
-            _fail(кандидат.user_id, сбой.code, inspection_id=кандидат.inspection_id, mark=True)
+            _fail(кандидат.user_id, сбой.code, inspection_id=кандидат.inspection_id, mark=False)
             continue
         calendar_store.remember_event(
             кандидат.inspection_id, кандидат.user_id, event_id=номер, due=срок, title=название

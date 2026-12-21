@@ -459,6 +459,9 @@
 | `BOT_UI_LANG` | `src/bot/texts.py` | да |
 | `BOT_WALK_URL` | `src/bot/config.py` | да |
 | `BUILD_SHA` | `src/bot/version.py` | да |
+| `CALENDAR_PREFERRED_HOUR` | `src/gcal/sync.py` | да |
+| `CALENDAR_WORK_END_HOUR` | `src/gcal/sync.py` | да |
+| `CALENDAR_WORK_START_HOUR` | `src/gcal/sync.py` | да |
 | `CHECKLIST_DIR` | `engine/audit.py` | нет — подставляется кодом в окружение подпроцесса движка (src/domain/engine.py) |
 | `CHECKLIST_FALLBACK_DIR` | `engine/audit.py`, `src/report/engine_call.py` | нет — подставляется кодом в окружение подпроцесса движка (src/report/engine_call.py) |
 | `COMPOSE_PROFILES` | `tools/mcp_healthcheck.py` | да |

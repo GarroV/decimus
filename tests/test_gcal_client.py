@@ -21,6 +21,33 @@ from src.gcal import client
 КЛЮЧИ = client.ClientKeys("клиент", "секрет")
 
 
+def test_day_events_reads_every_page_and_local_boundaries():
+    fake = Двойник(
+        Ответ({"timeZone": "Asia/Tokyo"}),
+        Ответ({"items": [{"id": "a"}], "nextPageToken": "next"}),
+        Ответ({"items": [{"id": "b"}]}),
+    )
+    zone, events = client.day_events("token", date(2026, 12, 24), opener=fake)
+    assert zone == "Asia/Tokyo" and [event["id"] for event in events] == ["a", "b"]
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(fake.запросы[-1].full_url).query)
+    assert query["pageToken"] == ["next"]
+    assert query["timeMin"] == ["2026-12-24T00:00:00+09:00"]
+    assert query["timeMax"] == ["2026-12-25T00:00:00+09:00"]
+    assert all(request.get_method() == "GET" for request in fake.запросы)
+
+
+def test_day_events_empty_and_incomplete_read():
+    fake = Двойник(Ответ({"timeZone": "UTC"}), Ответ({}))
+    assert client.day_events("token", date(2026, 12, 24), opener=fake) == ("UTC", [])
+    fake = Двойник(
+        Ответ({"timeZone": "UTC"}),
+        Ответ({"items": [], "nextPageToken": "same"}),
+        Ответ({"items": [], "nextPageToken": "same"}),
+    )
+    with pytest.raises(client.CalendarError, match="calendar_busy_incomplete"):
+        client.day_events("token", date(2026, 12, 24), opener=fake)
+
+
 class Ответ:
     def __init__(self, тело: dict[str, Any] | None = None) -> None:
         self._тело = json.dumps(тело).encode() if тело is not None else b""
