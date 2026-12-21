@@ -216,6 +216,7 @@
         }});
       }
       else if (action === "extras" && W.sheet) { W.sheet.open({}); }
+      else if (action === "measure" && W.sheet) { W.sheet.open({mode: "measure"}); }
     });
   };
 

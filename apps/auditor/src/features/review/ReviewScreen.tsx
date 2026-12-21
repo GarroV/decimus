@@ -106,6 +106,15 @@ export function ReviewScreen() {
           ))}
         </Card>
       ) : null}
+      {run.extras?.length ? (
+        <Card>
+          <h2 className="font-semibold">{t("review.nonScoring")}</h2>
+          {run.extras.map(extra => <div key={extra.id} className="mt-s4">
+            <p className="text-meta text-ink-2">{extra.code === "NOTE" ? t("notes.title") : extra.code}</p>
+            <p className="whitespace-pre-wrap">{extra.text}</p>
+          </div>)}
+        </Card>
+      ) : null}
       {canCalculate(state, index, focus) ? (
         <Button wide disabled={busy} onClick={calculate} data-testid="calculate">
           {t(busy ? "review.calculating" : "review.calculate")}
