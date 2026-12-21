@@ -53,7 +53,7 @@ services:
     restart: "no"
     env_file:
       - ${DECIMUS_ENV_FILE:-.env}
-    command: ["python", "tools/seed_open_demo.py"]
+    command: ["python", "/app/approved-demo-seed-wrapper.py"]
     environment:
       SEED_WEB_DEMO_FORCE: "1"
       DEMO_STATE_DIR: /app/state
@@ -61,6 +61,8 @@ services:
       DEMO_PHOTOS_DIR: /photos
       TZ: ${TZ:-UTC}
     volumes:
+      - ./deploy/demo/seed_with_memo.py:/app/approved-demo-seed-wrapper.py:ro
+      - ./deploy/demo/approved_memo.py:/app/approved-demo-memo.py:ro
       - ./demo/data:/app/demo/data:ro
       - state:/app/state
       - ${DEMO_PHOTOS_HOST_DIR:-/srv/decimus-demo-photos}:/photos:ro
