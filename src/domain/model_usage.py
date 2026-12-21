@@ -162,6 +162,7 @@ class ModelCall:
     inspection_ref: str | None = None
     inspection_label: str | None = None
     key_owner: str = "hq"
+    provider: str = "openai"
 
 
 def build_call(
@@ -174,6 +175,7 @@ def build_call(
     audio_seconds: float | None = None,
     scope: UsageScope | None = None,
     key_owner: str = "hq",
+    provider: str = "openai",
 ) -> ModelCall:
     """Собрать запись учёта из вызова и контекста двери."""
     s = scope if scope is not None else current_scope()
@@ -190,4 +192,5 @@ def build_call(
         inspection_ref=s.inspection_ref,
         inspection_label=s.inspection_label,
         key_owner=key_owner,
+        provider=provider,
     )

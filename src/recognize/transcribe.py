@@ -128,7 +128,9 @@ def transcribe(
     бот вызывает без аргумента и получает конфиг из окружения.
     """
     cfg = settings or load_recognize_settings()
-    if cfg.provider != "openai":
+    from .providers import PROVIDERS
+
+    if cfg.provider not in PROVIDERS or not PROVIDERS[cfg.provider].voice:
         raise TranscriptionFailed("Voice is unavailable with this provider; enter text.")
     if not cfg.api_key:
         raise TranscriptionFailed(

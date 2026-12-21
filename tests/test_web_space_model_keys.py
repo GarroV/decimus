@@ -46,7 +46,7 @@ def test_partner_saves_only_own_space_and_no_value_echo(screen):
     key = "sk-partner-private-4444"
     result = client.post(
         "/users/spaces/model-key/save",
-        data={"code": "RS", "secret_api_key": key},
+        data={"code": "RS", "provider": "openai", "secret_api_key": key},
         headers={"Origin": СВОЙ},
     )
     assert result.status_code == 200
@@ -106,7 +106,7 @@ def test_rejected_key_is_not_saved(screen, monkeypatch):
     monkeypatch.setattr(space_model_keys, "verify_key", reject)
     response = client.post(
         "/users/spaces/model-key/save",
-        data={"code": "RS", "secret_api_key": "sk-rejected-1111"},
+        data={"code": "RS", "provider": "openai", "secret_api_key": "sk-rejected-1111"},
         headers={"Origin": СВОЙ},
     )
     assert response.status_code == 400
@@ -119,7 +119,7 @@ def test_stale_session_returns_to_space_without_saving(screen, monkeypatch):
     monkeypatch.setattr(reauth, "require_fresh", lambda back, **kw: ("confirm", 303))
     response = client.post(
         "/users/spaces/model-key/save",
-        data={"code": "RS", "secret_api_key": "sk-private-1111"},
+        data={"code": "RS", "provider": "openai", "secret_api_key": "sk-private-1111"},
         headers={"Origin": СВОЙ},
     )
     assert response.status_code == 303
@@ -158,7 +158,7 @@ def test_second_factor_required_before_key_verification(screen, monkeypatch):
     monkeypatch.setattr(auth, "current_account", without_factor)
     response = client.post(
         "/users/spaces/model-key/save",
-        data={"code": "RS", "secret_api_key": "sk-private-1111"},
+        data={"code": "RS", "provider": "openai", "secret_api_key": "sk-private-1111"},
         headers={"Origin": СВОЙ},
     )
     assert response.status_code == 403
@@ -194,7 +194,7 @@ def test_enrolled_admin_returns_to_own_space_after_second_step(screen, monkeypat
     monkeypatch.setattr(auth, "current_account", unproven)
     response = client.post(
         "/users/spaces/model-key/save",
-        data={"code": "RS", "secret_api_key": "synthetic-key"},
+        data={"code": "RS", "provider": "openai", "secret_api_key": "synthetic-key"},
         headers={"Origin": СВОЙ},
     )
     assert response.status_code == 302

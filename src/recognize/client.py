@@ -146,7 +146,15 @@ def _usage(raw_usage: Any) -> dict[str, int]:
     return usage
 
 
-def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool, key_owner: str = "hq") -> None:
+def _note(
+    kind: str,
+    model: str,
+    usage: dict[str, int],
+    *,
+    ok: bool,
+    key_owner: str = "hq",
+    provider: str = "openai",
+) -> None:
     """Учесть вызов (D537). Сбой учёта в журнал процесса, ответ человеку он не меняет."""
     call = build_call(
         kind,
@@ -155,6 +163,7 @@ def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool, key_owner: 
         input_tokens=usage.get("input"),
         output_tokens=usage.get("output"),
         key_owner=key_owner,
+        provider=provider,
     )
     model_usage.record(call)
     note_call(call)
@@ -193,11 +202,27 @@ def ask_model(
     `ModelLimitReached` (вид `ModelUnavailable`: дверь уходит на ручной выбор).
     """
     authorize(settings)
-    ensure_within_cap(key_owner=settings.key_owner)
-    if settings.provider == "anthropic":
-        from .anthropic_client import ask
+    from .providers import PROVIDERS
 
-        used_model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-6")
+    provider = PROVIDERS.get(settings.provider)
+    if provider is None:
+        raise SpaceModelUnavailable("Unknown space provider")
+    if (photo is not None or photos) and not provider.vision:
+        raise SpaceModelUnavailable(
+            "Photo analysis unavailable; enter text. / Анализ фото недоступен; введите текст."
+        )
+    ensure_within_cap(key_owner=settings.key_owner)
+    if settings.provider in {"anthropic", "deepseek"}:
+        if settings.provider == "anthropic":
+            from .anthropic_client import ask
+        else:
+            from .deepseek_client import ask
+
+        used_model = (
+            os.environ.get("ANTHROPIC_MODEL", provider.model)
+            if settings.provider == "anthropic"
+            else provider.model
+        )
         try:
             payload, usage = ask(
                 settings.api_key,
@@ -211,11 +236,25 @@ def ask_model(
         except (ModelUnavailable, ModelKeyRejected) as exc:
             state = "rejected" if isinstance(exc, ModelKeyRejected) else "unavailable"
             model_key.note_failure(model_tenant(), settings.api_key, state)
-            _note(kind, used_model, {}, ok=False, key_owner=settings.key_owner)
+            _note(
+                kind,
+                used_model,
+                {},
+                ok=False,
+                key_owner=settings.key_owner,
+                provider=settings.provider,
+            )
             raise SpaceModelUnavailable(
                 "Space provider unavailable; check its key and balance"
             ) from None
-        _note(kind, used_model, usage, ok=True, key_owner=settings.key_owner)
+        _note(
+            kind,
+            used_model,
+            usage,
+            ok=True,
+            key_owner=settings.key_owner,
+            provider=settings.provider,
+        )
         return ModelAnswer(payload=payload, usage=usage)
     client = _new_client(settings)
     text_format = ResponseFormatTextJSONSchemaConfigParam(

@@ -15,6 +15,7 @@ from src.domain import service_keys as registry
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 from src.recognize.client import verify_key
 from src.recognize.errors import ModelKeyRejected, ModelUnavailable
+from src.recognize.providers import PROVIDERS, verify
 
 from . import access_policy, administration, auth, guard, reauth, users_page
 from .journal import TARGET_OVERRIDE
@@ -31,6 +32,16 @@ class View:
     may_fund: bool
     notice: str = ""
     env_masked: str | None = None
+
+    @property
+    def providers(self) -> tuple[Any, ...]:
+        return tuple(
+            p for p in PROVIDERS.values() if self.tenant != HQ_TENANT or p.code == "openai"
+        )
+
+    @property
+    def keys_url(self) -> str:
+        return PROVIDERS[self.own.provider if self.own else "openai"].keys_url
 
     @property
     def probe(self) -> str:
@@ -170,15 +181,13 @@ def install(app: Flask) -> None:
                 value = (request.form.get("secret_api_key") or "").strip()
                 if not registry.is_acceptable(value):
                     return _answer(tenant, "space_key.invalid", 400)
-                provider = request.form.get("provider", "openai")
-                if provider not in {"openai", "anthropic"}:
+                provider = request.form.get("provider", "")
+                if provider not in PROVIDERS or (tenant == HQ_TENANT and provider != "openai"):
                     return _answer(tenant, "space_key.invalid", 400)
-                if provider == "anthropic":
-                    from src.recognize.anthropic_client import verify_key as verify_anthropic
-
-                    verify_anthropic(value)
-                else:
+                if provider == "openai":
                     verify_key(value)
+                else:
+                    verify(provider, value)
                 model_key.save(tenant, value, by=account.login, provider=provider)
                 notice = "space_key.saved"
             elif action == "check":

@@ -21,11 +21,12 @@ def check_one(tenant: str) -> str:
     if current is None:
         return "none"
     try:
-        if current.provider == "anthropic":
-            from src.recognize.anthropic_client import verify_key as verify_anthropic
-            verify_anthropic(current.value)
-        else:
+        if current.provider == "openai":
             verify_key(current.value)
+        else:
+            from src.recognize.providers import verify
+
+            verify(current.provider, current.value)
         state = "ok"
     except ModelKeyRejected:
         state = "rejected"

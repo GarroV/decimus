@@ -277,6 +277,14 @@ TEXTS.update(
         "space_key.changed_by": {"ru": "Изменил: {by}", "en": "Updated by {by}"},
         "space_key.checked_label": {"ru": "Последняя проверка", "en": "Last checked"},
         "space_key.provider": {"ru": "Провайдер", "en": "Provider"},
+        "space_key.deepseek_note": {
+            "ru": "DeepSeek V4 Pro: только текст; анализ фото и голос здесь недоступны. Фото можно сохранять как доказательства. Текст запроса передаётся DeepSeek.",
+            "en": "DeepSeek V4 Pro: text only; photo analysis and voice are unavailable here. Photos can still be saved as evidence. Request text is sent to DeepSeek.",
+        },
+        "space_key.replace_note": {
+            "ru": "У пространства одно активное подключение. Сохранение нового провайдера и ключа заменяет прежние; неактивные ключи не сохраняются. Сначала проверяется новый ключ; при отказе прежний остаётся.",
+            "en": "A space has one active connection. Saving a new provider and key replaces the previous connection; inactive keys are not retained. The new key is checked first; rejection preserves the previous connection.",
+        },
         "space_key.voice_note": {
             "ru": "Anthropic: текст и фото. Голос недоступен — введите текст.",
             "en": "Anthropic supports text and photos here. Voice is unavailable — enter text.",

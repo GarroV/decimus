@@ -751,6 +751,7 @@
 | `0154_ratings_clusters_six.sql` | — |
 | `0155_space_model_keys.sql` | `model_key_access` |
 | `0156_model_key_pilot_expiry.sql` | — |
+| `0157_model_usage_provider.sql` | — |
 <!-- map:end -->
 
 ## Makefile

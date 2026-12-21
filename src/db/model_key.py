@@ -101,7 +101,9 @@ def effective(tenant: str) -> Credential:
     if tenant != HQ_TENANT:
         own = snapshot(tenant)
         if own:
-            if own.provider not in {"openai", "anthropic"}:
+            from src.recognize.providers import PROVIDERS
+
+            if own.provider not in PROVIDERS:
                 raise AccessError("Provider unavailable")
             return Credential(own.value, "space", own.provider)
         if not access(tenant).active_hq:
@@ -111,7 +113,9 @@ def effective(tenant: str) -> Credential:
 
 
 def save(tenant: str, value: str, *, by: str, provider: str = "openai") -> None:
-    if provider not in {"openai", "anthropic"} or (tenant == HQ_TENANT and provider != "openai"):
+    from src.recognize.providers import PROVIDERS
+
+    if provider not in PROVIDERS or (tenant == HQ_TENANT and provider != "openai"):
         raise AccessError("Unsupported provider")
     name = secret_name(tenant)
     try:

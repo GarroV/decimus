@@ -9,6 +9,8 @@ from src.db import model_key, service_keys
 from src.db.errors import DbError
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 
+from .providers import PROVIDERS
+
 
 @dataclass(frozen=True)
 class Availability:
@@ -16,6 +18,7 @@ class Availability:
     reason: str = "required"
     owner: str | None = None
     voice: bool = True
+    photo: bool = True
 
 
 def for_space(tenant: str) -> Availability:
@@ -26,8 +29,14 @@ def for_space(tenant: str) -> Availability:
             policy = model_key.access(tenant)
             if policy.checked_key_version == own.set_at and policy.probe_state == "rejected":
                 return Availability(False, "rejected", "hq" if tenant == HQ_TENANT else "space")
+            provider = PROVIDERS.get(own.provider)
+            if provider is None:
+                return Availability(False, "unavailable", voice=False, photo=False)
             return Availability(
-                True, owner="hq" if tenant == HQ_TENANT else "space", voice=own.provider == "openai"
+                True,
+                owner="hq" if tenant == HQ_TENANT else "space",
+                voice=provider.voice,
+                photo=provider.vision,
             )
         if tenant != HQ_TENANT:
             policy = model_key.access(tenant)

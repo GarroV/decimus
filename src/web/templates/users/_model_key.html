@@ -21,16 +21,18 @@
     <form method="post" action="{{ users_url }}/spaces/model-key/save?lang={{ lang }}" class="sform" data-no-swap>
       <input type="hidden" name="code" value="{{ mk.tenant }}">
       <label><span class="sform__label">{{ t('space_key.provider') }}</span>
-        <select class="sinput" name="provider"><option value="openai">OpenAI</option>{% if mk.tenant != "HQ" %}<option value="anthropic"{% if mk.own and mk.own.provider == "anthropic" %} selected{% endif %}>Anthropic</option>{% endif %}</select>
+        <select class="sinput" name="provider">{% for provider in mk.providers %}<option value="{{ provider.code }}"{% if mk.own and mk.own.provider == provider.code %} selected{% endif %}>{{ provider.name }}</option>{% endfor %}</select>
       </label>
       <p>{{ t("space_key.voice_note") }}</p>
+      <p class="ssec__note">{{ t("space_key.deepseek_note") }}</p>
+      <p class="ssec__note">{{ t("space_key.replace_note") }}</p>
       <label><span class="sform__label">{{ t('space_key.input') }}</span>
         <input class="sinput" type="password" name="secret_api_key" maxlength="400" autocomplete="new-password" spellcheck="false" required>
       </label>
       <div class="sactions"><button class="sbtn sbtn--primary" type="submit">{{ t('space_key.save') }}</button></div>
     </form>
     <p class="ssec__note">{{ t('space_key.confirm_note') }} <a href="{{ url_for('security_page') }}">{{ t('space_key.security') }}</a></p>
-    <p class="ssec__text"><a href="{{ "https://console.anthropic.com/settings/keys" if mk.own and mk.own.provider == "anthropic" else "https://platform.openai.com/api-keys" }}" target="_blank" rel="noopener noreferrer">{{ t('space_key.get') }}</a> · <a href="{{ url_for('administration', tab='usage', lang=lang) }}">{{ t('space_key.usage') }}</a></p>
+    <p class="ssec__text"><a href="{{ mk.keys_url }}" target="_blank" rel="noopener noreferrer">{{ t('space_key.get') }}</a> · <a href="{{ url_for('administration', tab='usage', lang=lang) }}">{{ t('space_key.usage') }}</a></p>
     {% if mk.own %}
     <form method="post" action="{{ users_url }}/spaces/model-key/check?lang={{ lang }}" class="sform">
       <input type="hidden" name="code" value="{{ mk.tenant }}">

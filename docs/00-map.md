@@ -797,6 +797,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
 | `0155_space_model_keys.sql` | (нет описания) |
 | `0156_model_key_pilot_expiry.sql` | (нет описания) |
+| `0157_model_usage_provider.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1228,6 +1229,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/client.py` | T031: единственное место, где блок разговаривает с провайдером модели |
 | `src/recognize/config.py` | Настройки разбора |
 | `src/recognize/cues.py` | Словарь синонимов (D523; в коде — «карта», файл `photo-cues.md`): слова → какие пункты показать |
+| `src/recognize/deepseek_client.py` | Fixed official Chat Completions boundary; text-only V4 Pro, no fallback |
 | `src/recognize/errors.py` | Отказы блока `recognize` |
 | `src/recognize/fastpath.py` | T113 (D063): быстрый путь — пункт без вызова модели, когда слова однозначны |
 | `src/recognize/guard.py` | Границы на свободный текст ответа модели (F-131) |
@@ -1242,6 +1244,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/prompt.py` | T031/T032: текст запроса к модели — правила фиксации и перечень кандидатов |
 | `src/recognize/provenance.py` | Photo evidence indices from untrusted model/client data; no ownership decisions |
 | `src/recognize/provider_errors.py` | Allowlisted provider error metadata for operational diagnostics |
+| `src/recognize/providers.py` | Public catalog and capabilities of the explicitly selected space connection |
 | `src/recognize/revise.py` | Правка записи ответом словами (#454, решения D294, D295) |
 | `src/recognize/rules_check.py` | T032: страховка после модели — код-уровневая проверка формулировки |
 | `src/recognize/schema.py` | T031: схема ответа модели |

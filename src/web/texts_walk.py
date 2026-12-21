@@ -1165,6 +1165,6 @@ WALK_TEXTS.update(
 )
 
 WALK_TEXTS["walk.voice.provider"] = {
-    "ru": "Голос с Anthropic недоступен. Введите текст.",
-    "en": "Voice is unavailable with Anthropic. Enter text.",
+    "ru": "Голос с выбранным провайдером недоступен. Введите текст.",
+    "en": "Voice is unavailable with the selected provider. Enter text.",
 }
