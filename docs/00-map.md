@@ -812,6 +812,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0155_space_model_keys.sql` | (нет описания) |
 | `0156_model_key_pilot_expiry.sql` | (нет описания) |
 | `0157_model_usage_provider.sql` | (нет описания) |
+| `0158_technical_requirement_setting.sql` | (нет описания) |
 | `0159_calendar_notice_journal.sql` | (нет описания) |
 | `0160_space_merge.sql` | (нет описания) |
 | `0161_merged_usage_reads.sql` | (нет описания) |
@@ -1217,6 +1218,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |
 | `src/domain/technical_policy.py` | Reviewed completion policies shared by live and stored technical snapshots |
+| `src/domain/technical_requirement.py` | Operational completion gate; pinned checklist content and saved answers stay intact |
 | `src/domain/tenants.py` | Код тенанта управляющей компании и перевод старого кода (D234, #439) |
 | `src/domain/timing.py` | Server visit timestamps; elapsed time is derived once from the primary pair |
 | `src/domain/training_metrics.py` | Метрики экрана «Обучение» — определения в одном месте (D574, D575, #906; docs/20-training.md) |

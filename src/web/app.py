@@ -116,6 +116,7 @@ from . import (
     settings_screen,
     swarm_api,
     technical_condition,
+    technical_settings,
     to_inspect,
     training_page,
     ui_lang,
@@ -242,6 +243,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     assets.install(app)
+    technical_settings.install(app)
     _install_request_memo(app)
     _register_context(app, conf)
     # Заслон вешается ДО экранов и намеренно первым: `before_request` идёт в

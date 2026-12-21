@@ -74,3 +74,8 @@ def set_action_plans(enabled: bool, *, actor: str) -> None:
     and every OFF→ON transition. Repeated ON saves do not hide new events.
     """
     _save("action_plans_enabled", enabled, actor)
+
+
+def set_technical_completion(enabled: bool, *, actor: str) -> None:
+    """Apply the important-check completion gate to current and future inspections."""
+    _save("technical_completion_required", enabled, actor)
