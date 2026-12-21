@@ -5,7 +5,12 @@
 Первый этап реализует OpenAI по GarroV/backlog#2440 и предусловие #2439;
 Anthropic подключён нативным адаптером Messages для текста и фото.
 
-## Кандидат выпуска к вебинару 22 декабря
+## Выпуск к вебинару 22 декабря
+
+Установлен на production 21.12.2026 в11:34:58 Europe/Belgrade вместе с сохранённым
+mini-context-voice и отдельным календарным bot overlay. Точные images, backup,
+проверки и ограничения — [receipt выпуска](operations/2026-12-21-partner-activation.md).
+Первый пилот — OpenAI; live Anthropic без разрешённого API key не подтверждён.
 
 Провайдер хранится вместе с ключом пространства. Anthropic использует native
 `GET /v1/models` для проверки без генерации и `POST /v1/messages` с
