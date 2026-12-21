@@ -1,6 +1,8 @@
+import { captureRu } from "../features/capture/texts";
 // Словарь интерфейса. Тексты не хардкодятся в JSX; третий язык добавляется
 // файлом рядом с этим, ключи обязаны совпасть (проверяет тип Dictionary).
 export const ru = {
+  ...captureRu,
   "records.additional": "Дополнительная запись",
   "focus.title": "Обязательные пункты",
   "review.zone": "Физическая зона",

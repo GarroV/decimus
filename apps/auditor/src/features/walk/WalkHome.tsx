@@ -17,11 +17,10 @@ export function WalkHome() {
     <H1>{t(isTrue?"walk.titleTrue":"walk.titleNormal")}</H1>
     <div className="flex flex-wrap gap-s3">
       <Button small onClick={()=>{open("information");}}>{t("walk.info")}</Button>
-      <Button small onClick={()=>{open("measure");}}>{t("walk.measurements")}</Button>
+      <Button small onClick={()=>{open("measurements");}}>{t("walk.measurements")}</Button>
     </div>
-    <div className="grid grid-cols-2 gap-s3">
-      <Button variant="primary" wide onClick={()=>{nav.openEditor({});}} data-testid="add-record">{t("walk.add")}</Button>
-      <Button wide onClick={()=>{open("measurements");}}>{t("walk.measurements")}</Button>
+    <div>
+      <Button variant="primary" wide onClick={()=>{nav.openCapture();}} data-testid="add-record">{t("walk.add")}</Button>
     </div>
     <VisitNotes/><Coverage/><ZoneList/>
   </>;

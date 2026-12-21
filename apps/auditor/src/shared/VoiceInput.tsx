@@ -5,7 +5,7 @@ import { Button } from "./ui";
 import { inMiniApp } from "./miniHost";
 
 /** Recording is only transcription; the user reviews and saves the resulting text. */
-export function VoiceInput({onText,onBusy}:{onText:(text:string)=>void;onBusy:(busy:boolean)=>void}) {
+export function VoiceInput({onText,onBusy,disabled=false}:{onText:(text:string)=>void;onBusy:(busy:boolean)=>void;disabled?:boolean}) {
   const {t}=useI18n();
   const [phase,setPhase]=useState<"idle"|"starting"|"recording"|"transcribing">("idle");
   const [error,setError]=useState("");
@@ -48,7 +48,7 @@ export function VoiceInput({onText,onBusy}:{onText:(text:string)=>void;onBusy:(b
   }
   if(!supported)return <p className="text-meta text-ink-2">{t("voice.unavailable")}</p>;
   return <div className="mt-s3">
-    <Button small disabled={phase==="starting"||phase==="transcribing"}
+    <Button small disabled={(disabled&&phase==="idle")||phase==="starting"||phase==="transcribing"}
       onClick={()=>{if(phase==="recording")stop.current();else void begin();}}>
       {t(phase==="recording"?"voice.stop":phase==="transcribing"?"voice.busy":"voice.start")}
     </Button>

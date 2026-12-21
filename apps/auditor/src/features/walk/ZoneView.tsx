@@ -44,7 +44,7 @@ export function ZoneView({ zone }: { zone: string }) {
           className="flex-1"
           data-testid="add-record"
           onClick={() => {
-            nav.openEditor({});
+            nav.openCapture();
           }}
         >
           {t("walk.add")}

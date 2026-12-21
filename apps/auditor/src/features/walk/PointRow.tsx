@@ -54,7 +54,8 @@ export function PointRow({ point }: { point: Point }) {
           aria-pressed={answer?.type === "issue"}
           className={cx(answer?.type === "issue" && "border-accent-line bg-accent-soft text-accent")}
           onClick={() => {
-            nav.openEditor({ context: point.id, recordId: answer?.type === "issue" ? answer.recordId : undefined });
+            if (answer?.type === "issue") nav.openEditor({context:point.id,recordId:answer.recordId});
+            else nav.openCapture(point.id);
           }}
         >
           {t("point.issue")}

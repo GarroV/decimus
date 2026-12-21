@@ -1,6 +1,8 @@
+import { captureEn } from "../features/capture/texts";
 import type { Dictionary } from "./ru";
 
 export const en: Dictionary = {
+  ...captureEn,
   "records.additional": "Additional entry",
   "walk.measurements": "Readings and non-scoring photos",
   "notes.title": "Inspection comment",

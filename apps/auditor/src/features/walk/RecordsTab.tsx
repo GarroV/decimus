@@ -35,7 +35,7 @@ export function RecordsTab() {
         wide
         data-testid="add-record"
         onClick={() => {
-          nav.openEditor({});
+          nav.openCapture();
         }}
       >
         {t("walk.add")}
