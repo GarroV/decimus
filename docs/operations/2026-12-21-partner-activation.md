@@ -1,5 +1,8 @@
 # Production: ключи партнёров и часовые блоки календаря, 21.12.2026
 
+В14:36:47 CET этот состав дополнен DeepSeek с сохранением mini-context/calendar:
+[актуальные production images](2026-12-21-deepseek-activation.md).
+
 Активация завершена 21.12.2026 в 11:34:58 Europe/Belgrade по явному разрешению
 владельца на дневную остановку только Decimus. Интервал maintenance:
 11:29:05–11:34:58, 353,51 секунды от начала graceful stop до four healthy.
