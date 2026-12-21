@@ -1,0 +1,54 @@
+import { z } from "zod";
+
+const nullableText = z.string().nullable();
+export const captureCandidateSchema = z.object({
+  code: z.string(), level: z.string(), zone: z.string().nullable(), wording: z.string(),
+  confidence: z.number(), reading_c: z.number().nullable().default(null),
+  frame_indices: z.array(z.number().int().nonnegative()).nullable().default(null),
+  frame_refs: z.array(z.string()).default([]), flags: z.array(z.string()).default([]),
+  resolution: z.object({ zone: nullableText, options: z.array(z.string()), source: z.string() }),
+});
+export type CaptureCandidate = z.infer<typeof captureCandidateSchema>;
+export const suggestionSchema = z.object({
+  via: z.string(), candidates: z.array(captureCandidateSchema),
+  also_seen: z.array(captureCandidateSchema).default([]), question: nullableText.optional(),
+  photos_omitted: z.number().int().nonnegative().default(0),
+});
+export type Suggestion = z.infer<typeof suggestionSchema>;
+export const clarificationSchema = z.object({ question: z.string(), answer: z.string() });
+export type Clarification = z.infer<typeof clarificationSchema>;
+export type ClassInput = {
+  run_id: string; checklist_version: string; code: string; zone: string;
+  words: string; photos: string[]; clarifications: Clarification[];
+  reading_c: number | null; reading_confirmed: boolean; reading_source?: "human" | "model";
+  selection_revision: string;
+};
+export const classResultSchema = z.object({
+  run_id: z.string(), checklist_version: z.string(), code: z.string(), zone: nullableText,
+  photo_refs: z.array(z.string()), selection_revision: z.string(), facts_key: z.string().min(1),
+  criteria_hash: z.string().min(1), clarification_hash: z.string().min(1),
+  clarifications: z.array(clarificationSchema), status: z.enum(["ready", "needs_fact", "not_established"]),
+  level: nullableText, provisional_level: nullableText, need_fact: nullableText, reason: z.string(),
+  facts_from: z.object({ words: z.boolean(), confirmed_reading: z.boolean(), photos: z.number() }),
+  measurement_context: z.unknown().optional(),
+});
+export type ClassResult = z.infer<typeof classResultSchema>;
+export const canonicalRecordSchema = z.looseObject({
+  n: z.number(), code: z.string(), zone: z.string(), level: z.string(), text: z.string(),
+  words: z.string(), repeat: z.boolean(), photos: z.array(z.looseObject({ ref: z.string() })),
+});
+export const captureDataSchema = z.object({
+  state: z.literal("active"), key: z.string(), run_id: z.string(), checklist_version: z.string(),
+  sealed: z.boolean(), zones: z.array(z.looseObject({
+    code: z.string(), title: z.string(), recorded: z.array(canonicalRecordSchema),
+    previous: z.array(z.looseObject({ code: z.string(), level: z.string(), text: z.string() })),
+  })),
+});
+export type CaptureData = z.infer<typeof captureDataSchema>;
+export type AddFinding = {
+  op: "add"; run_id: string; code: string; zone: string; level: string; text: string;
+  words: string; comment: string; repeat: boolean; photos: string[]; reading_c: number | null;
+  class_context?: { run_id: string; checklist_version: string; code: string; zone: string;
+    photo_refs: string[]; clarifications: Clarification[] };
+  suggested?: {code: string; zone: string | null; level: string; confidence: number; via: string};
+};

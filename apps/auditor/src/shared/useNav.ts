@@ -11,7 +11,7 @@ const fromSchema = z.object({ from: z.string().startsWith("/") });
  * (screen/tab/zone), чтобы прежний интерфейс и обновление страницы возвращали на то же место.
  */
 export function useNav() {
-  const { method, index, ctrl, focus } = useSession();
+  const { method, index, ctrl, focus, notify } = useSession();
   const navigate = useNavigate();
   const location = useLocation();
   const go = (to: string, replace = false, state?: unknown) => {
@@ -49,6 +49,10 @@ export function useNav() {
       ctrl.update((s) => openMissing(s, index, focus));
       const run = ctrl.getSnapshot().state.run;
       go(paths.walk(method, { zone: run?.zone, tab: run?.tab }));
+    },
+    openCapture: (context?: string) => {
+      void ctrl.flush().then(() => { go(ctrl.getSnapshot().state.draft ? paths.edit(method) : paths.capture(method, context), false, { from: here }); })
+        .catch((error:unknown) => { notify(error instanceof Error ? error.message : ""); });
     },
     openEditor: (options: { context?: string | undefined; recordId?: string | undefined }) => {
       ctrl.update((s) => openEditor(s, index, options));
