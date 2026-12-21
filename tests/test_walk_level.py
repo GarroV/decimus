@@ -130,6 +130,32 @@ def test_selected_item_failure_reports_class_check_not_missing_item(клиент
     assert get_state(АУДИТОР) == before
 
 
+def test_company_scope_exists_while_loading_selected_class_settings(
+    клиент: Клиент, model, monkeypatch
+) -> None:
+    """Tenant provider configuration is resolved during preparation, before the model call."""
+    from src.recognize import selected_level
+    from src.recognize.errors import RecognizeError
+
+    inspection = get_state(АУДИТОР)
+    scopes = []
+
+    def configured_settings():
+        scope = current_scope()
+        scopes.append(scope)
+        if not scope.tenant:
+            raise RecognizeError("ModelScopeMissing")
+        return CFG
+
+    monkeypatch.setattr(selected_level, "load_recognize_settings", configured_settings)
+    reply = post(клиент, body())
+    assert reply.status_code == 200, reply.get_json()
+    assert scopes and all(scope.tenant == inspection.tenant for scope in scopes)
+    assert all(scope.inspection_ref == inspection.run_id for scope in scopes)
+    assert all(scope.telegram_id == АУДИТОР for scope in scopes)
+    assert current_scope().tenant is None
+
+
 def test_explicit_human_confirmation_can_confirm_model_origin_zero(клиент: Клиент, model) -> None:
     reply = post(
         клиент, body() | {"reading_c": 0, "reading_confirmed": True, "reading_source": "model"}

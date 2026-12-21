@@ -129,31 +129,32 @@ def install(
             with measure("frames"):
                 canonical = _refs(refs, who, inspection) if refs else []
                 images = _images(canonical)
-            with measure("level_prepare"):
-                prepared = prepare_selected_level(
-                    who,
-                    code=code,
-                    zone=zone,
-                    words=words,
-                    photo_refs=canonical,
-                    photos=images,
-                    selection_revision=revision,
-                    clarifications=body.get("clarifications", []),
-                    reading_c=reading_of(body),
-                    reading_confirmed=body.get("reading_confirmed") is True,
-                    reading_source=body.get("reading_source"),
-                    measurement_set_id=body.get("measurement_set_id"),
-                    measurement_set_revision=body.get("measurement_set_revision"),
-                )
-            if prepared.item.run_id != body["run_id"]:
-                return refused("run_changed", "walk.err.run_changed", lang, 409)
             with usage_scope(
                 kind=KIND_SUGGEST,
                 telegram_id=who,
                 tenant=inspection.tenant,
-                inspection_ref=prepared.item.run_id,
+                inspection_ref=inspection.run_id,
                 inspection_label=" · ".join((inspection.unit, inspection.date)),
             ):
+                # Tenant keys are resolved while preparing settings, before the paid call.
+                with measure("level_prepare"):
+                    prepared = prepare_selected_level(
+                        who,
+                        code=code,
+                        zone=zone,
+                        words=words,
+                        photo_refs=canonical,
+                        photos=images,
+                        selection_revision=revision,
+                        clarifications=body.get("clarifications", []),
+                        reading_c=reading_of(body),
+                        reading_confirmed=body.get("reading_confirmed") is True,
+                        reading_source=body.get("reading_source"),
+                        measurement_set_id=body.get("measurement_set_id"),
+                        measurement_set_revision=body.get("measurement_set_revision"),
+                    )
+                if prepared.item.run_id != body["run_id"]:
+                    return refused("run_changed", "walk.err.run_changed", lang, 409)
                 with measure("level"):
                     result = evaluate_selected_level(prepared)
             # A paid read can outlive a new run or a methodology rebind. Never

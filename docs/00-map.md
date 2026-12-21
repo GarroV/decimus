@@ -1309,6 +1309,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/backfill_previews.py` | Сжатые копии для кадров, выгруженных до D219 — разовый доливщик |
 | `tools/bench_dataset.py` | Оснастка задачи T035: офлайн-набор кадров для замера точности разбора |
 | `tools/bench_run.py` | T035: замер точности разбора на боевых данных — число, а не мнение |
+| `tools/check_auditor_layout.py` | Bounded CFT geometry regression for the auditor Screen; no local web server or API |
 | `tools/comment_only_measure.py` | T202: цена решения D081 «кадр с комментарием разбирается по комментарию» |
 | `tools/demo_refresh.sh` | Обновление демо-стенда из `main` (задача T102, решение D059) |
 | `tools/dodois_import.py` | Перенос нынешнего входа в Dodo IS в базу — разовый, по одной стране (D640b, #951) |

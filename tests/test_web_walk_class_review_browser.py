@@ -3,9 +3,15 @@
 # ruff: noqa: F811
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pytest
 from test_web_proofread_browser import browser_page  # noqa: F401
 from test_web_walk_candidate_identity_browser import card, confirm_assignment, load_sheet
+from test_web_walk_ux_browser import STATIC, load_product_font
+
+from src.web.texts_walk import WALK_TEXTS
 
 ITEMS = [
     {
@@ -143,6 +149,39 @@ def test_class_failure_keeps_selected_item_words_and_photo_through_retry_and_sav
     assert page.evaluate("[ops[0].code, ops[0].level, ops[0].photos]") == [
         "SYN01", "D1", ["synthetic-ref"]
     ]
+
+
+@pytest.mark.parametrize(("width", "height"), [(320, 568), (390, 844), (500, 650)])
+def test_class_error_actions_and_last_field_are_reachable_above_footer(
+    browser_page, width, height
+):
+    page = browser_page
+    page.set_viewport_size({"width": width, "height": height})
+    load(page)
+    for name in ("dodo-ds.css", "decimus-domain.css", "walk.css", "walk-record.css",
+                 "walk-menu.css", "walk-app.css", "walk-ux.css"):
+        page.add_style_tag(path=str(STATIC / name))
+    load_product_font(page)
+    page.evaluate("texts=>Object.assign(DecimusWalk.state.data.texts,texts)",
+                  {key: entry["en"] for key, entry in WALK_TEXTS.items()})
+    choose(page, 0)
+    resolve(page, status="unavailable", level=None, code="invalid")
+    page.locator(".walk-sheet__body").evaluate("node=>node.scrollTop=node.scrollHeight")
+    bounds = page.evaluate("""()=>{
+      const body=document.querySelector('.walk-sheet__body').getBoundingClientRect();
+      const foot=document.querySelector('.walk-sheet__foot').getBoundingClientRect();
+      const retry=document.querySelector('[data-class-save-action]').getBoundingClientRect();
+      return {height:body.height,bodyBottom:body.bottom,footTop:foot.top,
+        footBottom:foot.bottom,retryTop:retry.top,retryBottom:retry.bottom,viewport:innerHeight};
+    }""")
+    assert bounds["height"] > 0
+    assert bounds["bodyBottom"] <= bounds["footTop"] + 1
+    assert bounds["retryTop"] >= bounds["footTop"]
+    assert bounds["retryBottom"] <= bounds["viewport"] + 1
+    assert bounds["footBottom"] <= bounds["viewport"] + 1
+    if shots := os.environ.get("WALK_SHOT_DIR"):
+        Path(shots).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(shots) / f"class-error-{width}.png"))
 
 
 # Один вариант в ответе: без выбора кадров, проверка класса стартует сразу после выбора.
