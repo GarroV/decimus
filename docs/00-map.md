@@ -236,7 +236,7 @@ Flask-приложение управляющей компании и партн
 «Подключения» (состояние подключений, D638) и «Ключи и API» (ключи сервисов и ключи API, D650), подключение
 Claude входом через сайт (OAuth).
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,model_availability,space_model_keys,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/access_policy.py` | Кто кого ведёт на экране «Пользователи» (#585, D362, D364) — одно правило на экран |
@@ -261,6 +261,7 @@ Claude входом через сайт (OAuth).
 | `src/web/journal_screen.py` | Экраны журналов (D462): «Журнал» главного админа и «Журнал входов» человека |
 | `src/web/landing.py` | Посадочная страница продукта (D524): что такое Decimus, «Войти» и «Открыть демо» |
 | `src/web/login_alert.py` | Сообщение владельцу о каждом входе главного админа в админку (D720) |
+| `src/web/model_availability.py` | Подсказка о ключе и ссылка на настройки без значения секрета |
 | `src/web/notifications.py` | Колокольчик и красные точки: уведомления в приложении (#1129, D604, D614) |
 | `src/web/oauth.py` | Сервер авторизации OAuth для подключения нейросетей к MCP (D417, D695) |
 | `src/web/onboarding.py` | «Начало работы» партнёра (D756, D759 п.6): какие шаги у роли и что из них сделано |
@@ -285,6 +286,7 @@ Claude входом через сайт (OAuth).
 | `src/web/service_keys_screen.py` | Блок «Наши ключи к внешним сервисам» на «Ключах и API»: проверить, заменить, удалить (D576) |
 | `src/web/settings_screen.py` | Экран «Настройки» (`/settings`): настройки своего профиля — всё подключение в одном месте |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_model_keys.py` | Ключ OpenAI пространства: собственный счёт партнёра и явный допуск к ключу УК |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/ui_lang.py` | Язык сайта: из профиля учётки, `?lang=` — разовый перекрёсток (D447) |
