@@ -37,7 +37,8 @@ def main() -> None:
         args.chrome
         or (
             Path.home() / ".cache/chrome-for-testing/chrome/mac_arm-154.0.8037.57/"
-            "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
+            "chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/"
+            "Google Chrome for Testing"
         )
     )
     with sync_playwright() as pw:
