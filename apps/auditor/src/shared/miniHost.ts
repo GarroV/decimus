@@ -30,6 +30,7 @@ export function requestHeaders(initial?: HeadersInit): Headers {
 }
 
 export async function returnToMiniApp(): Promise<void> {
+  window.dispatchEvent(new Event("decimus:native"));
   await (window.parent as MiniParent).DecimusWalk?.app?.returnFromPreview?.();
 }
 
@@ -47,6 +48,7 @@ export async function privateFile(url: string, signal?: AbortSignal): Promise<Re
 }
 
 export async function nativeAction(action: string): Promise<void> {
+  window.dispatchEvent(new Event("decimus:native"));
   await (window.parent as MiniParent).DecimusWalk?.app?.openNative?.(action);
 }
 
