@@ -43,7 +43,7 @@ describe("capture confirmation and factual binding",()=>{
  it("does not permit duplicate send while acknowledgement is unknown",()=>{
    const d={...draft(),acceptedLevel:"D1"};const op=findingInput(d,point);
    expect(saveProblem({...d,uncertain:op},point)).toBe("uncertain");
-   const data:CaptureData={state:"active",key:"key",run_id:"run-a",checklist_version:"edition",sealed:false,zones:[{code:"a",title:"A",previous:[],recorded:[{...op,n:7,photos:[{ref:"photo-a"}]}]}]};
+   const data:CaptureData={current_photos:[],state:"active",key:"key",run_id:"run-a",checklist_version:"edition",sealed:false,zones:[{code:"a",title:"A",previous:[],recorded:[{...op,n:7,photos:[{ref:"photo-a"}]}]}]};
    expect(receipt(data,op)).toBe(7);expect(receipt({...data,run_id:"other"},op)).toBeNull();
    expect(receipt(data,{...op,photos:["different"]})).toBeNull();
  });

@@ -37,7 +37,10 @@ export const canonicalRecordSchema = z.looseObject({
   n: z.number(), code: z.string(), zone: z.string(), level: z.string(), text: z.string(),
   words: z.string(), repeat: z.boolean(), photos: z.array(z.looseObject({ ref: z.string() })),
 });
+export const currentPhotoSchema = z.object({ref:z.string(),source:z.string(),code:z.string(),zone:z.string(),text:z.string()});
+export type CurrentPhoto = z.infer<typeof currentPhotoSchema>;
 export const captureDataSchema = z.object({
+  current_photos:z.array(currentPhotoSchema).default([]),
   state: z.literal("active"), key: z.string(), run_id: z.string(), checklist_version: z.string(),
   sealed: z.boolean(), zones: z.array(z.looseObject({
     code: z.string(), title: z.string(), recorded: z.array(canonicalRecordSchema),

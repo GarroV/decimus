@@ -23,10 +23,11 @@ DIST = ROOT / "apps/auditor/dist-mini"
 
 
 @pytest.mark.parametrize(
-    "class_failure,server_committed", [(False, True), (True, True), (False, False)]
+    "class_failure,server_committed,reuse_existing",
+    [(False, True, False), (True, True, False), (False, False, False), (False, True, True)],
 )
 def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
-    база, monkeypatch, model, tmp_path, class_failure, server_committed
+    база, monkeypatch, model, tmp_path, class_failure, server_committed, reuse_existing
 ):
     assert (DIST / "index.html").exists(), "Build dist-mini before this browser contract"
     run = start_inspection(
@@ -39,6 +40,19 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
     )
     client = _клиент(monkeypatch)
     init = подписать(АУДИТОР)
+    reused_ref = None
+    if reuse_existing:
+        from src.domain.info import set_info
+
+        response = client.post(
+            "/tg/walk/photo",
+            data=JPEG,
+            content_type="image/jpeg",
+            headers={"X-Telegram-Init-Data": init, "X-Walk-Run-Id": run.run_id},
+        )
+        assert response.status_code == 201, response.text
+        reused_ref = response.json["ref"]
+        set_info(АУДИТОР, "INF01", "Synthetic current inspection photo", photos=[reused_ref])
     seen = []
     lost = {"once": False}
     with sync_playwright() as p:
@@ -139,9 +153,14 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
             stop.click()
             expected_words = "Synthetic edited human facts\nSynthetic transcript"
             expect(page.locator("#capture-facts")).to_have_value(expected_words)
-        page.locator("input[type=file]").last.set_input_files(
-            {"name": "evidence.jpg", "mimeType": "image/jpeg", "buffer": JPEG}
-        )
+        if reuse_existing:
+            page.get_by_text("Уже снятые фото этой проверки", exact=True).click()
+            page.get_by_role("button", name="Прикрепить фото 1", exact=True).click()
+            assert "/tg/walk/photo" not in seen, "Reusing a saved photo must not upload it again"
+        else:
+            page.locator("input[type=file]").last.set_input_files(
+                {"name": "evidence.jpg", "mimeType": "image/jpeg", "buffer": JPEG}
+            )
         page.get_by_text("Загружено", exact=True).wait_for()
         assert "/tg/walk/suggest" not in seen and "/tg/walk/level" not in seen
         page.reload()
@@ -172,6 +191,8 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         findings = get_state(АУДИТОР).findings
         assert len(findings) == 1 and findings[0].code == "CLN05" and findings[0].level == "D1"
         assert findings[0].words == expected_words
+        if reuse_existing:
+            assert findings[0].photos == [reused_ref]
         assert findings[0].photos and seen.count("/tg/walk/finding") == (
             1 if server_committed else 2
         )

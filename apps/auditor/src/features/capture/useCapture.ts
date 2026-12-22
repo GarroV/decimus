@@ -96,6 +96,21 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     },"upload");
     if(active())await uploadPending();
   }
+  async function reusePhoto(ref:string) {
+    await task(async()=>{
+      const d=current.current;if(!d||d.uncertain)return;
+      if(d.photos.some(p=>p.ref===ref))return;
+      if(d.photos.length>=20)throw new Error("limit");
+      const abort=new AbortController();request.current=abort;
+      const canonical=await api.data(abort.signal);
+      if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
+      if(!canonical.current_photos.some(p=>p.ref===ref))throw new Error("changed");
+      const blob=await api.photo(ref,abort.signal);
+      if(!active()||current.current?.runId!==runId)return;
+      const next=invalidate(current.current,{photos:[...current.current.photos,{id:crypto.randomUUID(),blob,ref}],assignmentConfirmed:false});
+      await retain(next);publish(next);setData(canonical);setSaved(false);
+    },"upload");
+  }
   async function suggest() {
     await task(async()=>{
       const d=current.current;if(!d||d.uncertain)return;
@@ -182,5 +197,5 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     voiceActive.current=value;
     if(!value)queueMicrotask(()=>{if(active())void uploadPending();});
   }
-  return {draft,data,busy,error,saved,suggestion,patch,appendWords,recording,addPhotos,uploadPending,suggest,select,checkClass,save,reconcile,reset};
+  return {draft,data,busy,error,saved,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
 }

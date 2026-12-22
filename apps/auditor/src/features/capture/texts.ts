@@ -1,4 +1,10 @@
 export const captureRu = {
+  "capture.currentPhotos":"Уже снятые фото этой проверки",
+  "capture.currentPhotosHint":"Выберите актуальный кадр, на котором видно это замечание. Фото прошлых проверок здесь нет. Соответствие кадра записи нужно подтвердить ниже.",
+  "capture.pickCurrentPhoto":"Прикрепить фото {n}",
+  "capture.morePhotos":"Показать ещё фото",
+  "capture.previousFinding":"Замечание прошлой проверки",
+
   "capture.title":"Фото и голос",
   "capture.hint":"Добавьте фото и опишите факт. Анализ запускается по кнопке; запись попадёт в отчёт после вашего подтверждения.",
   "capture.facts":"Что заметили?",
@@ -62,6 +68,12 @@ export const captureRu = {
   "capture.need.uncertain":"Сначала проверьте результат предыдущего сохранения.",
 } as const;
 export const captureEn:Record<keyof typeof captureRu,string> = {
+  "capture.currentPhotos":"Photos already taken during this inspection",
+  "capture.currentPhotosHint":"Choose a current photo showing this issue. Photos from earlier inspections are excluded. Confirm the photo assignment below.",
+  "capture.pickCurrentPhoto":"Attach photo {n}",
+  "capture.morePhotos":"Show more photos",
+  "capture.previousFinding":"Finding from the previous inspection",
+
   "capture.title":"Photo and voice",
   "capture.hint":"Add photos and describe the facts. Start analysis when ready; only your confirmation adds a finding to the report.",
   "capture.facts":"What did you notice?",

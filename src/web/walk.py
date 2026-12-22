@@ -401,6 +401,9 @@ def walk_payload(
 
     payload["measurement_sets"] = public_sets(inspection)
     payload["technical"] = public_payload(chat_id, lang)
+    from src.web.walk_evidence import current_photos
+
+    payload["current_photos"] = current_photos(inspection)
     payload["item_search_tags"] = walk_search_tags.search_tags(items, chat_id=chat_id)
     payload["item_aliases"] = walk_aliases.item_aliases(
         inspection, (item["code"] for item in payload["items"])

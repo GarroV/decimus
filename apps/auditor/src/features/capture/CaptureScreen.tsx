@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import type { ReactNode } from "react";
 import type { CapturePhoto } from "./model";
 import { saveProblem } from "./model";
+import { CurrentPhotos } from "./CurrentPhotos";
 import { useCapture } from "./useCapture";
 import { useSession } from "../../session/SessionProvider";
 import { useI18n, type Key } from "../../i18n";
@@ -58,6 +59,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
         </div>
         <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={e=>{pickedFiles(e.currentTarget);}}/>
         <input ref={gallery} type="file" accept="image/*" multiple className="hidden" onChange={e=>{pickedFiles(e.currentTarget);}}/>
+        <CurrentPhotos photos={data?.current_photos??[]} zone={point?.zone??""} selected={d.photos.flatMap(p=>p.ref?[p.ref]:[])} disabled={frozen} onPick={ref=>{void c.reusePhoto(ref);}}/>
         <p className="text-meta">{t("capture.photos",{n:nf.format(d.photos.length),max:nf.format(20)})}</p>
         <div className="grid grid-cols-3 gap-s3">{d.photos.map((photo,i)=><Photo key={photo.id} photo={photo}>
           <p className="text-meta text-ink-2">{t(photo.ref?"capture.uploaded":"capture.waiting")}</p>
@@ -88,9 +90,10 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
         </Card>:null}
         <Label htmlFor="capture-point">{t("capture.point")}</Label>
         <select id="capture-point" className="input w-full" value={d.pointId} onChange={e=>{c.patch({pointId:e.target.value,candidate:null,via:"manual",clarifications:[],text:d.text||d.words});}}><option value="">{t("capture.choosePoint")}</option>
-          {data?.zones.map(zone=><optgroup key={zone.code} label={zone.title}>{points.filter(p=>p.zone===zone.code).map(p=><option value={p.id} key={p.id}>{p.label??p.code} · {p.title}</option>)}</optgroup>)}
+          {data?.zones.map(zone=><optgroup key={zone.code} label={zone.title}>{points.filter(p=>p.zone===zone.code).map(p=><option value={p.id} key={p.id}>{p.code} · {p.title}</option>)}</optgroup>)}
         </select>
         {point?<>
+          {data?.zones.find(z=>z.code===point.zone)?.previous.filter(p=>p.code===point.code).map((p,i)=><Note key={i}>{t("capture.previousFinding")}: {p.text}</Note>)}
           <Label htmlFor="capture-text">{t("capture.text")}</Label><textarea id="capture-text" className="input w-full min-h-20" maxLength={4000} value={d.text} onChange={e=>{c.patch({text:e.target.value},false);}}/>
           <fieldset className="min-w-0 rounded-lg border border-line p-s4"><legend>{t("capture.assignment")}</legend>
             <div className="flex flex-wrap gap-s4">{readyPhotos.map((photo,i)=><label key={photo.id} className="flex items-center gap-s3 p-s3"><input type="checkbox" checked={d.selectedRefs.includes(photo.ref)} onChange={e=>{c.patch({selectedRefs:e.target.checked?[...d.selectedRefs,photo.ref]:d.selectedRefs.filter(ref=>ref!==photo.ref),assignmentConfirmed:false});}}/>{nf.format(i+1)}</label>)}</div>
