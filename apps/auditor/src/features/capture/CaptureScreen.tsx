@@ -32,6 +32,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
   const {draft:d,data}=c;const camera=useRef<HTMLInputElement>(null);const gallery=useRef<HTMLInputElement>(null);
   const [voiceBusy,setVoiceBusy]=useState(false);const [manual,setManual]=useState(false);const [answer,setAnswer]=useState("");
   const point=points.find(p=>p.id===d?.pointId);const problem=d?saveProblem(d,point):null;
+  const model=data?.model_service;const available=model?.available!==false;
   const frozen=c.busy||voiceBusy||!!d?.uncertain;
   const photosReady=!!d?.photos.length&&d.photos.every(p=>!!p.ref);
   const nf=new Intl.NumberFormat(lang);
@@ -52,6 +53,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
     {!d?<p>{t("capture.loading")}</p>:<>
       {c.saved?<Note tone="ok" role="status">{t("capture.saved")}</Note>:null}
       <p className="text-meta text-ink-2">{t("capture.hint")}</p>
+      {!available?<Note>{model.label} {model.help}</Note>:null}
       <fieldset disabled={c.busy||!!d.uncertain} className="min-w-0 space-y-s4 border-0 p-0 m-0">
         <div className="grid grid-cols-2 gap-s3">
           <Button disabled={voiceBusy} onClick={()=>{camera.current?.click();}}>{t("capture.camera")}</Button>
@@ -69,9 +71,9 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
         <Label htmlFor="capture-facts">{t("capture.facts")}</Label>
         <textarea id="capture-facts" className="input min-h-24 w-full" maxLength={4000} value={d.words} placeholder={t("capture.factsPlaceholder")} onChange={e=>{c.patch({words:e.target.value,clarifications:[]});}}/>
         </fieldset>
-      <VoiceInput disabled={c.busy||!!d.uncertain} onBusy={value=>{c.recording(value);setVoiceBusy(value);}} onText={c.appendWords}/>
+      <VoiceInput disabled={c.busy||!!d.uncertain||!available||model?.voice===false} onBusy={value=>{c.recording(value);setVoiceBusy(value);}} onText={c.appendWords}/>
       <fieldset disabled={frozen} className="min-w-0 space-y-s4 border-0 p-0 m-0">
-        <Button wide disabled={!photosReady||voiceBusy} onClick={()=>{void c.suggest();}}>{t("capture.analyze")}</Button>
+        <Button wide disabled={!available||!photosReady||voiceBusy||(model?.photo===false&&!d.words.trim())} onClick={()=>{void c.suggest();}}>{t("capture.analyze")}</Button>
         {c.suggestion?<Card className="p-s4 space-y-s3">
           <h2 className="font-bold">{t("capture.proposals")}</h2>
           {c.suggestion.question?<p>{c.suggestion.question}</p>:null}
@@ -103,7 +105,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
           <Label htmlFor="capture-reading">{t("capture.reading")}</Label><input id="capture-reading" inputMode="decimal" className="input w-full" value={d.reading} onChange={e=>{c.patch({reading:e.target.value,readingConfirmed:false,readingSource:"human"});}}/>
           {d.reading.trim()?<label className="flex items-center gap-s3 py-s3"><input type="checkbox" checked={d.readingConfirmed} onChange={e=>{c.patch({readingConfirmed:e.target.checked});}}/>{t("capture.readingConfirm")}</label>:null}
           {d.selectedRefs.length>10?<Note tone="warn">{t("capture.classLimit")}</Note>:null}
-          <Button wide disabled={!d.assignmentConfirmed||!d.selectedRefs.length||d.selectedRefs.length>10||!!(d.reading.trim()&&!d.readingConfirmed)} onClick={()=>{void c.checkClass();}}>{t("capture.checkClass")}</Button>
+          <Button wide disabled={!available||!d.assignmentConfirmed||!d.selectedRefs.length||d.selectedRefs.length>10||!!(d.reading.trim()&&!d.readingConfirmed)} onClick={()=>{void c.checkClass();}}>{t("capture.checkClass")}</Button>
           {d.classResult?<Note>
             <p>{d.classResult.reason}</p>
             {d.classResult.status==="ready"?<Button small className="mt-s3" aria-pressed={d.acceptedLevel===d.classResult.level} onClick={confirmClass}>{t("capture.acceptClass",{level:d.classResult.level??""})}</Button>:null}

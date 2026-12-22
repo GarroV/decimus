@@ -1,4 +1,6 @@
 export const captureRu = {
+  "capture.technicalPhoto":"Фото технического состояния",
+  "capture.infoPhoto":"Фото сведений проверки",
   "capture.currentPhotos":"Уже снятые фото этой проверки",
   "capture.currentPhotosHint":"Выберите актуальный кадр, на котором видно это замечание. Фото прошлых проверок здесь нет. Соответствие кадра записи нужно подтвердить ниже.",
   "capture.pickCurrentPhoto":"Прикрепить фото {n}",
@@ -68,6 +70,8 @@ export const captureRu = {
   "capture.need.uncertain":"Сначала проверьте результат предыдущего сохранения.",
 } as const;
 export const captureEn:Record<keyof typeof captureRu,string> = {
+  "capture.technicalPhoto":"Technical condition photo",
+  "capture.infoPhoto":"Inspection details photo",
   "capture.currentPhotos":"Photos already taken during this inspection",
   "capture.currentPhotosHint":"Choose a current photo showing this issue. Photos from earlier inspections are excluded. Confirm the photo assignment below.",
   "capture.pickCurrentPhoto":"Attach photo {n}",

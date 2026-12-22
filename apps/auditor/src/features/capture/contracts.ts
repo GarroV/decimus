@@ -41,6 +41,7 @@ export const currentPhotoSchema = z.object({ref:z.string(),source:z.string(),cod
 export type CurrentPhoto = z.infer<typeof currentPhotoSchema>;
 export const captureDataSchema = z.object({
   current_photos:z.array(currentPhotoSchema).default([]),
+  model_service:z.object({available:z.boolean(),voice:z.boolean().default(true),photo:z.boolean().default(true),label:z.string().default(""),help:z.string().default("")}).optional(),
   state: z.literal("active"), key: z.string(), run_id: z.string(), checklist_version: z.string(),
   sealed: z.boolean(), zones: z.array(z.looseObject({
     code: z.string(), title: z.string(), recorded: z.array(canonicalRecordSchema),

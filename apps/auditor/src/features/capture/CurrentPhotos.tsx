@@ -13,7 +13,7 @@ export function CurrentPhotos({photos,zone,selected,disabled,onPick}:{photos:rea
     <p className="text-meta text-ink-2 my-s3">{t("capture.currentPhotosHint")}</p>
     <div className="grid grid-cols-3 gap-s3">{open?ordered.slice(0,limit).map((photo,i)=><Button key={photo.ref} small disabled={disabled||selected.includes(photo.ref)} onClick={()=>{onPick(photo.ref);}} aria-label={t("capture.pickCurrentPhoto",{n:new Intl.NumberFormat(lang).format(i+1)})}>
       <span className="block min-w-0"><SecureImage src={"/api/current/photo/"+encodeURIComponent(photo.ref)} alt="" loading="lazy" className="h-20 w-full rounded object-cover"/>
-        <span className="block text-meta break-words line-clamp-2">{photo.text||photo.code}</span></span>
+        <span className="block text-meta break-words line-clamp-2">{photo.text||t(photo.source==="technical"?"capture.technicalPhoto":"capture.infoPhoto")}</span></span>
     </Button>):null}</div>
     {ordered.length>limit?<Button small onClick={()=>{setLimit(n=>n+12);}}>{t("capture.morePhotos")}</Button>:null}
   </details>;

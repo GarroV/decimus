@@ -38,6 +38,13 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         ui_lang="ru",
         speech_lang="ru",
     )
+    from src.web import model_availability
+
+    monkeypatch.setattr(
+        model_availability,
+        "for_walk",
+        lambda *args: {"available": True, "photo": True, "voice": True},
+    )
     client = _клиент(monkeypatch)
     init = подписать(АУДИТОР)
     reused_ref = None
@@ -201,4 +208,19 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         page.screenshot(path=str(tmp_path / "capture-1280.png"))
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert errors == []
+        if reuse_existing:
+            monkeypatch.setattr(
+                model_availability,
+                "for_walk",
+                lambda *args: {
+                    "available": False,
+                    "photo": False,
+                    "voice": False,
+                    "label": "Synthetic model unavailable",
+                },
+            )
+            page.reload()
+            expect(page.get_by_role("button", name="Разобрать с ИИ", exact=True)).to_be_disabled()
+            expect(page.get_by_role("button", name="Надиктовать", exact=True)).to_be_disabled()
+            expect(page.get_by_text("Synthetic model unavailable", exact=True)).to_be_visible()
         browser.close()

@@ -20,6 +20,11 @@ from .texts_technical_errors import TECHNICAL_ERROR_TEXTS
 from .texts_technical_ui import TECHNICAL_UI_TEXTS
 
 WALK_TEXTS: dict[str, dict[str, str]] = {
+    "walk.sheet.technical_photo": {
+        "ru": "Фото технического состояния",
+        "en": "Technical condition photo",
+    },
+    "walk.sheet.info_photo": {"ru": "Фото сведений проверки", "en": "Inspection details photo"},
     "walk.sheet.current_photos": {
         "ru": "Уже снятые фото этой проверки",
         "en": "Photos already taken during this inspection",

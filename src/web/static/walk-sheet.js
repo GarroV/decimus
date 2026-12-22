@@ -442,7 +442,7 @@
           classSelectionChanged(); changed(); redraw("photos", "item", "level", "footer");
         });
         pick.appendChild(W.photo.thumb({ref: photo.ref, own: true}));
-        pick.appendChild(el("span", "", photo.text || photo.code)); list.appendChild(pick);
+        pick.appendChild(el("span", "", photo.text || tx(photo.source === "technical" ? "walk.sheet.technical_photo" : "walk.sheet.info_photo"))); list.appendChild(pick);
       });
       if (choices.length > limit) list.appendChild(W.button("walk-btn walk-btn--small", tx("walk.sheet.more_photos"), function () { limit += 12; more(); }));
     }
