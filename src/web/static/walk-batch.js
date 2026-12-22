@@ -526,7 +526,7 @@
       box.appendChild(note(c.need_fact || ""));
       if (c.provisional_level) box.appendChild(note(tx("walk.sheet.class_review.provisional", { level: c.provisional_level })));
       box.appendChild(note(tx("walk.batch.fact_hint")));
-      box.appendChild(W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { findLine(line); }));
+      box.appendChild(W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { findLine(line); }));
     } else {
       // Класс не установлен — те же два выхода, что в одиночном вводе (D711).
       box.appendChild(note(tx("walk.sheet.class_review.not_established")));
@@ -603,7 +603,7 @@
     area.setAttribute("data-batch-seen", line.id);
     area.addEventListener("input", function () { line.seen = area.value; });
     wrap.appendChild(area);
-    var again = W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), function () {
+    var again = W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), function () {
       if (!line.seen.trim()) return;
       line.words = line.seen.trim();
       findLine(line);
@@ -634,7 +634,7 @@
     if (r.status === "no_item") tail(r.photo_only ? "walk.batch.photo_none" : "walk.batch.no_item");
     else if (r.status === "unavailable" || r.status === "busy") box.appendChild(note(r.message || tx("walk.batch.unavailable"), "walk-form__hint--warn"));
     if (r.status === "no_item" || r.status === "unavailable" || r.status === "busy") {
-      if (line.words.trim()) box.appendChild(W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), again));
+      if (line.words.trim()) box.appendChild(W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), again));
       box.appendChild(W.button("walk-btn walk-btn--small", tx("walk.sheet.class_review.other_item"), function () { pickItem(line); }));
       return box;
     }
@@ -654,7 +654,7 @@
     row.appendChild(W.button("walk-link", tx("walk.sheet.class_review.other_item"), function () { pickItem(line); }));
     box.appendChild(row);
     if (r.status === "measure") { tail("walk.batch.measure"); return box; }
-    if (r.status === "no_facts") { tail("walk.batch.no_facts"); box.appendChild(W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), again)); return box; }
+    if (r.status === "no_facts") { tail("walk.batch.no_facts"); box.appendChild(W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), again)); return box; }
     if (r.status === "need_zone") { tail("walk.batch.zone_ask"); return box; }
     classPart(line, box);
     if (levelOf(line) && repeatAsked(line)) repeatPart(line, box);
@@ -687,14 +687,14 @@
     area.value = line.words;
     area.disabled = line.finding;
     area.setAttribute("data-batch-line-words", line.id);
-    var go = W.button("walk-btn walk-btn--small", tx("walk.batch.line_find"), function () { findLine(line); });
+    var go = W.modelButton("walk-btn walk-btn--small", tx("walk.batch.line_find"), function () { findLine(line); });
     go.setAttribute("data-batch-line-find", "");
     go.disabled = true;
-    area.addEventListener("input", function () { line.words = area.value; go.disabled = !area.value.trim() || b.busy; });
+    area.addEventListener("input", function () { line.words = area.value; go.disabled = !W.modelAvailable() || !area.value.trim() || b.busy; });
     box.appendChild(area);
-    var voice = W.voiceBar && W.voiceBar(area, function () { line.words = area.value; go.disabled = !area.value.trim() || b.busy; });
+    var voice = W.voiceBar && W.voiceBar(area, function () { line.words = area.value; go.disabled = !W.modelAvailable() || !area.value.trim() || b.busy; });
     if (voice) box.appendChild(voice);
-    go.disabled = !line.words.trim() || b.busy;
+    go.disabled = !W.modelAvailable() || !line.words.trim() || b.busy;
     box.appendChild(go);
   }
 
@@ -788,10 +788,10 @@
       if (voice) li.appendChild(voice);
     }
     if (card.finding) li.appendChild(note(tx("walk.batch.finding")));
-    if (card.dirty && !card.finding) li.appendChild(W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { find([card]); }));
+    if (card.dirty && !card.finding) li.appendChild(W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { find([card]); }));
     if (card.state === "failed" && !card.finding && !card.dirty) {
       li.appendChild(note(card.error, "walk-form__hint--warn"));
-      li.appendChild(W.button("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { find([card]); }));
+      li.appendChild(W.modelButton("walk-btn walk-btn--small", tx("walk.batch.retry"), function () { find([card]); }));
     }
     if (card.splitFailed && !card.finding) li.appendChild(note(tx("walk.batch.split_failed"), "walk-form__hint--warn"));
     if (card.lines.length && !card.finding) {
@@ -856,9 +856,9 @@
         foot.appendChild(warn);
       }
       var blocked = pending.some(function (c) { return photosPending(c); });
-      var go = W.button("walk-mark", b.busy ? tx("walk.batch.finding") : tx("walk.batch.find"), function () { find(unsearched()); });
+      var go = W.modelButton("walk-mark", b.busy ? tx("walk.batch.finding") : tx("walk.batch.find"), function () { find(unsearched()); });
       go.setAttribute("data-batch-find", "");
-      go.disabled = b.busy || b.saving || blocked;
+      go.disabled = !W.modelAvailable() || b.busy || b.saving || blocked;
       foot.appendChild(go);
       if (blocked) foot.appendChild(el("p", "walk-sheet__why", tx("walk.batch.need_photos")));
     }
@@ -899,6 +899,8 @@
     head.appendChild(x);
     node.appendChild(head);
     var body = el("div", "walk-sheet__body");
+    var modelNotice = W.modelNotice();
+    if (modelNotice) body.appendChild(modelNotice);
     if (!b.cards.length) body.appendChild(note(tx("walk.batch.intro")));
     body.appendChild(pickInput());
     var list = el("ol", "walk-batch__list");

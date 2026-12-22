@@ -236,7 +236,7 @@ Flask-приложение управляющей компании и партн
 «Подключения» (состояние подключений, D638) и «Ключи и API» (ключи сервисов и ключи API, D650), подключение
 Claude входом через сайт (OAuth).
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,model_availability,space_model_keys,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/access_policy.py` | Кто кого ведёт на экране «Пользователи» (#585, D362, D364) — одно правило на экран |
@@ -261,6 +261,7 @@ Claude входом через сайт (OAuth).
 | `src/web/journal_screen.py` | Экраны журналов (D462): «Журнал» главного админа и «Журнал входов» человека |
 | `src/web/landing.py` | Посадочная страница продукта (D524): что такое Decimus, «Войти» и «Открыть демо» |
 | `src/web/login_alert.py` | Сообщение владельцу о каждом входе главного админа в админку (D720) |
+| `src/web/model_availability.py` | Подсказка о ключе и ссылка на настройки без значения секрета |
 | `src/web/notifications.py` | Колокольчик и красные точки: уведомления в приложении (#1129, D604, D614) |
 | `src/web/oauth.py` | Сервер авторизации OAuth для подключения нейросетей к MCP (D417, D695) |
 | `src/web/onboarding.py` | «Начало работы» партнёра (D756, D759 п.6): какие шаги у роли и что из них сделано |
@@ -285,6 +286,7 @@ Claude входом через сайт (OAuth).
 | `src/web/service_keys_screen.py` | Блок «Наши ключи к внешним сервисам» на «Ключах и API»: проверить, заменить, удалить (D576) |
 | `src/web/settings_screen.py` | Экран «Настройки» (`/settings`): настройки своего профиля — всё подключение в одном месте |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_model_keys.py` | Ключ OpenAI пространства: собственный счёт партнёра и явный допуск к ключу УК |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/ui_lang.py` | Язык сайта: из профиля учётки, `?lang=` — разовый перекрёсток (D447) |
@@ -371,6 +373,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
 | `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль |
+| `src/web/texts_space_model_keys.py` | Ключи моделей и плательщик пространства: RU/EN, без значений секретов |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
 | `src/web/texts_technical_errors.py` | Server refusals for explicit technical checkpoint confirmations |
@@ -462,13 +465,13 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 9 | _card.html, _connections.html, _key_refusal.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, index.html, … (+1) |
+| `src/web/templates/users/` | 10 | _card.html, _connections.html, _key_refusal.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, … (+2) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 110 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+102) |
+| `src/web/static/` | 111 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+103) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -595,7 +598,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/mailing_templates.py` | Шаблоны писем УК с историей версий (0104, D550, D608, #977, #1130) |
 | `src/db/maps_reviews_store.py` | Оценки на картах поштучно (схема `maps`, миграция 0127): запись, ход загрузки, чтение |
 | `src/db/maps_store.py` | Оценки на картах в базе (схема `maps`, миграция 0044): запись снимка и чтение |
-| `src/db/model_key.py` | Ключ модели из базы (D491): тонкая обёртка над общим хранилищем `service_keys` (D576) |
+| `src/db/model_key.py` | Выбор ключа OpenAI и явного допуска пространства к оплате УК |
 | `src/db/model_usage.py` | Расход модели (D537, `0078`): запись вызова и чтение сводки для экрана |
 | `src/db/notifications.py` | Уведомления в приложении (#1129, D604, D614): запись событий и чтение своих |
 | `src/db/oauth_store.py` | Хранилище OAuth: клиенты, коды, подключения и токены (D417, миграция `0054`) |
@@ -794,6 +797,9 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
+| `0155_space_model_keys.sql` | (нет описания) |
+| `0156_model_key_pilot_expiry.sql` | (нет описания) |
+| `0157_model_usage_provider.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1010,6 +1016,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/health/coverage_texts.py` | Тексты оповещений о дырах в данных рейтингов (D704, D706): ru — для владельца, en — запасной |
 | `src/health/probes.py` | Проверка ключа у провайдера до записи (D576): один дешёвый вызов с введённым значением |
 | `src/health/rows.py` | Строки состояния подключений: реестр + факты из базы → цвет каждой (D638, D641) |
+| `src/health/space_model_keys.py` | Проверки ключей пространств: только состояние, без сообщений людям |
 <!-- map:end -->
 
 ## src/notify — отправка в канал FURCA
@@ -1218,10 +1225,13 @@ Telegram, ни HTTP, ни SQL.
 <!-- map:begin files src/recognize/*.py -->
 | Файл | Что делает |
 |---|---|
+| `src/recognize/anthropic_client.py` | Native Anthropic Messages boundary; no OpenAI endpoint or credential fallback |
+| `src/recognize/availability.py` | Доступность ИИ для интерфейса: только метаданные, без чтения значения ключа |
 | `src/recognize/classify.py` | T031: разбор комментария аудитора в предложения записей |
 | `src/recognize/client.py` | T031: единственное место, где блок разговаривает с провайдером модели |
 | `src/recognize/config.py` | Настройки разбора |
 | `src/recognize/cues.py` | Словарь синонимов (D523; в коде — «карта», файл `photo-cues.md`): слова → какие пункты показать |
+| `src/recognize/deepseek_client.py` | Fixed official Chat Completions boundary; text-only V4 Pro, no fallback |
 | `src/recognize/errors.py` | Отказы блока `recognize` |
 | `src/recognize/fastpath.py` | T113 (D063): быстрый путь — пункт без вызова модели, когда слова однозначны |
 | `src/recognize/guard.py` | Границы на свободный текст ответа модели (F-131) |
@@ -1236,6 +1246,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/prompt.py` | T031/T032: текст запроса к модели — правила фиксации и перечень кандидатов |
 | `src/recognize/provenance.py` | Photo evidence indices from untrusted model/client data; no ownership decisions |
 | `src/recognize/provider_errors.py` | Allowlisted provider error metadata for operational diagnostics |
+| `src/recognize/providers.py` | Public catalog and capabilities of the explicitly selected space connection |
 | `src/recognize/revise.py` | Правка записи ответом словами (#454, решения D294, D295) |
 | `src/recognize/rules_check.py` | T032: страховка после модели — код-уровневая проверка формулировки |
 | `src/recognize/schema.py` | T031: схема ответа модели |
@@ -1342,6 +1353,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/porcha_second_factor.py` | Порча второй ступени входа (D463): каждая сломанная защита обязана уронить свой тест |
 | `tools/porcha_walk.py` | Порча защит мини-аппа обхода (D312): каждая сломанная защита обязана уронить свой тест |
 | `tools/pre-push-guard.sh` | Сторож пуша: не пускает наружу значения из приватного списка |
+| `tools/prepare_partner_release.py` | Prepare source overlays against exact running images; never build or deploy |
 | `tools/preview_methodology_snapshot.py` | Prepare a complete preview edition from the canonical methodology file registry |
 | `tools/process_hint_measure.py` | T166 (D077): сколько раз признак «<описание>, это <процесс>» срабатывает зря |
 | `tools/regress_check.py` | Регрессионный якорь: цифры на боевых данных не должны меняться |

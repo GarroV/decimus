@@ -411,7 +411,7 @@ _OUTCOMES: dict[str, dict[str, str]] = {
 }
 
 _SPACES: dict[str, dict[str, str]] = {
-    "users.spaces.title": {"ru": "Пространства партнёров", "en": "Partner spaces"},
+    "users.spaces.title": {"ru": "Пространства", "en": "Spaces"},
     "users.spaces.own_title": {"ru": "Ваше пространство", "en": "Your space"},
     "users.spaces.count": {"ru": "Пространств: {count}", "en": "Spaces: {count}"},
     "users.spaces.col.space": {"ru": "Пространство", "en": "Space"},
@@ -799,7 +799,7 @@ _CARD: dict[str, dict[str, str]] = {
 }
 
 USERS_TEXTS: dict[str, dict[str, str]] = {
-    "users.tab.spaces": {"ru": "Пространства партнёров", "en": "Partner spaces"},
+    "users.tab.spaces": {"ru": "Пространства", "en": "Spaces"},
     "users.space.people": {"ru": "Люди · {n}", "en": "People · {n}"},
     "users.space.empty": {
         "ru": "В пространстве пока нет людей. Добавьте первого человека.",

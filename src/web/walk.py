@@ -400,6 +400,10 @@ def walk_payload(
     from src.domain.measurement_sets import public_sets
 
     payload["measurement_sets"] = public_sets(inspection)
+    from .model_availability import for_walk
+
+    payload["model_service"] = for_walk(inspection.tenant, chat_id, lang)
+
     payload["technical"] = public_payload(chat_id, lang)
     from src.web.walk_evidence import current_photos
 

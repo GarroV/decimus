@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 264 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -281,6 +281,7 @@
 | `/users/spaces/countries` | POST | `space_countries` | `src/web/users_screen.py` |
 | `/users/spaces/freeze` | POST | `freeze_space` | `src/web/users_screen.py` |
 | `/users/spaces/limits` | POST | `space_limits_save` | `src/web/users_screen.py` |
+| `/users/spaces/model-key/<action>` | POST | `space_model_key` | `src/web/space_model_keys.py` |
 | `/users/spaces/unfreeze` | POST | `unfreeze_space` | `src/web/users_screen.py` |
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
@@ -435,6 +436,8 @@
 |---|---|---|
 | `ACTION_PLANS_ENABLED` | `src/domain/features.py` | да |
 | `ADMIN_PUBLIC_URL` | `src/domain/public_urls.py`, `tools/oauth_smoke.py` | да |
+| `ANTHROPIC_BASE_URL` | `src/recognize/anthropic_client.py` | да |
+| `ANTHROPIC_MODEL` | `src/recognize/client.py` | да |
 | `API_TOKEN_BY` | `tools/api_token.py` | да |
 | `ATTACHMENT_MAX_MB` | `src/db/config.py` | да |
 | `AUDITOR_NAMES` | `src/bot/config.py` | да |
@@ -502,7 +505,7 @@
 | `MCP_TRUSTED_PROXY_ADDR` | `src/mcp/config.py` | да |
 | `MIGROS_RELAY_URL` | `src/ratings/aggregators/migros.py` | да |
 | `OAUTH_SMOKE_PASSWORD` | `tools/oauth_smoke.py` | да |
-| `OPENAI_API_KEY` | `src/recognize/config.py` | да |
+| `OPENAI_API_KEY` | `src/db/model_key.py`, `src/recognize/availability.py`, `src/recognize/config.py` и ещё 1 | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
 | `PRODUCT_UPDATES_PUBLISHED` | `src/domain/product_updates.py` | да |
@@ -746,6 +749,9 @@
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
 | `0154_ratings_clusters_six.sql` | — |
+| `0155_space_model_keys.sql` | `model_key_access` |
+| `0156_model_key_pilot_expiry.sql` | — |
+| `0157_model_usage_provider.sql` | — |
 <!-- map:end -->
 
 ## Makefile
