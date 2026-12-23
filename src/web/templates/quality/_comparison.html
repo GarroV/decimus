@@ -12,7 +12,7 @@
   <div class="qa-country-head" role="row">
     {% for c in comparison_columns %}
     <span role="columnheader" data-quality-sort="{{ c.key }}"{% if c.on %} aria-sort="{{ 'descending' if c.desc else 'ascending' }}"{% endif %}>
-      {{ sort_link(c, c.label) }}{% if c.weight %}<small>{{ c.weight }}</small>{% endif %}
+      {{ sort_link(c, c.label ~ (" · " ~ c.weight if c.weight else "")) }}
     </span>
     {% endfor %}
   </div>
