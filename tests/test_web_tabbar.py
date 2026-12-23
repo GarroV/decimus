@@ -42,7 +42,6 @@ def test_у_админа_ук_четыре_пункта_и_ещё_с_остал�
     assert "/inspections/technical" in проверки
     assert len(re.findall(r'class="tabbar__item', панель)) == TABBAR_MAX  # 3 + «Проверки» + «Ещё»
     assert re.findall(r'class="tabbar__row[^"]*"\s+href="/(\w+)', ещё) == [
-        "osb",
         "country",
         "ratings",
         "quality",
