@@ -454,7 +454,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
 | `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
 | `src/web/templates/inspections/` | 18 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+10) |
-| `src/web/templates/journal/` | 1 | page.html |
+| `src/web/templates/journal/` | 2 | _calendar.html, page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
 | `src/web/templates/methodology/` | 9 | _configuration.html, _fields.html, _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, … (+1) |
 | `src/web/templates/oauth/` | 2 | consent.html, refused.html |
@@ -473,7 +473,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 111 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+103) |
+| `src/web/static/` | 112 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, calendar-tracking.js, country.js, decimus-actions.css, decimus-administration.css, … (+104) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
