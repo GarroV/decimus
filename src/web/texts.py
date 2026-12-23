@@ -58,6 +58,7 @@ from .texts_registry import REGISTRY_TEXTS
 from .texts_second_factor import SECOND_FACTOR_TEXTS
 from .texts_service_keys import SERVICE_KEYS_TEXTS
 from .texts_settings import SETTINGS_TEXTS
+from .texts_space_merge import TEXTS as SPACE_MERGE_TEXTS
 from .texts_space_model_keys import TEXTS as SPACE_MODEL_KEY_TEXTS
 from .texts_technical import TECHNICAL_TEXTS
 from .texts_training import TRAINING_TEXTS
@@ -2096,3 +2097,4 @@ TEXTS.update(CONSTRUCTOR_TEXTS)
 TEXTS.update(SPACE_MODEL_KEY_TEXTS)
 
 TEXTS.update(CALENDAR_TRACKING_TEXTS)
+TEXTS.update(SPACE_MERGE_TEXTS)

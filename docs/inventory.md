@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 265 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 267 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -282,6 +282,8 @@
 | `/users/spaces/countries` | POST | `space_countries` | `src/web/users_screen.py` |
 | `/users/spaces/freeze` | POST | `freeze_space` | `src/web/users_screen.py` |
 | `/users/spaces/limits` | POST | `space_limits_save` | `src/web/users_screen.py` |
+| `/users/spaces/merge/confirm` | POST | `space_merge_confirm` | `src/web/space_merge_screen.py` |
+| `/users/spaces/merge/preview` | POST | `space_merge_preview` | `src/web/space_merge_screen.py` |
 | `/users/spaces/model-key/<action>` | POST | `space_model_key` | `src/web/space_model_keys.py` |
 | `/users/spaces/unfreeze` | POST | `unfreeze_space` | `src/web/users_screen.py` |
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
@@ -486,7 +488,7 @@
 | `LANDING_SHOTS_ONLY` | `tools/landing_shots.py` | да |
 | `LANDING_SHOTS_WALK_BASE` | `tools/landing_shots.py` | да |
 | `LOG_ID_SALT` | `src/domain/log_ids.py` | да |
-| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 5 | да |
+| `MCP_CHECKLIST_STORE` | `src/db/space_merge.py`, `src/domain/config.py`, `src/mcp/config.py` и ещё 6 | да |
 | `MCP_CHECKLIST_TENANTS` | `src/mcp/config.py` | да |
 | `MCP_CONFIRM_SECRET` | `src/mcp/confirm.py` | да |
 | `MCP_FRONT_KEY` | `src/mcp/config.py` | да |
@@ -754,6 +756,8 @@
 | `0156_model_key_pilot_expiry.sql` | — |
 | `0157_model_usage_provider.sql` | — |
 | `0159_calendar_notice_journal.sql` | — |
+| `0160_space_merge.sql` | `space_merge_previews` |
+| `0161_merged_usage_reads.sql` | — |
 <!-- map:end -->
 
 ## Makefile

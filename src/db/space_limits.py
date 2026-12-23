@@ -42,7 +42,7 @@ on conflict (tenant_code) do update
        updated_at = now()
 """
 _SPEND_SQL = "select * from model_usage_spend(%s, %s)"
-_EXISTS_SQL = "select 1 from tenants where code = %s"
+_EXISTS_SQL = "select 1 from tenants where code = %s and merged_into is null"
 
 
 @dataclass(frozen=True)

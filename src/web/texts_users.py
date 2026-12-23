@@ -799,7 +799,7 @@ _CARD: dict[str, dict[str, str]] = {
 }
 
 USERS_TEXTS: dict[str, dict[str, str]] = {
-    "users.tab.spaces": {"ru": "Пространства", "en": "Spaces"},
+    "users.tab.spaces": {"ru": "Пространства и доступы", "en": "Spaces & access"},
     "users.space.people": {"ru": "Люди · {n}", "en": "People · {n}"},
     "users.space.empty": {
         "ru": "В пространстве пока нет людей. Добавьте первого человека.",

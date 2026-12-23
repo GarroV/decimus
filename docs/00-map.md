@@ -95,7 +95,7 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
@@ -124,6 +124,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/sections.py` | Разделы веб-админки и признак «построен / не построен» (D138) |
 | `src/web/server_limits.py` | Явные пределы сервера `waitress` и предел одновременных медленных запросов |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_merge_screen.py` | One superadmin workflow; no automatic action on opening a page |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
@@ -375,6 +376,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
 | `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль |
+| `src/web/texts_space_merge.py` | Space-management strings in every supported UI language |
 | `src/web/texts_space_model_keys.py` | Ключи моделей и плательщик пространства: RU/EN, без значений секретов |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
@@ -467,7 +469,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 10 | _card.html, _connections.html, _key_refusal.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, … (+2) |
+| `src/web/templates/users/` | 12 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, … (+4) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
@@ -488,7 +490,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
@@ -513,9 +515,11 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/request_memo.py` | Память одного HTTP-запроса для чтений, которые страница просит из разных блоков |
 | `src/db/service_settings.py` | Manual service settings; no backlog processing or notifications on toggle |
 | `src/db/space.py` | Пространство, от имени которого идёт обращение к базе (аудит 12.10, F-037, F-005) |
+| `src/db/space_creation.py` | Country-driven, race-safe creation; names are presentation, codes are identity |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
 | `src/db/space_guard.py` | Пространство записи обязано быть заведено — опечатка в коде это отказ (#481) |
 | `src/db/space_limits.py` | Лимиты пространства партнёра в базе (D759, `0141`): чтение, правка, расход за месяц |
+| `src/db/space_merge.py` | Explicit PostgreSQL/vault effect adapter |
 | `src/db/stamp.py` | Видимый штамп на кадре проверки: когда, где, кто снял и откуда кадр (D619, D621, D625) |
 | `src/db/storage.py` | Хранилище кадров за S3-совместимым интерфейсом (D004, D054) |
 | `src/db/storage_reconcile.py` | Сверка хранилища файлов с таблицами: экшн-планы и ответы на предписания (#496) |
@@ -804,6 +808,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0156_model_key_pilot_expiry.sql` | (нет описания) |
 | `0157_model_usage_provider.sql` | (нет описания) |
 | `0159_calendar_notice_journal.sql` | (нет описания) |
+| `0160_space_merge.sql` | (нет описания) |
+| `0161_merged_usage_reads.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1199,6 +1205,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/service_keys.py` | Реестр ключей внешних сервисов, которые главный админ ставит на экране (D576, #906) |
 | `src/domain/shape.py` | Оценочная форма издания: чем считали, а не что написано (T349, #337) |
 | `src/domain/space_limits.py` | Лимиты пространства партнёра (D755, D759 п.5): правило без базы и сети |
+| `src/domain/space_merge.py` | Pure input and plan contracts for consolidation; effects live in db.space_merge |
 | `src/domain/split.py` | Human-confirmed split, staged through the existing engine and committed once |
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |

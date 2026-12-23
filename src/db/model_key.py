@@ -86,7 +86,8 @@ def access(tenant: str) -> Access:
         with connection(check_environment().dsn) as conn:
             row = conn.execute(
                 "select hq_allowed, probe_state, checked_at, checked_key_version, hq_until "
-                "from model_key_access where tenant_code=%s",
+                "from model_key_access where tenant_code=%s and exists ("
+                "select 1 from tenants where code=tenant_code and merged_into is null)",
                 (canonical_tenant(tenant),),
             ).fetchone()
     except psycopg.Error as exc:
@@ -214,7 +215,9 @@ def snapshot(tenant: str) -> KeyVersion | None:
     try:
         with connection(check_environment().dsn) as conn:
             row = conn.execute(
-                "select ciphertext,set_at,provider from vault.secrets where name=%s", (name,)
+                "select ciphertext,set_at,provider from vault.secrets where name=%s "
+                "and not exists(select 1 from tenants where code=%s and merged_into is not null)",
+                (name, canonical_tenant(tenant)),
             ).fetchone()
         return (
             KeyVersion(secret_crypto.decrypt(name, bytes(row[0])), row[1], str(row[2]))

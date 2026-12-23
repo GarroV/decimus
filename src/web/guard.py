@@ -125,6 +125,8 @@ READ_BY_ACTION: Mapping[str, tuple[str, ...]] = {
 #: в нём — только УК; партнёру эти адреса остаются 404, а не 403.
 WITHOUT_SECTION_VIEW = frozenset(
     {
+        "space_merge_preview",
+        "space_merge_confirm",
         "unit_new",
         "unit_create",
         "actions_review",

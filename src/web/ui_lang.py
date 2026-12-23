@@ -49,7 +49,10 @@ def own_lang(fallback: str) -> str:
 
 def request_lang(stand_lang: str) -> str:
     """Язык этого запроса: `?lang=` → язык профиля → язык стенда."""
-    return lang_or_default(request.args.get("lang"), fallback=own_lang(stand_lang))
+    requested = request.args.get("lang")
+    if requested and requested not in UI_LANGS:
+        return "en"
+    return lang_or_default(requested, fallback=own_lang(stand_lang))
 
 
 def here_without_lang() -> str:

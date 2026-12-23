@@ -19,12 +19,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from urllib.parse import urlencode
 
-from flask import abort, render_template, request
+from flask import abort, current_app, redirect, render_template, request
 
 from src.db import bot_links, partner_events
 from src.db.errors import DbError
 from src.domain.geo import COUNTRIES
-from src.domain.tenants import HQ_TENANT, canonical_tenant
+from src.domain.tenants import canonical_tenant
 
 from . import (
     access_policy,
@@ -129,12 +129,7 @@ def _spaces(круг: Scope | None) -> tuple[tuple[Any, ...], bool, bool]:
     if not ведёт and круг.kind != access_policy.PARTNER_ADMIN:
         return (), True, False
     try:
-        строки = tuple(
-            s
-            for s in partner_spaces.overview()
-            if (s.code != HQ_TENANT or круг.kind == access_policy.SUPER)
-            and (ведёт or s.code == круг.tenant)
-        )
+        строки = tuple(s for s in partner_spaces.overview() if ведёт or s.code == круг.tenant)
     except DbError as exc:
         note_target_mismatch(exc)
         return (), False, True
@@ -204,7 +199,9 @@ def render(show: Show | None = None, code: int = 200) -> tuple[str, int]:
     # POST-формы остаются на `/users/*` (D640); экран и его ссылки живут в разделе.
     адрес = f"{request.script_root}{section('users').path}"
     экран = f"{request.script_root}{section('administration').path}"
-    язык = request.args.get("lang") or ""
+    from .ui_lang import request_lang
+
+    язык = request_lang(current_app.config["SPACE_MANAGEMENT_UI_LANG"])
 
     if вкладка == TAB_SPACES:
         if круг is None:
@@ -266,6 +263,13 @@ def _render_partner_people(
     picked = next((s for s in spaces if s.code == key), None)
     adding = show.add_space or request.args.get("add_space") == "1"
     if key and picked is None and spaces_known and not adding and not show.space:
+        from src.db.spaces import merged_target
+
+        destination = merged_target(key)
+        if destination and any(s.code == destination for s in spaces):
+            return redirect(
+                administration.url(TAB_SPACES, space_code=destination, merged_from=key)
+            ), 302
         abort(404)
     picked = picked or (spaces[0] if spaces else None)
     members = tuple(r for r in rows if picked and canonical_tenant(r.tenant) == picked.code)
@@ -275,11 +279,10 @@ def _render_partner_people(
             country = space.countries[0]
             defaults = {
                 space.code.casefold(),
-                country_title(country, "ru").casefold(),
-                country_title(country, "en").casefold(),
+                *(name.casefold() for name in COUNTRIES.get(country, {}).values()),
             }
             if not space.name or space.name.casefold() in defaults:
-                return country_title(country, lang or "ru")
+                return country_title(country, lang)
         return str(space.name or space.code)
 
     def link(**extra: str) -> str:
@@ -421,12 +424,13 @@ def _space_context(
     известны: bool,
     вкладка: str,
 ) -> dict[str, Any]:
-    from . import space_model_keys
+    from . import space_merge_screen, space_model_keys
 
     pick = _space_pick(show, пространства)
     замороженные, заморозка_известна = _frozen(круг, вкладка)
     события, события_всего, события_известны = _partner_events(круг, вкладка)
     return {
+        **space_merge_screen.context(круг, pick, пространства),
         **space_model_keys.context(
             pick.code if pick is not None and вкладка == TAB_SPACES else None
         ),

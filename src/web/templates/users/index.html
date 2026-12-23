@@ -57,6 +57,7 @@
 {% endmacro %}
 
 {% block split_top %}
+  {% if manages_spaces %}<p><a class="sbtn" href="{{ admin_url('spaces') }}">{{ t('spaces.back') }}</a></p>{% endif %}
   <header class="shead">
 
     {# На телефоне левой панели нет — своя карточка открывается отсюда. #}

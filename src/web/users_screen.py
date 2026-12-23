@@ -96,7 +96,6 @@ def _selected_space_allows(scope: Scope, tenant: str) -> bool:
     return bool(
         selected
         and selected == tenant
-        and selected != "HQ"
         and (access_policy.manages_spaces(scope) or selected == scope.tenant)
     )
 
@@ -138,7 +137,14 @@ def install(app: Flask, conf: Settings) -> None:
             return redirect(_settings_url())
         # Адрес со всем запросом (фильтры, выбор, период): ссылки в письмах и закладках живут.
         rest = {k: v for k, v in request.args.items() if k != "tab"}
-        tab = request.args.get("tab") or TAB_PEOPLE
+        legacy_person_link = any(
+            key in request.args for key in ("person", "q", "off", "role", "space", "add")
+        )
+        tab = request.args.get("tab") or (
+            TAB_SPACES
+            if administration._sees_spaces(account) and not legacy_person_link
+            else TAB_PEOPLE
+        )
         return redirect(administration.url(tab, **rest))
 
     @app.post(f"{users_path}/bot-unlink")
@@ -492,13 +498,16 @@ def _install_spaces(app: Flask, users_path: str) -> None:
         отказ = _ведёт_пространства()
         if отказ is not None:
             return отказ
-        код = (request.form.get("code") or "").strip().upper()
+        from src.db import space_creation
+
+        код = request.form.get("countries") or ""
         try:
-            partner_spaces.create_partner_space(
-                код,
-                name=request.form.get("name") or "",
-                countries=partner_spaces.parse_countries(request.form.get("countries") or ""),
-            )
+            if len(request.form.getlist("countries")) != 1:
+                raise space_creation.CountrySpaceError("country_invalid")
+            created = space_creation.create(код)
+            код = created.code
+        except space_creation.CountrySpaceError as exc:
+            return render(_исход("", "spaces." + exc.reason, ok=False, add_space=True), 409)
         except DbError as exc:
             note_target_mismatch(exc)
             return render(_исход("", "users.spaces.space_failed", ok=False, add_space=True), 400)
@@ -508,6 +517,9 @@ def _install_spaces(app: Flask, users_path: str) -> None:
     @guard.action("space.manage")
     def space_countries() -> FlaskResponse | tuple[str, int]:
         """Добавить страны пространству партнёра."""
+        scope = people_scope()
+        if scope is None or scope.kind != access_policy.SUPER:
+            return forbidden()
         отказ = _ведёт_пространства()
         if отказ is not None:
             return отказ

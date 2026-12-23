@@ -233,12 +233,16 @@ def load(
         log.warning("Пространства партнёров для карточки страны не прочитались", exc_info=True)
         return Panel(**сведения, failed=True)
     owner = next((s for s in spaces if code in s.countries), None)
-    free = tuple(SpaceOption(s.code, s.name or s.code) for s in spaces if s.code != HQ_TENANT)
+    free = tuple(
+        SpaceOption(s.code, s.name or s.code) for s in spaces if s.code not in {HQ_TENANT, "TEST"}
+    )
     return Panel(
         **сведения,
         owner=owner.code if owner else "",
         owner_name=(owner.name or owner.code) if owner else "",
-        spaces=() if owner or not can_edit else free,
+        spaces=()
+        if owner or not can_edit or not administration._is_super(auth.current_account())
+        else free,
     )
 
 
@@ -278,6 +282,8 @@ def install(app: Flask) -> None:
     @app.post(base + "/space", endpoint="country_set_space")
     @guard.action("space.manage")
     def set_space(code: str) -> Response:
+        if not administration._is_super(auth.current_account()):
+            abort(403)
         страна = _checked(code)
         refuse_foreign_origin()
         пространство = (request.form.get("space") or "").strip()
