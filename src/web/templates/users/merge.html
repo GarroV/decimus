@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% from 'administration/_nav.html' import admin_nav with context %}
 {% block title %}{{ t('merge.preview') }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='space-model-dates.js') }}" data-swap-safe defer></script>{% endblock %}
 {% block body %}
 <div class="sadmin">{{ admin_nav() }}<main class="sadmin__main">
 <h1>{{ t('merge.preview') }}</h1>
@@ -9,15 +10,17 @@
 <h2>{{ plan.source }} → {{ plan.target }}</h2><p>{{ t('merge.effect') }}</p>
 <p>{{ t('merge.countries') }}: {% for code in plan.countries %}{{ country_title(code) }} ({{ code }}) {% endfor %}</p>
 <p>{{ t('merge.history', count=plan.inspections) }}</p>
-<table class="table"><thead><tr><th>{{ t('auth.login') }}</th><th>{{ t('users.col.space') }}</th><th>{{ t('users.col.role') }}</th><th>{{ t('users.col.status') }}</th></tr></thead><tbody>
+<div class="table-wrap"><table class="table"><thead><tr><th>{{ t('auth.login') }}</th><th>{{ t('users.col.space') }}</th><th>{{ t('users.col.role') }}</th><th>{{ t('users.col.status') }}</th></tr></thead><tbody>
 {% for person in plan.people %}<tr><td>{{ person.email or person.login }}</td><td>{{ person.tenant }}</td><td>{{ t('users.role.partner.' ~ person.role) }}</td><td>{{ t('users.status.off') if person.disabled else t('users.status.active') }}</td></tr>{% endfor %}
-</tbody></table>
+</tbody></table></div>
 <h3>{{ t('merge.key') }}</h3>
 <p>{{ t('merge.choice.' ~ plan.policy.key) }} · {{ t('merge.no_hq') }}</p>
 <p>{{ t('merge.retired_keys') }}</p>
 <ul>{% for key in plan['keys'] %}<li>{{ key.tenant }} · {{ key.provider }} · ••••{{ key.last4 }}</li>{% endfor %}</ul>
-<h3>{{ t('merge.limits') }}</h3><p>{{ t('merge.final_policy', inspections=plan.policy.inspections if plan.policy.inspections is not none else t('merge.unlimited'), spend=plan.policy.spend if plan.policy.spend is not none else t('merge.unlimited')) }}</p>
-{% for row in plan.limits %}<p>{{ row.tenant_code }}: {{ row.inspections_per_unit if row.inspections_per_unit is not none else t('merge.unlimited') }} · {{ row.monthly_spend_usd if row.monthly_spend_usd is not none else t('merge.unlimited') }} USD</p>{% endfor %}
+<h3>{{ t('merge.limits') }}</h3>
+<dl><dt>{{ t('merge.inspections') }}</dt><dd>{{ plan.policy.inspections if plan.policy.inspections is not none else t('merge.unlimited') }}</dd>
+<dt>{{ t('merge.spend') }}</dt><dd>{% if plan.policy.spend is not none %}<span data-model-currency="{{ plan.policy.spend }}">{{ plan.policy.spend }} USD</span>{% else %}{{ t('merge.unlimited') }}{% endif %}</dd></dl>
+{% for row in plan.limits %}<p>{{ row.tenant_code }}: {{ row.inspections_per_unit if row.inspections_per_unit is not none else t('merge.unlimited') }} · {% if row.monthly_spend_usd is not none %}<span data-model-currency="{{ row.monthly_spend_usd }}">{{ row.monthly_spend_usd }} USD</span>{% else %}{{ t('merge.unlimited') }}{% endif %}</p>{% endfor %}
 <ul>{% for row in plan.unit_usage %}<li>{{ row.name }} · {{ t('merge.used', count=row.used) }}</li>{% endfor %}</ul>
 <p>{{ t('merge.usage') }}</p><ul>{% for row in plan.usage %}<li>{{ row.tenant_code }} · {{ row.key_owner }} · {{ row.provider or '—' }} · {{ row.model }} · {{ row.input_tokens or 0 }}/{{ row.output_tokens or 0 }} · {{ row.audio_seconds or 0 }}</li>{% endfor %}</ul>
 {% if plan.conflicts %}<h3>{{ t('merge.blocked') }}</h3><ul>{% for code in plan.conflicts %}<li>{{ t('merge.conflict', subject=t(merge_reason(code))) }}</li>{% endfor %}</ul>
