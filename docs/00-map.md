@@ -137,7 +137,7 @@ Flask-приложение управляющей компании и партн
 Страница = модуль с маршрутами (`install` или `_register_*` в `app.py`) + шаблон в
 `src/web/templates/<раздел>/` + тексты в `texts_<раздел>.py`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_clusters,quality_history,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_detail,quality_clusters,quality_history,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/action_plans.py` | Экшн-планы в вебе: вкладка «Экшн-планы» раздела «Действия» (волна 2, D263–D274, D526) |
@@ -194,6 +194,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/proofread.py` | «Добавить нарушение» на вычитке: подбор пункта по словам и кадрам (D535) |
 | `src/web/quality_cells.py` | Ячейки таблицы «Качества»: текст значения, движение к прошлому месяцу, подсветка |
 | `src/web/quality_clusters.py` | Представления «Кластеры» и «Разбор кластера» страницы качества (D817) |
+| `src/web/quality_detail.py` | Country indicator selection and presentation; calculations remain in quality_data |
 | `src/web/quality_evidence.py` | Пояснение качества: исходные метрики, охват, история и параметры действующего расчёта |
 | `src/web/quality_history.py` | Помесячная динамика метрик качества: отложенное чтение в охвате пользователя |
 | `src/web/quality_inputs.py` | Ручные месячные оценки на странице «Качество», с правом управления рейтингами |
@@ -363,6 +364,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_prescriptions.py` | Тексты предписаний (волна 3): раздел УК, раздел партнёра, блок экрана страны |
 | `src/web/texts_quality.py` | Тексты экрана «Качество»: фильтры, таблицы, блоки, пояснение, пустые состояния |
 | `src/web/texts_quality_clusters.py` | Тексты главной страницы качества «Кластеры» и разбора кластера (D817) |
+| `src/web/texts_quality_detail.py` | Country detail navigation and honest data availability labels |
 | `src/web/texts_quality_explain.py` | Пояснения метрик и методики страницы качества; язык интерфейса — параметр |
 | `src/web/texts_ratings.py` | Тексты раздела «Рейтинги» и подраздела «Загрузки» (спека 2026-10-08) |
 | `src/web/texts_ratings_sections.py` | Тексты разделов «Рейтингов» (D660): подменю, шапка раздела, плитки, «Агрегаторы» |

@@ -1,0 +1,6 @@
+<div class="qa-history-bars">{% for m in detail_history %}<div class="qa-history-column"><strong>{{ m.score }}</strong><div class="qa-history-rail" aria-hidden="true">{% if m.present %}<i{% if m.carried %} class="qa-history-carried"{% endif %} style="height:{{ m.position }}%"></i>{% endif %}</div><small>{{ m.month }}</small></div>{% endfor %}</div>
+<details><summary>{{ t('quality.detail.table') }}</summary>
+<table class="qa-history-table"><caption>{{ detail.horizon }}</caption>
+<thead><tr>{% for key in ['period', 'value', 'coverage', 'carried'] %}<th scope="col">{{ t('quality.history.' ~ key) }}</th>{% endfor %}</tr></thead>
+<tbody>{% for m in detail_history %}<tr><th scope="row">{{ m.month }}</th><td>{{ m.score }}</td><td>{{ m.coverage }} / {{ m.units }}</td><td>{{ m.carried }}</td></tr>{% endfor %}</tbody>
+</table></details>

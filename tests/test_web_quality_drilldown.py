@@ -18,6 +18,109 @@ from src.db.reach import Reach
 from src.ratings import quality_data
 
 
+def test_summary_style_has_no_open_reordering():
+    from pathlib import Path
+
+    css = Path("src/web/static/decimus-quality.css").read_text()
+    assert ".qa-block[open] { flex-basis:100%; order:1;" not in css
+    assert ".qa-indicators { grid-template-columns:1fr;" in css
+    template = Path("src/web/templates/quality/_country_detail.html").read_text()
+    assert 'role="region" aria-labelledby="quality-indicator-title"' in template
+
+
+def test_reactions_link_existing_unit_targets_without_mutating_input():
+    from copy import deepcopy
+
+    from src.web.quality_detail import build
+
+    focus = {"blocks": [], "explain": {"metrics": []}, "issues": [{"id": "unit"}]}
+    before = deepcopy(focus)
+    result = build(
+        focus,
+        {},
+        "en",
+        "lko",
+        lambda **_: "/quality",
+        [{"dodo_id": "unit", "href": "/unit/existing"}],
+        MONTH,
+    )
+    assert focus == before
+    assert result["issues"][0]["href"] == "/unit/existing"
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+@pytest.mark.parametrize(
+    ("metric", "source", "key"),
+    [
+        ("lko", "", "lko"),
+        ("lko", "maps", "maps"),
+        ("rs", "", "rs"),
+        ("audit", "", "audit"),
+        ("bad", "bad", "lko"),
+    ],
+)
+def test_common_detail_selection_is_server_rendered_without_eager_history(
+    ук, monkeypatch, lang, metric, source, key
+):
+    from src.web import quality_history
+
+    monkeypatch.setattr(quality_history, "load", lambda *_: pytest.fail("eager history"))
+    html = ук.get(
+        f"/quality?country=PL&month=2026-09&lang={lang}&metric={metric}&source={source}"
+    ).get_data(as_text=True)
+    active = html.split("<div hidden data-quality-view-store", 1)[0]
+    panel = active.split("data-quality-detail role=", 1)[1].split("</section>", 1)[0]
+    assert f'data-quality-panel="{key}"' in panel
+    assert active.count("data-quality-detail role=") == 1
+    assert 'details class="qa-block' not in active
+    assert "history=1" in panel
+    assert "month=2026-09" not in panel  # canonical dates retain the common period
+    assert "from=2026-09-01" in panel and "to=2026-09-30" in panel
+
+
+def test_nojs_history_and_failure_keep_the_selected_summary(ук, monkeypatch):
+    from src.db.errors import RatingsError
+    from src.web import quality_history
+
+    calls = []
+
+    def load(*args):
+        calls.append(args)
+        return [
+            {
+                "month": "2026-09-01",
+                "values": {"maps": 0},
+                "coverage": {"maps": 1},
+                "units": 2,
+                "carried": {"maps": 1},
+            }
+        ]
+
+    monkeypatch.setattr(quality_history, "load", load)
+    url = "/quality?country=PL&month=2026-09&metric=lko&source=maps&history=1"
+    html = ук.get(url).get_data(as_text=True)
+    active = html.split("<div hidden data-quality-view-store", 1)[0]
+    assert len(calls) == 1 and calls[0][1] == "PL"
+    assert "<strong>0.00</strong>" in active
+    assert "<td>1 / 2</td><td>1</td>" in active
+    assert "<details><summary>" in active
+
+    def fail(*args):
+        raise RatingsError("unavailable")
+
+    monkeypatch.setattr(quality_history, "load", fail)
+    html = ук.get(url).get_data(as_text=True)
+    assert 'data-quality-panel="maps"' in html and 'role="status"' in html
+
+
+def test_restricted_selection_does_not_expose_audit(monkeypatch, чтения):
+    for client in _client(monkeypatch, role="control", countries=("PL",)):
+        html = client.get("/quality?country=PL&month=2026-09&metric=audit").get_data(as_text=True)
+    assert 'data-quality-panel="audit"' not in html
+    assert 'data-quality-panel="lko"' in html
+    assert "Аудит недоступен вашей роли" in html
+
+
 def test_comparison_opens_country_analysis(ук: FlaskClient) -> None:
     html = ук.get("/quality?month=2026-09&variant=compare").get_data(as_text=True)
     links = re.findall(r'<a href="([^"]+)" data-country-analysis', html)
@@ -75,7 +178,9 @@ def test_comparison_header_toggles_and_preserves_country_dates_and_language(
         html = ук.get(href).get_data(as_text=True)
 
 
-@pytest.mark.parametrize(("lang", "title"), [("ru", "Схема расчёта"), ("en", "Calculation flow")])
+@pytest.mark.parametrize(
+    ("lang", "title"), [("ru", "Как считается"), ("en", "How it is calculated")]
+)
 def test_metrics_include_an_expandable_calculation_guide(
     ук: FlaskClient, lang: str, title: str
 ) -> None:
@@ -83,11 +188,10 @@ def test_metrics_include_an_expandable_calculation_guide(
         as_text=True
     )
     guide = re.search(
-        r'<details class="qa-method qa-calculation-guide">(.*?)</details>', html, re.S
+        r'<details class="qa-method" id="quality-method">(.*?)</details>', html, re.S
     ).group(1)
     assert title in guide
-    assert guide.count("<li>") == 4
-    assert "1a4elmj_SnrVrpCho2A0gV882cWPPVKDNGmFBvL0RMGo" in guide
+    assert "country_rule" not in guide
     assert "50%" in guide and "25%" in guide
 
 
@@ -130,7 +234,8 @@ def test_country_only_loads_its_sources_and_has_expandable_metrics(
     html = ук.get(f"/quality?country=PL&month=2026-09&variant={variant}").get_data(as_text=True)
     assert scopes and all(scope == ("PL",) for scope in scopes)
     assert (
-        html.split("<div hidden data-quality-view-store", 1)[0].count("data-quality-metric=") == 7
+        html.split("<div hidden data-quality-view-store", 1)[0].count("data-quality-detail role=")
+        == 1
     )
     assert "qa-others" not in html
 
@@ -142,10 +247,10 @@ def test_metrics_tab_keeps_methodology_and_all_source_indicators_visible(ук: F
     visible = html.split("<div hidden data-quality-view-store", 1)[0]
     assert "qa-proposal--metrics" in visible
     assert "Metrics and methodology" in visible
-    assert 'class="qa-method-visible"' in visible
-    assert "Pizzeria total =" in visible
-    assert visible.count("data-quality-metric=") == 7
-    assert all(f'data-metric="{key}"' in visible for key in ("rko", "kr", "maps", "aggs"))
+    assert 'id="quality-method"' in html
+    assert "Pizzeria total =" in html
+    assert visible.count("data-quality-detail role=") == 1
+    assert all(f'data-quality-choice="{key}"' in visible for key in ("rko", "kr", "maps", "aggs"))
 
 
 def test_history_has_six_months_and_denies_foreign_country(ук: FlaskClient) -> None:

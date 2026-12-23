@@ -6,6 +6,7 @@
     {% else %}<p>{{ t('quality.visual.no_delta') }}</p>{% endif %}
     {% if show_audit %}<p>{{ t('quality.visual.coverage', n=c.complete, total=c.units) }}</p>
     {% else %}<p>{{ t('quality.visual.restricted') }}</p>{% endif %}
+    <p>{{ t('quality.detail.date') }}</p>
   </div>
 {% endmacro %}
 
@@ -43,14 +44,16 @@
 {% endmacro %}
 
 {% macro issues(c) %}
+  {% set reactions = detail.issues if detail else c.issues %}
   <section class="qa-actions">
     <h3>{{ t('quality.visual.action') }}</h3>
     <p class="qa-muted">{{ t('quality.visual.action_hint') }}</p>
     {% if c.weakest %}<p>{{ t('quality.visual.weakest') }} <strong>{{ c.weakest.title }} {{ c.weakest.text }}/5</strong></p>{% endif %}
-    {% if c.issues %}
+    {% if reactions %}
+      <p>{{ t('quality.detail.first', shown=[5, reactions|length]|min, total=reactions|length) }}</p>
       <ul class="qa-issues">
-      {% for u in c.issues[:5] %}<li class="qa-signal--{{ u.tone }}">
-        <strong>{{ u.name }}</strong><span>{{ u.reason }}</span>
+      {% for u in reactions[:5] %}<li class="qa-signal--{{ u.tone }}">
+        {% if u.href %}<a href="{{ u.href }}">{{ u.name }}</a>{% else %}<strong>{{ u.name }}</strong>{% endif %}<span>{{ u.reason }}</span>
         {% if u.partial %}<small>{{ t('quality.visual.unit_partial') }}</small>{% endif %}
       </li>{% endfor %}
       </ul>

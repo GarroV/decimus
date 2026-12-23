@@ -43,6 +43,7 @@ from . import (
     auth,
     guard,
     quality_clusters,
+    quality_detail,
     quality_history,
     quality_inputs,
     quality_visuals,
@@ -599,6 +600,8 @@ def render(lang: str) -> str:
             "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
+            "metric": request.args.get("metric", ""),
+            "source": request.args.get("source", ""),
             "cluster": cluster_key,
             "c": ",".join(picked_codes),
             "u": ",".join(sorted(picked_units)),
@@ -727,6 +730,8 @@ def render(lang: str) -> str:
             "dir": "desc" if desc else "asc" if sort_key != "name" else "",
             "lang": keep_lang,
             "variant": variant,
+            "metric": request.args.get("metric", ""),
+            "source": request.args.get("source", ""),
             "cluster": cluster_key if variant == "cluster" else "",
             "c": ",".join(picked_codes) if variant == "cluster" else "",
             "u": ",".join(sorted(picked_units)) if variant == "cluster" else "",
@@ -777,8 +782,34 @@ def render(lang: str) -> str:
         lambda c: c["title"].casefold(),
         lambda c: now[c["code"]].values,
     )
+    detail = None
+    detail_history = None
+    detail_history_failed = False
+    if code and visual["focus"]:
+        chosen = quality_detail.selection(
+            request.args.get("metric", "lko"), request.args.get("source", ""), show_audit
+        )
+        detail = quality_detail.build(
+            visual["focus"],
+            before[code].values if code in before else {},
+            lang,
+            chosen,
+            select,
+            view["units"] if view else [],
+            months[-1],
+        )
+        if request.args.get("history") == "1":
+            try:
+                detail_history = quality_detail.history_rows(
+                    quality_history.load(reach, code, months[-1], show_audit), chosen, lang
+                )
+            except (DbError, RatingsError):
+                detail_history_failed = True
     return render_template(
         "quality/index.html",
+        detail=detail,
+        detail_history=detail_history,
+        detail_history_failed=detail_history_failed,
         failed=False,
         variant=variant,
         variants=[
