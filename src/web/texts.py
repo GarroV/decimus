@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from .errors import WebTextError
 from .texts_administration import ADMINISTRATION_TEXTS
 from .texts_batch_letter import BATCH_LETTER_TEXTS
+from .texts_calendar_tracking import TEXTS as CALENDAR_TRACKING_TEXTS
 from .texts_connections import CONNECTIONS_TEXTS
 from .texts_constructor import TEXTS as CONSTRUCTOR_TEXTS
 from .texts_country import COUNTRY_TEXTS
@@ -2093,3 +2094,5 @@ TEXTS.update(METHODOLOGY_TECHNICAL_TEXTS)
 
 TEXTS.update(CONSTRUCTOR_TEXTS)
 TEXTS.update(SPACE_MODEL_KEY_TEXTS)
+
+TEXTS.update(CALENDAR_TRACKING_TEXTS)

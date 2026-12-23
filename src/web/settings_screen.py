@@ -362,6 +362,9 @@ def _current_id() -> str:
 
 def install(app: Flask, conf: Settings) -> None:
     """Маршруты «Настроек»: страница и свои дела вошедшего."""
+    from . import calendar_tracking
+
+    calendar_tracking.install(app)
     base = section("settings").path
     app.config[BOT_USERNAME_KEY] = conf.bot_username
     app.config[users_claude.MCP_URL_KEY] = conf.mcp_public_url if conf.oauth_enabled else None
@@ -715,6 +718,9 @@ def _install_calendar(app: Flask, base: str, conf: Settings) -> None:
         if итог == calendar_grant.REVOKE_MANUALLY:
             return google_link.back_to_settings("calendar_manual")
         if итог == calendar_grant.OFF:
+            from .calendar_tracking import record
+
+            record("disconnected")
             logger.info("календарь: %s отключил Google Календарь", log_id(_current_id()))
         return google_link.back_to_settings("calendar_off" if итог == calendar_grant.OFF else None)
 

@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 264 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 265 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -208,6 +208,7 @@
 | `/settings/avatar` | GET | `settings_avatar` | `src/web/settings_screen.py` |
 | `/settings/bot-link` | POST | `settings_bot_link` | `src/web/settings_screen.py` |
 | `/settings/bot-unlink` | POST | `settings_bot_unlink` | `src/web/settings_screen.py` |
+| `/settings/calendar-notice` | POST | `calendar_notice_settings` | `src/web/calendar_tracking.py` |
 | `/settings/chatgpt-token` | POST | `settings_chatgpt_token` | `src/web/settings_screen.py` |
 | `/settings/claude-revoke` | POST | `settings_claude_revoke` | `src/web/settings_screen.py` |
 | `/settings/claude-token` | POST | `settings_claude_token` | `src/web/settings_screen.py` |
@@ -752,6 +753,7 @@
 | `0155_space_model_keys.sql` | `model_key_access` |
 | `0156_model_key_pilot_expiry.sql` | — |
 | `0157_model_usage_provider.sql` | — |
+| `0159_calendar_notice_journal.sql` | — |
 <!-- map:end -->
 
 ## Makefile

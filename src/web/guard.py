@@ -72,6 +72,7 @@ EXEMPT_ENDPOINTS: Mapping[str, str] = {
     "settings_onboarding": "свои пометки онбординга: тур пройден, карточка скрыта (D756)",
     "settings_google_link": "свою почту Google привязывает сам (D447, D450)",
     "settings_google_unlink": "свою почту Google отвязывает сам (D447, D450)",
+    "calendar_notice_settings": "свои настройки календаря; tenant/role проверяются маршрутом",
     "settings_calendar_on": "свой Google Календарь подключает сам (D740, D741)",
     "settings_calendar_off": "свой Google Календарь отключает сам (D741)",
     "security_relogin": "выйти и войти заново, чтобы менять свои способы входа (D463)",
