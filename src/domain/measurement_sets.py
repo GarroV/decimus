@@ -290,9 +290,15 @@ def scope_for(
     lines = []
     for group in sorted(inspection.measurement_sets.values(), key=lambda group: group["id"]):
         if (group["code"], group["zone"]) == (code, zone):
-            lines.append(
-                {**group, "revision": revision_of(group), "products": _sources(inspection, group)}
-            )
+            try:
+                products = _sources(inspection, group)
+            except (ValidationError, KeyError, TypeError):
+                # Устаревший соседний набор не должен ломать проверку по выбранному:
+                # он виден как stale в public_sets, а выбранный набор проверяется строго.
+                if group["id"] == selected["id"]:
+                    raise
+                continue
+            lines.append({**group, "revision": revision_of(group), "products": products})
     inventory = [
         {"n": f.n, "revision": finding_revision(f)}
         for f in sorted(inspection.findings, key=lambda finding: finding.n)
