@@ -139,6 +139,8 @@ OPEN_ENDPOINTS = frozenset(
         "inspection_work_add",
         "inspection_repair_submit",
         "inspection_repair_review",
+        # Комментарий к проверке — правка синтетической проверки демо, сброс вернёт его.
+        "inspection_notes_save",
         "demo_enter",
         "login",
         "logout",

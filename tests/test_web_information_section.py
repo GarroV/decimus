@@ -56,7 +56,8 @@ def _mixed(monkeypatch: pytest.MonkeyPatch, *, on_review: bool = True) -> Inspec
             id="advice",
             n=5,
             level="R",
-            code="NOTE",
+            # Совет на пункте чек-листа. NOTE/R — общий комментарий к проверке:
+            # он показан отдельным блоком «Комментарий к проверке», не здесь.
             text="Improve the delivery handoff",
             comment=None,
         ),
