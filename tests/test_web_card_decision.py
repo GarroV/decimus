@@ -77,7 +77,7 @@ def test_отклонить_кнопка_с_подписью_в_ряду_реш�
     решения = страница.split("hact__group--decide", 1)[1].split("hact__group--aux", 1)[0]
     окно = re.search(
         r'<details class="hact__item" name="hact" id="retract">\s*'
-        r'<summary class="([^"]*)">(.*?)</summary>'
+        r'<summary class="([^"]*)"[^>]*>(.*?)</summary>'
         r'.*?<form method="post" action="/inspections/[^"]+/retract\?lang=ru"',
         решения,
         re.S,
