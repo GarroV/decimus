@@ -52,6 +52,17 @@ def test_сбор_пишется_и_читается_последней_оцен
     assert agg_store.last_run() is not None
 
 
+def test_сбор_без_привязки_не_затирает_прежнюю(db_env: str) -> None:
+    from src.db import agg_store
+    from src.db.agg_store import RatingRow
+
+    agg_store.save([_точка("wolt", "dodo-1")], [])
+    оценка = RatingRow("wolt", "dodo-1", СЕГОДНЯ, 9.0, 10, 5, True, True)
+    agg_store.save([_точка("wolt", "dodo-1", dodo_id=None)], [оценка])
+    (строка,) = agg_store.latest(["RS"])
+    assert строка.dodo_id == ДОДО
+
+
 def test_справочник_сохраняет_координаты_и_дополняет_extra(db_env: str) -> None:
     from src.db import agg_store
     from src.db.agg_store import PointRow
