@@ -20,6 +20,9 @@ from src.db.swarm_read import MapUnitRow, PeriodRow
 from . import pointer
 from .maps import SHOWN_PROVIDERS, CountryMaps
 from .model import (
+    FORMAT_BASE_RKO_VIOLATIONS,
+    FORMAT_BASE_RS_VIOLATIONS,
+    FORMAT_BASE_SCORES,
     FORMAT_RKO_EVALUATIONS,
     FORMAT_RKO_VIOLATIONS,
     FORMAT_RS_CHECKUPS,
@@ -34,14 +37,14 @@ from .summary import ViolationFact, violation_block
 CHANNELS = ("restaurant", "delivery", "inspection", "online")
 
 #: Какие загрузки питают ответ: их последнее время — `loaded_at`.
-SCORE_FORMATS = (FORMAT_SNAPSHOT, FORMAT_SHEET_SCORES)
+SCORE_FORMATS = (FORMAT_SNAPSHOT, FORMAT_SHEET_SCORES, FORMAT_BASE_SCORES)
 CHECKUP_FORMATS = {
     RS: (FORMAT_RS_CHECKUPS, FORMAT_SNAPSHOT),
     RKO: (FORMAT_RKO_VIOLATIONS, FORMAT_RKO_EVALUATIONS),
 }
 VIOLATION_FORMATS = {
-    RS: (FORMAT_SNAPSHOT,),
-    RKO: (FORMAT_RKO_VIOLATIONS, FORMAT_RKO_EVALUATIONS),
+    RS: (FORMAT_SNAPSHOT, FORMAT_BASE_RS_VIOLATIONS),
+    RKO: (FORMAT_RKO_VIOLATIONS, FORMAT_RKO_EVALUATIONS, FORMAT_BASE_RKO_VIOLATIONS),
 }
 
 
