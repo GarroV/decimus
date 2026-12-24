@@ -26,6 +26,26 @@ UNIT_TEXTS: dict[str, dict[str, str]] = {
     "unitnew.dodo_id": {"ru": "Код Dodo", "en": "Dodo ID"},
     "unitnew.optional": {"ru": "необязательно", "en": "optional"},
     "unitnew.prefill": {"ru": "Подставить из справочника", "en": "Fill in from the directory"},
+    "unitnew.dodo_id_tip": {
+        "ru": (
+            "Идентификатор пиццерии в Dodo IS: 32 знака 0–9 и a–f. По нему она связывается со "
+            "справочником и рейтингами."
+        ),
+        "en": (
+            "The pizzeria's identifier in Dodo IS: 32 characters 0–9 and a–f. It links it to the "
+            "directory and the ratings."
+        ),
+    },
+    "unitnew.prefill_tip": {
+        "ru": (
+            "Найти пиццерию по названию в справочнике и заполнить поля её сведениями. Ничего не "
+            "сохраняется, пока не нажато «Добавить»."
+        ),
+        "en": (
+            "Look the pizzeria up by name in the directory and fill the fields from it. Nothing is "
+            "saved until you press Add."
+        ),
+    },
     "unitnew.extras_hint": {
         "ru": "Кроме названия всё необязательно. Название есть в справочнике пиццерий — "
         "«Подставить из справочника» заполнит поля его сведениями, а пустые поля при "

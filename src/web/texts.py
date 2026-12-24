@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from .errors import WebTextError
 from .texts_administration import ADMINISTRATION_TEXTS
 from .texts_batch_letter import BATCH_LETTER_TEXTS
+from .texts_card_hints import CARD_HINT_TEXTS
 from .texts_connections import CONNECTIONS_TEXTS
 from .texts_constructor import TEXTS as CONSTRUCTOR_TEXTS
 from .texts_country import COUNTRY_TEXTS
@@ -1932,6 +1933,7 @@ TEXTS: dict[str, dict[str, str]] = {
 # рейтинги (спека 2026-10-08) — так же.
 _ЧАСТИ = (
     TEXTS,
+    CARD_HINT_TEXTS,
     DEMO_TEXTS,
     DODOIS_TEXTS,
     FEEDBACK_TEXTS,
@@ -1976,6 +1978,7 @@ if _ПЕРЕСЕЧЕНИЕ:
     raise WebTextError(f"Ключи текстов заведены дважды: {', '.join(sorted(_ПЕРЕСЕЧЕНИЕ))}")
 TEXTS = {
     **TEXTS,
+    **CARD_HINT_TEXTS,
     **CONNECTIONS_TEXTS,
     **COUNTRY_TEXTS,
     **DEMO_TEXTS,

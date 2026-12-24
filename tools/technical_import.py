@@ -150,6 +150,7 @@ def build_import(source: Path, base: Path, mapping_path: Path, edition: str) -> 
     checks = []
     criteria_notes: dict[str, list[str]] = defaultdict(list)
     ids: set[str] = set()
+    guidance_owner: dict[str, str] = {}
     for row in source_rows:
         entry = mapped[row["source_ref"]]
         check_id = entry.get("id", "")
@@ -170,6 +171,12 @@ def build_import(source: Path, base: Path, mapping_path: Path, edition: str) -> 
         for field in ("title_ru", "title_en", "guidance_en"):
             if not isinstance(entry.get(field), str) or not entry[field].strip():
                 raise ValueError(f"Нет текста {field}:{check_id}")
+        twin = guidance_owner.setdefault(entry["guidance_en"].strip(), check_id)
+        if twin != check_id:
+            raise ValueError(
+                f"У {twin} и {check_id} одинаковое английское пояснение: "
+                "аудитор не увидит, что проверять в точке"
+            )
         required = entry.get("required", row["source_required"].startswith("Обяз"))
         if not isinstance(required, bool):
             raise ValueError(f"Неверный required:{check_id}")

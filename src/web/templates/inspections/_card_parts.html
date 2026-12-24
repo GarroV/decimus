@@ -17,9 +17,9 @@
 
 {# Подсказка — CSS `[data-tip]` (мгновенно при наведении и фокусе), не `title`
    с его задержкой; имя для чтения с экрана остаётся в `aria-label`. #}
-{% macro _pop(id, ico, label, tone='', iconic=False, short='') %}
+{% macro _pop(id, ico, label, tone='', iconic=False, short='', hint='') %}
   <details class="hact__item" name="hact" id="{{ id }}">
-    <summary class="hbtn {{ 'hbtn--icon ' if iconic }}{{ tone }}"{% if iconic %} aria-label="{{ label }}" data-tip="{{ label }}"{% elif short %} aria-label="{{ label }}" data-tip="{{ label }}"{% endif %}>{{ icon(ico) }}{% if not iconic %}<span>{{ short or label }}</span>{% endif %}</summary>
+    <summary class="hbtn {{ 'hbtn--icon ' if iconic }}{{ tone }}"{% if iconic or short or hint %} aria-label="{{ label }}" data-tip="{{ hint or label }}"{% endif %}>{{ icon(ico) }}{% if not iconic %}<span>{{ short or label }}</span>{% endif %}</summary>
     <div class="hact__pop">{{ caller() }}</div>
   </details>
 {% endmacro %}
@@ -94,7 +94,7 @@
        форму `split.js` отправляет фоном (`data-panel-form`), не уводя со страницы. #}
     {% if c.may_accept %}
       <form method="post" action="{{ full }}/accept?lang={{ lang }}"{% if panel %} data-panel-form{% endif %} data-accept-guard data-unsaved="{{ t('proofread.unsaved') }}" data-inflight="{{ t('proofread.inflight') }}">
-        <button class="hbtn hbtn--primary" type="submit">{{ icon('check') }}<span>{{ t('accept.title') }}</span></button>
+        <button class="hbtn hbtn--primary" type="submit" data-tip="{{ t('hint.act.accept') }}">{{ icon('check') }}<span>{{ t('accept.title') }}</span></button>
       </form>
     {% endif %}
 
@@ -102,7 +102,7 @@
        его нет (D465), а правка записей — не кнопка в шапке, а карандаш у каждой
        записи на вычитке (D535). #}
     {% if c.may_move and not panel %}
-      {% call _pop('move', 'pencil', t('card.act.move')) %}
+      {% call _pop('move', 'pencil', t('card.act.move'), hint=t('hint.act.move')) %}
         <p class="hact__note">{{ t('move.hint') }}</p>
         <form method="post" action="{{ full }}/move?lang={{ lang }}" class="hact__form">
           <label><span class="field-label">{{ t('move.date_label') }}</span>
@@ -123,7 +123,7 @@
     {# «Отклонить» — третье решение в ряду (D749). Действие прежнее: отклонение с обязательной
        причиной (D194, D465); форма причины раскрывается под рядом кнопок. #}
     {% if c.may_retract and not head.retracted %}
-      {% call _pop('retract', 'x', t('retract.title'), 'hbtn--danger') %}
+      {% call _pop('retract', 'x', t('retract.title'), 'hbtn--danger', hint=t('hint.act.retract')) %}
         <p class="hact__note">{{ t('retract.hint') }}</p>
         <form method="post" action="{{ full }}/retract?lang={{ lang }}" class="hact__form"{% if panel %} data-panel-form{% endif %}>
           <label><span class="field-label">{{ t('retract.reason_label') }}</span>
@@ -147,7 +147,7 @@
         {{ _link(full ~ '/report?lang=' ~ lang, 'download', t('card.report.download'), panel, tone='hbtn--pdf', short='PDF', text=True) }}
       {% else %}
         <details class="pdf-menu" name="hact">
-          <summary class="hbtn hbtn--pdf" aria-label="{{ t('card.report.download') }}">{{ icon('download') }}<span>PDF</span>{{ icon('cright') }}</summary>
+          <summary class="hbtn hbtn--pdf" aria-label="{{ t('card.report.download') }}" data-tip="{{ t('hint.act.pdf') }}">{{ icon('download') }}<span>PDF</span>{{ icon('cright') }}</summary>
           <div class="pdf-menu__list">
             {% for report_language in c.report_langs %}
               <a href="{{ full }}/report?lang={{ lang }}&report_lang={{ report_language }}" download>{{ t('lang.name.' ~ report_language)|capitalize }}</a>
@@ -162,7 +162,7 @@
     {% if c.own and not head.is_legacy %}
       {#- В панели реестра письмо открывается в ней же (20.10.2026), со страницы
           карточки — в реестре с открытым письмом: отдельной страницы письма нет. -#}
-      {{ _link(registry_here(inspection=head.id, view='letter', lang=lang), 'mail', t('letter.open'), panel, short=t('card.act.letter'), drawer=panel) }}
+      {{ _link(registry_here(inspection=head.id, view='letter', lang=lang), 'mail', t('letter.open'), panel, hint=t('hint.act.letter'), short=t('card.act.letter'), drawer=panel) }}
     {% endif %}
     {# Общее письмо (D739): строка со ссылкой на окно письма, в которое вошла проверка. #}
     {% for line in c.batch_lines %}
@@ -175,7 +175,7 @@
       {% set plan_label = t('card.plan.title') ~ ' · ' ~ t('plans.state.' ~ c.plan.state) ~ ((' · ' ~ t('plans.overdue')) if c.plan.overdue(c.plan_today) else '') %}
       {{ _link(url(c.plan_link) ~ ('&lang=' if '?' in c.plan_link else '?lang=') ~ lang, 'task', plan_label, panel, tone=('hbtn--err' if c.plan.overdue(c.plan_today) else ''), hint=t('actions.request.due', due=c.plan.due_on), short=t('card.act.plan')) }}
     {% elif c.plan_known and not c.plan_no_country and c.may_request_plan %}
-      {% call _pop('plan', 'task', t('card.plan.title'), '', panel, short=t('card.act.plan')) %}
+      {% call _pop('plan', 'task', t('card.plan.title'), '', panel, short=t('card.act.plan'), hint=t('hint.act.plan')) %}
         <p class="hact__note">{{ t('card.plan.request_hint_needed') if c.plan_needed else t('card.plan.request_hint') }}</p>
         <form method="post" action="{{ url('/actions/request') }}?lang={{ lang }}" class="hact__form">
           <input type="hidden" name="inspection_id" value="{{ head.id }}">
@@ -189,7 +189,7 @@
     {# Предписание по этой проверке (D403): форма раздела УК, где проверка уже
        выбрана основанием. Право — `may_prescribe` из `_card_context`. #}
     {% if c.may_prescribe %}
-      {{ _link(url('/actions/prescriptions/new') ~ '?inspection=' ~ head.id ~ '&lang=' ~ lang, 'flag', t('card.act.rx'), panel) }}
+      {{ _link(url('/actions/prescriptions/new') ~ '?inspection=' ~ head.id ~ '&lang=' ~ lang, 'flag', t('card.act.rx'), panel, hint=t('hint.act.rx')) }}
     {% endif %}
    </div>
   </div>
