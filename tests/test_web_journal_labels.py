@@ -95,3 +95,26 @@ def test_old_ratings_layout_events_keep_readable_labels() -> None:
     assert "ratings_layout" not in WEB_ACTION_CODES
     assert action_label("ratings_layout", "ru") == "Изменён состав блока рейтингов"
     assert action_label("ratings_layout", "en") == "Ratings layout changed"
+
+
+@pytest.mark.parametrize(
+    ("code", "ru", "en"),
+    [
+        (
+            "calendar_connect",
+            "Результат подключения Google Календаря",
+            "Google Calendar connection result",
+        ),
+        (
+            "calendar_disconnect",
+            "Результат отключения Google Календаря",
+            "Google Calendar disconnection result",
+        ),
+    ],
+)
+def test_calendar_results_have_labels_without_being_write_routes(
+    code: str, ru: str, en: str
+) -> None:
+    assert code not in WEB_ACTION_CODES
+    assert action_label(code, "ru") == ru
+    assert action_label(code, "en") == en

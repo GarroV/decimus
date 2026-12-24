@@ -705,18 +705,27 @@ def _install_calendar(app: Flask, base: str, conf: Settings) -> None:
     def settings_calendar_off() -> Response:
         """Отключить календарь: события снять, ключ отозвать у Google, стереть у себя."""
         refuse_foreign_origin()
+        account = auth.current_account()
+
+        def calendar_result(result: str | None) -> Response:
+            if account is not None:
+                calendar_connect.audit_result(
+                    account, action="calendar_disconnect", outcome=result or "calendar_none"
+                )
+            return google_link.back_to_settings(result)
+
         try:
             итог = calendar_grant.disconnect(_current_id())
         except (DbError, secret_crypto.SecretCryptoError) as exc:
             logger.warning("календарь: отключение не удалось (%s)", exc.__class__.__name__)
-            return google_link.back_to_settings("calendar_db")
+            return calendar_result("calendar_db")
         if итог == calendar_grant.FAILED:
-            return google_link.back_to_settings("calendar_revoke")
+            return calendar_result("calendar_revoke")
         if итог == calendar_grant.REVOKE_MANUALLY:
-            return google_link.back_to_settings("calendar_manual")
+            return calendar_result("calendar_manual")
         if итог == calendar_grant.OFF:
             logger.info("календарь: %s отключил Google Календарь", log_id(_current_id()))
-        return google_link.back_to_settings("calendar_off" if итог == calendar_grant.OFF else None)
+        return calendar_result("calendar_off" if итог == calendar_grant.OFF else None)
 
 
 def _unlink_locked(приговор: Verdict) -> FlaskResponse:

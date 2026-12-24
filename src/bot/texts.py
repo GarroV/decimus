@@ -56,6 +56,20 @@ ALERT_TEXT_LIMIT = 200
 DEFAULT_UI_LANG = "ru"
 
 TEXTS: dict[str, dict[str, str]] = {
+    "finish.calendar_missing": {
+        "ru": (
+            "Нет доступа к вашему календарю. Проверьте подключение в настройках Decimus, "
+            "чтобы получать напоминания об отправке отчёта."
+        ),
+        "en": (
+            "Decimus has no access to your calendar. Check its connection in Decimus settings "
+            "to receive reminders to send the inspection report."
+        ),
+    },
+    "finish.calendar_connect": {
+        "ru": "Настройки календаря",
+        "en": "Calendar settings",
+    },
     "btn.technical": {
         "ru": "Заполнить технические параметры",
         "en": "Complete technical checks",

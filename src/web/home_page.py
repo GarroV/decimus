@@ -359,6 +359,7 @@ def render(
         registry_all=в_реестр(),
         stickers=стикеры,
         start_card=start_card,
+        calendar_reminder=connect_reminder.calendar_missing(),
         board_failed=доска_отказ,
         ratings_href=ratings_href,
         ratings_block=блок_рейтингов,

@@ -51,6 +51,15 @@
 
 {% block body %}
 
+  {% if calendar_reminder %}
+  <aside class="note note--warn" data-calendar-reminder aria-labelledby="calendar-reminder-title">
+    <div>
+      <div class="note__title" id="calendar-reminder-title">{{ t('home.calendar.title') }}</div>
+      <div class="note__text">{{ t('home.calendar.text') }}</div>
+      <a class="btn btn--sm" href="{{ url_for('settings_page', tile='google', lang=lang, _anchor='calendar') }}">{{ t('home.calendar.connect') }}</a>
+    </div>
+  </aside>
+  {% endif %}
 
   {# Период — наверху и на весь экран (interface-logic п. 3, 7): в блоке «Фильтры»
         справа его не находили. #}

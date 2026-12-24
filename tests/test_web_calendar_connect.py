@@ -386,6 +386,64 @@ def test_экран_на_английском(ук: FlaskClient, база: Ба�
     assert "Connect Google Calendar" in страница
 
 
+def test_developer_calendar_connection_start_and_result_are_audited(
+    ук: FlaskClient, база: База, обмен: Обмен, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.db import journals
+
+    monkeypatch.setattr(
+        auth,
+        "resolve_session",
+        lambda token: Учётка(
+            tenant="HQ", role="developer", email=ПОЧТА, signed_in_at=datetime.now(UTC)
+        ),
+    )
+    rows = []
+    monkeypatch.setattr(journals, "record_action", lambda **values: rows.append(values))
+    state, _ = начать(ук, обмен)
+    assert any(row["action"] == "settings_calendar_on" for row in rows)
+    assert вернуться(ук, state) == "calendar_on"
+    assert any(
+        row["action"] == "calendar_connect" and row["outcome"] == "calendar_on" for row in rows
+    )
+    assert not any(обмен.refresh in str(row) or ПОЧТА in str(row) for row in rows)
+
+
+def test_calendar_callback_failure_keeps_the_reason_without_oauth_values(
+    ук: FlaskClient, обмен: Обмен, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.db import journals
+
+    rows = []
+    monkeypatch.setattr(journals, "record_action", lambda **values: rows.append(values))
+    state, _ = начать(ук, обмен)
+    обмен.сбой = True
+    assert вернуться(ук, state) == "calendar_failed"
+    result = next(row for row in rows if row["action"] == "calendar_connect")
+    assert result["outcome"] == "calendar_failed"
+    assert result["target"] == "reason=invalid_grant"
+    assert state not in str(result) and обмен.refresh not in str(result)
+
+
+def test_developer_disconnect_is_audited_with_its_result(
+    ук: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.db import journals
+
+    monkeypatch.setattr(
+        auth, "resolve_session", lambda token: Учётка(tenant="HQ", role="developer", email=ПОЧТА)
+    )
+    monkeypatch.setattr(gcal_grant, "disconnect", lambda user: gcal_grant.REVOKE_MANUALLY)
+    rows = []
+    monkeypatch.setattr(journals, "record_action", lambda **values: rows.append(values))
+    assert ук.post("/settings/google-calendar-off", headers=ЗАГОЛОВКИ).status_code == 302
+    assert any(row["action"] == "settings_calendar_off" for row in rows)
+    assert any(
+        row["action"] == "calendar_disconnect" and row["outcome"] == "calendar_manual"
+        for row in rows
+    )
+
+
 def test_партнёру_календарь_не_показывается(monkeypatch: pytest.MonkeyPatch, база: База) -> None:
     for client in _стенд(monkeypatch, tenant="GE"):
         страница = client.get("/settings?tile=google").get_data(as_text=True)
