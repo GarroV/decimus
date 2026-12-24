@@ -28,7 +28,7 @@
           {% for p in agg.platforms %}{% set s = c.scores.get(p) %}<td class="num">{% if s %}<b>{{ agg_score(s.avg, s.scale) }}</b><small>{{ t('ratings.agg.points', n=s.points) }}</small>{% else %}<span class="is-empty">—</span>{% endif %}</td>{% endfor %}
         </tr>
         {% for row in c.units %}<tr class="rt-group__sub">
-          <th scope="row">{{ row.unit.name }}</th>
+          <th scope="row">{% set unit_page = unit_href(row.unit.dodo_id) if unit_href is defined else '' %}{% if unit_page %}<a href="{{ unit_page }}">{{ row.unit.name }}</a>{% else %}{{ row.unit.name }}{% endif %}</th>
           {% for p in agg.platforms %}<td class="num">{{ cov_cell(row.cells[p]) }}</td>{% endfor %}
         </tr>{% else %}<tr class="rt-group__sub"><td colspan="{{ agg.platforms|length + 1 }}" class="rt-empty">{{ t('ratings.agg.no_units') }}</td></tr>{% endfor %}
       </tbody>
