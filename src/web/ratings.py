@@ -688,6 +688,8 @@ def render_section(
             ratings_nav.RISK,
             ratings_nav.MATRIX,
             ratings_nav.OVERVIEW,
+            ratings_nav.AGG,
+            ratings_nav.VIOLATIONS,
         )
         else {}
     )

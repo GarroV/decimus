@@ -18,7 +18,9 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 
+from src.db.config import check_environment
 from src.db.dodois_metrics_store import replace_rating_periods
+from src.db.pool import connection
 from src.db.ratings_read import REFUSED_RULE, RatingsEditError, add_hard_rule, set_developer
 from src.domain.dodois_metrics import RatingPeriod
 from src.ratings.importer import CHANNEL_SEED, import_file
@@ -33,6 +35,11 @@ COUNTRIES = {
     "GE": (9102, "Georgia", "Nina Petrosyan"),
     "AM": (9103, "Armenia", "Nina Petrosyan"),
 }
+#: Кластер страны на главной качества (D817). Импорт заводит страну с кластером `OTHER`, а
+#: миграции (0048, 0072, 0154) расставляют кластеры только странам, что уже лежат в таблице;
+#: в пустой демо-базе их нет, и без этой таблицы все три страны остались бы в `OTHER`.
+#: Значения те же, что дают миграции, — это проверяет `tests/test_open_demo_clusters.py`.
+CLUSTERS = {"RS": "CEE", "GE": "CAUCASUS", "AM": "CAUCASUS"}
 #: Регион IMF в снимке (`snapshot.IMF_REGION`): страны вне него импортёр не берёт.
 IMF_REGION = 2
 _RS, _RKO = 2, 1
@@ -244,6 +251,17 @@ def rko_violations(units: Sequence[tuple[str, str]], today: date) -> bytes:
     return b"\xef\xbb\xbf" + out.getvalue().encode()
 
 
+def set_clusters() -> None:
+    """Отнести страны демо к кластерам главной качества (D817), как миграции делают на проде."""
+    with connection(check_environment().dsn) as conn:
+        for code, cluster in CLUSTERS.items():
+            updated = conn.execute(
+                "update ratings.countries set cluster = %s where code = %s", (cluster, code)
+            ).rowcount
+            if updated != 1:
+                raise RuntimeError(f"страна {code} не найдена — кластер {cluster} не записан")
+
+
 def seed(units: Sequence[tuple[str, str]], today: date) -> list[str]:
     """Загрузить снимок и выгрузку РКО, раздать странам девелоперов. Возвращает строки отчёта."""
     lines = []
@@ -275,6 +293,7 @@ def seed(units: Sequence[tuple[str, str]], today: date) -> list[str]:
     for code, (_, _, developer) in COUNTRIES.items():
         if not set_developer(code, developer, actor="demo-seed"):
             raise RuntimeError(f"девелопер страны {code} не записан")
+    set_clusters()
     rows = actual_periods(units, today)
     if rows:
         saved = replace_rating_periods(

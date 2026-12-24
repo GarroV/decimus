@@ -55,7 +55,7 @@ def input_files(tmp_path: Path) -> tuple[Path, Path, Path]:
                 "zones": [zone],
                 "title_ru": "Тест",
                 "title_en": "Example",
-                "guidance_en": "Check the example.",
+                "guidance_en": f"Check the example {ref}.",
                 "criteria_codes": [code] if code == "TEH06" else [],
             }
         )
@@ -124,6 +124,18 @@ def test_missing_or_duplicate_mapping_and_modified_source_are_refused(
     with source.open("ab") as stream:
         stream.write(b"changed")
     with pytest.raises(ValueError, match="Отпечаток DOCX"):
+        build_import(source, base, mapping, "example 2026-11-26")
+
+
+def test_identical_english_guidance_between_checks_is_refused(
+    input_files: tuple[Path, Path, Path],
+) -> None:
+    source, base, mapping = input_files
+    raw = json.loads(mapping.read_text())
+    for entry in raw["checks"]:
+        entry["guidance_en"] = "Check the example."
+    mapping.write_text(json.dumps(raw))
+    with pytest.raises(ValueError, match="одинаковое английское пояснение"):
         build_import(source, base, mapping, "example 2026-11-26")
 
 

@@ -36,6 +36,7 @@ from ..domain.tenants import HQ_TENANT, canonical_tenant
 from ..ratings import report, units_view
 from ..ratings.aggregators import queue
 from ..ratings.coverage import is_stale
+from ..ratings.loads import current_loads
 from ..ratings.periods import ReportPeriod, parse_period
 from ..ratings.summary import shown
 from .db_target import config_refusal
@@ -226,7 +227,7 @@ def ratings_summary(
             return {"status": "no_countries", "message": NO_COUNTRIES}
         selection, found = _selected(args, only, group=group_by, value=value)
         lines, previous = report.build_groups(selection, found)
-        loaded = {kind: at.isoformat() for kind, at in read.last_loaded().items()}
+        loaded = {kind: at.isoformat() for kind, at in current_loads(read.last_loaded()).items()}
     groups = [
         {
             "level": line.level,
@@ -455,6 +456,8 @@ def aggregators_status(*, tenant: str) -> dict[str, object]:
                 "collected_by_bot": by_bot,
                 "last_run_at": state.at.isoformat() if state else None,
                 "outcome": state.outcome if state else "never_run",
+                # ok с ошибками внутри (часть точек не собралась) — не полный сбор.
+                "complete": state.complete if state else False,
                 "points": state.points if state else 0,
                 "error": state.error if state and sees_errors else None,
                 "last_ok_at": state.last_ok.isoformat() if state and state.last_ok else None,

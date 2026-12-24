@@ -8,6 +8,7 @@ import time
 
 import pytest
 from PIL import Image
+from playwright.sync_api import expect
 from test_web_walk_ux_browser import STATIC, page  # noqa: F401
 
 from src.web.texts_walk import WALK_TEXTS
@@ -126,10 +127,15 @@ def test_info_photo_packet_survives_real_indexeddb_reload_and_saves_without_capt
     assert page.locator("#finish-skip").count() == 0
     assert "Ответ фотографиями" in page.locator(".walk-finish__answer").inner_text()
     assert page.locator(".walk-finish__answer .walk-picks").count() == 0
+    # Ждём САМИ два кадра, а не «все загруженные»: пока превью тянут blob асинхронно, img ещё
+    # нет, и `every` по пустому списку истинно — счёт сразу после него видел 0 (#2308).
     page.wait_for_function(
-        "()=>[...document.querySelectorAll('.walk-thumb__img')].every(img=>img.naturalWidth>0)"
+        """()=>{
+            const imgs=[...document.querySelectorAll('.walk-finish__answer .walk-thumb__img')];
+            return imgs.length===2 && imgs.every(img=>img.naturalWidth>0);
+        }"""
     )
-    assert page.locator(".walk-finish__answer img").count() == 2
+    expect(page.locator(".walk-finish__answer img")).to_have_count(2)
 
 
 def test_attached_photos_do_not_disappear_when_date_is_missing(page):  # noqa: F811
