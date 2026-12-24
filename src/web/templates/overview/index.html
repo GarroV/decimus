@@ -201,6 +201,7 @@
             </div>
           </div>
         </div>
+        {% if cols|selectattr('rs_delta')|list or cols|selectattr('rko_delta')|list %}<p class="hm-meta hm-rbs__base">{{ t('home.rb.delta_base') }}</p>{% endif %}
         {% if ratings_block.aggs_later %}<p class="hm-meta">{{ t('home.rb.aggs_later') }}</p>{% endif %}
       {% endif %}
     </section>
@@ -263,7 +264,7 @@
               <span class="tag {{ level_tone(item.level) }}">{{ item.level }}</span>
               <span class="hm-row__main">
                 {% if item_titles.get(item.code) %}{{ item_titles.get(item.code) }}{% elif item.text %}<span lang="{{ item.lang }}">{{ item.text }}</span>{% else %}{{ item_label(item.code) }}{% endif %}
-                <span class="hm-row__meta">{% if item_titles.get(item.code) or item.text %}{{ item_label(item.code) }} · {% endif %}{{ t('overview.systemic.spread', units=item.units, records=item.records) }}</span>
+                <span class="hm-row__meta">{{ t('overview.systemic.spread', units=item.units, records=item.records) }}</span>
               </span>
             </li>
           {% endfor %}
@@ -277,6 +278,7 @@
           <h2 class="hm-label">{{ t('overview.processes.title') }}</h2>
           {{ info_tip(t('tip.hint'), '', [t('overview.processes.hint')], 'processes') }}
         </div>
+        <span class="hm-meta">{{ t('home.processes.source') }} · {{ period_title }}</span>
       </header>
       {% if not data.process_losses %}
         {{ empty(t('home.processes.none')) }}

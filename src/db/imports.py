@@ -51,8 +51,9 @@ import psycopg
 
 from ..domain.models import Score
 from ..domain.tenants import HQ_TENANT
+from ..domain.unit_resolve import nearest_unit_names
 from .config import check_environment
-from .directory import resolve_unit_id
+from .directory import load_directory, resolve_unit_id
 from .errors import HistoryImportError, StorageError
 from .models import (
     LEGACY_VERSION_PREFIX,
@@ -466,7 +467,7 @@ def _insert_draft(conn: psycopg.Connection[Any], spec: NewDraft, tenant: str) ->
     with conn.cursor() as cur:
         unit_id = resolve_unit_id(conn, spec.unit, tenant=HQ_TENANT)
         if unit_id is None:
-            raise _unit_refused(spec.unit, tenant)
+            raise _unit_refused(spec.unit, tenant, candidates=_nearest_units(conn, spec.unit))
         if not spec.second_visit:
             _refuse_same_visit(cur, unit_id, spec)
         # Лимит тестового периода (D755); историческая загрузка в счёт не идёт.
@@ -522,10 +523,20 @@ def _initial_score(spec: NewDraft) -> dict[str, object]:
     return {"pct": 0, "grade": ""}
 
 
-def _unit_refused(unit: str, tenant: str) -> HistoryImportError:
+def _nearest_units(conn: psycopg.Connection[Any], unit: str) -> list[str]:
+    """Ближайшие по написанию имена справочника — подсказка к отказу; сбой чтения не мешает."""
+    try:
+        return nearest_unit_names(load_directory(conn, tenant=HQ_TENANT), unit)
+    except psycopg.Error:
+        logger.warning("Справочник точек не прочитался для подсказки", exc_info=True)
+        return []
+
+
+def _unit_refused(unit: str, tenant: str, *, candidates: Sequence[str] = ()) -> HistoryImportError:
     """Один отказ на «точки нет» и «точка чужой страны» — как у слива (ревью #340, п.10)."""
+    hint = f" Похожие в справочнике: {', '.join(candidates)}." if candidates else ""
     return HistoryImportError(
-        f"Пиццерии «{unit}» нет в справочнике стран пространства {tenant}. Загрузка точек "
+        f"Пиццерии «{unit}» нет в справочнике стран пространства {tenant}.{hint} Загрузка точек "
         f"не заводит: назовите точку так, как она записана в справочнике (список точек — "
         f"в вебе, раздел пиццерий); новую пиццерию заводит только УК (D234)"
     )
