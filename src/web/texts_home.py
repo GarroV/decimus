@@ -120,6 +120,11 @@ HOME_TEXTS: dict[str, dict[str, str]] = {
         "en": "No losses by methodology block in the period.",
     },
     "home.top.title": {"ru": "Топ нарушений", "en": "Top violations"},
+    "home.processes.source": {"ru": "по итогам проверок", "en": "from inspections"},
+    "home.rb.delta_base": {
+        "ru": "▲/▼ — изменение к предыдущему периоду",
+        "en": "▲/▼ — change against the previous period",
+    },
     # ── Колонки рейтинга клиента в таблице пиццерий (D399) ──────────────
     "home.rs.short": {"ru": "РС", "en": "RS"},
     "home.rko.short": {"ru": "РКО", "en": "CX"},

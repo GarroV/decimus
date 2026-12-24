@@ -72,7 +72,7 @@
           <input class="input" type="date" name="opened" value="{{ values.get('opened', '') }}">
         </label>
         <label>
-          <span class="field-label">{{ t('unitnew.dodo_id') }}</span>
+          <span class="field-label tip" tabindex="0" data-tip="{{ t('unitnew.dodo_id_tip') }}">{{ t('unitnew.dodo_id') }}</span>
           <input class="input" name="dodo_id" value="{{ values.get('dodo_id', '') }}" maxlength="32" autocomplete="off" spellcheck="false" placeholder="{{ t('unitnew.optional') }}">
         </label>
         <div class="un-form__wide un-form__actions">
@@ -81,7 +81,7 @@
             <button class="btn btn--primary" type="submit">{{ t('unitnew.confirm.submit', name=confirm) }}</button>
           {% else %}
             <button class="btn btn--primary" type="submit">{{ t('unitnew.submit') }}</button>
-            <button class="btn" type="submit" name="prefill" value="1" formmethod="get" formaction="{{ action }}"
+            <button class="btn" type="submit" name="prefill" value="1" formmethod="get" formaction="{{ action }}" data-tip="{{ t('unitnew.prefill_tip') }}"
                     formnovalidate>{{ t('unitnew.prefill') }}</button>
           {% endif %}
         </div>
