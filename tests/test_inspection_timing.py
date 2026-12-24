@@ -114,3 +114,13 @@ def test_exact_start_clock_and_walk_contract(
     assert payload["timing"]["started_at"] == stamp.isoformat()
     assert payload["timing"]["finished_at"] is None
     assert payload["timing"]["duration_seconds"] is None
+
+
+def test_finish_before_start_is_domain_error(domain_env: Path) -> None:
+    from src.domain.errors import DomainError
+    from src.domain.state import finish_inspection
+
+    first = start_inspection(1, unit="Test", kind="planned", report_lang="ru")
+    with pytest.raises(DomainError, match="раньше начала"):
+        finish_inspection(1, first.run_id, first.started_at - timedelta(seconds=5))
+    assert get_state(1).finished_at is None

@@ -332,6 +332,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_app.py` | Тексты мини-аппа как приложения аудитора (D373): главная и настройки |
 | `src/web/texts_batch.py` | Тексты пакетного ввода нарушений в обходе: несколько кадров со словами |
 | `src/web/texts_batch_letter.py` | Тексты общего письма по нескольким проверкам (D739): кнопка, выбор, окно, отказы правила |
+| `src/web/texts_card_hints.py` | Подсказки к статусам и кнопкам карточки проверки (#2173, отзыв 22.10.2026) |
 | `src/web/texts_clients.py` | Клиентские оценки: язык интерфейса не меняет источник и вес данных |
 | `src/web/texts_connections.py` | Тексты вкладки «Подключения» экрана «Пользователи» (D425, #568) |
 | `src/web/texts_constructor.py` | Human-facing constructor labels; configuration and language lists are data |
@@ -370,7 +371,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_registry.py` | Тексты раздела «Проверки» в раскладке «список слева, карточка справа» |
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
-| `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль |
+| `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, пароль |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
 | `src/web/texts_technical_errors.py` | Server refusals for explicit technical checkpoint confirmations |
@@ -407,6 +408,7 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_app.py` | Сервис мини-аппа обхода: только адреса `/tg/walk*` и статика к ним |
 | `src/web/walk_auth.py` | Кто открыл мини-апп обхода — по подписи Telegram, а не по куке админки (#418) |
 | `src/web/walk_batch.py` | Мини-апп обхода: пакетный подбор нарушений — `POST /tg/walk/batch` |
+| `src/web/walk_chat_photo.py` | Кадр, снятый в чате бота, для мини-аппа обхода (#1933) |
 | `src/web/walk_finish.py` | Общая сборка отчёта для miniapp и запасного завершения через чат |
 | `src/web/walk_finish_review.py` | Read-only miniapp review of the current run; the engine owns every score |
 | `src/web/walk_level.py` | Classify only the selected item, using its complete pinned criterion and fresh facts |
@@ -794,6 +796,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
+| `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер

@@ -1055,9 +1055,10 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         detail = data.load_card(inspection_id, reach=auth.current_reach())
         if detail is None:
             return render_template("inspections/not_found.html"), 404
-        if detail.inspection.is_uploaded:
-            # Заведённая задним числом: письма нет (D310), а историческую сверка
-            # письма пересчитала бы движком (D332). Отказ до сборки.
+        if detail.inspection.is_legacy:
+            # Историческая: письма нет (D310), а сверка письма пересчитала бы её
+            # движком (D332). Отказ до сборки. Загруженная «текущая» письмо
+            # получает, как проверка из бота (D569).
             return _card_refusal(
                 inspection_id, conf=conf, text=t("letter.uploaded", lang), status=409
             )
@@ -1085,7 +1086,7 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         отказ = guard.permit("inspection.letter", detail.inspection.tenant_code)
         if отказ is not None:
             return отказ
-        if detail.inspection.is_uploaded:
+        if detail.inspection.is_legacy:
             return _card_refusal(
                 inspection_id, conf=conf, text=t("letter.uploaded", _lang(conf)), status=409
             )
@@ -1777,9 +1778,9 @@ def _registry_panel(chosen: str, *, conf: Settings, as_letter: bool = False) -> 
 
 
 def _panel_letter(chosen: str, conf: Settings) -> dict[str, Any] | None:
-    """Письмо в панели; у заведённой задним числом его нет (D310) — тогда карточка."""
+    """Письмо в панели; у исторической его нет (D310) — тогда карточка."""
     detail = data.load_card(chosen, reach=auth.current_reach())
-    if detail is None or detail.inspection.is_uploaded:
+    if detail is None or detail.inspection.is_legacy:
         return None
     return _letter_view(detail, lang=_lang(conf))
 

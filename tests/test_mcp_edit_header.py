@@ -59,3 +59,22 @@ def test_move_inspection_открыт_по_действию_матрицы(ро�
     spec: Any = find("move_inspection")
 
     assert permits_tool(роль, "HQ", spec) is ожидание
+
+
+def test_имя_аудитора_в_шапке_правится_латиницей(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.db import imports as db_imports
+
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(imports_module, "_only_import", lambda *a, **k: (None, None))
+    monkeypatch.setattr(imports_module, "_short_view", lambda *a, **k: {})
+    monkeypatch.setattr(db_imports, "edit_head", lambda *a, **k: seen.update(k))
+
+    imports_module.import_edit_inspection(
+        tenant="HQ",
+        store=object(),  # type: ignore[arg-type]
+        actor="a",
+        inspection_id=ID,
+        auditor="Иван Петров",
+    )
+
+    assert seen["auditor"] == "Ivan Petrov"

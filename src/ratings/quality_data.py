@@ -170,7 +170,13 @@ class CountryHealth:
 def agg_key(name: str) -> str | None:
     """Известный ключ площадки из названия Dodo IS, включая ручной источник Uber Eats."""
     flat = re.sub(r"[^a-z0-9]", "", name.lower())
-    aliases = {"justeat": "pyszne_pl", "justeattakeaway": "pyszne_pl", "ubereats": "uber_eats"}
+    aliases = {
+        "justeat": "pyszne_pl",
+        "justeattakeaway": "pyszne_pl",
+        "ubereats": "uber_eats",
+        # Dodo IS отдаёт канал «YandexEats», сборщик оценок — `yandex_eda` (backlog#2488).
+        "yandexeats": "yandex_eda",
+    }
     if flat in aliases:
         return aliases[flat]
     if len(flat) < 4:

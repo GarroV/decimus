@@ -329,3 +329,18 @@ def test_classification_words_require_bound_class_context(domain_env, tmp_path, 
     with pytest.raises(ValidationError):
         edit_finding(1, target.n, level="D2", context_words="Unbound facts")
     assert get_state(1) == before
+
+
+def test_stale_sibling_set_does_not_break_scope_of_valid_selected_set(
+    domain_env, tmp_path, monkeypatch
+):
+    setup(domain_env, tmp_path, monkeypatch)
+    valid = save(group(1))
+    other = save(group(2, ident="c", product="d"))
+    set_reading(1, 2, 9)  # источник второго набора изменился — тот устарел
+
+    data = scope(valid).data
+
+    assert [line["id"] for line in data["lines"]] == [valid["id"]]
+    with pytest.raises(MeasurementSetConflict):
+        scope(other)

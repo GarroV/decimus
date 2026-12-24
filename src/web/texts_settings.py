@@ -1,4 +1,4 @@
-"""Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль.
+"""Тексты экрана «Настройки» (D447): подключения, Google, пароль.
 
 Тексты Claude, бота и пароля остаются у своих ключей (`users.mcp.*`,
 `users.claude.*`, `profile.*`): экран только собирает их вместе. Здесь — то, что
@@ -475,11 +475,6 @@ SETTINGS_TEXTS: dict[str, dict[str, str]] = {
     "settings.calendar.done.revoke": {
         "ru": "Google не отозвал доступ — календарь остался подключённым. Повторите позже.",
         "en": "Google did not revoke the access — the calendar stays connected. Try again later.",
-    },
-    "settings.lang.title": {"ru": "Язык интерфейса", "en": "Interface language"},
-    "settings.lang.note": {
-        "ru": "Сохраняется в профиле. У бота и мини-аппа — свой язык.",
-        "en": "Saved in your profile. The bot and the mini-app keep their own.",
     },
     "settings.password.google": {
         "ru": "Вход паролем для этой учётки закрыт: вы входите через Google. Вернуть вход "

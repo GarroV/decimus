@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -117,6 +118,26 @@ def test_осб_слева_столбец_стран_со_счётчиками(
     assert "Грузия" in столбец and "Польша" in столбец
     assert "согласовано 1" in столбец and "действуют 1" in столбец
     assert "на согласовании 1" in столбец
+
+
+def test_осб_строка_страны_как_на_экране_стран_код_название_строка_и_число(
+    уК: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange (#2188)
+    _строки(monkeypatch)
+
+    # Act
+    страница = уК.get("/osb?lang=ru").get_data(as_text=True)
+    столбец = страница.split('class="pk-rail__list"', 1)[1].split("</aside>", 1)[0]
+    грузия = (
+        столбец.split("Грузия", 1)[0].rsplit('<a class="pk-item', 1)[1]
+        + столбец.split("Грузия", 1)[1].split("</a>", 1)[0]
+    )
+
+    # Assert — плашка с кодом, под названием строка счётчиков, справа общее число.
+    assert '<span class="pk-item__code">GE</span>' in грузия
+    assert "pk-item__meta" in грузия
+    assert re.search(r'<span class="pk-item__count">\d+</span>', грузия)
 
 
 def test_осб_в_столбце_все_страны_охвата_а_не_только_с_предписаниями(
