@@ -261,11 +261,9 @@ def test_пояснения_короткие_и_двуязычные(
     # Assert
     ру_панель = стенд.get("/inspections?period=all&lang=ru&review=1").get_data(as_text=True)
     ан_панель = стенд.get("/inspections?period=all&lang=en&review=1").get_data(as_text=True)
-    assert (
-        "Ждут вычитки. Страна и город отбирают и здесь; период и остальной отбор — нет" in ру_панель
-    )
+    assert "Сначала показаны проверки, которые дольше ждут приёмки." in ру_панель
     assert "новые сверху" in ру
-    assert "Awaiting review. Country and city filter here too" in ан_панель
+    assert "Inspections waiting longest are shown first." in ан_панель
     assert "newest first" in ан
 
 

@@ -710,8 +710,8 @@ def test_ссылки_страницы_собираются_с_путём_общ
 def test_стили_адресуются_с_отпечатком_и_кешируются_на_год(стенд: FlaskClient) -> None:
     # Arrange
     страница = стенд.get("/inspections").get_data(as_text=True)
-    адреса = re.findall(r'href="([^"]*decimus-web\.css[^"]*)"', страница)
-    assert адреса, "страница обязана подключать decimus-web.css"
+    адреса = re.findall(r'href="([^"]*decimus-shell\.css[^"]*)"', страница)
+    assert адреса, "страница обязана подключать decimus-shell.css (сборка общих стилей)"
 
     # Act
     ответ = стенд.get(адреса[0])
@@ -726,7 +726,7 @@ def test_стили_с_отпечатком_помечены_immutable(стен�
     # Arrange — #698: без `immutable` браузер и край перепроверяют файл при
     # обновлении страницы, хотя адрес с отпечатком меняется вместе с содержимым.
     страница = стенд.get("/inspections").get_data(as_text=True)
-    адрес = re.findall(r'href="([^"]*decimus-web\.css[^"]*)"', страница)[0]
+    адрес = re.findall(r'href="([^"]*decimus-shell\.css[^"]*)"', страница)[0]
 
     # Act
     ответ = стенд.get(адрес)
