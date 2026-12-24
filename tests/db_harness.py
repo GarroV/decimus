@@ -51,7 +51,7 @@ def empty_database() -> Iterator[str]:
     maintenance_dsn = make_conninfo(BASE_DSN, dbname="postgres")
     dbname = db_names.new_name()
 
-    with psycopg.connect(maintenance_dsn, autocommit=True) as conn:
+    with db_names.maintenance_connect(maintenance_dsn) as conn:
         conn.execute(sql.SQL("create database {}").format(sql.Identifier(dbname)))
     try:
         yield make_conninfo(BASE_DSN, dbname=dbname)

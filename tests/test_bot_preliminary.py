@@ -36,6 +36,7 @@ from src.bot.config import BotSettings
 from src.bot.preliminary import card_url
 from src.bot.texts import t
 from src.db.pushed import PushedInspection
+from src.db.space import current_space
 from src.domain import start_inspection
 
 pytestmark = pytest.mark.asyncio
@@ -87,6 +88,28 @@ async def отчёт_через_бота(
 
 
 # --- сдача -------------------------------------------------------------------
+
+
+async def test_напоминание_читает_историю_внутри_пространства_аудитора(
+    domain_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`find_pushed` без пространства падает на RLS (backlog#2255): чтение идёт в потоке
+    `asyncio.to_thread`, и пространство от `AccessMiddleware` обязано дойти до него."""
+    monkeypatch.setenv("ADMIN_PUBLIC_URL", WEB)
+    видели: list[str | None] = []
+
+    def читает(chat_id: int) -> PushedInspection:
+        видели.append(current_space())
+        return PushedInspection(id=INSPECTION_ID, awaiting_acceptance=True)
+
+    monkeypatch.setattr(db, "find_pushed", читает, raising=False)
+
+    await отчёт_через_бота(monkeypatch)
+
+    assert видели, "напоминание не прочитало историю проверки"
+    assert all(space is not None for space in видели), (
+        "история прочитана вне пространства — на живой базе это отказ RLS"
+    )
 
 
 async def test_после_отчёта_и_письма_уходит_напоминание_со_ссылкой_на_карточку(
