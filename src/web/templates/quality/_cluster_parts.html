@@ -8,7 +8,7 @@
 
 {% macro zonebar(z, label) %}
   <div class="qc-bar" role="img" aria-label="{{ label }}: {% for l in z.legend %}{{ l.title }} {{ l.n }}{{ ', ' if not loop.last }}{% endfor %}">
-    {% for seg in z.bar %}<span class="qc-bar__seg qc-fill--{{ seg.tone }}" style="width: {{ seg.width }}"></span>{% endfor %}
+    {% for part in z.bar %}<span class="qc-bar__seg qc-fill--{{ part.tone }}" style="width: {{ part.width }}"></span>{% endfor %}
   </div>
 {% endmacro %}
 
