@@ -25,8 +25,8 @@
         {{ grade_reason(c) }}
       </div>
       <div class="spanel__score">
-        {% if head.retracted %}<span class="sbadge sbadge--err">{{ t('state.retracted') }}</span>
-        {% elif head.on_review %}<span class="sbadge sbadge--warn">{{ t('state.review') }}</span>
+        {% if head.retracted %}<span class="sbadge sbadge--err tip tip--end" tabindex="0" data-tip="{{ t('hint.state.retracted') }}">{{ t('state.retracted') }}</span>
+        {% elif head.on_review %}<span class="sbadge sbadge--warn tip tip--end" tabindex="0" data-tip="{{ t('hint.state.review') }}">{{ t('state.review') }}</span>
         {% else %}{{ accept_badge(head, 'sbadge') }}{% endif %}
       </div>
       {{ card_actions(c, panel=True) }}
