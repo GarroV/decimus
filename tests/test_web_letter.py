@@ -327,8 +327,11 @@ def test_без_вида_письма_в_панели_карточка(стен�
 def test_у_загруженной_задним_числом_вместо_письма_карточка(
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """D310: письма у заведённой задним числом нет — и в панели тоже."""
-    monkeypatch.setattr(data, "load_card", lambda *_a, **_k: карточка(шапка(origin="import")))
+    """D310: письма у исторической (legacy) нет — и в панели тоже.
+
+    Загруженная в режиме current письмо получает (D569) — отказ только у исторической.
+    """
+    monkeypatch.setattr(data, "load_card", lambda *_a, **_k: карточка(шапка(origin="legacy")))
     страница = стенд.get(f"/inspections?inspection={ПРОВЕРКА}&view=letter&lang=ru").get_data(
         as_text=True
     )
