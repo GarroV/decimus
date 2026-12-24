@@ -222,7 +222,7 @@ def install(app: Flask, conf: Settings) -> None:
             return отказ
 
         письмо_на = request.form.get("letter_lang") or detail.inspection.report_lang
-        if detail.inspection.on_review or detail.inspection.is_uploaded:
+        if detail.inspection.on_review or detail.inspection.is_legacy:
             # Непринятая проверка (D199) — письмо не фиксируется и в почту не уходит.
             # Заведённая задним числом — письма нет вовсе (D310): экран письма
             # скажет это словами.
@@ -338,7 +338,7 @@ def install(app: Flask, conf: Settings) -> None:
             # Черновик письма — запись от имени пространства: по проверке,
             # которую вошедший только читает (D283), — отказ.
             return guard.forbidden()
-        if detail.inspection.on_review or detail.inspection.is_uploaded:
+        if detail.inspection.on_review or detail.inspection.is_legacy:
             # Возврат от Google — второй вход в ту же запись, его можно позвать
             # и руками: непринятая проверка (D199) черновика не получает и здесь.
             return к_письму(inspection_id, lang=письмо_на, исход="on_review")

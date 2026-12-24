@@ -13,13 +13,24 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ДВИЖОК = ROOT / "engine" / "audit.py"
-ПИТОН = ROOT / ".venv" / "bin" / "python"
+_ВЕНВ = ROOT / ".venv" / "bin" / "python"
+ПИТОН = _ВЕНВ if _ВЕНВ.exists() else Path(sys.executable)
+
+#: `data/` и `examples/` вне git (D002): в свежем worktree их нет. Тогда данные берутся из
+#: основной копии — `$DECIMUS_DATA_ROOT` или `~/Documents/projects/decimus`, — а движок
+#: по-прежнему запускается из ЭТОГО дерева. Нет данных нигде — якорь падает, а не пропускается.
+ДАННЫЕ = (
+    ROOT
+    if (ROOT / "examples").is_dir()
+    else Path(os.environ.get("DECIMUS_DATA_ROOT") or Path.home() / "Documents/projects/decimus")
+)
 
 #: Что обязан выдать движок на каждой боевой проверке. Числа взяты не из кода,
 #: а из отчётов, которые уже ушли партнёрам: их расхождение и есть регрессия.
@@ -32,7 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def main() -> int:
     беды: list[str] = []
     for папка, процент, буква, класс in ЯКОРЬ:
-        рабочая = ROOT / "examples" / папка
+        рабочая = ДАННЫЕ / "examples" / папка
         if not рабочая.is_dir():
             беды.append(f"{папка}: папки проверки нет — регресс проверять не на чем")
             continue
@@ -42,6 +53,7 @@ def main() -> int:
             capture_output=True,
             text=True,
             check=False,
+            env={**os.environ, "CHECKLIST_DIR": str(ДАННЫЕ / "data")} if ДАННЫЕ != ROOT else None,
         )
         вывод = готово.stdout
         print(f"{папка}: " + " ".join(вывод.splitlines()[:2]))
