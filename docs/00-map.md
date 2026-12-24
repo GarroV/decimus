@@ -332,6 +332,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_app.py` | Тексты мини-аппа как приложения аудитора (D373): главная и настройки |
 | `src/web/texts_batch.py` | Тексты пакетного ввода нарушений в обходе: несколько кадров со словами |
 | `src/web/texts_batch_letter.py` | Тексты общего письма по нескольким проверкам (D739): кнопка, выбор, окно, отказы правила |
+| `src/web/texts_card_hints.py` | Подсказки к статусам и кнопкам карточки проверки (#2173, отзыв 22.10.2026) |
 | `src/web/texts_clients.py` | Клиентские оценки: язык интерфейса не меняет источник и вес данных |
 | `src/web/texts_connections.py` | Тексты вкладки «Подключения» экрана «Пользователи» (D425, #568) |
 | `src/web/texts_constructor.py` | Human-facing constructor labels; configuration and language lists are data |
@@ -794,6 +795,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
+| `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1065,6 +1067,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/ratings/freshness.py` | Свежесть источников рейтингов — таблица под значком «?» у заголовка (D659) |
 | `src/ratings/importer.py` | Дверь загрузки рейтингов: байты → разбор → одна транзакция → отчёт |
 | `src/ratings/links.py` | Ссылки Dodo IS в выгрузках рейтинга: id пиццерии, проверки и периода |
+| `src/ratings/loads.py` | Какие загрузки рейтингов показывать как действующие (backlog#2332, D464) |
 | `src/ratings/maps.py` | Оценки на картах: загрузка из Pointer и сводка по странам для страницы рейтингов |
 | `src/ratings/maps_link.py` | Связь филиала Pointer с пиццерией Dodo — по координатам |
 | `src/ratings/maps_reviews.py` | Оценки на картах поштучно: загрузка из Pointer `/reviews` и сверка со счётчиком карточки |

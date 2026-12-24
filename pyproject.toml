@@ -340,6 +340,9 @@ layers = [
     # `tests/test_web_bounds.py`: единственный модуль, которому разрешено знать
     # про `src.mcp`, — `src/web/methodology.py`, и это склад версий методики,
     # а не поверхность MCP (D049, D050).
+    # С #2029 запрет между тремя точками входа держит и отдельный контракт
+    # `independence` ниже: существующие нарушения перечислены в `ignore_imports`
+    # и сокращаются выносом общего в `src/app` (D519), новые контракт ловит.
     "src.bot : src.mcp : src.web",
     # Событие срока отчёта в Google Календаре проверяющего (D740, #1590): ходит к Google и зовёт
     # двери базы; бот (по расписанию) и веб (подключить, отключить) зовут его, обратно — запрещено.
@@ -386,4 +389,61 @@ source_modules = [
 ]
 forbidden_modules = [
     "engine",
+]
+
+[[tool.importlinter.contracts]]
+name = "Три точки входа не берут друг у друга модулей"
+type = "independence"
+modules = ["src.bot", "src.mcp", "src.web"]
+ignore_imports = [
+    # Существующие нарушения (#2029, D519): список только сокращается. Новый
+    # импорт между точками входа контракт ловит; вынос общего в src/app — по плану D519.
+    "src.bot.mcp_setup -> src.mcp.install",
+    "src.web.auditor.live -> src.bot.auditor",
+    "src.web.auditor.live -> src.bot.keyboards",
+    "src.web.auditor.live -> src.bot.report_lang",
+    "src.web.methodology -> src.mcp.checklist",
+    "src.web.methodology -> src.mcp.checklist_layout",
+    "src.web.methodology -> src.mcp.checklist_tools",
+    "src.web.methodology -> src.mcp.checklists",
+    "src.web.methodology -> src.mcp.config",
+    "src.web.methodology -> src.mcp.errors",
+    "src.web.onboarding_facts -> src.bot.start_options",
+    "src.web.proofread -> src.bot.propose",
+    "src.web.proofread -> src.bot.zones",
+    "src.web.users_mcp -> src.bot.mcp_setup",
+    "src.web.walk -> src.bot.config",
+    "src.web.walk -> src.bot.keyboards",
+    "src.web.walk_access -> src.bot.access",
+    "src.web.walk_access -> src.bot.errors",
+    "src.web.walk_access -> src.bot.roster",
+    "src.web.walk_batch -> src.bot.journal",
+    "src.web.walk_batch -> src.bot.propose",
+    "src.web.walk_batch -> src.bot.zones",
+    "src.web.walk_finish -> src.bot.info",
+    "src.web.walk_finish -> src.bot.lang",
+    "src.web.walk_finish -> src.bot.material",
+    "src.web.walk_finish -> src.bot.report_lang",
+    "src.web.walk_finish -> src.bot.routers.finish",
+    "src.web.walk_finish -> src.bot.texts",
+    "src.web.walk_settings -> src.bot.config",
+    "src.web.walk_settings -> src.bot.errors",
+    "src.web.walk_settings -> src.bot.keyboards",
+    "src.web.walk_settings -> src.bot.texts",
+    "src.web.walk_settings -> src.bot.version",
+    "src.web.walk_start -> src.bot.auditor",
+    "src.web.walk_start -> src.bot.config",
+    "src.web.walk_start -> src.bot.journal",
+    "src.web.walk_start -> src.bot.keyboards",
+    "src.web.walk_start -> src.bot.start_options",
+    "src.web.walk_start -> src.bot.texts",
+    "src.web.walk_start -> src.bot.unit_pick",
+    "src.web.walk_suggest -> src.bot.journal",
+    "src.web.walk_suggest -> src.bot.propose",
+    "src.web.walk_suggest -> src.bot.zones",
+    "src.web.walk_translate -> src.bot.usage",
+    "src.web.walk_voice -> src.bot.journal",
+    "src.web.walk_voice -> src.bot.usage",
+    "src.web.walk_write -> src.bot.journal",
+    "src.web.walk_write -> src.bot.phrases",
 ]

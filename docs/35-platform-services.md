@@ -373,16 +373,33 @@ curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:${WEB_HOST_PORT:-8268
 cd /d C:\projects\decimus-preview && git fetch -q && git checkout <ветка> && git pull -q
 set PREVIEW_PHOTOS_DIR=C:/data/decimus-preview-photos
 set P=docker compose -p decimus-preview -f docker-compose.yml -f deploy/preview/compose.preview.yaml --profile web --profile db --profile storage
-%P% build -q web walk && %P% --profile migrate run --rm --no-deps migrate
-%P% --profile seed run --rm --no-deps seed      &rem только если нужны свежие демо-данные
+%P% build -q web walk migrate seed && %P% --profile migrate run --rm --no-deps migrate
+%P% --profile seed run --rm --no-deps seed      &rem только на пустой базе, см. ниже
 %P% up -d --wait web walk web-link
 ```
 
-**Собирать `web` И `walk`.** Мини-апп (`/tg/walk`) отдаёт свой контейнер `walk` со своим
-образом и своей копией статики: собран только `web` — админка новая, а мини-апп старый,
-и снаружи этого не видно (21.10.2026 так владельцу показали старые стрелки зон). Сверка
-после подъёма — отпечаток `walk.js?v=…` на странице `/tg/walk` должен совпасть с
-отпечатком файла в ветке.
+**Собирать `web`, `walk`, `migrate` И `seed`.** Мини-апп (`/tg/walk`) отдаёт свой контейнер
+`walk` со своим образом и своей копией статики: собран только `web` — админка новая, а
+мини-апп старый, и снаружи этого не видно (21.10.2026 так владельцу показали старые стрелки
+зон). Так же с `migrate` и `seed`: их образы тоже снимок кода. Старый `migrate` не знает новых
+миграций и честно пишет «Схема уже актуальна» (12.11.2026: 119 применённых из 131, а веб при
+этом сообщал «Схема базы отстала от кода»); старый `seed` кладёт данные по прежнему коду.
+Миграция идемпотентна — гонять её после каждой сборки безопасно.
+
+**Посев — только на пустой базе.** `tools/seed_open_demo.py` на уже засеянной базе ничего не
+делает: видит учётку `demo-admin`, пишет «База уже засеяна» и выходит с кодом 0. Поэтому
+повторный `seed` в процедуре безвреден, но и свежих данных не даёт. Чтобы получить данные
+новой ветки, базу стенда надо сбросить: `%P% down -v`, затем снова `up -d --wait db storage`,
+`migrate`, `seed`, `up -d --wait web walk web-link` (тома стенда в проекте `decimus-preview`,
+сносится только он).
+
+**Сверка после подъёма — по коммиту, а не по хэшу файла.** На Windows файлы рабочей папки
+стенда лежат с CRLF, и хэш `walk.js` не совпадает с хэшем из git, хотя код тот же. Сверять
+так: `git rev-parse HEAD` в `C:\projects\decimus-preview` должен совпасть с
+`git rev-parse origin/<ветка>`, а образы собраны после этого `checkout`/`pull` (команда сборки
+выше идёт строго после них). Отпечаток `walk.js?v=…` на странице `/tg/walk` смотрят только
+как признак «мини-апп вообще обновился» — между двумя подъёмами он должен смениться, если
+менялась статика.
 
 Погасить: `docker compose -p decimus-preview down` и `tailscale serve --https=9443 off`.
 
