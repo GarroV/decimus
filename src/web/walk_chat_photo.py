@@ -57,9 +57,7 @@ def fetch_chat_photo(
         if not isinstance(path, str) or _FILE_PATH.fullmatch(path) is None or ".." in path:
             logger.info("Обход: Bot API не отдал путь кадра чата")
             return None
-        with opener(
-            FILE_API.format(token=token, path=path), timeout=TIMEOUT_SEC
-        ) as response:
+        with opener(FILE_API.format(token=token, path=path), timeout=TIMEOUT_SEC) as response:
             data: bytes = response.read(MAX_BYTES + 1)
     except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as exc:
         logger.warning("Обход: кадр чата не получен — %s", type(exc).__name__)
