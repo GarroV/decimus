@@ -746,7 +746,7 @@
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
 | `0154_ratings_clusters_six.sql` | — |
-| `0155_oauth_purge_client_retention.sql` | — |
+| `0162_oauth_purge_client_retention.sql` | — |
 <!-- map:end -->
 
 ## Makefile
