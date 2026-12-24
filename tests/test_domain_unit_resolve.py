@@ -155,3 +155,21 @@ def test_own_name_synonym_and_merged_names_are_not_a_clash() -> None:
     assert spelling_taken_by_other(units, "a", "бг1") is None
     assert spelling_taken_by_other(units, "a", "Belgrade-3") is None, "влитая в неё — её же"
     assert spelling_taken_by_other(units, "a", "Belgrade-9") is None
+
+
+def test_ближайшие_имена_подсказывают_живые_точки_без_влитых() -> None:
+    from src.domain.unit_resolve import DirUnit, nearest_unit_names
+
+    units = [
+        DirUnit(id="1", name="Bishkek-1"),
+        DirUnit(id="2", name="Bishkek-2"),
+        DirUnit(id="3", name="Bishkek-3", merged_into="1"),
+        DirUnit(id="4", name="Tbilisi-1"),
+    ]
+
+    found = nearest_unit_names(units, "Бишкек 5")
+
+    assert found[:2] == ["Bishkek-1", "Bishkek-2"] or set(found) == {"Bishkek-1", "Bishkek-2"}
+    assert "Bishkek-3" not in found and "Tbilisi-1" not in found
+    assert nearest_unit_names(units, "   ") == []
+    assert nearest_unit_names(units, "Zzzzzz") == []

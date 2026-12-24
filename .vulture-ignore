@@ -200,6 +200,8 @@ _context
 home
 registry
 card
+# «Добавить синоним» пиццерии в настройках страны (src/web/unit_profile_edit.py).
+add_alias
 do_retract
 do_accept
 do_revise

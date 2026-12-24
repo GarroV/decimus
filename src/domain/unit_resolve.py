@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
@@ -132,6 +133,23 @@ def spelling_taken_by_other(
     if found.unit is not None:
         return found.unit
     return next((u for u in others if u.merged_into is None), None) if found.ambiguous else None
+
+
+def nearest_unit_names(units: Sequence[DirUnit], typed: str, *, limit: int = 5) -> list[str]:
+    """Имена живых точек, ближайшие к написанному: подсказка в отказе, а не выбор за человека.
+
+    Сравниваются ключи поиска (`unit_lookup_key`): кириллица, регистр и тире не мешают.
+    Результат — не больше `limit` имён по убыванию похожести, без повторов.
+    """
+    wanted = unit_lookup_key(typed)
+    if not wanted:
+        return []
+    by_key: dict[str, str] = {}
+    for unit in units:
+        if unit.merged_into is None:
+            by_key.setdefault(unit_lookup_key(unit.name), unit.name)
+    close = difflib.get_close_matches(wanted, list(by_key), n=limit, cutoff=0.6)
+    return [by_key[key] for key in close]
 
 
 def find_reference(typed: str, refs: Sequence[Ref], *, country: str | None = None) -> Ref | None:

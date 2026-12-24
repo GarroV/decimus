@@ -15,6 +15,7 @@ from datetime import date, datetime
 from src.db import ratings_read as read
 from src.db.ratings_read import CountryRow
 
+from .loads import current_loads
 from .model import RKO, RS
 from .periods import (
     RatingPeriod,
@@ -381,7 +382,7 @@ def build(
         risk=risk,
         risk_short=risk_short,
         thresholds=limits,
-        last_loaded=read.last_loaded(),
+        last_loaded=current_loads(read.last_loaded()),
         rs_units=unit_counts(current, RS),
         rko_units=unit_counts(current, RKO),
     )
