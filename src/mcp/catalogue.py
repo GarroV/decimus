@@ -2372,8 +2372,9 @@ TOOLS: tuple[ToolSpec, ...] = (
                 "value": {
                     "type": "string",
                     "description": (
-                        "Значение среза: MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER для cluster, имя девелопера "
-                        "для developer, код страны для country. Для imf не нужно."
+                        "Значение среза: MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER для cluster, "
+                        "имя девелопера для developer, код страны для country. "
+                        "Для imf не нужно."
                     ),
                 },
                 "period": {
