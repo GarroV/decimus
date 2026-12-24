@@ -1676,7 +1676,7 @@
       var seg = el("div", "walk-seg");
       (item(cand.code) || {levels:[]}).levels.forEach(function (level) {
         var word = tx("walk.sheet.class_review.level." + level);
-        var button = W.button("walk-seg__opt walk-seg__opt--" + level.toLowerCase(), word === "walk.sheet.class_review.level." + level ? level : level + " · " + word, function () {
+        var button = W.button("walk-seg__opt walk-seg__opt--" + level.toLowerCase(), word === "walk.sheet.class_review.level." + level ? level : word, function () {
           W.classReview.chooseManual(state, classContext(cand), level);
           syncClassSelections();
           changed();
