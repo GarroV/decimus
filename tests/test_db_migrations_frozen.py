@@ -533,6 +533,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0154_ratings_clusters_six.sql": (
         "sql1:f723b7ed9aa3065d394472651ed3725bf1a4faa749ffc7e5d1f1fa7dc5395e17"
     ),
+    "0155_oauth_purge_client_retention.sql": (
+        "sql1:62da04f4cb950890e9459c3d5667e61f804f5e8c1d167a629c1583b2d649b104"
+    ),
 }
 
 
