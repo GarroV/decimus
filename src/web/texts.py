@@ -904,11 +904,11 @@ TEXTS: dict[str, dict[str, str]] = {
     "card.legacy.unlabelled": {"ru": "не названа", "en": "not named"},
     "letter.uploaded": {
         "ru": (
-            "Проверка заведена задним числом через загрузку — письма партнёру по ней нет, "
+            "Историческая проверка заведена через загрузку — письма партнёру по ней нет, "
             "и никому ничего не отправляется."
         ),
         "en": (
-            "This inspection was entered after the fact through import — there is no "
+            "This historical inspection was entered through import — there is no "
             "partner letter for it, and nothing is sent to anyone."
         ),
     },
