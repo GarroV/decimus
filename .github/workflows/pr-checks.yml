@@ -1,11 +1,10 @@
 # Проверки каждого PR в main (решение владельца 12.10.2026: в репозиторий
 # приходит второй разработчик, а `main` раскатывается на прод).
 #
-# Гоняет то, что не требует базы: формат, линт, типы и тесты без базы (в том числе
-# браузерные: Chromium ставится здесь же). Тесты,
-# которым нужна база, здесь пропускаются — они идут на тестовой базе
-# MUSPELHEIM (`make test`), и зелёный прогон здесь НЕ означает, что они
-# прошли. Поэтому шаг тестов печатает число пропущенных в итог прогона.
+# Задание `checks` гоняет то, что не требует базы: формат, линт, типы и тесты без базы
+# (в том числе браузерные: Chromium ставится здесь же); тесты с базой в нём пропускаются,
+# и зелёный `checks` НЕ означает, что они прошли. Их гоняет отдельное задание `checks-db`
+# со своим Postgres (GarroV/backlog#2491); полный прогон — также на MUSPELHEIM (`make test`).
 #
 # Решение владельца 12.10.2026: проверки больше не блокируют слияние (продукт ещё
 # не в работе, «влить все и там уже тестировать»). PR-прогон справочный; ворота —
@@ -107,6 +106,64 @@ jobs:
           echo "### Тесты без базы" >> "$GITHUB_STEP_SUMMARY"
           tail -n 2 pytest.log >> "$GITHUB_STEP_SUMMARY"
           echo "Тесты с базой здесь пропущены — они идут на MUSPELHEIM (make test)." >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  # Тесты с базой (GarroV/backlog#2491): раньше они в CI пропускались молча. Отдельное
+  # задание со своим Postgres той же версии, что в docker-compose.yml. Справочное, как и
+  # остальные проверки PR; в ворота main пока не входит — после первых зелёных прогонов
+  # добавить в `needs` задания main-gate.
+  checks-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16.14-alpine
+        env:
+          POSTGRES_USER: dodo_audit
+          POSTGRES_PASSWORD: ci-admin
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dodo_audit" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://dodo_audit:ci-admin@localhost:5432/postgres
+      DATABASE_APP_PASSWORD: ci-app
+      DATABASE_RETRACTION_PASSWORD: ci-history
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Системные пакеты
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+            fonts-dejavu-core ffmpeg poppler-utils
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Зависимости
+        run: |
+          pip install --require-hashes -r requirements-dev.txt -r requirements-build.txt
+          pip install --no-deps --no-build-isolation -e .
+
+      # Роли приложения и администратора истории на площадке заводятся заранее с паролем
+      # (docs/33-backup-restore.md); тесты ходят в базу под ними.
+      - name: Роли базы
+        run: |
+          PGPASSWORD=ci-admin psql -h localhost -U dodo_audit -d postgres \
+            -c "create role dodo_audit_app login password '${DATABASE_APP_PASSWORD}'" \
+            -c "create role dodo_audit_admin login password '${DATABASE_RETRACTION_PASSWORD}'"
+
+      - name: Тесты с базой
+        run: |
+          pytest -p no:cacheprovider -n auto --ignore-glob='tests/*browser*.py' -q 2>&1 | tee pytest-db.log
+          status=${PIPESTATUS[0]}
+          echo "### Тесты с базой" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 3 pytest-db.log >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
   # Сверка lockfile с базами advisory и SBOM (см. GHSA-7gm6-hc9m-w3vc). Отдельное
