@@ -98,17 +98,6 @@ TECHNICAL_UI_TEXTS = {
     "walk.technical.choose": {"ru": "Выберите запись", "en": "Choose a finding"},
     "walk.technical.new": {"ru": "Добавить новую запись", "en": "Add a new finding"},
     "walk.technical.choose_item": {"ru": "Что требует внимания?", "en": "What needs attention?"},
-    "walk.technical.na": {"ru": "Не применяется…", "en": "Not applicable…"},
-    "walk.technical.reason": {
-        "ru": "Почему пункт не применяется?",
-        "en": "Why does this check not apply?",
-    },
-    "walk.technical.reason_hint": {
-        "ru": "Например: в пиццерии нет террасы. Причина войдёт в отчёт.",
-        "en": "For example: this pizzeria has no terrace. The reason goes into the report.",
-    },
-    "walk.technical.save": {"ru": "Сохранить причину", "en": "Save reason"},
-    "walk.technical.cancel": {"ru": "Отмена", "en": "Cancel"},
     "walk.technical.reset": {"ru": "Снять подтверждение", "en": "Clear confirmation"},
     "walk.technical.empty": {
         "ru": "По выбранному фильтру пунктов нет",
