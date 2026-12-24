@@ -33,9 +33,15 @@
 ## Проверка, что ничего не сломалось
 
 ```bash
-cd examples/belgrade-1 && python3 ../../engine/audit.py score   # 97.5%, A, 5×D1
-cd ../belgrade-2       && python3 ../../engine/audit.py score   # 97.0%, A, 6×D1
+make regress   # belgrade-1 → 97.5%, A, 5×D1; belgrade-2 → 97%, A, 6×D1
 ```
+
+`data/` и `examples/` вне git (D002). В основной копии цель работает как есть. В свежем worktree
+их нет: цель берёт данные из основной копии (`$DECIMUS_DATA_ROOT`, по умолчанию
+`~/Documents/projects/decimus`), а движок запускает из текущего дерева; без `.venv` в worktree —
+`make regress VENV=~/Documents/projects/decimus/.venv/bin`. Нет данных нигде — цель падает с
+кодом 1 и словами «регресс проверять не на чем», а не пропускается. Не удалось запустить — так и
+писать, не «проверено».
 
 Любое изменение движка или данных, после которого эти цифры разошлись, — регрессия.
 

@@ -383,8 +383,19 @@
         box.appendChild(img);
       }, function () { box.classList.add("is-missing"); });
     } else {
+      // Кадр из чата лежит у Telegram: сервер берёт его Bot API; не вышло — заглушка.
       box.classList.add("is-chat");
       box.appendChild(W.el("span", "walk-thumb__note", W.tx("walk.photo.chat")));
+      if (photo.ref) {
+        view(photo.ref).then(function (url) {
+          var img = W.el("img", "walk-thumb__img");
+          img.alt = "";
+          img.src = url;
+          box.classList.remove("is-chat");
+          box.textContent = "";
+          box.appendChild(img);
+        }, function () {});
+      }
     }
     return box;
   }

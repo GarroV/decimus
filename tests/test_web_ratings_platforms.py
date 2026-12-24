@@ -302,3 +302,18 @@ def test_home_map_rows_only_include_services_with_data():
 
     without_reviews = replace(column, maps=(MapScore(2, None, None, 0, 1),))
     assert Block(columns=(without_reviews,)).map_providers == (2,)
+
+
+def test_пиццерия_в_агрегаторах_ведёт_на_свой_экран(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#2341: имя в раскрытой стране — ссылка на профиль, если пиццерия есть в справочнике."""
+    from src.db import directory
+
+    monkeypatch.setattr(
+        directory,
+        "list_units",
+        lambda **_: [directory.Unit("unit-a", "Бухарест-1", "a", (), "RO")],
+    )
+    html = _агрегаторы(monkeypatch)
+
+    assert re.search(r'<a href="/units/unit-a[^"]*">Бухарест-1</a>', html)
+    assert "Бухарест-2</a>" not in html  # нет в справочнике — остаётся текстом

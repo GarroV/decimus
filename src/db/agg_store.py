@@ -81,8 +81,12 @@ values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
 on conflict (aggregator, point_key) do update set
     country_code = excluded.country_code, name = excluded.name, url = excluded.url,
     lat = coalesce(excluded.lat, agg.points.lat), lng = coalesce(excluded.lng, agg.points.lng),
-    dodo_id = excluded.dodo_id, dodo_name = excluded.dodo_name,
-    link_distance_m = excluded.link_distance_m,
+    -- Сбор без привязки (поиск не ответил, 429) не затирает прежнюю привязку (#2242).
+    dodo_id = coalesce(excluded.dodo_id, agg.points.dodo_id),
+    dodo_name = case when excluded.dodo_id is null then agg.points.dodo_name
+                     else excluded.dodo_name end,
+    link_distance_m = case when excluded.dodo_id is null then agg.points.link_distance_m
+                           else excluded.link_distance_m end,
     extra = agg.points.extra || excluded.extra, seen_at = now()
 """
 
@@ -328,6 +332,11 @@ class LoadState:
     points: int
     error: str | None
     last_ok: datetime | None
+
+    @property
+    def complete(self) -> bool:
+        """Сбор удался целиком: исход `ok` и без пометки об ошибках внутри (backlog#2269)."""
+        return self.outcome == "ok" and not self.error
 
 
 def load_states() -> tuple[LoadState, ...]:
