@@ -155,12 +155,16 @@ def test_на_приёмке_давно_ждущие_первыми_и_с_чис
         unit_name="Свежая-1",
         on_review=True,
         inspection_date=СЕГОДНЯ - timedelta(days=1),
+        # Очередь и срок ожидания считаются от отправки, а не от даты визита.
+        pushed_at=f"{СЕГОДНЯ - timedelta(days=1)}T12:00:00+00:00",
     )
     давняя = шапка(
         id="bbbbbbbb-0000-0000-0000-000000000002",
         unit_name="Давняя-9",
         on_review=True,
         inspection_date=СЕГОДНЯ - timedelta(days=12),
+        # Очередь и срок ожидания считаются от отправки, а не от даты визита.
+        pushed_at=f"{СЕГОДНЯ - timedelta(days=12)}T12:00:00+00:00",
     )
     _ловушка(monkeypatch, review=(свежая, давняя))
 
