@@ -4,8 +4,9 @@
 Историческая показывает оценку старого отчёта как есть, статус и метку методики,
 пометку «историческая, оценка по методике того времени»; разбивки по зонам и
 «вычтено 0» у неё нет. Записи без класса — «без класса», без пункта — «пункт не
-назван». Ни у какой загруженной нет кнопки письма партнёру, экран письма
-отказывает словами, а плашки «нужен план» и ручного запроса плана нет.
+назван». У исторической нет кнопки письма партнёру, экран письма
+отказывает словами (у загруженной «текущей» письмо есть, D569), а плашки «нужен план»
+и ручного запроса плана нет.
 """
 
 from __future__ import annotations
@@ -84,12 +85,11 @@ def test_карточка_исторической_оценка_как_есть_
     assert "Экшн-план ·" not in страница
 
 
-@pytest.mark.parametrize("origin", ["legacy", "import"])
 @pytest.mark.parametrize("стенд", ["admin"], indirect=True)
-def test_письма_по_загруженной_нет_и_экран_говорит_почему(
-    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch, origin: str
+def test_письма_по_исторической_нет_и_экран_говорит_почему(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    деталь = _историческая() if origin == "legacy" else карточка(шапка(origin="import"))
+    деталь = _историческая()
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
     monkeypatch.setattr(
         data, "load_letter", lambda *_a, **_k: pytest.fail("письмо собирать нельзя")
@@ -99,6 +99,32 @@ def test_письма_по_загруженной_нет_и_экран_гово�
 
     assert ответ.status_code == 409
     assert "письма партнёру по ней нет" in ответ.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("стенд", ["admin"], indirect=True)
+def test_у_загруженной_текущей_письмо_собирается_как_у_обхода(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D569: у загруженной `current` письмо есть; отказ только у исторической (D310)."""
+    деталь = карточка(шапка(origin="import"))
+    monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
+    monkeypatch.setattr(
+        data,
+        "load_letter",
+        lambda *_a, **_k: data.Letter(
+            text="Заготовка письма",
+            lang="ru",
+            source="pinned",
+            ready=True,
+            caveats=(),
+            failure=None,
+        ),
+    )
+
+    ответ = стенд.get(f"/inspections/{деталь.inspection.id}/letter?lang=ru")
+
+    assert ответ.status_code == 200
+    assert "письма партнёру по ней нет" not in ответ.get_data(as_text=True)
 
 
 @pytest.mark.parametrize("стенд", ["admin"], indirect=True)

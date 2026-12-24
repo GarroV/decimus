@@ -108,18 +108,22 @@ def test_до_входа_выбор_кода_уходит_get_с_прежним�
 def test_вошедший_сохраняет_язык_post_ом_в_профиль(page_factory) -> None:  # type: ignore[no-untyped-def]
     страница, клиент, возвраты = page_factory
     assert войти(клиент).status_code == 302
-    страница.goto(f"{ХОСТ}/settings?tile=language&lang=ru")
-    список = страница.locator(".shell__main select[data-lang-submit]")
+    страница.goto(f"{ХОСТ}/settings?tile=bot&lang=ru")
+    # Язык меняется только в меню учётки (D468); со страницы «Настройки» переключатель снят.
+    assert страница.locator(".shell__main select[data-lang-submit]").count() == 0
+    страница.evaluate("document.getElementById('acct-menu').hidden = false")
+    список = страница.locator("#acct-menu select[data-lang-submit]")
 
     with страница.expect_request(lambda r: r.method == "POST") as запрос:
         список.select_option("en")
     assert urlsplit(запрос.value.url).path.endswith("/settings/lang")
     assert "lang=en" in (запрос.value.post_data or "")
     страница.wait_for_url("**/settings/lang")
-    assert возвраты == ["/settings?tile=language"]
+    assert возвраты == ["/settings?tile=bot"]
     страница.goto(ХОСТ + возвраты[-1])
     assert страница.locator("html").get_attribute("lang") == "en"
-    assert страница.locator(".shell__main select[data-lang-submit]").input_value() == "en"
+    страница.evaluate("document.getElementById('acct-menu').hidden = false")
+    assert страница.locator("#acct-menu select[data-lang-submit]").input_value() == "en"
 
 
 def test_переход_обновляет_адрес_возврата_и_сохраняет_отбор(page_factory) -> None:  # type: ignore[no-untyped-def]

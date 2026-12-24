@@ -66,7 +66,8 @@
         <option value="year"{% if timeline.grain == 'year' %} selected{% endif %}>{{ t('history.years') }}</option>
         <option value="month"{% if timeline.grain == 'month' %} selected{% endif %}>{{ t('history.months') }}</option>
       </select>
-      <select name="history_year" class="pickselect" aria-label="{{ t('history.year') }}" title="{{ t('history.year') }}">{% for year in timeline.years|reverse %}<option{% if year == timeline.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select>
+      {#- Год нужен только месяцам: в режиме «по годам» выбор ни на что не влияет (D691). -#}
+      {% if timeline.grain == 'month' %}<select name="history_year" class="pickselect" aria-label="{{ t('history.year') }}" title="{{ t('history.year') }}">{% for year in timeline.years|reverse %}<option{% if year == timeline.year %} selected{% endif %}>{{ year }}</option>{% endfor %}</select>{% endif %}
       <noscript><button class="btn btn--sm" type="submit">{{ t('history.show') }}</button></noscript>
     </form>
   {% endif %}

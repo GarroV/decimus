@@ -79,3 +79,58 @@ def sweep(maintenance_dsn: str) -> list[str]:
                 continue
             удалено.append(имя)
     return удалено
+
+
+PROBE_TIMEOUT_S = 10
+
+
+def _refusal(dsn: str, exc: Exception) -> str:
+    """Одна строка отказа: адрес и тип ошибки; пароль из DSN не печатается."""
+    from psycopg.conninfo import conninfo_to_dict
+
+    where = conninfo_to_dict(dsn)
+    адрес = f"{where.get('host') or 'локальный сокет'}:{where.get('port') or 5432}"
+    return (
+        f"тестовая база недоступна ({адрес}): {type(exc).__name__}. Прогон остановлен — "
+        "проверьте ssh-туннель или сервер и TEST_DATABASE_URL"
+    )
+
+
+def unreachable(dsn: str) -> str | None:
+    """Одной строкой, почему тестовая база недоступна; `None` — отвечает (#1849).
+
+    Без этого обрыв ssh-туннеля выглядел как сотни упавших тестов («server closed the
+    connection unexpectedly», затем «Connection refused»), а причину искали по трассировкам.
+    """
+    import psycopg
+
+    try:
+        with psycopg.connect(dsn, connect_timeout=PROBE_TIMEOUT_S) as conn:
+            conn.execute("select 1")
+    except psycopg.OperationalError as exc:
+        return _refusal(dsn, exc)
+    return None
+
+
+def require_reachable(dsn: str) -> None:
+    """Остановить прогон одной строкой, если база не отвечает, — до сотен ERROR в фикстурах."""
+    import pytest
+
+    причина = unreachable(dsn)
+    if причина is not None:
+        pytest.exit(причина, 1)
+
+
+def maintenance_connect(dsn: str):
+    """Служебное подключение фикстуры; обрыв посреди прогона останавливает его, а не тест.
+
+    Туннель, оборвавшийся на пятисотом тесте, иначе давал ERROR в каждой следующей
+    фикстуре (268 за прогон). Здесь прогон прекращается один раз и с понятной строкой.
+    """
+    import psycopg
+    import pytest
+
+    try:
+        return psycopg.connect(dsn, autocommit=True)
+    except psycopg.OperationalError as exc:
+        pytest.exit(_refusal(dsn, exc), 1)
