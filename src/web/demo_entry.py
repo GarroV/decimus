@@ -206,6 +206,8 @@ OPEN_ENDPOINTS = frozenset(
         "country_set_space",
         "unit_create",
         "unit_profile_save",
+        "unit_rename",
+        "unit_alias_add",
         "do_accept",
         "do_technical_confirm",
         "do_add_finding",

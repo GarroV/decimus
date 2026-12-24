@@ -127,7 +127,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
-| `src/web/unit_profile_edit.py` | Edit existing pizzeria contact fields from the country card |
+| `src/web/unit_profile_edit.py` | Edit existing pizzeria fields from the country card: contacts, name and synonyms (#2065) |
 | `src/web/view.py` | Подготовка того, что уже посчитано, к показу |
 | `src/web/webauthn_rp.py` | Ключи доступа (WebAuthn): тонкая обёртка над `webauthn` (duo-labs/py_webauthn, D463) |
 <!-- map:end -->

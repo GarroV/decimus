@@ -33,7 +33,12 @@ import psycopg
 
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 from src.domain.unit_match import Ref
-from src.domain.unit_resolve import DirUnit, find_reference, find_unit
+from src.domain.unit_resolve import (
+    DirUnit,
+    find_reference,
+    find_unit,
+    spelling_taken_by_other,
+)
 
 from .config import check_environment
 from .errors import PushError, UnitExistsError
@@ -585,3 +590,112 @@ def create_unit(
             "точка %s заведена, но синонимы заняты другой точкой: %s", name, ", ".join(занятые)
         )
     return CreatedUnit(id=unit_id, taken_aliases=tuple(занятые))
+
+
+_LOCK_UNIT_SQL = (
+    "select name, country from units "
+    "where id = %s and tenant_code = %s and merged_into is null for update"
+)
+
+_RENAME_UNIT_SQL = "update units set name = %s, name_normalized = %s where id = %s"
+
+
+def _locked_unit(cur: psycopg.Cursor[Any], unit_id: str, tenant: str) -> tuple[str, str | None]:
+    """Живая точка пространства под замком строки: `(имя, страна)`; нет такой — `PushError`."""
+    try:
+        UUID(unit_id)
+    except ValueError as exc:
+        raise PushError("Нет такой пиццерии в справочнике") from exc
+    cur.execute(_LOCK_UNIT_SQL, (unit_id, tenant))
+    row = cur.fetchone()
+    if row is None:
+        raise PushError("Нет такой пиццерии в справочнике")
+    return str(row[0]), row[1]
+
+
+def _refuse_taken(cur: psycopg.Cursor[Any], unit_id: str, tenant: str, spelling: str) -> None:
+    other = spelling_taken_by_other(
+        load_directory(cur.connection, tenant=tenant), unit_id, spelling
+    )
+    if other is None:
+        return
+    cur.execute("select country from units where id = %s", (other.id,))
+    страна = cur.fetchone()
+    raise UnitExistsError(
+        f"Написание «{spelling}» уже называет пиццерию «{other.name}»",
+        unit_id=other.id,
+        name=other.name,
+        country=None if страна is None else страна[0],
+    )
+
+
+def rename_unit(unit_id: str, new_name: str, *, tenant: str = DEFAULT_TENANT) -> str:
+    """Переименовать точку справочника (#2065); прежнее название остаётся её синонимом.
+
+    Проверки и история ссылаются на `units.id`, поэтому переименование ничего не рвёт;
+    прежнее написание уходит в синонимы, чтобы старые отчёты и бот находили точку. Название,
+    которое уже называет другую точку (именем или синонимом), — `UnitExistsError`, а не
+    молчаливое отнятие у неё написания. Свой же синоним можно сделать названием: строка
+    синонима остаётся (роли приложения удалять синонимы нельзя, 0004), на поиск это не влияет.
+    Возвращает записанное название. Кто вправе переименовывать — у вызывающего.
+    """
+    tenant = canonical_tenant(tenant)
+    name = " ".join(new_name.split())
+    key = normalize_unit_name(name)
+    if not key:
+        raise PushError("У точки пустое название — переименовать её не во что")
+    settings = check_environment()
+    try:
+        with connection(settings.dsn) as conn:
+            with conn.cursor() as cur:
+                require_space(cur, tenant, error=PushError)
+                old_name, _country = _locked_unit(cur, unit_id, tenant)
+                if old_name == name:
+                    return name
+                _refuse_taken(cur, unit_id, tenant, name)
+                cur.execute(_RENAME_UNIT_SQL, (name, key, unit_id))
+                old_key = normalize_unit_name(old_name)
+                if old_key and old_key != key:
+                    cur.execute(_INSERT_NEW_ALIAS_SQL, (tenant, old_key, UUID(unit_id), old_name))
+            conn.commit()
+    except (PushError, UnitExistsError):
+        raise
+    except psycopg.errors.UniqueViolation as exc:
+        # Ключ имени занял кто-то между сверкой и записью: тот же дубль.
+        raise PushError(f"Название «{name}» уже занято другой точкой") from exc
+    except psycopg.Error as exc:
+        raise PushError(
+            f"Не удалось переименовать точку в «{name}» ({type(exc).__name__}): {exc}"
+        ) from exc
+    return name
+
+
+def add_unit_alias(unit_id: str, alias: str, *, tenant: str = DEFAULT_TENANT) -> str:
+    """Дописать точке синоним (#2065); написание, уже называющее другую точку, — `UnitExistsError`.
+
+    Совпавшее с названием самой точки — `PushError` («ничего не делает»), а уже стоящий её
+    синоним принимается молча. Возвращает записанное написание.
+    """
+    tenant = canonical_tenant(tenant)
+    text = " ".join(alias.split())
+    alias_key = normalize_unit_name(text)
+    if not alias_key:
+        raise PushError("Синоним пустой — записывать нечего")
+    settings = check_environment()
+    try:
+        with connection(settings.dsn) as conn:
+            with conn.cursor() as cur:
+                require_space(cur, tenant, error=PushError)
+                name, _country = _locked_unit(cur, unit_id, tenant)
+                if alias_key == normalize_unit_name(name):
+                    raise PushError("Синоним совпадает с названием точки — это одно написание")
+                _refuse_taken(cur, unit_id, tenant, text)
+                cur.execute(_UPSERT_ALIAS_SQL, (tenant, alias_key, UUID(unit_id), text))
+            conn.commit()
+    except (PushError, UnitExistsError):
+        raise
+    except psycopg.Error as exc:
+        raise PushError(
+            f"Не удалось записать синоним «{text}» ({type(exc).__name__}): {exc}"
+        ) from exc
+    return text

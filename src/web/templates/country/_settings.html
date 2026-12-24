@@ -33,6 +33,20 @@
               <label><span class="sform__label">{{ t('country.contacts.partner_email') }}</span><input class="sinput" type="email" name="partner_email" value="{{ u.partner_email }}" maxlength="200"></label>
               <button class="sbtn sbtn--primary" type="submit">{{ t('country.settings.save') }}</button>
             </form>
+            {% if u.unit_id %}
+              <form class="sform cblock__form" method="post" action="{{ url('/country/' ~ s.code ~ '/unit-rename') }}?lang={{ lang }}">
+                <input type="hidden" name="unit_key" value="{{ u.key }}">
+                <p class="cblock__note">{{ t('country.unit.rename_hint') }}</p>
+                <label><span class="sform__label">{{ t('country.unit.rename') }}</span><input class="sinput" name="name" value="{{ u.name }}" maxlength="120" required></label>
+                <button class="sbtn" type="submit">{{ t('country.unit.rename_save') }}</button>
+              </form>
+              <form class="sform cblock__form" method="post" action="{{ url('/country/' ~ s.code ~ '/unit-alias') }}?lang={{ lang }}">
+                <input type="hidden" name="unit_key" value="{{ u.key }}">
+                <p class="cblock__note">{{ t('country.unit.aliases') }}: {% if u.aliases %}{{ u.aliases | join(', ') }}{% else %}{{ t('country.card.unset') }}{% endif %}</p>
+                <label><span class="sform__label">{{ t('country.unit.alias_new') }}</span><input class="sinput" name="alias" maxlength="120" required></label>
+                <button class="sbtn" type="submit">{{ t('country.unit.alias_add') }}</button>
+              </form>
+            {% endif %}
           {% elif u.partner or u.partner_email %}<p class="cblock__note">{{ u.partner }}{% if u.partner and u.partner_email %} · {% endif %}{{ u.partner_email }}</p>{% endif %}
         </details>
       {% else %}<p class="cblock__note">{{ t('country.card.no_units') }}</p>{% endfor %}
@@ -107,6 +121,10 @@
       <div class="note note--error" role="alert"><div class="note__text">{{ t('country.settings.failed') }}</div></div>
     {% elif s.saved == 'contacts_invalid' %}
       <div class="note note--error" role="alert"><div class="note__text">{{ t('country.contacts.invalid') }}</div></div>
+    {% elif s.saved == 'unit_name_invalid' %}
+      <div class="note note--error" role="alert"><div class="note__text">{{ t('country.unit.name_invalid') }}</div></div>
+    {% elif s.saved == 'unit_name_taken' %}
+      <div class="note note--error" role="alert"><div class="note__text">{{ t('country.unit.name_taken') }}</div></div>
     {% elif s.saved == 'langs_invalid' %}
       <div class="note note--error" role="alert"><div class="note__text">{{ t('country.langs.invalid') }}</div></div>
     {% endif %}
