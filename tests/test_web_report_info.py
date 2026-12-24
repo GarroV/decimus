@@ -194,7 +194,8 @@ def test_кадр_записи_раскрывается_на_месте_а_не_
     html = с_отчётом.get(f"/inspections/{ПРОВЕРКА}?lang=en").get_data(as_text=True)
     ссылки = re.findall(r"<a [^>]*/photos/[^>]*>", html)
     assert ссылки and all("data-zoom" in a and "_blank" not in a for a in ссылки)
-    assert "photo-zoom.js" in html
+    # photo-zoom.js входит в общую сборку оболочки (src/web/shell-assets.json).
+    assert "decimus-shell.js" in html
 
 
 def test_без_кадров_раскрытия_нет(с_отчётом: FlaskClient) -> None:
