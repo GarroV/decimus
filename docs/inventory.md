@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 265 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -130,7 +130,9 @@
 | `/country/<code>/settings/developer` | POST | `country_set_developer` | `src/web/country_settings.py` |
 | `/country/<code>/settings/report-langs` | POST | `country_set_report_langs` | `src/web/country_settings.py` |
 | `/country/<code>/settings/space` | POST | `country_set_space` | `src/web/country_settings.py` |
+| `/country/<code>/unit-alias` | POST | `unit_alias_add` | `src/web/unit_profile_edit.py` |
 | `/country/<code>/unit-profile` | POST | `unit_profile_save` | `src/web/unit_profile_edit.py` |
+| `/country/<code>/unit-rename` | POST | `unit_rename` | `src/web/unit_profile_edit.py` |
 | `/country/<code>/units/new` | GET | `unit_new` | `src/web/unit_add.py` |
 | `/country/<code>/units/new` | POST | `unit_create` | `src/web/unit_add.py` |
 | `/country/filter` | POST | `country_filter` | `src/web/country_filter.py` |
@@ -460,6 +462,7 @@
 | `DB_POOL_MAX` | `src/db/pool.py` | да |
 | `DB_POOL_TIMEOUT_S` | `src/db/pool.py` | да |
 | `DB_STATEMENT_TIMEOUT_S` | `src/db/timeouts.py` | да |
+| `DECIMUS_DATA_ROOT` | `tools/regress_check.py` | нет — рычаг `make regress` из worktree (tools/regress_check.py), не настройка |
 | `DECIMUS_MCP_TOKEN` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
 | `DECIMUS_MCP_URL` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
 | `DECIMUS_TECHNICAL_SNAPSHOT` | `engine/report.py` | нет — путь временного закреплённого снимка, передаётся подпроцессу отчёта |
@@ -746,6 +749,7 @@
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
 | `0154_ratings_clusters_six.sql` | — |
+| `0162_oauth_purge_client_retention.sql` | — |
 <!-- map:end -->
 
 ## Makefile

@@ -895,7 +895,12 @@ def import_edit_inspection(
             f"из старого отчёта"
         )
     точка = None if unit is None else _required(unit, field="unit", limit=MAX_UNIT)
-    аудитор = None if auditor is None else _required(auditor, field="auditor", limit=MAX_AUDITOR)
+    # Имя уходит партнёру латиницей (D644): как и в создании черновика, через spell_name.
+    аудитор = (
+        None
+        if auditor is None
+        else _required(spell_name(auditor), field="auditor", limit=MAX_AUDITOR)
+    )
     if kind is not None and kind not in INSPECTION_KINDS:
         raise ToolError(f"Вид проверки kind — один из: {', '.join(INSPECTION_KINDS)}")
     if день is None and точка is None and аудитор is None and kind is None:

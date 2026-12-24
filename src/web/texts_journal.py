@@ -14,6 +14,8 @@ _WEB: dict[str, tuple[str, str]] = {
     "country_contact_save": ("Контакт страны сохранён", "Country contact saved"),
     "country_contact_delete": ("Контакт страны удалён", "Country contact deleted"),
     "unit_profile_save": ("Контакты пиццерии изменены", "Pizzeria contacts changed"),
+    "unit_rename": ("Пиццерия переименована", "Pizzeria renamed"),
+    "unit_alias_add": ("Пиццерии добавлен синоним", "Pizzeria synonym added"),
     "home_setting": ("Настройка «Главной» изменена", "Home setting changed"),
     "feedback_send": ("Сообщение из «Обратной связи»", "Feedback message sent"),
     "feedback_review": ("Отметка отзыва «разобрано»", "Feedback review mark changed"),

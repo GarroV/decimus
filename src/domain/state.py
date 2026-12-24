@@ -722,7 +722,10 @@ def finish_inspection(chat_id: int, run_id: str, finished_at: datetime) -> Inspe
             end = parse_timestamp(finished_at)
             if end is None:
                 raise ValidationError("Не задано время завершения")
-            duration_seconds(started_at, end)
+            try:
+                duration_seconds(started_at, end)
+            except ValueError as exc:
+                raise DomainError(str(exc)) from exc
             block["finished_at"] = end.isoformat()
             raw[DOMAIN_KEY] = block
             _write_atomic(path, raw)

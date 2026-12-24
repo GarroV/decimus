@@ -435,7 +435,7 @@ def _stand() -> str:
 
 
 def return_tab() -> str:
-    """Вкладка, с которой пришла форма ключей: `back` из формы, только из известных (D648)."""
+    """Вкладка, с которой пришла форма ключей: `back` из формы, только из известных (D649)."""
     wanted = (request.form.get("back") or "").strip()
     return wanted if wanted in KEY_TABS and wanted != TAB_CONNECTIONS else TAB_KEYS
 

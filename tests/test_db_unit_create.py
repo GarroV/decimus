@@ -134,3 +134,22 @@ def test_синоним_занятый_в_гонке_возвращается_а
     assert _строка(db_env, заведена.id) == ("Novi Sad-12", "RS", None)
     по_синониму = resolve_unit("Нови Сад 12", tenant=УК)
     assert по_синониму is not None and по_синониму.id == чужая
+
+
+def test_переименование_точки_оставляет_прежнее_имя_синонимом(db_env: str) -> None:
+    from src.db.directory import add_unit_alias, rename_unit
+
+    unit_id = create_unit("Belgrade-7", country="rs", city="beograd", tenant=УК).id
+    чужая = create_unit("Belgrade-8", country="rs", city="beograd", tenant=УК)
+
+    assert rename_unit(unit_id, "Beograd Centar", tenant=УК) == "Beograd Centar"
+    assert _строка(db_env, unit_id) == ("Beograd Centar", "RS", "beograd")
+    прежнее = resolve_unit("belgrade-7", tenant=УК)
+    assert прежнее is not None and прежнее.id == unit_id
+
+    assert add_unit_alias(unit_id, "Центр Белграда", tenant=УК) == "Центр Белграда"
+    with pytest.raises(UnitExistsError):
+        rename_unit(unit_id, "Belgrade-8", tenant=УК)
+    with pytest.raises(UnitExistsError):
+        add_unit_alias(unit_id, "Belgrade-8", tenant=УК)
+    assert _строка(db_env, чужая.id) == ("Belgrade-8", "RS", "beograd")

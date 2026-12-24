@@ -191,6 +191,32 @@ def test_системные_нарушения_названы_кодом_пун�
     assert "точек: 4" in страница
 
 
+def test_топ_нарушений_с_названием_не_показывает_код_пункта_под_ним(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange — у записи есть формулировка, код пункта читателю ничего не говорит (#2170).
+    данные = снимок(
+        systemic=(ov.Systemic(code="K-077", level="D1", records=5, units=4, text="Грязный пол"),)
+    )
+
+    # Act
+    страница = показать(стенд, monkeypatch, данные)
+
+    # Assert
+    assert "Грязный пол" in страница
+    assert "K-077" not in страница
+
+
+def test_потери_по_процессам_подписаны_источником_и_периодом(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Act
+    страница = показать(стенд, monkeypatch, снимок())
+
+    # Assert
+    assert t_ru("home.processes.source") in страница
+
+
 def test_средняя_в_плитке_показывается_всегда_когда_есть(
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
