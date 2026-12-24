@@ -2372,8 +2372,9 @@ TOOLS: tuple[ToolSpec, ...] = (
                 "value": {
                     "type": "string",
                     "description": (
-                        "Значение среза: MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER для cluster, имя девелопера "
-                        "для developer, код страны для country. Для imf не нужно."
+                        "Значение среза: MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER для cluster, "
+                        "имя девелопера для developer, код страны для country. "
+                        "Для imf не нужно."
                     ),
                 },
                 "period": {
@@ -2480,7 +2481,8 @@ TOOLS: tuple[ToolSpec, ...] = (
         name="aggregators_status",
         description=(
             "Состояние сбора оценок в агрегаторах доставки: по каждому — когда был последний "
-            "сбор, чем кончился (ok, failed или never_run), сколько точек принёс, когда "
+            "сбор, чем кончился (ok, failed или never_run; complete=false у ok — часть точек "
+            "не собралась, сбор не полный), сколько точек принёс, когда "
             "последний раз удался, текст ошибки (виден токену УК) — и стоит ли в очереди "
             "заявка на обновление. Звать перед request_aggregators_update, после него — "
             "узнать итог, и на вопрос «почему нет оценок Wolt или Glovo». Шкалы: Wolt из 10, "

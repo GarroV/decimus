@@ -320,7 +320,7 @@ def test_письмо_открывается_в_панели_реестра(ст
 def test_без_вида_письма_в_панели_карточка(стенд: FlaskClient) -> None:
     страница = стенд.get(f"/inspections?inspection={ПРОВЕРКА}&lang=ru").get_data(as_text=True)
     assert "spanel--letter" not in страница
-    кнопка = страница.split('data-tip="Письмо партнёру"', 1)[0].rsplit("<a ", 1)[1]
+    кнопка = страница.split('data-tip="Собрать письмо партнёру', 1)[0].rsplit("<a ", 1)[1]
     assert "view=letter" in кнопка and "data-drawer-open" in кнопка
 
 

@@ -53,10 +53,12 @@ OAUTH_TEXTS: dict[str, dict[str, str]] = {
     # --- отказ без редиректа -----------------------------------------------
     "oauth.refused.title": {"ru": "Подключение не начато", "en": "Connection not started"},
     "oauth.refused.unknown_client": {
-        "ru": "Этот клиент здесь не зарегистрирован или ссылка устарела. Начните "
-        "подключение в нейросети заново.",
-        "en": "This client is not registered here or the link is out of date. Start "
-        "the connection in the assistant again.",
+        "ru": "Этот клиент здесь не зарегистрирован или ссылка устарела. Нейросеть помнит "
+        "старую регистрацию: удалите подключение decimus в её настройках (в Claude Code — "
+        "`claude mcp remove`) и добавьте его заново, затем начните подключение ещё раз.",
+        "en": "This client is not registered here or the link is out of date. The assistant "
+        "remembers an old registration: remove the decimus connection in its settings (in "
+        "Claude Code, `claude mcp remove`), add it again, then start the connection once more.",
     },
     "oauth.refused.bad_redirect": {
         "ru": "Адрес возврата не из разрешённых: через сайт подключаются Claude, ChatGPT и "
