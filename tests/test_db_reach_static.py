@@ -259,6 +259,8 @@ def test_находки_по_идентификатору_читаются_то�
 #: `imports._locked_detail` — после замка загруженного черновика своего
 #: пространства (D305, D334, `imports._LOCK_SQL` с `tenant_code` и `origin`).
 #: `review_edit.add_finding` — после того же замка, что у правки (`revise._LOCK_SQL`, D465).
+#: `inspection_notes.save` — комментарий к проверке, после того же замка `revise._LOCK_SQL`
+#: и с охватом своего пространства (`own_reach`).
 _ЧИТАЮТ_ПРОВЕРКУ_ЦЕЛИКОМ = {
     ("db/queries.py", "get_inspection"),
     ("db/revise.py", "_apply"),
