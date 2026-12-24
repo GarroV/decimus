@@ -329,6 +329,11 @@ class LoadState:
     error: str | None
     last_ok: datetime | None
 
+    @property
+    def complete(self) -> bool:
+        """Сбор удался целиком: исход `ok` и без пометки об ошибках внутри (backlog#2269)."""
+        return self.outcome == "ok" and not self.error
+
 
 def load_states() -> tuple[LoadState, ...]:
     """Последний сбор каждого агрегатора и когда он последний раз удался."""

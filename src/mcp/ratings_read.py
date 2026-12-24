@@ -455,6 +455,8 @@ def aggregators_status(*, tenant: str) -> dict[str, object]:
                 "collected_by_bot": by_bot,
                 "last_run_at": state.at.isoformat() if state else None,
                 "outcome": state.outcome if state else "never_run",
+                # ok с ошибками внутри (часть точек не собралась) — не полный сбор.
+                "complete": state.complete if state else False,
                 "points": state.points if state else 0,
                 "error": state.error if state and sees_errors else None,
                 "last_ok_at": state.last_ok.isoformat() if state and state.last_ok else None,
