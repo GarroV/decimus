@@ -1356,7 +1356,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/state_backup.py` | Бэкап тома состояния стенда (`STATE_DIR`) в каталог бэкапа (задача #233) |
 | `tools/storage_reconcile.py` | Сверка хранилища файлов с таблицами — экшн-планы и предписания (#496) |
 | `tools/technical_activate.py` | Stage technical checkpoints over the published edition, then publish explicitly |
-| `tools/technical_import.py` | Импорт уточнений технического обхода из DOCX в отдельное издание методики |
+| `tools/technical_import.py` | Импорт уточнений технического обхода из DOCX в отдельное издание методики; отказывает, если у двух точек одинаковое английское пояснение (#2437) |
 | `tools/translate_methodology.py` | Перевод методики на язык отчёта: новое издание с заполненными колонками `*_<язык>` (#1619) |
 | `tools/unit_canon.py` | Справочник пиццерий к каноническим именам «Город-N» по-английски (D233, #440) |
 | `tools/units.py` | Справочник точек сети: загрузка с сайтов стран и заведение руками |
