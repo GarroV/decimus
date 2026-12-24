@@ -35,6 +35,9 @@
 Запуск (окружение стенда, из корня репозитория):
 
     SEED_WEB_DEMO_FORCE=1 DEMO_PHOTOS_DIR=... python tools/seed_open_demo.py
+
+Повторный запуск на уже засеянной базе безопасен: посев видит учётку `demo-admin`,
+пишет об этом и выходит с кодом 0, ничего не меняя. Заново — только `reset.sh`.
 """
 
 from __future__ import annotations
@@ -926,6 +929,15 @@ def seed() -> int:
         photos_dir = None
     app_dsn = check_environment().dsn
     _require_local_dsn(app_dsn)
+    if find_by_login(DEMO_ROLES[0].login) is not None:
+        # Посев рассчитан на пустую базу: проверки, учётки и чаты второй раз не лягут
+        # («Логин уже занят»). Повторный запуск на засеянной базе — не ошибка, но и не
+        # добавка: чистый вид возвращает только сброс (`deploy/demo/reset.sh`).
+        print(
+            f"База уже засеяна (есть учётка {DEMO_ROLES[0].login}) — посев пропущен. "
+            "Начать заново: deploy/demo/reset.sh; после оборванного посева — тоже он."
+        )
+        return 0
     upload = photos_dir is not None and _storage_ready()
     admin_dsn = (os.environ.get(ADMIN_URL_VAR) or "").strip() or app_dsn
     _bind_partner(admin_dsn)

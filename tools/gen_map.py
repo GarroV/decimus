@@ -77,6 +77,7 @@ ENV_ALLOWLIST: dict[str, str] = {
     ),
     "TECHNICAL_PREVIEW_SEED": "разрешение синтетического посева отдельного технического стенда",
     "WALK_MOCKUP_ZONES": "ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка",
+    "DECIMUS_DATA_ROOT": "рычаг `make regress` из worktree (tools/regress_check.py), не настройка",
 }
 
 #: Переменные из `.env.example`, которые код не читает по имени, но они работают: ключи
