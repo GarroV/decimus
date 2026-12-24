@@ -165,7 +165,7 @@ def _calendar_state(user_id: str | None) -> CalendarState:
 #: Ключ секции — ключ её заголовка в текстах (`settings.group.<ключ>`).
 TILE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("connect", ("claude", "bot", "google")),
-    ("profile", ("profile", "language")),
+    ("profile", ("profile",)),
     ("access", ("password", "security", "signins", "signout")),
 )
 
@@ -234,7 +234,6 @@ def _own_tile_states(account: Any, google_login: bool) -> dict[str, str]:
     """Точка плиток собственной учётки: заведено ли то, о чём плитка."""
     return {
         "profile": "on",
-        "language": "on",
         "password": "off" if google_login else "on",
         "security": "on" if getattr(account, "has_second_factor", False) else "off",
         "signins": "on",
@@ -246,7 +245,6 @@ def _tile_hints(account: Any, lang: str, google_login: bool) -> dict[str, str]:
     """Короткая строка под названием плитки собственной учётки; длинное — в панели."""
     return {
         "profile": str(getattr(account, "display_name", None) or getattr(account, "login", "")),
-        "language": lang.upper(),
         "password": t(
             "settings.tile.password_google" if google_login else "settings.tile.password_set", lang
         ),

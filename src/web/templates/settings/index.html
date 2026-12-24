@@ -1,14 +1,14 @@
 {#
   «Настройки» (D447): настройки своего профиля — всё подключение человека на
-  одной странице, сверху вниз: нейросети (ChatGPT, Claude, GLM, Kimi), бот в Telegram, Google, язык,
+  одной странице, сверху вниз: нейросети (ChatGPT, Claude, GLM, Kimi), бот в Telegram, Google,
   пароль. Открыта каждому вошедшему, любой роли; людей здесь нет, только
   учётка самого человека, и чья она — решает сессия, а не форма.
 
   Страница целиком плитками, как «Настройки» в Swarm Brain (D470), тремя секциями по
-  значимости (D589): подключения (нейросети, бот, Google), профиль (профиль, язык), вход и
+  значимости (D589): подключения (нейросети, бот, Google), профиль (профиль), вход и
   безопасность (пароль, вход и защита, журнал входов, выход) — одинаковые плитки и панель
   выбранной справа (на телефоне под плитками). Выбранная плитка — в адресе
-  (`?tile=profile|language|password|security|signins|signout|claude|bot|google`), плитки —
+  (`?tile=profile|password|security|signins|signout|claude|bot|google`), плитки —
   обычные ссылки, скрипт не нужен. Все формы, маршруты и подтверждение входа (D457) прежние.
 
   Секреты — токен Claude и ссылка привязки бота — показаны ЗДЕСЬ, ответом на
@@ -36,8 +36,8 @@
 {% block body %}
 
 {% from "_split_ui.html" import confirm %}
-  {% set tile_icon = {'profile': 'team', 'language': 'flag', 'password': 'lock', 'security': 'check', 'signins': 'clock', 'signout': 'arrow', 'claude': 'spark', 'bot': 'tg', 'google': 'globe'} %}
-  {% set tile_name = {'profile': 'settings.profile.title', 'language': 'settings.lang.title', 'password': 'profile.password.title', 'security': 'sf.sec.title', 'signins': 'journal.own.title', 'signout': 'settings.signout.title', 'claude': 'settings.claude.title', 'bot': 'settings.bot.title', 'google': 'settings.google.title'} %}
+  {% set tile_icon = {'profile': 'team', 'password': 'lock', 'security': 'check', 'signins': 'clock', 'signout': 'arrow', 'claude': 'spark', 'bot': 'tg', 'google': 'globe'} %}
+  {% set tile_name = {'profile': 'settings.profile.title', 'password': 'profile.password.title', 'security': 'sf.sec.title', 'signins': 'journal.own.title', 'signout': 'settings.signout.title', 'claude': 'settings.claude.title', 'bot': 'settings.bot.title', 'google': 'settings.google.title'} %}
   {% set google_login = password_closed %}
 
   <article class="ssettings">
@@ -95,11 +95,6 @@
               <span class="srow2__label">{{ t('profile.password.title') }}</span>
               <span class="srow2__act"><a class="sbtn" href="{{ base }}?lang={{ lang }}&tile=password">{{ t('profile.password.submit') }}</a></span>
             </div>
-          </div>
-          {% elif tile == 'language' %}
-          <div class="ssec" id="language">
-            {% include "_langpick.html" %}
-            <p class="ssec__note">{{ t('settings.lang.note') }}</p>
           </div>
           {% elif tile == 'password' %}
           <div class="ssec" id="password">
