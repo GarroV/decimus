@@ -460,6 +460,7 @@
 | `DB_POOL_MAX` | `src/db/pool.py` | да |
 | `DB_POOL_TIMEOUT_S` | `src/db/pool.py` | да |
 | `DB_STATEMENT_TIMEOUT_S` | `src/db/timeouts.py` | да |
+| `DECIMUS_DATA_ROOT` | `tools/regress_check.py` | нет — рычаг `make regress` из worktree (tools/regress_check.py), не настройка |
 | `DECIMUS_MCP_TOKEN` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
 | `DECIMUS_MCP_URL` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
 | `DECIMUS_TECHNICAL_SNAPSHOT` | `engine/report.py` | нет — путь временного закреплённого снимка, передаётся подпроцессу отчёта |
