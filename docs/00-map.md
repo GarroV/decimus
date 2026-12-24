@@ -371,7 +371,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_registry.py` | Тексты раздела «Проверки» в раскладке «список слева, карточка справа» |
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
-| `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, язык, пароль |
+| `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, пароль |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
 | `src/web/texts_technical_errors.py` | Server refusals for explicit technical checkpoint confirmations |
