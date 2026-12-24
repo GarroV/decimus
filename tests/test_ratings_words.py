@@ -28,6 +28,31 @@ def test_месяцы_и_кварталы_словами() -> None:
     )
 
 
+def test_boundary_week_is_shown_once_without_changing_month_membership() -> None:
+    from src.ratings.source_periods import PeriodTile
+
+    tile = PeriodTile(
+        None,
+        "rko",
+        "2026-10-26..2026-11-01",
+        date(2026, 10, 26),
+        date(2026, 11, 1),
+        "",
+        "",
+        "closed",
+        90.5,
+        196,
+        None,
+    )
+    quarter = ratings_words.period_months((tile,), quarter_period(2026, 4))
+    assert quarter == ((date(2026, 11, 1), (tile,)),)
+    assert ratings_words.period_months((tile,), month_period(2026, 10)) == (
+        (date(2026, 10, 1), (tile,)),
+    )
+    assert ratings_words.period_months((tile,), month_period(2026, 11)) == quarter
+    assert tile.months == (date(2026, 10, 1), date(2026, 11, 1))
+
+
 @pytest.mark.parametrize("lang", ["ru", "en"])
 def test_мексика_называется_словом_а_не_кодом(lang: str) -> None:
     assert country_title("MX", lang) == {"ru": "Мексика", "en": "Mexico"}[lang]

@@ -68,3 +68,36 @@ NOTIFICATION_TEXTS: dict[str, dict[str, str]] = {
         "en": "A plan row was returned: {unit} ({by})",
     },
 }
+
+# The release catalog uses the product language registry, including Turkish.
+NOTIFICATION_TEXTS.update(
+    {
+        "notif.product_update": {
+            "ru": "Обновление Decimus: что нового",
+            "en": "Decimus update: what’s new",
+            "tr": "Decimus güncellemesi: yenilikler",
+        },
+        "updates.history": {
+            "ru": "История обновлений",
+            "en": "Update history",
+            "tr": "Güncelleme geçmişi",
+        },
+        "updates.details": {"ru": "Что изменилось", "en": "What changed", "tr": "Neler değişti"},
+        "updates.read": {
+            "ru": "Отметить прочитанным",
+            "en": "Mark as read",
+            "tr": "Okundu olarak işaretle",
+        },
+        "updates.read_done": {"ru": "Прочитано", "en": "Read", "tr": "Okundu"},
+        "updates.empty": {
+            "ru": "Опубликованных обновлений пока нет.",
+            "en": "No updates have been published yet.",
+            "tr": "Henüz yayımlanmış güncelleme yok.",
+        },
+        "updates.failed": {
+            "ru": "Не удалось загрузить обновления. Повторите позже.",
+            "en": "Could not load updates. Try again later.",
+            "tr": "Güncellemeler yüklenemedi. Daha sonra tekrar deneyin.",
+        },
+    }
+)

@@ -580,6 +580,10 @@ class ЗаписнаяБаза:
         self._записать("slice_summary", kw)
         return 0, []
 
+    def slice_no_score(self, **kw: object) -> tuple[int, int]:
+        self._записать("slice_no_score", kw)
+        return 0, 0
+
     def class_counts(self, **kw: object) -> dict[str, dict[str, int]]:
         self._записать("class_counts", kw)
         return {}
@@ -623,6 +627,7 @@ def test_отбор_сужает_и_те_блоки_что_считаются_з
     assert set(база.звонки) == {
         "list_inspections",
         "slice_summary",
+        "slice_no_score",
         "class_counts",
         "worst_processes",
         "process_losses",

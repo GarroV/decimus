@@ -64,6 +64,7 @@ from .engine_call import check_version as _check_version
 from .engine_call import clean as _clean
 from .engine_call import to_log as _log_paths_common
 from .errors import ReportError
+from .technical import snapshot_for_export
 
 
 class LetterError(ReportError):
@@ -435,6 +436,7 @@ def state_json(
     lang: str,
     photos: Mapping[int, Sequence[str]] | None = None,
     info_photos: Mapping[str, Sequence[str]] | None = None,
+    technical_photos: Mapping[str, Sequence[str]] | None = None,
 ) -> str:
     """Записанная проверка в форме файла состояния, который читает движок.
 
@@ -512,6 +514,19 @@ def state_json(
                 }
                 for поле in detail.info
             },
+            # Keep the actual checkpoint wording and explicit confirmations,
+            # independent of today's methodology and of score calculation.
+            **(
+                {
+                    "domain": {
+                        "technical_snapshot": snapshot_for_export(
+                            строка.technical_snapshot, photos=technical_photos
+                        )
+                    }
+                }
+                if строка.technical_snapshot is not None
+                else {}
+            ),
         },
         ensure_ascii=False,
     )
@@ -700,7 +715,8 @@ def _verify(detail: InspectionDetail, data_dir: Path, state: Path) -> None:
         ) from None
     записано = detail.inspection
     pct, grade = float(посчитано["pct"]), str(посчитано["grade"])
-    if round(pct, 2) != round(записано.pct, 2) or grade != записано.grade:
+    # Проверка без оценки (D794) историческая и сюда не доходит; пустая оценка — несовпадение.
+    if записано.pct is None or round(pct, 2) != round(записано.pct, 2) or grade != записано.grade:
         raise LetterError(
             f"Оценка, посчитанная по версии {записано.checklist_version}, не сходится с "
             f"записанной в проверке: записано {записано.pct:g}% {записано.grade}, посчитано "

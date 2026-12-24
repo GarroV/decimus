@@ -1,0 +1,17 @@
+{% set release_state = update_state() %}
+{% set release = release_state[0]|selectattr('unread')|first %}
+{% if release and request.path != '/settings/updates' %}
+<aside class="product-update card" aria-labelledby="product-update-title" data-product-update="{{ release.id }}">
+  <div>
+    <strong id="product-update-title">{{ release.title }}</strong>
+    <p>{{ release.summary }}</p>
+  </div>
+  <div class="product-update__actions">
+    <a href="{{ url(release.detail_url) }}">{{ update_text('details') }}</a>
+    <form method="post" action="{{ url(release.read_url) }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button type="submit" class="btn">{{ update_text('read') }}</button>
+    </form>
+  </div>
+</aside>
+{% endif %}

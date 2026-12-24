@@ -240,3 +240,59 @@ def mark_all_read(user: str) -> int:
     with _connected("отметить уведомления") as conn, conn.cursor() as cur:
         cur.execute(_MARK_ALL_SQL, (ключ,))
         return cur.rowcount
+
+
+_ENSURE_RELEASE_SQL = """
+insert into notifications (user_id, kind, link, params)
+select id, 'product_update', %s, jsonb_build_object('release_id', %s::text)
+  from web_users
+ where id = %s::uuid and tenant_code = %s and disabled_at is null
+on conflict (user_id, (params ->> 'release_id')) where kind = 'product_update'
+do nothing
+"""
+
+
+def ensure_product_updates(user: str, tenant: str, release_ids: Iterable[str]) -> None:
+    """Issue missing releases to this active account; read receipts remain intact."""
+    key = _uuid_or_none(user)
+    ids = tuple(dict.fromkeys(release_ids))
+    if key is None or not ids:
+        return
+    with _connected("выдать обновления продукта") as conn, conn.cursor() as cur:
+        for release_id in ids:
+            cur.execute(
+                _ENSURE_RELEASE_SQL,
+                (f"/settings/updates#{release_id}", release_id, key, tenant),
+            )
+
+
+def product_updates_for(user: str) -> list[Notification]:
+    """All own release receipts, independent from the bounded event bell list."""
+    key = _uuid_or_none(user)
+    if key is None:
+        return []
+    with _connected("прочитать обновления продукта") as conn, conn.cursor() as cur:
+        cur.execute(
+            "select id, kind, link, params, created_at, read_at from notifications "
+            "where user_id = %s::uuid and kind = 'product_update' "
+            "order by created_at desc, id desc",
+            (key,),
+        )
+        return [
+            Notification(int(r[0]), str(r[1]), str(r[2]), dict(r[3]), r[4], r[5])
+            for r in cur.fetchall()
+        ]
+
+
+def mark_product_update_read(user: str, release_id: str) -> bool:
+    """Explicit receipt by stable release id; account identity never comes from a form."""
+    key = _uuid_or_none(user)
+    if key is None:
+        return False
+    with _connected("отметить обновление продукта") as conn, conn.cursor() as cur:
+        cur.execute(
+            "update notifications set read_at = now() where user_id = %s::uuid "
+            "and kind = 'product_update' and params ->> 'release_id' = %s and read_at is null",
+            (key, release_id),
+        )
+        return cur.rowcount > 0

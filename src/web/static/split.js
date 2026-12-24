@@ -131,9 +131,11 @@
   // «Назад» браузера: адрес уже сменился — панель приводится к нему.
   // Шаг между разделами (другой путь, чем у показанной страницы) ведёт `nav.js`:
   // сюда он не относится, а запрос панели с чужой страницы кончился бы перезагрузкой.
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (event) {
     var shown = document.documentElement.dataset.navPath;
     if (shown && shown !== window.location.pathname) return;
+    // A shared pick layout is not an open drawer. Page history belongs to nav.js.
+    if (!drawer() && !(event.state && event.state.split)) return;
     if (!document.querySelector(".split, .pk-shell")) return;
     openDrawer(window.location.href, false);
   });
@@ -145,7 +147,11 @@
       })
       .then(function (html) {
         if (!html) return;
-        var fresh = new DOMParser().parseFromString(html, "text/html").querySelector(".split__list");
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var fresh = doc.querySelector(".split__list");
+        var reviewSlot = document.querySelector("[data-registry-review-slot]");
+        var freshReviewSlot = doc.querySelector("[data-registry-review-slot]");
+        if (reviewSlot && freshReviewSlot) reviewSlot.innerHTML = freshReviewSlot.innerHTML;
         var list = document.querySelector(".split__list");
         if (!fresh || !list) return;
         list.innerHTML = fresh.innerHTML;

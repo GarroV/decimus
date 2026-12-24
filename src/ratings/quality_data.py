@@ -12,17 +12,27 @@ import logging
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from src.db import agg_store, dodois_logins, dodois_metrics, maps_reviews_store, quality_read
+from src.db import (
+    agg_store,
+    dodois_logins,
+    dodois_metrics,
+    maps_reviews_store,
+    quality_manual,
+    quality_read,
+    quality_snapshot,
+    request_memo,
+)
 from src.db.errors import DbError
 from src.db.reach import Reach
 from src.domain import maps_month
 from src.domain import quality as q
-from src.ratings import pointer
 from src.ratings.aggregators import collect
+from src.ratings.sales import sales_channel as sales_channel
+from src.ratings.sales import sales_totals
 
 log = logging.getLogger(__name__)
 
@@ -32,8 +42,14 @@ SALES_CHANNELS = ("dine_in", "takeaway", "delivery")
 DODOIS_OK = "ok"
 DODOIS_NOT_CONNECTED = "not_connected"
 DODOIS_NOT_COLLECTED = "not_collected"
-
-_APP_SITE = frozenset({"mobileapp", "website", "app", "web", "site"})
+AGGREGATOR_NAMES = {
+    "uber_eats": "Uber Eats",
+    "pyszne_pl": "Pyszne.pl",
+    "wolt": "Wolt",
+    "glovo": "Glovo",
+    "bolt_food": "Bolt Food",
+    "ehrana": "Ehrana",
+}
 
 
 @dataclass(frozen=True)
@@ -45,6 +61,8 @@ class AggLine:
     orders: int
     score: Decimal | None
     scale: int | None
+    manual: bool = False
+    observed_on: date | None = None
 
     @property
     def score5(self) -> Decimal | None:
@@ -76,10 +94,12 @@ class UnitHealth:
     periods: tuple[dodois_metrics.UnitRatingPeriod, ...] = ()
     #: Откуда РКО и РС: `dodois` (API), `sheet` (таблица контроля) или пусто.
     rating_source: str = ""
-    #: Итоговый рейтинг и веса (D719); `None` — у пиццерии не считался.
+    #: ЛКО и его внутренние веса; общий рейтинг качества — в values["total"].
     overall: q.Overall | None = None
     #: Карты, у которых месяц не принят (D733) и взято значение прошлого: (карта, месяц-источник).
     maps_carried: tuple[tuple[str, date], ...] = ()
+    carried: tuple[tuple[str, date], ...] = ()
+    audit_corrected: bool = False
 
 
 @dataclass(frozen=True)
@@ -108,6 +128,7 @@ class AggTotal:
     score5: Decimal | None
     #: Заказы есть, а сбора оценок этой площадки у нас нет.
     no_collector: bool
+    manual: bool = False
 
 
 @dataclass(frozen=True)
@@ -130,8 +151,7 @@ class MapTotal:
 class CountryHealth:
     code: str
     units: tuple[UnitHealth, ...]
-    #: Страна: баллы — простое среднее пиццерий, доли заказов и выручка — по суммам; итог и
-    #: веса считаются от этих средних и долей (D722).
+    #: Страна: баллы, итоги и веса — среднее готовых пиццерий; заказы и выручка — суммы.
     values: dict[str, Decimal | None]
     orders: q.Orders
     revenue: dict[str, Decimal]
@@ -143,13 +163,16 @@ class CountryHealth:
     periods: tuple[PeriodGroup, ...]
     dodois: str
     rating_source: str = ""
-    #: Итог и веса страны — по её строке (D722), не среднее итогов пиццерий; `None` — не считался.
+    #: Совместимость прежней модели; итог страны теперь усредняется в values, поле не заполняется.
     overall: q.Overall | None = None
 
 
 def agg_key(name: str) -> str | None:
-    """Ключ сборщика оценок для названия агрегатора из Dodo IS; нет сборщика — `None`."""
+    """Известный ключ площадки из названия Dodo IS, включая ручной источник Uber Eats."""
     flat = re.sub(r"[^a-z0-9]", "", name.lower())
+    aliases = {"justeat": "pyszne_pl", "justeattakeaway": "pyszne_pl", "ubereats": "uber_eats"}
+    if flat in aliases:
+        return aliases[flat]
     if len(flat) < 4:
         return None
     for module in (*collect.SEARCHERS, *collect.KNOWN, *collect.PAUSED):
@@ -160,20 +183,9 @@ def agg_key(name: str) -> str | None:
     return None
 
 
-def _group(source: str) -> str:
-    low = source.lower()
-    if "aggregator" in low:
-        return "aggregators"
-    return "app_site" if re.sub(r"[^a-z]", "", low) in _APP_SITE else "other"
-
-
-def sales_channel(name: str) -> str:
-    low = name.lower()
-    if "dine" in low:
-        return "dine_in"
-    if "take" in low or "pickup" in low:
-        return "takeaway"
-    return "delivery" if "deliver" in low else "other"
+def aggregator_id(name: str) -> str:
+    """Канонический ключ, в том числе для площадки без автоматического сборщика."""
+    return agg_key(name) or re.sub(r"[^a-z0-9]", "", name.lower())[:64]
 
 
 def _mean(values: Iterable[Decimal]) -> Decimal | None:
@@ -238,12 +250,20 @@ def _unit_values(
 ) -> dict[str, Decimal | None]:
     w = weights or {}
     return {
-        "total": total,
+        "total": q.quality_rating(total, rs, audit),
+        "lko": total,
+        "rs_adj": None if rs is None else rs / q.RKO_DIVISOR,
+        "audit_adj": None if audit is None else audit / q.RKO_DIVISOR,
+        "lko_w_sum": w.get("sum"),
         "w_rko": w.get("rko"),
         "w_kr": w.get("kr"),
         "w_maps": w.get("maps"),
         "w_aggs": w.get("aggs"),
-        "w_sum": w.get("sum"),
+        "w_sum": (
+            (q.QUALITY_WEIGHTS[0] if total is not None else q.ZERO)
+            + (q.QUALITY_WEIGHTS[1] if rs is not None else q.ZERO)
+            + (q.QUALITY_WEIGHTS[2] if audit is not None else q.ZERO)
+        ),
         "rko": rko,
         "rko_adj": None if rko is None else rko / q.RKO_DIVISOR,
         "rs": rs,
@@ -260,6 +280,23 @@ def _unit_values(
     }
 
 
+def _sheet_periods(
+    dodo_id: str, scores: Sequence[quality_read.PeriodScore], have: set[str]
+) -> list[dodois_metrics.UnitRatingPeriod]:
+    """Периоды РКО и РС из `ratings.scores` — для блока «Периоды», когда периодов Dodo IS нет.
+
+    Только то, что записано: оценка периода и статус публикации как есть, ничего не считается
+    заново. Виды, по которым периоды Dodo IS есть (`have`), не дублируются. Строка без границ
+    периода (источник их не принёс) в блок не попадает."""
+    return [
+        dodois_metrics.UnitRatingPeriod(
+            dodo_id, r.rating_type, r.begin_on, r.end_on, r.score, r.status, r.checkups
+        )
+        for r in scores
+        if r.rating_type not in have and r.begin_on is not None and r.end_on is not None
+    ]
+
+
 def _unit(
     dodo_id: str,
     name: str,
@@ -274,6 +311,8 @@ def _unit(
     kr: dodois_metrics.UnitKr | None,
     agg_scores: dict[str, tuple[Decimal, int]],
     periods: Sequence[dodois_metrics.UnitRatingPeriod] = (),
+    manual_keys: frozenset[str] = frozenset(),
+    score_dates: Mapping[str, date] | None = None,
 ) -> UnitHealth:
     rko_rows = [r for r in scores if r.rating_type == "rko"]
     d_rko = [p for p in periods if p.kind == "rko"]
@@ -289,16 +328,9 @@ def _unit(
     if checks is None:
         checks = _checks_per_week(rko_rows)
     source = "dodois" if d_rko or d_rs else ("sheet" if scores else "")
-    by_group: dict[str, int] = defaultdict(int)
-    revenue: dict[str, Decimal] = defaultdict(Decimal)
-    by_source: dict[str, Decimal] = defaultdict(Decimal)
-    for s in sales:
-        by_group[_group(s.order_source)] += s.orders
-        revenue[sales_channel(s.sales_channel)] += s.revenue
-        by_source[s.order_source] += s.revenue
     lines: dict[str, AggLine] = {}
     for a in agg_orders:
-        key = agg_key(a.aggregator)
+        key = aggregator_id(a.aggregator)
         rated = agg_scores.get(key) if key else None
         prior = lines.get(a.aggregator)
         lines[a.aggregator] = AggLine(
@@ -307,11 +339,26 @@ def _unit(
             a.orders + (prior.orders if prior else 0),
             rated[0] if rated else None,
             rated[1] if rated else None,
+            key in manual_keys,
+            (score_dates or {}).get(key),
         )
-    n_orders = by_group["aggregators"] or sum(a.orders for a in lines.values())
-    orders = q.Orders(n_orders, by_group["app_site"], by_group["other"])
+    ordered_keys = {line.key for line in lines.values()}
+    for key, (score, scale) in agg_scores.items():
+        if key not in ordered_keys:
+            platform_name = AGGREGATOR_NAMES.get(key, key)
+            lines[platform_name] = AggLine(
+                platform_name,
+                key,
+                0,
+                score,
+                scale,
+                key in manual_keys,
+                (score_dates or {}).get(key),
+            )
+    totals = sales_totals(sales, aggregator_orders=sum(a.orders for a in lines.values()))
+    orders, revenue, by_source = totals.orders, totals.revenue, totals.revenue_by_source
     aggs5 = q.aggregator_score([(line.score5, line.orders) for line in lines.values()])
-    if not lines:
+    if not any(line.orders for line in lines.values()):
         # Заказов агрегаторов нет (Dodo IS не собран или не подключён): веса взять неоткуда,
         # оценки площадок усредняются поровну, чтобы собранные оценки не пропадали.
         aggs5 = _mean(q.five_point(score, scale) for score, scale in agg_scores.values())
@@ -333,6 +380,10 @@ def _unit(
         total=overall.score,
         weights=weights,
     )
+    values["agg_coverage"] = q.share(
+        sum(line.orders for line in lines.values() if line.score5 is not None),
+        sum(line.orders for line in lines.values()),
+    )
     return UnitHealth(
         dodo_id,
         name,
@@ -344,7 +395,7 @@ def _unit(
         dict(revenue),
         dict(by_source),
         tuple(sorted(lines.values(), key=lambda x: -x.orders)),
-        tuple(periods),
+        (*periods, *_sheet_periods(dodo_id, scores, {p.kind for p in periods})),
         source,
         overall,
         maps_carried,
@@ -377,6 +428,7 @@ def _agg_totals(units: Sequence[UnitHealth]) -> tuple[AggTotal, ...]:
             scales.get(name),
             _mean(five[name]),
             keys[name] not in known,
+            any(line.manual for u in units for line in u.aggs if line.name == name),
         )
         for name, n in sorted(orders.items(), key=lambda kv: -kv[1])
     )
@@ -387,7 +439,7 @@ def _kr_total(units: Sequence[UnitHealth]) -> KrTotal:
         count = sum(n for _, n in pairs)
         if not count:
             return None, 0
-        return sum((avg * n for avg, n in pairs), Decimal(0)) / count, count
+        return q.mean([avg for avg, _ in pairs]), count
 
     dine, delivery = [], []
     for u in units:
@@ -408,7 +460,7 @@ def _maps_total(units: Sequence[UnitHealth]) -> tuple[MapTotal, ...]:
         for provider, score, count in u.maps:
             seen[provider].append((score, count))
     return tuple(
-        MapTotal(p, q.maps_score(v) or Decimal(0), len(v), sum(c for _, c in v))
+        MapTotal(p, q.mean([score for score, _ in v]) or Decimal(0), len(v), sum(c for _, c in v))
         for p, v in sorted(seen.items())
     )
 
@@ -458,15 +510,11 @@ def _country(
         return _mean(v for u in units if (v := u.values[key]) is not None)
 
     rko, checks, kr = avg("rko"), avg("checks"), avg("kr")
-    # Карты страны — средневзвешенное по числу оценок всех пиццерий за месяц (D734), а не
-    # простое среднее пиццерий; прочие баллы страны — по D722.
-    maps = q.maps_score([(score, count) for u in units for _, score, count in u.maps])
+    maps = avg("maps")
     aggs = avg("aggs")
-    overall, weights = overall_values(
-        rko=rko, checks=checks, kr=kr, maps=maps, aggs=aggs, orders=orders
-    )
+    weights = {k: avg("w_" + k) for k in ("rko", "kr", "maps", "aggs", "sum")}
     values = _unit_values(
-        total=overall.score,
+        total=avg("lko"),
         weights=weights,
         rko=rko,
         checks=checks,
@@ -478,6 +526,29 @@ def _country(
         orders=orders,
         revenue=dict(revenue),
     )
+    # Страна усредняет уже рассчитанные пиццерии, не пересчитывает их нелинейные веса.
+    for key in (
+        "total",
+        "lko",
+        "rs_adj",
+        "audit_adj",
+        "w_rko",
+        "w_kr",
+        "w_maps",
+        "w_aggs",
+        "w_sum",
+        "lko_w_sum",
+    ):
+        values[key] = avg(key)
+    values["agg_coverage"] = q.share(
+        sum(a.orders for u in units for a in u.aggs if a.score5 is not None),
+        sum(a.orders for u in units for a in u.aggs),
+    )
+    values["total_coverage"] = q.share(
+        sum(u.values.get("total") is not None for u in units), len(units)
+    )
+    if values["total"] is not None:
+        values["w_sum"] = q.ONE
     return CountryHealth(
         code=code,
         units=tuple(ranked),
@@ -492,7 +563,7 @@ def _country(
         periods=_period_groups(units),
         dodois=state,
         rating_source=_source_of(units),
-        overall=overall if overall.score is not None else None,
+        overall=None,
     )
 
 
@@ -512,16 +583,35 @@ def _month_end(month: date) -> date:
 def _month_maps(
     month: date,
 ) -> tuple[dict[str, dict[str, tuple[Decimal, int]]], dict[str, dict[str, date]]]:
+    return request_memo.memoized(("quality.maps.month", month), lambda: _load_month_maps(month))
+
+
+def _map_stats(provider: int, until: date) -> maps_reviews_store.MonthlyStats:
+    """A later monthly aggregate also contains the earlier months; no future value is used."""
+    cache: dict[int, tuple[date, maps_reviews_store.MonthlyStats]] = request_memo.memoized(
+        "quality.maps.stats", dict
+    )
+    if provider not in cache or cache[provider][0] < until:
+        cache[provider] = (until, maps_reviews_store.monthly_stats(provider, until=until))
+    return cache[provider][1]
+
+
+def _load_month_maps(
+    month: date,
+    sources: Sequence[tuple[str, maps_reviews_store.MonthlyStats]] | None = None,
+) -> tuple[dict[str, dict[str, tuple[Decimal, int]]], dict[str, dict[str, date]]]:
     """Карты пиццерий за месяц по оценкам, поставленным в нём (D732, D733).
 
-    Набор карт — `pointer.MAP_PROVIDERS`. Возвращает значения `карта → пиццерия → (оценка, вес)`
+    Набор карт — `maps.providers`. Возвращает значения `карта → пиццерия → (оценка, вес)`
     и перенесённые месяцы `карта → пиццерия → месяц-источник`. Вес — число оценок месяца, из
     которого взято значение."""
     values: dict[str, dict[str, tuple[Decimal, int]]] = {}
     carried: dict[str, dict[str, date]] = {}
-    for provider in pointer.MAP_PROVIDERS:
-        stats = maps_reviews_store.monthly_stats(provider.id, until=_month_end(month))
-        values[provider.name], carried[provider.name] = {}, {}
+    if sources is None:
+        providers = request_memo.memoized("quality.maps.providers", maps_reviews_store.providers)
+        sources = tuple((name, _map_stats(key, _month_end(month))) for key, name in providers)
+    for provider_name, stats in sources:
+        values[provider_name], carried[provider_name] = {}, {}
         if stats.floor is None:
             continue
         for unit, months in stats.by_unit.items():
@@ -532,41 +622,100 @@ def _month_maps(
             )
             if found is None:
                 continue
-            values[provider.name][unit] = (found.score, found.count)
+            values[provider_name][unit] = (found.score, found.count)
             if found.carried_from is not None:
-                carried[provider.name][unit] = found.carried_from
+                carried[provider_name][unit] = found.carried_from
     return values, carried
 
 
 def load_month(
     reach: Reach, countries: Sequence[str], month: date, *, with_audit: bool = True
 ) -> dict[str, CountryHealth]:
+    """Reuse identical source reads only within the current GET/request scope."""
+    cache: dict[tuple[str, date], CountryHealth] = request_memo.memoized(
+        ("quality.month", reach, with_audit), dict
+    )
+    absent = tuple(code for code in countries if (code, month) not in cache)
+    if absent:
+        loaded = _load_month(reach, absent, month, with_audit=with_audit)
+        cache.update({(code, month): country for code, country in loaded.items()})
+    return {code: cache[(code, month)] for code in countries}
+
+
+def _load_month(
+    reach: Reach, countries: Sequence[str], month: date, *, with_audit: bool = True
+) -> dict[str, CountryHealth]:
     """«Качество» стран за месяц. Бросает `RatingsError`/`DbError`, если база не ответила.
 
     `with_audit=False` — проверки decimus не читаются вовсе (контроль их не видит, D420)."""
     until = _month_end(month)
+    snapshot = quality_snapshot.find(reach, countries, month, audit=with_audit)
+    inputs = snapshot.months[month] if snapshot is not None else None
     scores: dict[str, list[quality_read.PeriodScore]] = defaultdict(list)
-    names: dict[str, tuple[str, str]] = {}
-    for row in quality_read.period_scores(countries, month):
+    names = (
+        dict(snapshot.names)
+        if snapshot is not None
+        else {uid: (name, country) for uid, name, country in quality_read.unit_names(countries)}
+    )
+    for row in (
+        inputs.scores if inputs is not None else quality_read.period_scores(countries, month)
+    ):
         scores[row.unit].append(row)
         names[row.unit] = (row.name, row.country)
-    for reg in agg_store.units(countries):
-        names.setdefault(reg.dodo_id, (reg.name, reg.country))
-    audits = quality_read.audit_pcts(reach, countries, month) if with_audit else {}
-    maps_by_provider, maps_carried = _month_maps(month)
+    if snapshot is None:
+        for reg in agg_store.units(countries):
+            if reg.working:
+                names.setdefault(reg.dodo_id, (reg.name, reg.country))
+    audit_meta = (
+        (
+            inputs.audits
+            if inputs is not None
+            else quality_read.audit_observations(reach, countries, month)
+        )
+        if with_audit
+        else {}
+    )
+    audits = {key: value.pct for key, value in audit_meta.items()}
+    maps_by_provider, maps_carried = (
+        _load_month_maps(month, snapshot.maps) if snapshot is not None else _month_maps(month)
+    )
     agg_scores: dict[str, dict[str, tuple[Decimal, int]]] = defaultdict(dict)
-    for rating in agg_store.latest(countries, until=until):
-        if rating.on_date >= month:
-            agg_scores[rating.dodo_id][rating.aggregator] = (
-                Decimal(str(rating.score)),
-                rating.scale,
-            )
-    connected = _connected()
+    score_dates: dict[str, dict[str, date]] = defaultdict(dict)
+    for rating in (
+        inputs.aggregators if inputs is not None else agg_store.latest(countries, until=until)
+    ):
+        agg_scores[rating.dodo_id][rating.aggregator] = (
+            Decimal(str(rating.score)),
+            rating.scale,
+        )
+        score_dates[rating.dodo_id][rating.aggregator] = rating.on_date
+    manual_keys: dict[str, set[str]] = defaultdict(set)
+    for manual in inputs.manual if inputs is not None else quality_manual.monthly(countries, month):
+        if manual.score is not None:
+            agg_scores[manual.unit][manual.aggregator] = (manual.score, manual.scale)
+            manual_keys[manual.unit].add(manual.aggregator)
+            score_dates[manual.unit][manual.aggregator] = manual.observed_on
+    connected = snapshot.connected if snapshot is not None else _connected()
+    sales = inputs.sales if inputs is not None else dodois_metrics.unit_sales(countries, month)
+    agg_orders = (
+        inputs.orders
+        if inputs is not None
+        else dodois_metrics.unit_aggregator_orders(countries, month)
+    )
+    krs = inputs.kr if inputs is not None else dodois_metrics.unit_kr(countries, month)
+    rated = (
+        inputs.periods
+        if inputs is not None
+        else dodois_metrics.unit_rating_periods(countries, month)
+    )
     out: dict[str, CountryHealth] = {}
     for code in countries:
         out[code] = _load_country(
             code,
-            month,
+            sales,
+            agg_orders,
+            krs,
+            rated,
             scores,
             names,
             audits,
@@ -574,13 +723,30 @@ def load_month(
             maps_carried,
             agg_scores,
             connected,
+            manual_keys,
+            score_dates,
         )
+        units = tuple(
+            replace(
+                u,
+                carried=(("audit", audit_meta[u.dodo_id].inspected_on.replace(day=1)),)
+                if u.dodo_id in audit_meta and audit_meta[u.dodo_id].inspected_on < month
+                else (),
+                audit_corrected=u.dodo_id in audit_meta
+                and u.values.get("audit") != audit_meta[u.dodo_id].original,
+            )
+            for u in out[code].units
+        )
+        out[code] = replace(out[code], units=units)
     return out
 
 
 def _load_country(
     code: str,
-    month: date,
+    month_sales: Sequence[dodois_metrics.UnitSales],
+    month_agg_orders: Sequence[dodois_metrics.UnitAggregatorOrders],
+    month_krs: Sequence[dodois_metrics.UnitKr],
+    month_rated: Sequence[dodois_metrics.UnitRatingPeriod],
     scores: dict[str, list[quality_read.PeriodScore]],
     names: dict[str, tuple[str, str]],
     audits: dict[str, Decimal],
@@ -588,20 +754,16 @@ def _load_country(
     maps_carried: dict[str, dict[str, date]],
     agg_scores: dict[str, dict[str, tuple[Decimal, int]]],
     connected: frozenset[str] | None,
+    manual_keys: Mapping[str, set[str]],
+    score_dates: Mapping[str, dict[str, date]],
 ) -> CountryHealth:
-    sales = dodois_metrics.unit_sales(code, month)
-    agg_orders = dodois_metrics.unit_aggregator_orders(code, month)
-    krs = {k.dodo_id: k for k in dodois_metrics.unit_kr(code, month)}
-    rated = dodois_metrics.unit_rating_periods(code, month)
     in_country = {u for u, (_, c) in names.items() if c == code}
+    sales = [s for s in month_sales if s.dodo_id in in_country]
+    agg_orders = [a for a in month_agg_orders if a.dodo_id in in_country]
+    krs = {k.dodo_id: k for k in month_krs if k.dodo_id in in_country}
+    rated = [r for r in month_rated if r.dodo_id in in_country]
     ids = (
         in_country
-        & (
-            set(scores)
-            | set(audits)
-            | set(agg_scores)
-            | {u for m in maps_by_provider.values() for u in m}
-        )
         | {s.dodo_id for s in sales}
         | {a.dodo_id for a in agg_orders}
         | set(krs)
@@ -633,6 +795,8 @@ def _load_country(
                 kr=krs.get(uid),
                 agg_scores=agg_scores.get(uid, {}),
                 periods=[p for p in rated if p.dodo_id == uid],
+                manual_keys=frozenset(manual_keys.get(uid, ())),
+                score_dates=score_dates.get(uid),
             )
         )
     has_dodois = bool(sales or agg_orders or krs)
@@ -692,15 +856,31 @@ def _fold_aggs(months: Sequence[UnitHealth]) -> tuple[AggLine, ...]:
     scores: dict[str, list[Decimal]] = defaultdict(list)
     keys: dict[str, str | None] = {}
     scales: dict[str, int | None] = {}
+    manual_names: set[str] = set()
+    observed: dict[str, date] = {}
     for u in months:
         for line in u.aggs:
+            if line.manual:
+                manual_names.add(line.name)
+            if line.observed_on:
+                observed[line.name] = max(
+                    observed.get(line.name, line.observed_on), line.observed_on
+                )
             orders[line.name] += line.orders
             keys[line.name] = line.key
             if line.score is not None:
                 scores[line.name].append(line.score)
                 scales[line.name] = line.scale
     lines = (
-        AggLine(name, keys[name], n, q.mean(scores[name]), scales.get(name))
+        AggLine(
+            name,
+            keys[name],
+            n,
+            q.mean(scores[name]),
+            scales.get(name),
+            name in manual_names,
+            observed.get(name),
+        )
         for name, n in orders.items()
     )
     return tuple(sorted(lines, key=lambda x: -x.orders))
@@ -708,27 +888,30 @@ def _fold_aggs(months: Sequence[UnitHealth]) -> tuple[AggLine, ...]:
 
 def _fold_unit(months: Sequence[UnitHealth]) -> UnitHealth:
     """Пиццерия за период: показатели — среднее её месяцев (итог — среднее месячных итогов),
-    заказы и выручка — суммы, доли заказов — от сумм. `months` — по порядку, свежий последним."""
+    КР — по числу отзывов, заказы и выручка — суммы, доли заказов — от сумм.
+    `months` — по порядку, свежий последним."""
     last = months[-1]
     orders = q.Orders(
         sum(u.orders.aggregators for u in months),
         sum(u.orders.app_site for u in months),
         sum(u.orders.other for u in months),
     )
+    kr_parts = [u.kr_parts for u in months if u.kr_parts is not None]
+    period_kr = _fold_kr(kr_parts) if kr_parts else None
     values = q.fold_months([u.values for u in months], _SUMMED)
     values.update(
+        kr=_kr(period_kr),
         share_agg=q.share(orders.aggregators, orders.total),
         share_app=q.share(orders.app_site, orders.total),
         share_other=q.share(orders.other, orders.total),
     )
-    kr_parts = [u.kr_parts for u in months if u.kr_parts is not None]
     sources = {u.rating_source for u in months if u.rating_source}
     return UnitHealth(
         dodo_id=last.dodo_id,
         name=last.name,
         country=last.country,
         values=values,
-        kr_parts=_fold_kr(kr_parts) if kr_parts else None,
+        kr_parts=period_kr,
         maps=_fold_maps(months),
         orders=orders,
         revenue=_sum_dicts(u.revenue for u in months),
@@ -740,6 +923,8 @@ def _fold_unit(months: Sequence[UnitHealth]) -> UnitHealth:
         # одного месяца к периоду не относится, на экране он не читается.
         overall=None,
         maps_carried=tuple(dict.fromkeys(c for u in months for c in u.maps_carried)),
+        carried=tuple(dict.fromkeys(c for u in months for c in u.carried)),
+        audit_corrected=last.audit_corrected,
     )
 
 
@@ -768,4 +953,102 @@ def load_period(
     reach: Reach, countries: Sequence[str], months: Sequence[date], *, with_audit: bool = True
 ) -> dict[str, CountryHealth]:
     """«Качество» стран за целые месяцы: каждый читается `load_month`, потом сворачивается."""
-    return fold_periods([load_month(reach, countries, m, with_audit=with_audit) for m in months])
+    cache = {m: load_month(reach, countries, m, with_audit=with_audit) for m in months}
+    missing_units = {
+        key: tuple(
+            {
+                u.dodo_id
+                for snapshot in cache.values()
+                for c in snapshot.values()
+                for u in c.units
+                if u.values.get(key) is None
+            }
+        )
+        for key in ("lko", "rs")
+    }
+    snapshot = quality_snapshot.find(reach, countries, months[-1], audit=with_audit)
+    candidates = {}
+    if any(missing_units.values()):
+        candidates = (
+            snapshot.candidates(months[-1], missing_units)
+            if snapshot is not None
+            else quality_read.history_candidates(countries, months[-1], missing_units)
+        )
+    out = []
+    for month in months:
+        current = cache[month]
+        # Из реестра могут исчезнуть все текущие измерения. История всё равно даёт блоки
+        # прежних пиццерий; текущие наименования и охват остаются за текущим реестром.
+        for prior in sorted(candidates, reverse=True):
+            if prior >= month:
+                continue
+            missing = tuple(
+                code
+                for code, c in current.items()
+                if any(
+                    u.values.get(key) is None and (u.dodo_id, key) in candidates[prior]
+                    for u in c.units
+                    for key in ("lko", "rs")
+                )
+            )
+            if not missing:
+                continue
+            absent = tuple(code for code in missing if code not in cache.get(prior, {}))
+            if absent:
+                cache.setdefault(prior, {}).update(
+                    load_month(reach, absent, prior, with_audit=False)
+                )
+            current = carry_blocks(current, cache[prior], prior)
+        out.append(current)
+    return fold_periods(out)
+
+
+def carry_blocks(
+    current: Mapping[str, CountryHealth],
+    previous: Mapping[str, CountryHealth],
+    source: date,
+) -> dict[str, CountryHealth]:
+    """Переносится отсутствующий блок целиком; новые измерения имеют приоритет."""
+    result = {}
+    for code, country in current.items():
+        prior = {u.dodo_id: u for u in previous[code].units} if code in previous else {}
+        units = []
+        for unit in country.units:
+            old = prior.get(unit.dodo_id)
+            if old is None:
+                units.append(unit)
+                continue
+            values = dict(unit.values)
+            carried = list(unit.carried)
+            for key in ("lko", "rs"):
+                if values.get(key) is None and old.values.get(key) is not None:
+                    values[key] = old.values[key]
+                    carried.append((key, source))
+                    if key == "lko":
+                        for weight in (
+                            "w_rko",
+                            "w_kr",
+                            "w_maps",
+                            "w_aggs",
+                            "lko_w_sum",
+                            "rko",
+                            "rko_adj",
+                            "checks",
+                            "kr",
+                            "maps",
+                            "aggs",
+                        ):
+                            values[weight] = old.values.get(weight)
+            rs = values.get("rs")
+            values["rs_adj"] = None if rs is None else rs / q.RKO_DIVISOR
+            values["total"] = q.quality_rating(
+                values.get("lko"), values.get("rs"), values.get("audit")
+            )
+            values["w_sum"] = (
+                (q.QUALITY_WEIGHTS[0] if values.get("lko") is not None else q.ZERO)
+                + (q.QUALITY_WEIGHTS[1] if values.get("rs") is not None else q.ZERO)
+                + (q.QUALITY_WEIGHTS[2] if values.get("audit") is not None else q.ZERO)
+            )
+            units.append(replace(unit, values=values, carried=tuple(carried)))
+        result[code] = _country(code, units, country.currency, country.dodois)
+    return result

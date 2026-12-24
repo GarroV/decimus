@@ -65,6 +65,11 @@ class Ссылки:
         )
         return номер
 
+    def issue_invite_link(self, **fields: Any) -> store.IssuedInvite:
+        token = rules.new_token()
+        ident = self.create_invite(**fields, token_hash=rules.hash_token(token))
+        return store.IssuedInvite(ident, token, fields["expires_at"], False, False)
+
     def find_invite(self, token_hash: str) -> Invite | None:
         return next(
             (i for i in self.ссылки.values() if rules.hashes_equal(i.token_hash, token_hash)), None
@@ -113,7 +118,13 @@ def _чисто() -> Iterator[None]:
 @pytest.fixture
 def ссылки(monkeypatch: pytest.MonkeyPatch) -> Ссылки:
     двойник = Ссылки()
-    for имя in ("create_invite", "find_invite", "list_invites", "revoke_invite"):
+    for имя in (
+        "create_invite",
+        "issue_invite_link",
+        "find_invite",
+        "list_invites",
+        "revoke_invite",
+    ):
         monkeypatch.setattr(store, имя, getattr(двойник, имя))
     monkeypatch.setattr(store, "list_logins", lambda: ())
     monkeypatch.setattr(store, "get_login", lambda _c: None)
@@ -195,16 +206,16 @@ def test_главный_админ_видит_блок(главный: FlaskClie
     assert "Словения" in html and "Болгария" in html
     assert "Входа нет" in html
     # D653: каркас «Стран»: строки-ссылки, кнопок в строках и панели без выбора нет.
-    assert 'class="sdtiles"' in html and "<table" not in html and "slist__head" not in html
+    assert "dodois-rail" in html and "<table" not in html and "slist__head" not in html
     assert "Сгенерировать ссылку" not in html and 'class="stile' not in html
     assert 'class="sdrawer' not in html
     # Плитка страны: код крупно, огонёк — серый, пока входа нет (зелёный ок, красный сбой).
     плитка = re.search(
-        r'<a class="shealth__tile sdtile" id="dodois-SI" href="[^"]*country=SI"[^>]*>(.*?)</a>',
+        r'id="dodois-SI">\s*<a [^>]*country=SI[^>]*>(.*?)</a>',
         html,
         re.S,
     )
-    assert плитка and "shealth__dot--grey" in плитка.group(1) and ">SI</b>" in плитка.group(1)
+    assert плитка and "shealth__dot--grey" in плитка.group(1) and ">SI</span>" in плитка.group(1)
 
 
 def test_огонёк_плитки_зелёный_красный_серый(
@@ -224,7 +235,7 @@ def test_огонёк_плитки_зелёный_красный_серый(
     html = главный.get(ВКЛАДКА).get_data(as_text=True)
 
     def огонёк(код: str) -> str:
-        плитка = re.search(rf'id="dodois-{код}"[^>]*>(.*?)</a>', html, re.S)
+        плитка = re.search(rf'id="dodois-{код}">\s*<a [^>]*>(.*?)</a>', html, re.S)
         assert плитка, код
         return re.search(r"shealth__dot--(\w+)", плитка.group(1)).group(1)  # type: ignore[union-attr]
 
@@ -250,11 +261,11 @@ def test_на_плитке_видно_за_кем_вход_и_контур_по_
     html = главный.get(ВКЛАДКА).get_data(as_text=True)
 
     def плитка(код: str) -> str:
-        found = re.search(rf'id="dodois-{код}"[^>]*>(.*?)</a>', html, re.S)
+        found = re.search(rf'id="dodois-{код}">\s*<a [^>]*>(.*?)</a>', html, re.S)
         assert found, код
         return found.group(1)
 
-    assert "Ana Novak" in плитка("SI") and "sdtile__who" in плитка("SI")
+    assert "Ana Novak" in плитка("SI")
     assert "ops@dodo.bg" in плитка("BG")
     assert "СНГ" in плитка("BG") or "CIS" in плитка("BG")
     assert "СНГ" not in плитка("SI") and "CIS" not in плитка("SI")
@@ -280,7 +291,8 @@ def test_блок_не_остался_во_вкладке_подключения
 def test_вкладка_стоит_после_подключений_и_ключей(главный: FlaskClient) -> None:
     html = главный.get(ВКЛАДКА).get_data(as_text=True)
     assert 'aria-current="page"' in html
-    вкладки = re.findall(r'class="pk-item[^"]*" href="[^"]*\?tab=(\w+)', html)
+    меню = html.split("sadmin__nav", 1)[1].split("</nav>", 1)[0]  # строки стран ниже тоже pk-item
+    вкладки = re.findall(r'class="pk-item[^"]*" href="[^"]*\?tab=(\w+)', меню)
     assert вкладки[-3:] == ["connections", "keys", "dodois"]
 
 
@@ -393,7 +405,9 @@ def test_отзыв_гасит_ссылку_и_второй_раз_отказ(
     assert клиент.post(адрес, headers=ЗАГОЛОВКИ).status_code == 200
     assert "Отозвана" in клиент.get(ВКЛАДКА).get_data(as_text=True)
     assert клиент.post(адрес, headers=ЗАГОЛОВКИ).status_code == 409
-    assert чужой.get(f"/dodois/connect/{токен}").status_code == 404
+    revoked = чужой.get(f"/dodois/connect/{токен}")
+    assert revoked.status_code == 410
+    assert "Запросите новую ссылку" in revoked.get_data(as_text=True)
 
 
 def test_отключить_только_главный_админ_с_подтверждением_и_отметкой_в_ответе(
@@ -516,12 +530,17 @@ def test_любой_плохой_токен_даёт_один_и_тот_же_404
             ответ = getattr(чужой, метод)(f"/dodois/connect/{токен}{суффикс}", headers=ЗАГОЛОВКИ)
             # Страница отказа повторяет адрес запроса в форме выбора языка — это не причина.
             тело = ответ.get_data().replace(токен.encode(), b"TOKEN")
+            if название == "отозвана" and метод == "get" and not суффикс:
+                assert ответ.status_code == 410
+                assert "Запросите новую ссылку" in ответ.get_data(as_text=True)
+                continue
             ответы[(название, метод, суффикс)] = (ответ.status_code, тело)
     assert {код for код, _ in ответы.values()} == {404}
     for метод, суффикс in (("get", ""), ("post", "/start"), ("get", "/status")):
         тела = {
             ответы[(н, метод, суффикс)][1]
             for н in ("чужой", "форма", "погашена", "истекла", "отозвана")
+            if (н, метод, суффикс) in ответы
         }
         assert len(тела) == 1, f"{метод} {суффикс}: тела ответов различаются — по ним видна причина"
     assert вход.начато == []

@@ -89,8 +89,8 @@ select
     i.checklist_code,
     -- Этап приёмки (D199, 0034).
     i.status, i.accepted_at, i.accepted_by,
-    -- Происхождение (0042, D334).
-    i.origin
+    -- Происхождение (0042, D334); визит без оценки (0146, D794).
+    i.origin, i.no_score, i.no_score_reason, i.source_ref
 from inspections i
 join units u on u.id = i.unit_id
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
@@ -101,6 +101,8 @@ where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(city)s::text is null or u.city = %(city)s)
   and (%(country)s::text is null or u.country = %(country)s)
   and (%(grade)s::text is null or i.grade = %(grade)s)
+  and (%(kind)s::text is null or i.kind = %(kind)s)
+  and (%(q)s::text is null or position(lower(%(q)s) in lower(u.name)) > 0)
   and __STAGE__
 order by i.inspection_date desc, i.pushed_at desc
 limit %(limit)s
@@ -124,8 +126,8 @@ select
     i.checklist_code,
     -- Этап приёмки (D199, 0034).
     i.status, i.accepted_at, i.accepted_by,
-    -- Происхождение (0042, D334).
-    i.origin
+    -- Происхождение (0042, D334); визит без оценки (0146, D794).
+    i.origin, i.no_score, i.no_score_reason, i.source_ref
 from inspections i
 join units u on u.id = i.unit_id
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
@@ -137,6 +139,8 @@ where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(city)s::text is null or u.city = %(city)s)
   and (%(country)s::text is null or u.country = %(country)s)
   and (%(grade)s::text is null or i.grade = %(grade)s)
+  and (%(kind)s::text is null or i.kind = %(kind)s)
+  and (%(q)s::text is null or position(lower(%(q)s) in lower(u.name)) > 0)
   and __STAGE__
 order by i.inspection_date desc, i.pushed_at desc
 limit %(limit)s
@@ -168,7 +172,8 @@ select
     -- Разбор строки — по именам колонок (#338): у каждого выражения имя.
     i.checklist_code,
     i.status, i.accepted_at, i.accepted_by,
-    i.origin, i.speech_lang, i.finding_history, i.measurement_sets,
+    i.origin, i.no_score, i.no_score_reason, i.source_ref,
+    i.speech_lang, i.finding_history, i.measurement_sets, i.technical_snapshot,
     i.deductions, i.counts, i.by_zone, i.by_process,
     i.reported_status, i.legacy_method
 from inspections i
@@ -298,8 +303,8 @@ def _row_to_inspection(row: Mapping[str, Any]) -> InspectionRow:
         inspection_date=row["inspection_date"],
         report_lang=str(row["report_lang"]),
         checklist_version=str(row["checklist_version"]),
-        pct=float(row["pct"]),
-        grade=str(row["grade"]),
+        pct=None if row["pct"] is None else float(row["pct"]),
+        grade=None if row["grade"] is None else str(row["grade"]),
         findings_count=int(row["findings_count"]),
         pushed_at=row["pushed_at"].isoformat(),
         started_at=row["started_at"].isoformat() if row.get("started_at") else None,
@@ -307,6 +312,7 @@ def _row_to_inspection(row: Mapping[str, Any]) -> InspectionRow:
         unit_country=str(row.get("unit_country") or ""),
         finding_history=row.get("finding_history"),
         measurement_sets=row.get("measurement_sets"),
+        technical_snapshot=row.get("technical_snapshot"),
         # Шапка письма (T176). Колонки объявлены `not null default ''`, но
         # `or ""` здесь не украшение: историю за прошлые годы зальют программно
         # из чужой выгрузки (D035), и `None` в подписи письма партнёру
@@ -334,6 +340,9 @@ def _row_to_inspection(row: Mapping[str, Any]) -> InspectionRow:
         accepted_by=str(row["accepted_by"] or ""),
         # Происхождение (0042, D334): колонка `not null default 'field'`.
         origin=str(row["origin"]),
+        no_score=bool(row["no_score"]),
+        no_score_reason=str(row["no_score_reason"] or ""),
+        source_ref=str(row["source_ref"] or ""),
         # Язык речи аудитора читает только карточка (`_GET_INSPECTION_SQL`): по нему
         # письмо решает, на языке ли документа записана обратная связь (D663).
         # В списках колонки нет — пустая строка, а не выдуманный язык.
@@ -478,6 +487,8 @@ def list_inspections(
     city: str = "",
     country: str = "",
     grade: str = "",
+    kind: str = "",
+    q: str = "",
 ) -> list[InspectionRow]:
     """Проверки в охвате читающего, свежие по дате обхода — первыми.
 
@@ -515,6 +526,10 @@ def list_inspections(
     по тем же правилам, что у агрегатов (`_narrowing`): пусто — «все». Отбор
     поверх прочитанной страницы терял бы проверки среза старше `limit`-й по
     всей сети, и экран показывал бы другое множество, чем соседние блоки.
+
+    `kind` — вид проверки кодом, `q` — часть названия пиццерии без учёта регистра:
+    те же два отбора реестра, что и у `count_by_place`, чтобы список и счётчики
+    читали одно множество.
     """
     охват = _require_reach(reach)
     rows_limit = _require_limit(limit)
@@ -525,6 +540,8 @@ def list_inspections(
         "date_from": date_from,
         "date_to": date_to,
         **_narrowing(city, country, grade),
+        "kind": kind or None,
+        "q": q or None,
     }
     with (
         _reading("список проверок", as_admin=include_retracted) as conn,
@@ -613,6 +630,12 @@ def _read_detail(
     # `checklist_code` (T345) однажды сдвинула её на единицу, и чтение карточки
     # падало разбором «could not convert string to float: 'bizdev'».
     deductions, counts, by_zone = _detail_parts(row)
+    if row.get("technical_snapshot") and row["status"] == "draft":
+        from .technical import reconcile
+
+        row["technical_snapshot"] = reconcile(
+            cur, ident, str(row["tenant_code"]), row["technical_snapshot"]
+        )
     return InspectionDetail(
         inspection=_row_to_inspection(row),
         deductions=deductions,
@@ -787,10 +810,38 @@ limit %(limit)s
 # сумма процентов — по ВСЕМУ срезу, а не по прочитанному ряду с пределом. Числа
 # движка складываются, но не выводятся: процент и буква взяты такими, какими он
 # их записал. Проверки разных методик складываются вместе: оценка каждой верна
-# по своей методике (D365).
+# по своей методике (D365). Визит без балла (`no_score`, D794) оценки не имеет и
+# сюда не входит: его считает `slice_no_score`.
 _SLICE_SUMMARY_SQL = """
 with срез as (
     select i.unit_id, i.grade, i.pct
+    from inspections i
+         join units u on u.id = i.unit_id
+    where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
+      and (%(countries)s::text[] is null or u.country = any(%(countries)s))
+      and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+      and i.status = 'finalized'
+      and not i.no_score
+      and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
+      and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
+  and (%(city)s::text is null or u.city = %(city)s)
+  and (%(country)s::text is null or u.country = %(country)s)
+  and (%(grade)s::text is null or i.grade = %(grade)s)
+)
+select
+    grade, count(*), sum(pct),
+    (select count(distinct unit_id) from срез)
+from срез
+group by 1
+order by 1
+"""
+
+# Визиты без балла среза (D794): сколько их и сколько точек, у которых в срезе
+# ТОЛЬКО такие визиты. Плитки «Проверок» и «Проверено точек» считают их как визиты,
+# а средние, буквы и движение — нет (`_SLICE_SUMMARY_SQL`).
+_SLICE_NO_SCORE_SQL = """
+with срез as (
+    select i.unit_id, i.no_score
     from inspections i
          join units u on u.id = i.unit_id
     where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
@@ -804,11 +855,10 @@ with срез as (
   and (%(grade)s::text is null or i.grade = %(grade)s)
 )
 select
-    grade, count(*), sum(pct),
-    (select count(distinct unit_id) from срез)
-from срез
-group by 1
-order by 1
+    (select count(*) from срез where no_score),
+    (select count(*) from (
+        select unit_id from срез group by unit_id having bool_and(no_score)
+     ) только)
 """
 
 _UNITS_TOTAL_SQL = """
@@ -937,6 +987,8 @@ def slice_summary(
     return точек, [(str(буква or ""), int(n), float(сумма)) for буква, n, сумма, _ in строки]
 
 
+# Сводка по странам — оценочная: визит без балла (`no_score`, D794) в проверки,
+# сумму и «проверено точек» не входит.
 _COUNTRY_SUMMARY_SQL = """
 with точки as (
     select u.id, u.country from units u
@@ -952,6 +1004,7 @@ with точки as (
       and (%(countries)s::text[] is null or u.country = any(%(countries)s))
       and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
       and i.status = 'finalized'
+      and not i.no_score
       and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
       and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
 ),
@@ -966,6 +1019,38 @@ select coalesce(т.country, с.country), coalesce(т.units, 0), coalesce(с.chec
 from по_точкам т full join по_срезу с on с.country = т.country
 order by 1
 """
+
+
+def slice_no_score(
+    *,
+    reach: Reach,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    city: str = "",
+    country: str = "",
+    grade: str = "",
+) -> tuple[int, int]:
+    """Визиты без балла среза: `(визитов, точек, у которых в срезе только такие визиты)`.
+
+    Плитки числа
+    проверок и проверенных точек прибавляют их к `slice_summary`; средние, буквы
+    и движение — нет. Отбор по букве визит без балла не проходит (буквы у него
+    нет), поэтому с выбранной буквой пара нулевая.
+    """
+    охват = _require_reach(reach)
+    _require_window(date_from, date_to)
+    with _reading("визиты без балла") as conn, conn.cursor() as cur:
+        cur.execute(
+            _SLICE_NO_SCORE_SQL,
+            {
+                **охват.params(),
+                "date_from": date_from,
+                "date_to": date_to,
+                **_narrowing(city, country, grade),
+            },
+        )
+        строка = cur.fetchone()
+    return (int(строка[0]), int(строка[1])) if строка else (0, 0)
 
 
 def country_summary(
@@ -1014,13 +1099,36 @@ from findings f
 where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
   and (%(countries)s::text[] is null or u.country = any(%(countries)s))
   and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
-  and i.status = 'finalized'
+  and __STAGE__
   and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
   and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
   and (%(city)s::text is null or u.city = %(city)s)
   and (%(country)s::text is null or u.country = %(country)s)
   and (%(grade)s::text is null or i.grade = %(grade)s)
 group by f.inspection_id, f.level
+"""
+_CLASS_COUNTS_SQL_REVIEW = _CLASS_COUNTS_SQL.replace("__STAGE__", _QUEUE_STAGE)
+_CLASS_COUNTS_SQL = _CLASS_COUNTS_SQL.replace("__STAGE__", _HISTORY_STAGE)
+
+# Сколько принятых проверок в каждом месте — те же условия, что у списка
+# «Принятые» (`_LIST_ALL_TEMPLATE`), но без предела и без строк: счётчик страны
+# и «100 из N» обязаны называть то, что откроется по клику, а не то, что вошло
+# в первую страницу. Страна и город — отдельные ключи группы, чтобы один запрос
+# отвечал и по странам, и по городам, и по сумме.
+_COUNT_BY_PLACE_SQL = """
+select coalesce(u.country, '') as country, coalesce(u.city, '') as city, count(*) as inspections
+from inspections i
+join units u on u.id = i.unit_id
+where (%(tenants)s::text[] is null or i.tenant_code = any(%(tenants)s))
+  and (%(countries)s::text[] is null or u.country = any(%(countries)s))
+  and (%(reader)s::text <> 'HQ' or i.tenant_code = 'HQ' or i.status <> 'finalized')
+  and i.inspection_date >= coalesce(%(date_from)s::date, '-infinity'::date)
+  and i.inspection_date <= coalesce(%(date_to)s::date, 'infinity'::date)
+  and (%(grade)s::text is null or i.grade = %(grade)s)
+  and (%(kind)s::text is null or i.kind = %(kind)s)
+  and (%(q)s::text is null or position(lower(%(q)s) in lower(u.name)) > 0)
+  and i.status = 'finalized'
+group by 1, 2
 """
 
 
@@ -1045,20 +1153,79 @@ def class_counts(
     """
     охват = _require_reach(reach)
     _require_window(date_from, date_to)
+    return _read_class_counts(
+        _CLASS_COUNTS_SQL,
+        {
+            **охват.params(),
+            "date_from": date_from,
+            "date_to": date_to,
+            **_narrowing(city, country, grade),
+        },
+    )
+
+
+def review_class_counts(*, reach: Reach) -> dict[str, dict[str, int]]:
+    """Те же счётчики классов у ждущих приёмки (D199), вся очередь одним запросом.
+
+    Строка «На приёмке» показывает, что внутри проверки, и не считает оценку
+    заново: это записи, как их хранит база. Период и отбор очередь не режут.
+    """
+    охват = _require_reach(reach)
+    return _read_class_counts(
+        _CLASS_COUNTS_SQL_REVIEW,
+        {
+            **охват.params(),
+            "date_from": None,
+            "date_to": None,
+            **_narrowing("", "", ""),
+        },
+    )
+
+
+def _read_class_counts(sql: str, params: dict[str, object]) -> dict[str, dict[str, int]]:
     with _reading("счётчики классов") as conn, conn.cursor() as cur:
-        cur.execute(
-            _CLASS_COUNTS_SQL,
-            {
-                **охват.params(),
-                "date_from": date_from,
-                "date_to": date_to,
-                **_narrowing(city, country, grade),
-            },
-        )
+        cur.execute(sql, params)
         счёт: dict[str, dict[str, int]] = {}
         for inspection_id, level, records in cur.fetchall():
             счёт.setdefault(str(inspection_id), {})[str(level)] = int(records)
         return счёт
+
+
+def count_by_place(
+    *,
+    reach: Reach,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    grade: str = "",
+    kind: str = "",
+    q: str = "",
+    include_retracted: bool = False,
+) -> dict[tuple[str, str], int]:
+    """Принятые проверки периода по месту: `{(страна, город): число}`.
+
+    Отбор — период, буква, вид и часть названия; страны и города среди условий
+    нет намеренно: по ним счёт и режется. Сумма значений — «Принятые» без отбора
+    по месту, сумма по стране — то, что откроется по клику на неё.
+    `include_retracted` — та же роль администратора истории, что у списка.
+    """
+    охват = _require_reach(reach)
+    _require_window(date_from, date_to)
+    with (
+        _reading("счёт проверок по месту", as_admin=include_retracted) as conn,
+        conn.cursor() as cur,
+    ):
+        cur.execute(
+            _COUNT_BY_PLACE_SQL,
+            {
+                **охват.params(),
+                "date_from": date_from,
+                "date_to": date_to,
+                "grade": grade or None,
+                "kind": kind or None,
+                "q": q or None,
+            },
+        )
+        return {(str(c), str(g)): int(n) for c, g, n in cur.fetchall()}
 
 
 _UNIT_GEOGRAPHY_SQL = """

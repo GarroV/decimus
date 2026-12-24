@@ -1,0 +1,14 @@
+<details class="mx-block"><summary>{{ t('constructor.fields') }}</summary>
+  <p class="field-note">{{ t('constructor.fields.hint') }}</p>
+  {% if editable %}<form method="post" action="{{ action('methodology_edit',code=code) }}" data-mx-form>{% endif %}
+    <input type="hidden" name="extra_fields" value="1"><input type="hidden" name="expected_version" value="{{ composition.version }}">
+    <fieldset class="form-grid" {% if not editable %}disabled{% endif %}>
+    {% for name,value in card.items() if name not in ('id','kind','criteria','levels','zones','days','letter_role') and not name.startswith('process_') and not name.startswith('question_') %}
+      <label>{{ name }}<textarea class="input" name="extra__{{ name }}" rows="2">{{ value or '' }}</textarea></label>
+    {% endfor %}
+    <label>{{ t('constructor.process_code') }}<input class="input" name="extra__process_code" value="{{ card.get('process_code','') }}"></label>
+    <label>{{ t('constructor.letter_role') }}<select class="input" name="extra__letter_role">{% for role in ['','strengths','growth'] %}<option value="{{ role }}" {% if card.get('letter_role','') == role %}selected{% endif %}>{{ t('constructor.letter_role.'~(role or 'none')) }}</option>{% endfor %}</select></label>
+    <details><summary>{{ t('constructor.field.add') }}</summary><label>{{ t('constructor.field.name') }}<input class="input" name="new_field_name" pattern="[a-z][a-z0-9_]{0,63}" maxlength="64"></label><label>{{ t('constructor.field.value') }}<textarea class="input" name="new_field_value" rows="2"></textarea></label></details>
+    </fieldset>
+    {% if editable %}{{ record_foot('constructor.save',hint=false) }}</form>{% endif %}
+</details>

@@ -1,0 +1,38 @@
+<p class="qa-compare-intro">{{ t('quality.analysis.compare_hint') }}</p>
+<div class="qa-compare-sort">
+  <label for="quality-compare-sort">{{ t('quality.sort.label') }}</label>
+  <select id="quality-compare-sort" class="pickselect" data-pick-nav>
+    {% for c in comparison_columns %}
+      <option value="{{ c.asc_href }}"{% if c.on and not c.desc %} selected{% endif %}>{{ c.label }} · {{ t('quality.sort.asc') }}</option>
+      <option value="{{ c.desc_href }}"{% if c.on and c.desc %} selected{% endif %}>{{ c.label }} · {{ t('quality.sort.desc') }}</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="qa-country-grid" role="table" aria-label="{{ t('quality.visual.variant.compare') }}">
+  <div class="qa-country-head" role="row">
+    {% for c in comparison_columns %}
+    <span role="columnheader" data-quality-sort="{{ c.key }}"{% if c.on %} aria-sort="{{ 'descending' if c.desc else 'ascending' }}"{% endif %}>
+      {{ sort_link(c, c.label) }}{% if c.weight %}<small>{{ c.weight }}</small>{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+  {% for c in visual.countries %}
+  <div class="qa-country-row qa-signal--{{ c.state }}" role="row">
+    <a href="{{ c.href }}" data-country-analysis role="rowheader"><strong>{{ c.title }}</strong>
+      <small class="qa-country-status">{{ c.status }}</small>
+      <small class="qa-muted">{% if show_audit %}{{ t('quality.visual.coverage', n=c.complete, total=c.units) }}{% else %}{{ t('quality.visual.restricted') }}{% endif %}</small>
+    </a>
+    <div class="qa-country-total" role="cell"><strong>{{ c.total }}</strong>{% if c.delta %}<small>{{ c.delta }}</small>{% endif %}</div>
+    {% for b in c.blocks %}
+      <a href="{{ c.href }}#metric-{{ b.key }}" class="qa-country-block qa-signal--{{ b.tone }}" data-block="{{ b.key }}" role="cell">
+        <span class="qa-mobile-label">{{ b.title }}</span><strong>{{ b.text }}</strong><span class="qa-compact-rail" aria-hidden="true"><i style="width:{{ b.position }}%"></i></span>
+        <small>{{ t('quality.explain.coverage', n=b.coverage, total=c.units) }}</small>
+      </a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<ul class="qa-health-legend">
+  {% for tone in ['risk', 'watch', 'good'] %}<li class="qa-signal--{{ tone }}">{{ t('quality.explain.legend_' ~ tone) }}</li>{% endfor %}
+</ul>
+<p class="qa-muted">{{ t('quality.analysis.scale') }}</p>

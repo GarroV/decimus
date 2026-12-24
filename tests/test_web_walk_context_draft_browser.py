@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 
 # ruff: noqa: F811
 from test_web_walk_retained_browser import bootstrap, bridge, picture
@@ -31,8 +32,28 @@ def navigation(page):
 
 
 def open_zone(page, zone):
+    more = page.evaluate("DecimusWalk.tx('walk.zone.more')")
+    head = page.locator(f'[data-qa-zone="{zone}"]').get_by_role("button", name=more)
+    if head.get_attribute("aria-expanded") == "false":
+        head.click()
     label = page.evaluate("DecimusWalk.tx('walk.zone.measure_here')")
-    page.locator(f'[data-qa-zone="{zone}"]').get_by_role("button", name=label, exact=True).click()
+    button = page.locator(f'[data-qa-zone="{zone}"]').get_by_role("button", name=label, exact=True)
+    # Callers pick an item in the sheet's form right away. On the slower CI runner the first
+    # click after closing the previous sheet was occasionally lost; one retry, then fail loudly.
+    for attempt in range(2):
+        button.click()
+        try:
+            page.wait_for_function("()=>!!DecimusWalk.testSubmit.form()", timeout=5000)
+            return
+        except PlaywrightError:
+            if attempt:
+                state = page.evaluate(
+                    'z=>({expanded:document.querySelector(`[data-qa-zone="${z}"]`)'
+                    "?.querySelector('[aria-expanded]')?.getAttribute('aria-expanded'),"
+                    "active:document.activeElement?.className})",
+                    zone,
+                )
+                raise AssertionError(f"measure sheet did not open in {zone}: {state}") from None
 
 
 def add_packet(page, number, text):

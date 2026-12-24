@@ -14,7 +14,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict
+import json
+from dataclasses import asdict, replace
 from datetime import date
 from typing import Any
 
@@ -23,6 +24,7 @@ from psycopg.types.json import Json
 
 from src.domain import get_state
 from src.domain import score as domain_score
+from src.domain.config import Settings as DomainSettings
 from src.domain.errors import ChecklistVersionMismatch, DomainError
 from src.domain.models import REPORT_LANGS, Finding, Inspection, Score
 from src.domain.tenants import HQ_TENANT
@@ -59,14 +61,15 @@ _INSERT_INSPECTION_SQL = """
 insert into inspections (
     tenant_code, unit_id, chat_id, kind, inspection_date, report_lang,
     ui_lang, speech_lang, checklist_version, checklist_code, auditor, city, partner, contact,
-    started_at, finished_at, finding_history, measurement_sets,
+    started_at, finished_at, finding_history, measurement_sets, technical_snapshot,
     pct, grade, deductions, counts, by_zone, by_process,
     source_fingerprint, status
 ) values (
     %(tenant_code)s, %(unit_id)s, %(chat_id)s, %(kind)s, %(inspection_date)s,
     %(report_lang)s, %(ui_lang)s, %(speech_lang)s, %(checklist_version)s,
     %(checklist_code)s, %(auditor)s, %(city)s, %(partner)s, %(contact)s,
-    %(started_at)s, %(finished_at)s, %(finding_history)s, %(measurement_sets)s, %(pct)s, %(grade)s,
+    %(started_at)s, %(finished_at)s, %(finding_history)s, %(measurement_sets)s,
+    %(technical_snapshot)s, %(pct)s, %(grade)s,
     %(deductions)s, %(counts)s, %(by_zone)s, %(by_process)s, %(source_fingerprint)s, 'draft'
 )
 on conflict (source_fingerprint) where retracted_at is null do nothing
@@ -387,6 +390,9 @@ def _push(conn: psycopg.Connection[Any], inspection: Inspection, result: Score) 
                     if inspection.finding_history
                     else None,
                     "measurement_sets": Json(inspection.measurement_sets),
+                    "technical_snapshot": Json(inspection.technical_snapshot)
+                    if inspection.technical_snapshot is not None
+                    else None,
                     "report_lang": inspection.report_lang,
                     "ui_lang": inspection.ui_lang,
                     "speech_lang": inspection.speech_lang,
@@ -460,6 +466,14 @@ def _push(conn: psycopg.Connection[Any], inspection: Inspection, result: Score) 
 
         _push_info(cur, inspection, inspection_id=inspection_id)
 
+        for check in (inspection.technical_snapshot or {}).get("checks", []):
+            for ref in dict.fromkeys(check.get("photos") or []):
+                cur.execute(
+                    "insert into photos (technical_key, inspection_id, telegram_file_id) "
+                    "values (%s, %s, %s)",
+                    (f"{check['id']}:{check['zone']}", inspection_id, ref),
+                )
+
         for lang in REPORT_LANGS:
             label = result.label(lang)
             if label:
@@ -472,7 +486,12 @@ def _push(conn: psycopg.Connection[Any], inspection: Inspection, result: Score) 
     return str(inspection_id)
 
 
-def push_inspection(chat_id: int, *, allow_unknown_version: bool = False) -> str:
+def push_inspection(
+    chat_id: int,
+    *,
+    allow_unknown_version: bool = False,
+    source_settings: DomainSettings | None = None,
+) -> str:
     """Слить завершённую проверку чата в базу и вернуть её `id`.
 
     Повторяемо: второй вызов на той же завершённой проверке находит запись по
@@ -494,9 +513,21 @@ def push_inspection(chat_id: int, *, allow_unknown_version: bool = False) -> str
     """
     settings = check_environment()
     try:
-        inspection = get_state(chat_id)
+        if source_settings is None:
+            inspection = get_state(chat_id)
+        else:
+            from src.domain.completion import validate
+            from src.domain.state import read_state
+
+            validate(chat_id, source_settings)
+            inspection = read_state(chat_id, source_settings)
         if inspection is None:
             raise PushError(f"В чате {chat_id} нет проверки — сливать нечего")
+        from src.domain.technical import snapshot as technical_snapshot
+
+        technical = technical_snapshot(chat_id, settings=source_settings)
+        if technical.get("enabled"):
+            inspection = replace(inspection, technical_snapshot=technical)
         if not (inspection.checklist_version or "").strip() and not allow_unknown_version:
             raise PushError(
                 f"В проверке чата {chat_id} не записана версия методики. Такая "
@@ -505,7 +536,17 @@ def push_inspection(chat_id: int, *, allow_unknown_version: bool = False) -> str
                 f"в ней нет по происхождению — слить можно явно, "
                 f"push_inspection(chat_id, allow_unknown_version=True)"
             )
-        result = domain_score(chat_id)
+        if source_settings is None:
+            result = domain_score(chat_id)
+        else:
+            from src.domain.engine import run_audit
+            from src.domain.scoring import parse_score
+
+            result = parse_score(
+                json.loads(
+                    run_audit(["score", "--json"], chat_id=chat_id, settings=source_settings)
+                )
+            )
         with connection(settings.dsn) as conn:
             return _push(conn, inspection, result)
     except PushError:

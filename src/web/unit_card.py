@@ -84,6 +84,8 @@ class UnitCard:
     country: str
     partner: str
     audits_count: int
+    #: Последняя проверка С ОЦЕНКОЙ: по ней плитка оценки и «последняя проверка».
+    #: Визит без балла (D794) сюда не попадает — иначе плитка показала бы пустоту.
     last: InspectionRow | None
     bars: tuple[Bar, ...]
     #: Нижняя граница шкалы столбиков. Обрезанная ось без подписи — вранье
@@ -95,6 +97,9 @@ class UnitCard:
     #: Имена зон последней проверки по коду: записи и повторы несут код зоны,
     #: а человеку показывается имя.
     zone_names: Mapping[str, str] = field(default_factory=dict)
+    #: Самый свежий визит без балла, если он новее `last` (D794): «были, а балла нет».
+    #: `None` — последний визит точки с оценкой, сказать нечего.
+    newer_no_score: InspectionRow | None = None
 
 
 def _floor(rows: tuple[InspectionRow, ...]) -> float:
@@ -105,9 +110,10 @@ def _floor(rows: tuple[InspectionRow, ...]) -> float:
     граница возвращается наружу и подписывается на экране: обрезанная ось,
     о которой не сказано, преувеличивает разницу и читается как обвал.
     """
-    if not rows:
+    оценки = [row.pct for row in rows if row.pct is not None]
+    if not оценки:
         return 0.0
-    низ = min(row.pct for row in rows)
+    низ = min(оценки)
     return max(0.0, math.floor((низ - 2) / 5) * 5)
 
 
@@ -120,6 +126,8 @@ def _bars(rows: tuple[InspectionRow, ...], *, floor: float) -> tuple[Bar, ...]:
     высота_поля = 100.0 - floor
     столбики = []
     for row in rows:
+        if row.pct is None or row.grade is None:
+            continue  # визит без балла (D794) в столбики оценок не идёт
         доля = 100.0 if высота_поля <= 0 else (row.pct - floor) / высота_поля * 100.0
         столбики.append(
             Bar(
@@ -224,10 +232,12 @@ def load(*, reach: Reach, unit: str, lang: str = "ru", окно: int = ОКНО)
     # Выборка отдаёт свежие первыми; полоса движения читается слева направо от
     # старой к новой, как в любом графике времени.
     по_времени = tuple(reversed(ряд))
-    последняя = ряд[0]
+    визит = ряд[0]
+    с_баллом = next((row for row in ряд if not row.no_score), None)
+    последняя = с_баллом or визит
     floor = _floor(по_времени)
     столбики = _bars(по_времени, floor=floor)
-    detail = queries.get_inspection(последняя.id, reach=reach)
+    detail = queries.get_inspection(с_баллом.id, reach=reach) if с_баллом else None
     находки = tuple(queries.findings_by_unit(reach=reach, unit=unit, limit=окно * 60))
     # География — у точки, а не у шапки проверки: город в шапке аудитор пишет
     # строкой, и «Belgrade» с «Белградом» разъезжаются (docstring
@@ -240,7 +250,8 @@ def load(*, reach: Reach, unit: str, lang: str = "ru", окно: int = ОКНО)
         country=страна,
         partner=последняя.partner,
         audits_count=len(ряд),
-        last=последняя,
+        last=с_баллом,
+        newer_no_score=визит if визит.no_score else None,
         bars=столбики,
         floor=floor,
         weak=_weak(detail.by_process if detail else None, lang=lang),

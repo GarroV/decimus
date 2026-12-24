@@ -50,7 +50,10 @@
   function remember() { root.dataset.navPath = location.pathname; }
   function storeRailScroll() {
     var rail = document.querySelector(".sidenav__list");
-    try { if (rail) sessionStorage.setItem("decimus-nav-scroll", String(rail.scrollTop)); } catch (_) {}
+    try { if (rail) {
+        sessionStorage.setItem("decimus-nav-scroll", String(rail.scrollTop));
+        sessionStorage.setItem("decimus-nav-tail", rail.style.paddingBottom);
+      } } catch (_) {}
   }
   window.addEventListener("pagehide", storeRailScroll);
 
@@ -150,7 +153,7 @@
     sameAll(doc, ".tabbar");
     sameAll(doc, ".sidenav__search");
     sameAll(doc, "[data-bell]");
-    sameAll(doc, "form.langpill");
+    sameAll(doc, "form.langsel");
     document.title = doc.title;
     if (push) {
       if (inPage && !(history.state && history.state.page)) {
@@ -173,23 +176,28 @@
   }
 
   function go(url, push) {
+    if (!window.decimusNavigation) { window.location.assign(url); return; }
     var current = ++navigation;
-    return fetch(url, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
-      .then(function (r) {
-        if (!r.ok || r.redirected) throw new Error("status " + r.status);
-        if (!/html/i.test(r.headers.get("content-type") || "")) throw new Error("not html");
-        return r.text();
+    var pending = window.decimusNavigation.start(url);
+    return Promise.resolve().then(function () {
+        var local = window.decimusNavigation.localDocument && window.decimusNavigation.localDocument(url);
+        if (local) return local;
+        return fetch(url, { credentials: "same-origin", signal: pending.signal, headers: { "X-Requested-With": "fetch" } })
+          .then(function (r) {
+            if (!r.ok || r.redirected) throw new Error("status " + r.status);
+            if (!/html/i.test(r.headers.get("content-type") || "")) throw new Error("not html");
+            return r.text();
+          }).then(function (html) { return new DOMParser().parseFromString(html, "text/html"); });
       })
-      .then(function (html) {
-        if (current !== navigation) return null;
-        var doc = new DOMParser().parseFromString(html, "text/html");
+      .then(function (doc) {
+        if (current !== navigation || !pending.current()) return null;
         if (hasPageHeadScripts(doc)) throw new Error("head scripts");
         return ensureStyles(doc).then(function () { return doc; });
       })
       .then(function (doc) {
-        if (!doc || current !== navigation) return;
+        if (!doc || current !== navigation || !pending.current()) return;
         var swap = function () {
-          if (current !== navigation) return;
+          if (current !== navigation || !pending.current()) return;
           if (!apply(doc, url, push)) throw new Error("layout");
         };
         if (document.startViewTransition) {
@@ -202,8 +210,9 @@
         swap();
       })
       .catch(function () {
-        if (current === navigation) window.location.assign(url);
-      });
+        if (current === navigation && pending.current()) window.location.assign(url);
+      })
+      .finally(pending.finish);
   }
 
   // Адрес, который можно подменить (тот же сайт, не файл, не якорь на этой же странице).
@@ -214,6 +223,7 @@
 
   // Общий вход: уход с экрана может отменить сам экран (`decimus:leave`).
   function open(url) {
+    if (window.decimusNavigation && window.decimusNavigation.isPending(url.href)) return;
     var leave = new Event("decimus:leave", { cancelable: true });
     if (!document.dispatchEvent(leave)) return;
     go(url.href, url.href !== location.href);
@@ -232,8 +242,9 @@
     if (!link || !link.href || (link.target && link.target !== "_self")) return;
     if (link.hasAttribute("download") || link.hasAttribute("data-no-swap")) return;
     if (link.getAttribute("aria-disabled") === "true" || /\bexternal\b/.test(link.getAttribute("rel") || "")) return;
-    // Пункты подменю «Рейтингов» на странице раздела ведёт `decimus-rt.js` (плавная замена).
-    if (link.hasAttribute("data-rt-nav") && document.querySelector(".rt[data-rt-section]")) return;
+    // Ratings handles the click at document and prevents its default action.
+    // Until its asynchronously loaded script is ready, the shell handles it:
+    // skipping data-rt-nav here used to start a full document navigation.
     var url = new URL(link.href, location.href);
     if (!swappable(url)) return;
     event.preventDefault();
@@ -302,7 +313,8 @@
     try {
       var rail = document.querySelector(".sidenav__list");
       var scroll = Number(sessionStorage.getItem("decimus-nav-scroll"));
-      if (rail && Number.isFinite(scroll)) rail.scrollTop = scroll;
+      if (rail && root.dataset.navScrollRestored !== "true" && Number.isFinite(scroll)) rail.scrollTop = scroll;
+      delete root.dataset.navRestorePending;
     } catch (_) {}
     remember();
   });

@@ -60,6 +60,15 @@ def test_по_логину_и_пространству(pg_dsn: str, учётка
     assert auditor_card.name_by_login("GE", "rinat") is None
 
 
+def test_acceptance_name_survives_account_disabling(pg_dsn: str, учётка: str) -> None:
+    _задать_имя(pg_dsn, учётка, "Жульфаев Ринат")
+    assert auditor_card.display_name_by_login("Rinat ") == "Жульфаев Ринат"
+    with psycopg.connect(pg_dsn) as conn:
+        conn.execute("update web_users set disabled_at=now() where id=%s", (учётка,))
+    assert auditor_card.display_name_by_login("rinat") == "Жульфаев Ринат"
+    assert auditor_card.display_name_by_login("missing") is None
+
+
 def test_имя_латиницей_из_карточки_сильнее_имени_из_google(pg_dsn: str, учётка: str) -> None:
     _задать_имя(pg_dsn, учётка, "Жульфаев Ринат", "Rinat Zhulfaev")
     redeem(issue_link(учётка).token, telegram_id=501)

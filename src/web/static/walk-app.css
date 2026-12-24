@@ -199,6 +199,22 @@
   color: var(--ink-inverse);
 }
 
+/* Язык интерфейса и подсказки — родной выпадающий список (D743), в духе веба. */
+.walk-app__select {
+  flex: none;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--line-control);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Пилюля на всю ширину: режим «Завершить» (D449) и язык отчёта в подтверждении. */
 .walk-app__lang--wide { display: flex; width: 100%; }
 
@@ -241,4 +257,22 @@
 .walk-app__hint.is-on {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* The new interface occupies the existing Telegram document and keeps its state while open. */
+.walk-app__preview { display: block; width: 100%; height: calc(100dvh - 105px); min-height: 400px; border: 0; border-radius: 12px; background: var(--surface); }
+
+/* Working UI fills the Telegram viewport; legacy dialogs remain above the frame. */
+body.walk.is-working-ui { margin: 0; padding: 0; overflow: hidden; }
+body.walk.is-working-ui .walk-app__preview {
+  position: fixed; z-index: 20; left: 0; right: 0; top: var(--walk-top, 0px);
+  width: 100%; height: calc(var(--tg-viewport-stable-height, 100dvh) - var(--walk-top, 0px));
+  min-height: 0; border: 0; border-radius: 0; background: var(--surface);
+}
+
+.walk-app__legacy-fallback {
+  position: fixed; z-index: 40; top: calc(var(--walk-top, 0px) + 2px); right: 8px;
+  min-height: 44px; padding: 4px 8px; border: 1px solid var(--line-control);
+  border-radius: var(--r-control, 8px); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 13px; cursor: pointer;
 }

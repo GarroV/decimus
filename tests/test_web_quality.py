@@ -15,7 +15,14 @@ import pytest
 from flask.testing import FlaskClient
 from web_harness import войти, подменить_двери, собрать
 
-from src.db import agg_store, dodois_logins, dodois_metrics, maps_reviews_store, quality_read
+from src.db import (
+    agg_store,
+    dodois_logins,
+    dodois_metrics,
+    maps_reviews_store,
+    quality_manual,
+    quality_read,
+)
 from src.db import ratings_read as read
 from src.db.reach import Reach
 from src.web import ratings_freshness
@@ -47,8 +54,8 @@ def _scores(countries: object, month: date) -> tuple[quality_read.PeriodScore, .
     return tuple(rows)
 
 
-def _poland_sales(code: str, month: date) -> list[dodois_metrics.UnitSales]:
-    if code != "PL" or month != MONTH:
+def _poland_sales(code: str | tuple[str, ...], month: date) -> list[dodois_metrics.UnitSales]:
+    if "PL" not in code or month != MONTH:
         return []
     return [
         dodois_metrics.UnitSales(PL1, "Aggregator", "Delivery", 35, D("3500"), "PLN"),
@@ -59,10 +66,32 @@ def _poland_sales(code: str, month: date) -> list[dodois_metrics.UnitSales]:
 
 @pytest.fixture
 def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.db import quality_snapshot
+
+    monkeypatch.setattr(quality_snapshot, "prepare", lambda *_a, **_kw: None)
+    monkeypatch.setattr(maps_reviews_store, "providers", lambda: ((1, "Yandex"), (2, "Google")))
+    monkeypatch.setattr(quality_manual, "monthly", lambda *_: ())
+    monkeypatch.setattr(quality_read, "months_before", lambda *_: ())
+    monkeypatch.setattr(quality_read, "history_candidates", lambda *_: {})
+    monkeypatch.setattr(
+        quality_read,
+        "unit_names",
+        lambda countries: tuple(
+            row
+            for row in ((PL1, "Warsaw-1", "PL"), (PL2, "Krakow-1", "PL"), (BG1, "Sofia-1", "BG"))
+            if row[2] in countries
+        ),
+    )
     monkeypatch.setattr(read, "countries", _countries)
     monkeypatch.setattr(read, "period_months", lambda: (MONTH,))
     monkeypatch.setattr(quality_read, "period_scores", _scores)
-    monkeypatch.setattr(quality_read, "audit_pcts", lambda reach, countries, month: {PL1: D("90")})
+    monkeypatch.setattr(
+        quality_read,
+        "audit_observations",
+        lambda reach, countries, month: {
+            PL1: quality_read.AuditObservation(D("90"), "id", MONTH, D("90"))
+        },
+    )
     monkeypatch.setattr(
         maps_reviews_store,
         "monthly_stats",
@@ -88,7 +117,7 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
                 dodois_metrics.UnitAggregatorOrders(PL1, "Wolt", 30, D("3000")),
                 dodois_metrics.UnitAggregatorOrders(PL1, "Pyszne", 5, D("500")),
             ]
-            if code == "PL" and month == MONTH
+            if "PL" in code and month == MONTH
             else []
         ),
     )
@@ -97,7 +126,7 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> None:
         "unit_kr",
         lambda code, month: (
             [dodois_metrics.UnitKr(PL1, D("4.6"), 10, D("4.7"), 30)]
-            if code == "PL" and month == MONTH
+            if "PL" in code and month == MONTH
             else []
         ),
     )
@@ -136,25 +165,38 @@ def test_network_table_has_one_row_per_country_and_skips_non_imf(ук: FlaskClie
     head = html[html.index("<thead>") : html.index("</thead>")]
     top, bottom = head.split("</tr>")[:2]
     pick = r"<a class=\"qa-sort\"[^>]*>([^<]+?)(?: [▲▼])?</a>"
-    assert re.findall(pick, top) == ["Страна", "Рейтинг, из 5"]  # на оба этажа
+    assert re.findall(pick, top) == ["Страна", "Рейтинг, из 5", "ЛКО, из 5 · 50%"]  # на оба этажа
     assert re.findall(pick, bottom) == [
+        "Из 100",
+        "Из 5",
+        "Из 100",
+        "Из 5",
         "РКО, из 100",
         "РКО adj, из 5",
         "Проверок в нед.",
         "Вес",
         "Оценка",
         "Вес",
-        "Оценка (G/Y)",
+        "Оценка",
         "Вес (20%)",
         "Оценка",
         "Вес",
+        "Охват заказов",
         "Агрегаторы",
         "Приложение и сайт",
         "Прочее",
     ]
-    for group in ("РКО", "КР", "Карты", "Агрегаторы", "Доли заказов"):
+    for group in (
+        "РС · 25%",
+        "Аудит девелопера · 25%",
+        "РКО",
+        "КР",
+        "Карты",
+        "Агрегаторы",
+        "Доли заказов",
+    ):
         assert f'class="qa-group qa-edge">{group}' in head, group
-    for gone in ("РС", "Зал", "Доставка", "Проверка", "Выручка"):
+    for gone in ("Зал", "Доставка", "Выручка"):
         assert gone not in head, gone
 
 
@@ -177,15 +219,60 @@ def test_country_page_shows_all_blocks_and_core_numbers(ук: FlaskClient) -> No
     assert "Приложение" in html  # источник заказа переведён, а не «MobileApp»
 
 
+def test_unit_name_and_audit_cell_link_to_unit_screen(
+    ук: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#1603: имя пиццерии ведёт на её экран, «Проверка» — к самой проверке; у пиццерии вне
+    справочника (нет цели) имя остаётся текстом."""
+    from src.db import directory
+
+    monkeypatch.setattr(
+        directory,
+        "list_units",
+        lambda **_: [directory.Unit("unit-pl1", "Warsaw-1", PL1, (), "PL")],
+    )
+    monkeypatch.setattr(quality_read, "audit_inspections", lambda *a, **k: {PL1: "insp-7"})
+    html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
+    assert re.search(r'<a href="/units/unit-pl1[^"]*">Warsaw-1</a>', html)
+    assert re.search(r'<a href="/inspections/insp-7[^"]*">90\.0</a>', html)
+    assert "<td>Krakow-1</td>" in html  # в справочнике его нет — текст, не ссылка
+    period = ук.get("/quality?country=PL&from=2026-08-01&to=2026-09-30").get_data(as_text=True)
+    assert "/units/unit-pl1" in period
+    assert "inspection=insp-7" not in period  # several months do not identify one inspection
+
+
+def test_periods_block_falls_back_to_stored_scores_when_dodois_has_none(
+    ук: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#1604: периодов Dodo IS нет, а РКО и РС в таблице есть (из `ratings.scores`) — блок
+    «Периоды» показывает те же записанные оценки, статус публикации — как записан."""
+    wk = (date(2026, 9, 7), date(2026, 9, 13))
+    rows = (
+        quality_read.PeriodScore(PL1, "Warsaw-1", "PL", "rko", D("90"), 5, None, *wk, "calculated"),
+        quality_read.PeriodScore(PL2, "Krakow-1", "PL", "rko", D("80"), 5, None, *wk, "calculated"),
+        quality_read.PeriodScore(
+            PL1, "Warsaw-1", "PL", "rs", D("92"), None, None,
+            date(2026, 8, 31), date(2026, 9, 13), "published",
+        ),
+    )  # fmt: skip
+    monkeypatch.setattr(quality_read, "period_scores", lambda countries, month: rows)
+    html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
+    block = html.split("Периоды РКО и РС", 1)[1]
+    assert "07.09–13.09" in block and "31.08–13.09" in block
+    assert "<td>РКО, неделя</td>" in block and "<td>РС</td>" in block
+    assert "85.0" in block  # средняя двух пиццерий за неделю: (90 + 80) / 2 — записанные значения
+    assert "опубликовано" in block and "предварительно" in block.lower()
+
+
 def test_country_without_dodois_says_it_is_not_connected(ук: FlaskClient) -> None:
     html = ук.get("/quality?country=BG&month=2026-09").get_data(as_text=True)
     assert "страна не подключена" in html
     assert "Sofia-1" in html
 
 
-def test_no_composite_score_or_ranking_anywhere(ук: FlaskClient) -> None:
-    """D677/D719: ни ЛКО, ни ЭС, ни «Общего рейтинга», ни мест — на обоих языках."""
-    banned = ("ЛКО", "ЭС", "LKO", "Лучший клиентский", "Эталон стандартов", "Общий рейтинг")
+def test_no_country_ranking_or_obsolete_labels(ук: FlaskClient) -> None:
+    """D804: рейтинг трёх блоков доступен; мест стран и прежних ярлыков нет."""
+    banned = ("ЭС", "Лучший клиентский", "Эталон стандартов")
     for url in (
         "/quality?month=2026-09",
         "/quality?country=PL&month=2026-09",
@@ -202,17 +289,19 @@ def test_country_page_shows_total_weights_and_how_it_is_computed(ук: FlaskClie
     html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
 
     assert "Рейтинг, из 5" in html and "Вес (20%)" in html and ">Веса<" not in html
-    assert "по её строке" in html  # итог страны — по строке страны (D722)
+    assert (
+        "простое среднее готовых рейтингов пиццерий" in html
+    )  # итог страны — по строке страны (D722)
     assert "Как считается итог" in html
     # Пороги веса РКО и вес карт — из констант, словами.
     assert "нет проверок — 0%" in html and "меньше 2 — 10%" in html
     assert "меньше 5 — 30%" in html and "5 и больше — 50%" in html
     assert "Вес карт — 20%" in html and "делится на 20" in html
     # Веса пиццерии в процентах целыми: у Warsaw-1 есть карты, КР и агрегаторы.
-    assert "20%" in html and "Итог " in html  # колонка стран слева: «Итог … · РКО … · РС …»
+    assert "20%" in html and "ЛКО" in html  # колонка стран слева: «Итог … · РКО … · РС …»
     en = ук.get("/quality?country=PL&month=2026-09&lang=en").get_data(as_text=True)
     assert "How the total is computed" in en and "Rating, of 5" in en
-    assert "from its own row" in en and "Weight (20%)" in en
+    assert "simple mean of calculated pizzeria ratings" in en and "Weight (20%)" in en
 
 
 def test_total_column_sorts(ук: FlaskClient) -> None:
@@ -231,12 +320,18 @@ def test_units_sort_by_column_with_missing_values_last(ук: FlaskClient) -> Non
     desc = ук.get("/quality?country=PL&month=2026-09&sort=rko&dir=desc").get_data(as_text=True)
     asc = ук.get("/quality?country=PL&month=2026-09&sort=rko&dir=asc").get_data(as_text=True)
 
+    # Сортируется таблица; приоритеты управленческого обзора от неё не зависят.
+    desc = desc.split('id="quality-details"', 1)[1]
+    asc = asc.split('id="quality-details"', 1)[1]
     assert desc.index("Warsaw-1") < desc.index("Krakow-1")  # РКО 90.89 против 80
     assert asc.index("Krakow-1") < asc.index("Warsaw-1")
     assert "aria-sort" in desc
 
 
-def test_month_without_data_is_an_honest_empty_state(ук: FlaskClient) -> None:
+def test_month_without_data_is_an_honest_empty_state(
+    ук: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(quality_read, "unit_names", lambda *_: ())
     html = ук.get("/quality?country=PL&month=2026-08").get_data(as_text=True)
     assert "нет данных качества" in html
 
@@ -367,7 +462,7 @@ def _registry_only_units(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_unit_with_only_aggregator_or_map_rating_is_not_lost(
     monkeypatch: pytest.MonkeyPatch, чтения: None
 ) -> None:
-    from src.web import quality_data
+    from src.ratings import quality_data
 
     _registry_only_units(monkeypatch)
     found = quality_data.load_month(Reach("HQ", None, ("BG",)), ("BG",), MONTH)["BG"]
@@ -448,7 +543,7 @@ def test_compact_top_has_one_h1_no_kicker_and_filters_in_strip(ук: FlaskClient
 
 def test_country_filter_keeps_period_and_sort(ук: FlaskClient) -> None:
     html = ук.get("/quality?month=2026-09&sort=total&dir=desc").get_data(as_text=True)
-    select = _between(html, "<select", "</select>")
+    select = _between(html, '<select class="pickselect" data-pick-nav', "</select>")
 
     assert "country=PL" in select and "from=2026-09-01" in select
     assert "sort=total" in select and "dir=desc" in select
@@ -524,7 +619,7 @@ def test_filters_in_english(ук: FlaskClient) -> None:
 def test_period_sums_orders_and_revenue_and_shares_come_from_the_sums(
     monkeypatch: pytest.MonkeyPatch, чтения: None
 ) -> None:
-    from src.web import quality_data
+    from src.ratings import quality_data
 
     october = date(2026, 10, 1)
     monkeypatch.setattr(
@@ -534,7 +629,7 @@ def test_period_sums_orders_and_revenue_and_shares_come_from_the_sums(
             _poland_sales(code, month)
             if month == MONTH
             else [dodois_metrics.UnitSales(PL1, "Dine-in", "Dine-in", 60, D("6000"), "PLN")]
-            if code == "PL" and month == october
+            if "PL" in code and month == october
             else []
         ),
     )

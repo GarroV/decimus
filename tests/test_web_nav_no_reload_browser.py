@@ -213,9 +213,27 @@ def _тот_же_документ(страница: Any) -> bool:
     return bool(страница.evaluate("window.__same_document === 1"))
 
 
+def test_ссылка_рейтинга_до_подключения_его_скрипта_не_перезагружает_страницу(page: Any) -> None:
+    page.goto(f"{ХОСТ}{ОСНОВА}?lang=ru")
+    page.evaluate("""() => {
+      window.__same_document = 1;
+      document.querySelector('main.shell__main').insertAdjacentHTML('beforeend',
+        '<div class="rt" data-rt-section="rko"><a id="early-rating" data-rt-nav '
+        + 'href="/settings?lang=ru&early=1">Next section</a></div>');
+    }""")
+    page.locator("#early-rating").click()
+    page.wait_for_url("**early=1")
+    assert _тот_же_документ(page)
+    assert not page.locator("[data-navigation-status]").is_visible()
+
+
 def _перейти(страница: Any, путь: str) -> None:
     """Щелчок по пункту левой панели; страница не должна перезагрузиться."""
-    страница.locator(f".sidenav a[href^='{путь}?']").first.click()
+    ссылка = страница.locator(f".sidenav a[href^='{путь}?']").first
+    if not ссылка.is_visible():
+        # Подпункт ветки «Проверки» лежит в свёрнутом `<details>`: сначала раскрыть его.
+        ссылка.locator("xpath=ancestor::details[1]/summary").click()
+    ссылка.click()
     страница.wait_for_function("p => document.documentElement.dataset.navPath === p", arg=путь)
     assert _тот_же_документ(страница), f"{путь}: страница перезагружена целиком"
     assert urlsplit(страница.url).path == путь

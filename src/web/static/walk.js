@@ -5,7 +5,7 @@
  * стоит: сверху точка, прогресс и прошлый раз одной строкой; под ними
  * переключатель зон (текущая, три подсказки «осталось», лист «Все зоны»
  * снизу по нажатию, свайп — соседняя зона); дальше прошлое, записанное,
- * чек-лист этой зоны; внизу — «+ Нарушение» и «Осмотрено →». Замеры —
+ * чек-лист этой зоны; внизу — «+ Нарушение» и «Зона готова →». Замеры —
  * последней остановкой «Печь и холодильники» (D315).
  * Зону засчитывает только явное «Осмотрено»: запись делает её «в работе».
  * Сведения о визите — отдельный лист из шапки.
@@ -144,6 +144,10 @@
    * по-прежнему пишется в свою зону — остановка только собирает их. */
   var EQ_CODE = "__equipment";
 
+  function progressStops(zones) {
+    return S.data.process_assessment ? zones.filter(function (z) { return !z.equipment; }) : zones;
+  }
+
   function withEquipment(body) {
     if (!body.zones || !body.items.some(function (i) { return i.measure; })) return body;
     var readings = [];
@@ -240,20 +244,25 @@
       row.appendChild(pill);
     }
     top.appendChild(row);
+    var preview = W.app.previewButton();
+    if (preview) top.appendChild(preview);
+    var cancel = W.app.cancelButton();
+    if (cancel) top.appendChild(cancel);
 
-    var done = zones.filter(zoneDone).length;
+    var counted = progressStops(zones);
+    var done = counted.filter(zoneDone).length;
     // Полоса — те же зоны, что в списке: нажатие открывает список (#1106). Её
     // нажимают первой, приняв за переключатель зон, — и не должна молчать.
     var progress = W.button("walk-progress", null, function () { setPanel(true); });
-    progress.setAttribute("aria-label", tx("walk.switch.all") + ". " + tx("walk.progress", { done: done, total: zones.length }));
+    progress.setAttribute("aria-label", tx("walk.switch.all") + ". " + tx("walk.progress", { done: done, total: counted.length }));
     var bar = el("div", "walk-progress__bar");
     bar.setAttribute("aria-hidden", "true");
-    zones.forEach(function (z) {
+    counted.forEach(function (z) {
       bar.appendChild(el("span", "walk-progress__seg" + stateClass(z) + (z.code === S.open ? " is-here" : "")));
     });
     progress.appendChild(bar);
-    var count = el("span", "walk-progress__count", done + "/" + zones.length);
-    count.setAttribute("aria-label", tx("walk.progress", { done: done, total: zones.length }));
+    var count = el("span", "walk-progress__count", done + "/" + counted.length);
+    count.setAttribute("aria-label", tx("walk.progress", { done: done, total: counted.length }));
     progress.appendChild(count);
     // Стрелки соседних зон — по бокам полосы (владелец, 21.10.2026): туда
     // смотрят первым делом, а у названия зоны их не замечали.
@@ -268,6 +277,11 @@
     nav.appendChild(progress);
     if (n > 1) nav.appendChild(fwd);
     top.appendChild(nav);
+    if (W.technical && W.technical.marker) nav.insertBefore(W.technical.marker(), n > 1 ? fwd : null);
+    if (W.technical && W.technical.attention) {
+      var attention = W.technical.attention();
+      if (attention) { top.classList.add("walk-top--important"); top.appendChild(attention); }
+    }
 
     top.appendChild(renderPrevLine(zones));
     if (S.data.sealed) top.appendChild(el("p", "walk-banner", tx("walk.sealed")));
@@ -326,8 +340,9 @@
     card.setAttribute("role", "dialog");
     var head = el("div", "walk-zsheet__head");
     head.appendChild(el("h2", "walk-zsheet__title", tx("walk.switch.all")));
-    var done = zones.filter(zoneDone).length;
-    head.appendChild(el("span", "walk-zsheet__count", done + "/" + zones.length));
+    var counted = progressStops(zones);
+    var done = counted.filter(zoneDone).length;
+    head.appendChild(el("span", "walk-zsheet__count", done + "/" + counted.length));
     card.appendChild(head);
     var grid = el("div", "walk-panel__grid");
     zones.forEach(function (z) {
@@ -341,6 +356,13 @@
       grid.appendChild(tile);
     });
     card.appendChild(grid);
+    // Действия над всей проверкой живут здесь, а не в ленте зоны.
+    if (writable() && !allDone()) {
+      card.appendChild(W.button("walk-zsheet__finish", tx("walk.finish.title"), function () {
+        setPanel(false);
+        W.finish.ask();
+      }));
+    }
     sheet.appendChild(card);
     document.body.appendChild(sheet);
   }
@@ -449,7 +471,6 @@
     line.appendChild(el("span", "walk-item__text", rec.text));
     words.appendChild(line);
     if (rec.comment) words.appendChild(el("span", "walk-rec__comment", tx("walk.rec.comment", { text: rec.comment })));
-    if (rec.repeat) words.appendChild(el("span", "walk-tag walk-tag--again", tx("walk.rec.repeat")));
     b.appendChild(words);
     if (writable()) b.appendChild(el("span", "walk-rec__chev", "›"));
     row.appendChild(b);
@@ -458,7 +479,7 @@
 
   function zoneItems(zone) {
     return S.data.items.filter(function (i) {
-      return !i.measure && (!i.zones.length || i.zones.indexOf(zone.code) !== -1);
+      return !i.measure && !(S.data.process_assessment && i.display_scope === "inspection") && (!i.zones.length || i.zones.indexOf(zone.code) !== -1);
     });
   }
 
@@ -475,19 +496,12 @@
     zone.recorded.forEach(function (r) { rec[r.code] = r; });
     items = items.filter(function (i) { return was[i.code]; }).concat(items.filter(function (i) { return !was[i.code]; }));
 
-    var box = el("section", "walk-cl" + (S.list ? " is-open" : ""));
+    // Чек-лист лежит внутри «Ещё в зоне»: раскрыт всегда, своей кнопки раскрытия нет.
+    var box = el("section", "walk-cl is-open");
     var wrap = el("div", "walk-cl__wrap");
-    wrap.inert = !S.list;
-    var head = W.hinted(W.button("walk-cl__head", null, function () {
-      S.list = !S.list;
-      box.classList.toggle("is-open", S.list);
-      head.setAttribute("aria-expanded", S.list ? "true" : "false");
-      wrap.inert = !S.list;
-    }), "checklist");
-    head.setAttribute("aria-expanded", S.list ? "true" : "false");
+    var head = el("h3", "walk-cl__head walk-cl__head--static");
     head.appendChild(el("span", "walk-cl__title", tx("walk.cl.title")));
-    head.appendChild(el("span", "walk-cl__count", tx("walk.cl.count", { count: items.length })));
-    head.appendChild(el("span", "walk-cl__caret", "▾"));
+    head.appendChild(el("span", "walk-cl__count", W.txCount("walk.cl.count", items.length)));
     box.appendChild(head);
 
     var inner = el("div", "walk-cl__inner");
@@ -506,6 +520,8 @@
       if (was[i.code]) b.appendChild(el("span", "walk-cl__was", tx("walk.cl.was")));
       b.appendChild(el("span", "walk-cl__act", done ? "✓" : "+"));
       li.appendChild(b);
+      var context = W.itemContextHint(i);
+      if (context) li.appendChild(context);
       li.dataset.code = i.code;
       li.dataset.zone = zone.code;
       if (W.hints && W.hints.decorateChecklist) W.hints.decorateChecklist(li, { code: i.code, zone: zone.code, recorded: !!done });
@@ -559,7 +575,6 @@
     if (zone.equipment) {
       stage.appendChild(renderEquipment(zone));
       if (zoneDone(zone)) stage.appendChild(unmarkRow(zone));
-      if (writable() && !allDone()) stage.appendChild(finishLink());
       return stage;
     }
     if (zone.previous.length) {
@@ -579,9 +594,17 @@
     }
     var unseen = W.unseenBlock(zone, writable());
     if (unseen) stage.appendChild(unseen);
-    var list = renderChecklist(zone);
-    if (list) stage.appendChild(list);
+    var more = renderMore(zone);
+    if (more) stage.appendChild(more);
+    return stage;
+  }
 
+  /** «Ещё в зоне»: то, что нужно реже, чем «было / записано / не смотрели» — чек-лист,
+   *  замеры, рекомендация. Одна подписанная кнопка; раскрытое помним до смены зоны. */
+  function renderMore(zone) {
+    var inner = el("div", "walk-cl__inner");
+    var list = renderChecklist(zone);
+    if (list) inner.appendChild(list);
     var extra = el("div", "walk-stage__extra");
     if (writable()) {
       if (S.data.items.some(function (i) { return i.measure; })) {
@@ -594,9 +617,27 @@
       }));
     }
     if (zoneDone(zone)) extra.appendChild(unmarkButton(zone));
-    if (writable() && !allDone()) extra.appendChild(finishLink());
-    if (extra.childNodes.length) stage.appendChild(extra);
-    return stage;
+    if (extra.childNodes.length) inner.appendChild(extra);
+    if (!inner.childNodes.length) return null;
+
+    var open = S.more === zone.code;
+    var box = el("section", "walk-cl walk-more" + (open ? " is-open" : ""));
+    var wrap = el("div", "walk-cl__wrap");
+    wrap.inert = !open;
+    var head = W.hinted(W.button("walk-cl__head", null, function () {
+      open = !open;
+      S.more = open ? zone.code : null;
+      box.classList.toggle("is-open", open);
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      wrap.inert = !open;
+    }), "checklist");
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    head.appendChild(el("span", "walk-cl__title", tx("walk.zone.more")));
+    head.appendChild(el("span", "walk-cl__caret", "▾"));
+    box.appendChild(head);
+    wrap.appendChild(inner);
+    box.appendChild(wrap);
+    return box;
   }
 
   function unmarkButton(zone) {
@@ -638,11 +679,6 @@
   }
 
   function allDone() { return S.data.zones.every(zoneDone); }
-
-  /** Тихая ссылка «Завершить проверку» в конце зоны: вход виден, пока не все зоны осмотрены. */
-  function finishLink() {
-    return W.hinted(W.button("walk-link walk-link--quiet", tx("walk.finish.title"), W.finish.ask), "finish");
-  }
 
   function renderDock(zone) {
     var dock = el("div", "walk-dock");
@@ -823,14 +859,20 @@
   /* ── экран целиком ─────────────────────────────────────────────────── */
 
   function render() {
+    if (W.app.route === "preview" && W.app.previewFrame && W.app.previewFrame.isConnected && S.data.app && S.data.app.preview) return;
     var y = window.scrollY;
     root.textContent = "";
     // Обход — раздел приложения (D373): всё остальное рисует walk-app.js.
     W.app.start();
+    var updates = W.updates && W.updates.banner();
+    if (updates) root.appendChild(updates);
+    if (W.app.route === "technical" && S.data.state === "active" && W.technical) { W.technical.render(root); return; }
     if (!W.app.showsWalk()) { W.app.render(root); W.hints.afterRender(); return; }
     var zones = S.data.zones;
     var zone = current();
     root.appendChild(renderTop(zones));
+    var technical = W.technical && W.technical.entry();
+    if (technical) root.appendChild(technical);
     var history = W.split && W.split.historyPanel();
     if (history) root.appendChild(history);
     var recovery = renderMarksRecovery();
@@ -838,12 +880,15 @@
     if (zone) {
       root.appendChild(renderSwitch(zones, zone));
       root.appendChild(renderStage(zone));
+      var common = W.commonBlock(writable());
+      if (common) root.appendChild(common);
       if (writable()) root.appendChild(renderDock(zone));
       renderZonesSheet(zones, zone);
     }
     if (S.info) renderInfoSheet();
     window.scrollTo(0, y);
     W.hints.afterRender();
+    if (W.technical && W.technical.refresh) W.technical.refresh();
   }
 
   function renderEmpty(title, text) {
@@ -856,6 +901,7 @@
   }
 
   W.render = render;
+  W.reloadData = load;
   W.openInfo = openInfo;
 
   /** Принять свежие данные с сервера (ответ на чтение или запись). */
@@ -866,8 +912,12 @@
     if (first && W.split && W.split.isOpen()) W.split.close();
     S.data = body;
     S.data = withEquipment(body);
+    if (W.app.previewFrame && W.app.previewFrame.contentWindow) {
+      try { W.app.previewFrame.contentWindow.dispatchEvent(new Event("decimus:changed")); } catch (e) {}
+    }
     if (first && W.offline && body.state === "active") W.offline.start();
     document.documentElement.lang = body.lang;
+    if (W.updates) W.updates.ensure();
     if (body.state !== "active") { if (!keepSheet) W.sheet.close(true); render(); return; }
     if (first) loadMarks(body, function (m, recovery) { if (S.data.key !== body.key) return; S.recoveryMarks = recovery; S.marks = m; S.open = null; render(); });
     else render();

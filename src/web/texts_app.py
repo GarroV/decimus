@@ -8,6 +8,14 @@
 from __future__ import annotations
 
 APP_TEXTS: dict[str, dict[str, str]] = {
+    "walk.app.cancel": {"ru": "Отменить проверку", "en": "Cancel inspection"},
+    "walk.app.cancel.confirm": {"ru": "Да, отменить проверку", "en": "Yes, cancel inspection"},
+    "walk.app.legacy": {"ru": "Старый интерфейс", "en": "Previous interface"},
+    "walk.app.preview": {"ru": "Новый визуал", "en": "New interface"},
+    "walk.app.preview.unavailable": {
+        "ru": "Новый визуал недоступен. Проверьте доступ к приложению и повторите вход.",
+        "en": "The new interface is unavailable. Check your app access and try again.",
+    },
     # ── главная ──────────────────────────────────────────────────────────
     "walk.app.home": {"ru": "Главная", "en": "Home"},
     "walk.app.audit": {"ru": "Проверка пиццерии", "en": "Pizzeria inspection"},
@@ -124,7 +132,7 @@ APP_TEXTS: dict[str, dict[str, str]] = {
     "walk.app.help.text": {
         "ru": (
             "Обход идёт зона за зоной. «+ Нарушение» — кадр и пара слов, пункт найдёт "
-            "система; проверьте и сохраните. «Осмотрено →» засчитывает зону.\n\n"
+            "система; проверьте и сохраните. «Зона готова →» засчитывает зону.\n\n"
             "«Сведения» в шапке обхода — вопросы для отчёта; заполненное здесь бот в "
             "конце не спросит.\n\n"
             "Начать и завершить проверку можно здесь или в чате (/start, /finish). "
@@ -134,7 +142,7 @@ APP_TEXTS: dict[str, dict[str, str]] = {
         ),
         "en": (
             "The walk goes zone by zone. “+ Violation” — a photo and a few words, the "
-            "system finds the item; check it and save. “Checked →” counts the zone.\n\n"
+            "system finds the item; check it and save. “Zone done →” counts the zone.\n\n"
             "“Details” in the walk header are the report questions; whatever is filled "
             "in here the bot will not ask at the end.\n\n"
             "Start and finish an inspection here or in the chat (/start, /finish). "

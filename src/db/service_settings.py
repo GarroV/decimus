@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import os
+
 import psycopg
 
-from .config import load_retraction_settings
+from src.settings_read import BooleanSetting, SettingsUnavailable
+
+from . import request_memo
+from .config import check_environment, load_retraction_settings
 from .errors import DbError
+from .pool import connection
 from .timeouts import timed_connect
 
 _SAVE_SQL = """
@@ -18,6 +24,31 @@ set enabled = excluded.enabled,
         then clock_timestamp() else service_settings.notifications_after end,
     changed_by = excluded.changed_by, changed_at = clock_timestamp()
 """
+
+
+def read_boolean(key: str) -> BooleanSetting | None:
+    """Web read adapter: reuse the page connection and preserve the one-second query limit."""
+    return request_memo.memoized(("service.boolean", key), lambda: _read_boolean(key))
+
+
+def _read_boolean(key: str) -> BooleanSetting | None:
+    if not os.environ.get("DATABASE_URL", "").strip():
+        return None
+    try:
+        with connection(check_environment().dsn, timeout=3) as conn:
+            conn.execute("set local statement_timeout='1000ms'")
+            row = conn.execute(
+                "select enabled, notifications_after, changed_by, changed_at "
+                "from service_settings where key=%s",
+                (key,),
+            ).fetchone()
+    except (psycopg.Error, DbError, ValueError) as exc:
+        raise SettingsUnavailable(type(exc).__name__) from exc
+    if row is None:
+        return None
+    if type(row[0]) is not bool:
+        raise SettingsUnavailable("InvalidBoolean")
+    return BooleanSetting(row[0], row[1], str(row[2]), row[3])
 
 
 def _save(key: str, enabled: bool, actor: str) -> None:

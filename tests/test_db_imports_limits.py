@@ -73,11 +73,11 @@ def test_строка_base64_сверх_предела_отклоняется_д
     monkeypatch.setattr(imports.base64, "b64decode", _нельзя)
 
     # Act / Assert
-    with pytest.raises(ToolError, match="КБ"):
+    with pytest.raises(ToolError, match="МБ"):
         # Одни переносы строк: после чистки строка пуста, и отказать до
         # разбора может только предел сырой длины.
         _приложить(хранилище, ident, 1, "\n" * (imports.MAX_PHOTO_B64_RAW + 1))
-    with pytest.raises(ToolError, match="КБ"):
+    with pytest.raises(ToolError, match="МБ"):
         _приложить(хранилище, ident, 1, "A" * (imports.MAX_PHOTO_B64_CHARS + 4))
     assert склад.объекты == {}
 

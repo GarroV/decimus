@@ -15,6 +15,9 @@ _WEB: dict[str, tuple[str, str]] = {
     "country_contact_delete": ("Контакт страны удалён", "Country contact deleted"),
     "unit_profile_save": ("Контакты пиццерии изменены", "Pizzeria contacts changed"),
     "home_setting": ("Настройка «Главной» изменена", "Home setting changed"),
+    "feedback_send": ("Сообщение из «Обратной связи»", "Feedback message sent"),
+    "feedback_review": ("Отметка отзыва «разобрано»", "Feedback review mark changed"),
+    "feedback_chat": ("Чат Telegram для отзывов изменён", "Feedback Telegram chat changed"),
     "action_plan_setting": ("Настройка экшн-планов изменена", "Action-plan setting changed"),
     "actions_due": ("Срок по запросу экшн-плана", "Action plan request due date"),
     "actions_new": ("Запрос экшн-плана", "Action plan requested"),
@@ -47,6 +50,15 @@ _WEB: dict[str, tuple[str, str]] = {
     "service_key_delete": ("Удалён ключ сервиса", "Service key removed"),
     "service_key_save": ("Задан ключ сервиса", "Service key set"),
     "do_accept": ("Принята проверка", "Inspection accepted"),
+    "inspection_repair_submit": (
+        "Передача исправления на проверку",
+        "Correction submitted for review",
+    ),
+    "inspection_repair_review": ("Решение по исправлению", "Correction review decision"),
+    "inspection_work_add": (
+        "Добавлены материалы или комментарий проверки",
+        "Inspection follow-up added",
+    ),
     "do_add_finding": ("Добавлено нарушение", "Finding added"),
     "do_add_photo": ("Добавлено фото", "Photo added"),
     "do_delete_finding": ("Удалено нарушение", "Finding deleted"),
@@ -54,7 +66,12 @@ _WEB: dict[str, tuple[str, str]] = {
     "do_move": ("Проверка перенесена", "Inspection moved"),
     "do_retract": ("Проверка снята", "Inspection retracted"),
     "do_suggest": ("Подобран пункт для нарушения", "Item matched for a violation"),
+    "do_technical_confirm": (
+        "Подтверждено техническое состояние",
+        "Technical condition confirmed",
+    ),
     "do_revise": ("Нарушение исправлено", "Finding revised"),
+    "inspection_notes_save": ("Комментарий к проверке сохранён", "Inspection comment saved"),
     "reset_second_factor": (
         "Сброшена вторая ступень входа у человека",
         "Second sign-in step reset for a person",
@@ -101,6 +118,11 @@ _WEB: dict[str, tuple[str, str]] = {
     "security_backup_generate": ("Выпущены резервные коды", "Backup codes issued"),
     "freeze_user": ("Заморожена учётка", "Account frozen"),
     "unfreeze_user": ("Разморожена учётка", "Account unfrozen"),
+    "delete_user": ("Назначено удаление учётки", "Account deletion scheduled"),
+    "cancel_user_deletion": ("Отменено удаление учётки", "Account deletion cancelled"),
+    "freeze_space": ("Заморожено пространство партнёра", "Partner space frozen"),
+    "unfreeze_space": ("Разморожено пространство партнёра", "Partner space unfrozen"),
+    "partner_event_seen": ("Отмечено «Видел» у события пространства", "Space event marked seen"),
     "letter_draft": ("Черновик письма", "Letter draft"),
     "batch_letter_draft": ("Черновик общего письма", "Joint letter draft"),
     "batch_letter_save": ("Сохранено общее письмо партнёру", "Joint partner letter saved"),
@@ -110,6 +132,11 @@ _WEB: dict[str, tuple[str, str]] = {
     "methodology_add": ("Добавлен пункт методики", "Methodology item added"),
     "methodology_bot": ("Доступ бота к чек-листу", "Bot access to checklist"),
     "methodology_disable": ("Пункт методики отключён", "Methodology item disabled"),
+    "methodology_important": ("Изменены важные проверки", "Important checks changed"),
+    "methodology_technical": (
+        "Изменено техническое состояние пункта методики",
+        "Methodology item technical condition changed",
+    ),
     "methodology_edit": ("Пункт методики изменён", "Methodology item edited"),
     "methodology_publish": ("Опубликована версия методики", "Methodology version published"),
     "methodology_restore": ("Пункт методики возвращён", "Methodology item restored"),
@@ -160,6 +187,10 @@ _WEB: dict[str, tuple[str, str]] = {
     ),
     "ratings_rule_add": ("Добавлено жёсткое правило", "Hard rule added"),
     "ratings_rule_remove": ("Удалено жёсткое правило", "Hard rule removed"),
+    "quality_manual_save": (
+        "Введена ручная оценка агрегатора",
+        "Aggregator rating entered manually",
+    ),
     "ratings_settings": ("Изменены настройки рейтингов", "Ratings settings changed"),
     "ratings_sheet_sync": ("Синхронизация таблицы рейтингов", "Ratings sheet sync"),
     "ratings_upload": ("Загружены рейтинги", "Ratings uploaded"),
@@ -171,6 +202,7 @@ _WEB: dict[str, tuple[str, str]] = {
     "trip_update": ("Изменена поездка", "Trip updated"),
     "trip_delete": ("Удалена поездка", "Trip deleted"),
     "trip_step_add": ("Добавлен шаг плана поездки", "Trip plan step added"),
+    "trip_step_update": ("Изменён шаг плана поездки", "Trip plan step updated"),
     "trip_step_delete": ("Убран шаг плана поездки", "Trip plan step removed"),
     "rx_request": ("Предписание отправлено на согласование", "Prescription sent for approval"),
     "rx_approve": ("Предписание согласовано", "Prescription approved"),
@@ -178,12 +210,17 @@ _WEB: dict[str, tuple[str, str]] = {
     "rx_send": ("Предписание отправлено", "Prescription sent"),
     "rx_update": ("Предписание изменено", "Prescription edited"),
     "notifications_read": ("Уведомление отмечено прочитанным", "Notification marked as read"),
+    "product_updates_read": ("Обновление отмечено прочитанным", "Product update marked as read"),
     "notifications_read_all": (
         "Все уведомления отмечены прочитанными",
         "All notifications marked as read",
     ),
     "save_letter": ("Письмо сохранено", "Letter saved"),
     "settings_bot_link": ("Выпущена ссылка привязки бота", "Bot link issued"),
+    "settings_onboarding": (
+        "Отмечен тур или скрыта карточка «Начало работы»",
+        "Tour marked as seen or the Getting started card hidden",
+    ),
     "settings_bot_unlink": ("Отвязан свой бот", "Own bot unlinked"),
     "settings_claude_revoke": (
         "Отключено своё подключение Claude",
@@ -210,6 +247,7 @@ _WEB: dict[str, tuple[str, str]] = {
     "settings_own_password": ("Изменён свой пароль", "Own password changed"),
     "settings_sign_out_everywhere": ("Выход везде", "Signed out everywhere"),
     "space_countries": ("Изменены страны пространства", "Space countries changed"),
+    "space_limits_save": ("Изменены лимиты пространства", "Space limits changed"),
     "unit_create": ("Заведена пиццерия", "Pizzeria created"),
     "user_email": ("Изменена почта человека", "Person's email changed"),
     "user_name_latin": ("Изменено имя латиницей", "Latin name changed"),
@@ -242,6 +280,7 @@ _CLI: dict[str, tuple[str, str]] = {
 
 #: Инструменты MCP (Claude).
 _MCP: dict[str, tuple[str, str]] = {
+    "configure_checklist": ("Изменены настройки чек-листа", "Checklist settings changed"),
     "add_checklist_item": ("Добавлен пункт чек-листа", "Checklist item added"),
     "edit_checklist_item": ("Пункт чек-листа изменён", "Checklist item edited"),
     "remove_checklist_item": ("Пункт чек-листа отключён", "Checklist item removed"),
@@ -438,3 +477,6 @@ def _build() -> dict[str, dict[str, str]]:
 
 
 JOURNAL_TEXTS: dict[str, dict[str, str]] = _build()
+JOURNAL_TEXTS["journal.action.product_updates_read"]["tr"] = (
+    "Ürün güncellemesi okundu olarak işaretlendi"
+)

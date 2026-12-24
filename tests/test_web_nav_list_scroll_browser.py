@@ -81,6 +81,20 @@ def _замер(page, ветка: str) -> dict:  # type: ignore[no-untyped-def]
     return page.evaluate(_ЗАМЕР)
 
 
+def test_full_reload_preserves_sidebar_scroll(page) -> None:  # type: ignore[no-untyped-def]
+    page.set_viewport_size({"width": 1440, "height": 500})
+    page.goto(f"{ХОСТ}/overview")
+    if page.locator("html").get_attribute("data-nav-ratings-open") != "true":
+        page.locator("[data-nav-ratings-toggle]").click()
+    page.wait_for_timeout(250)
+    rail = page.locator(".sidenav__list")
+    rail.evaluate("el => el.scrollTop = el.scrollHeight")
+    expected = rail.evaluate("el => el.scrollTop")
+    assert expected > 0
+    page.reload()
+    assert abs(rail.evaluate("el => el.scrollTop") - expected) <= 1
+
+
 @pytest.mark.parametrize("свёрнута", ["false"])
 @pytest.mark.parametrize("высота", ВЫСОТЫ)
 def test_панель_стоит_на_месте_при_раскрытии_рейтингов_и_смене_страницы(

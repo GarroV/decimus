@@ -24,7 +24,7 @@
   var SUGGEST_DELAY_MS = 250;
 
   /** Куда ведёт «Назад» с каждого экрана. */
-  var PARENT = { walk: "home", start: "home", settings: "home", help: "settings" };
+  var PARENT = { technical: "walk", walk: "home", start: "home", settings: "home", help: "settings" };
 
   var A = (W.app = { route: null, busy: false, wiz: null });
 
@@ -40,6 +40,15 @@
     if (A.route !== null) return;
     var d = data();
     A.route = d.state === "active" && !d.sealed ? "walk" : "home";
+    if (A.route === "walk" && d.technical && d.technical.enabled &&
+        new URLSearchParams(window.location.search).get("screen") === "technical") A.route = "technical";
+    if (app().preview && app().preview_default && A.route !== "technical") {
+      PARENT.preview = A.route;
+      A.previewUrl = new URL(W.urls.app.replace(/\/app$/, "/visual/app/current") +
+        "?lang=" + encodeURIComponent(d.lang || "en"), window.location.href).href;
+      A.route = "preview";
+    }
+    if (window.document && window.document.body) window.document.body.classList.toggle("is-working-ui", A.route === "preview");
     A.syncBack();
   };
 
@@ -47,7 +56,9 @@
 
   A.go = function (route) {
     A.route = route;
+    if (window.document && window.document.body) window.document.body.classList.toggle("is-working-ui", route === "preview");
     if (route !== "start") A.wiz = null;
+    if (route !== "preview") { A.previewFrame = null; A.leaveWorking = null; }
     A.syncBack();
     W.render();
     window.scrollTo(0, 0);
@@ -55,7 +66,7 @@
 
   A.syncBack = function () {
     if (!W.supports("6.1")) return;
-    if (A.route && A.route !== "home") tg.BackButton.show();
+    if (A.route && A.route !== "home" && A.route !== "preview") tg.BackButton.show();
     else tg.BackButton.hide();
   };
 
@@ -73,7 +84,7 @@
     }
     top.appendChild(el("h1", "walk-app__title", title));
     if (gear) {
-      top.appendChild(langPill());
+      top.appendChild(langSelect());
       var g = W.hinted(W.button("walk-app__gear", "⚙", function () { A.go("settings"); }), "settings");
       g.setAttribute("aria-label", tx("walk.app.settings"));
       top.appendChild(g);
@@ -124,15 +135,132 @@
     card.appendChild(el("p", "walk-app__card-unit", d.unit));
     card.appendChild(el("p", "walk-app__card-text", W.day(d.date) + " · " + tx("walk.app.audit.records", { count: records })));
     card.appendChild(W.hinted(W.button("walk-mark", tx("walk.app.audit.continue"), function () { A.go("walk"); }), "continue"));
+    if (d.technical && d.technical.enabled && W.technical) {
+      card.appendChild(W.button("walk-mark", tx("walk.technical.open"), W.technical.open));
+    }
     card.appendChild(W.hinted(W.button("walk-link", tx("walk.app.audit.new_other"), A.openStart), "start"));
+    var cancel = A.cancelButton();
+    if (cancel) card.appendChild(cancel);
     return card;
   }
 
   /** Разделы приложения. Сейчас один; следующий — ещё одна карточка. */
   var SECTIONS = { audit: auditCard };
 
+  A.previewButton = function () {
+    if (!app().preview) return null;
+    return W.button("walk-link", tx("walk.app.preview"), function () {
+      act({ op: "preview", lang: data().lang }).then(function (body) {
+        if (body && body.url) {
+          var url = new URL(body.url, window.location.href);
+          if (url.origin !== window.location.origin) { W.toast(tx("walk.app.preview.unavailable"), "err"); return; }
+          A.previewUrl = url.href;
+          PARENT.preview = A.route || "home";
+          A.go("preview");
+        }
+      });
+    });
+  };
+
+  A.setUiLanguage = function (code) {
+    return act({op:"lang",lang:code}).then(function (body) { if (body) W.apply(body); });
+  };
+  A.refreshWorking = function () {
+    return W.post(W.urls.data, (tg && tg.initData) || "", "text/plain").then(function (res) {
+      if (!res.ok) throw new Error((res.body && res.body.message) || tx("walk.error"));
+      W.apply(res.body);
+    });
+  };
+  A.returnFromPreview = function () {
+    if (!W.urls.data) { A.go(PARENT.preview || "home"); return; }
+    return A.refreshWorking().then(function () {
+      A.go(data().state === "active" && !data().sealed ? "walk" : "home");
+    });
+  };
+  A.openNative = function (action) {
+    return A.refreshWorking().then(function () {
+      if (action.indexOf("edit:") === 0 && W.sheet) {
+        var number = Number(action.slice(5));
+        (data().zones || []).some(function (zone) {
+          var record = (zone.recorded || []).filter(function (r) { return r.n === number; })[0];
+          if (!record) return false;
+          W.sheet.open({record:record, zone:zone.code}); return true;
+        });
+      }
+      else if (action === "finish" && W.finish) W.finish.ask();
+      else if (action.indexOf("analyze-focus:") === 0 && W.technical) {
+        var focus = action.split(":");
+        if (focus.length === 3) W.technical.analyze(decodeURIComponent(focus[1]), decodeURIComponent(focus[2]));
+      }
+      else if (action === "information" && W.openInfo) W.openInfo();
+      else if (action === "technical" && W.technical) { PARENT.technical = "preview"; W.technical.open(); }
+      else if (action === "settings") { PARENT.settings = "preview"; A.go("settings"); }
+      else if (action === "extras" && W.sheet) { W.sheet.open({}); }
+    });
+  };
+
+  function previewScreen(root) {
+    root.appendChild(W.button("walk-app__legacy-fallback", tx("walk.app.legacy"), function () {
+      if (A.leaveWorking) A.leaveWorking();
+      else A.returnFromPreview();
+    }));
+    var frame = el("iframe", "walk-app__preview");
+    frame.title = tx("walk.app.preview");
+    frame.src = A.previewUrl;
+    frame.setAttribute("allow", "camera; microphone");
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-modals");
+    root.appendChild(frame);
+    A.previewFrame = frame;
+  }
+
+  A.cancelButton = function () {
+    if (data().state !== "active" || data().sealed) return null;
+    return W.button("walk-link", tx("walk.app.cancel"), function () {
+      PARENT.cancel = A.route || "home";
+      A.cancelRun = data().run_id;
+      A.cancelUnit = data().unit;
+      A.cancelError = null;
+      A.go("cancel");
+    });
+  };
+
+  function cancelScreen(root) {
+    root.appendChild(head(tx("walk.app.cancel")));
+    var box = el("section", "walk-app__card");
+    box.setAttribute("role", "alertdialog");
+    box.setAttribute("aria-label", tx("walk.start.drop_title"));
+    box.appendChild(el("h2", "walk-app__card-unit", A.cancelUnit));
+    box.appendChild(el("p", "walk-form__note", tx("walk.start.drop_note")));
+    if (A.cancelError) box.appendChild(el("p", "walk-form__error", A.cancelError));
+    var confirm = W.button("walk-btn walk-btn--danger", tx("walk.app.cancel.confirm"), function () {
+      if (A.busy) return;
+      A.busy = true;
+      W.render();
+      W.post(W.urls.start, { op: "drop", run_id: A.cancelRun }).then(function (res) {
+        A.busy = false;
+        if (!res.ok) {
+          A.cancelError = (res.body && res.body.message) || tx("walk.error");
+          W.render();
+          return;
+        }
+        var old = data();
+        W.apply({ state: "none", lang: old.lang, texts: old.texts, app: old.app });
+        A.go("home");
+        W.haptic("success");
+      }).catch(function () { A.busy = false; A.cancelError = tx("walk.err.network"); W.render(); });
+    });
+    confirm.disabled = A.busy;
+    box.appendChild(confirm);
+    var keep = W.button("walk-link", tx("walk.start.keep"), onBack);
+    keep.disabled = A.busy;
+    box.appendChild(keep);
+    root.appendChild(box);
+  }
+
   function home(root) {
-    root.appendChild(head("Decimus", true));
+    root.appendChild(head("Decimus", !app().preview_only));
+    var preview = A.previewButton();
+    if (preview) root.appendChild(preview);
     (app().sections || ["audit"]).forEach(function (code) {
       if (SECTIONS[code]) root.appendChild(SECTIONS[code]());
     });
@@ -140,30 +268,34 @@
 
   /* ── настройки ─────────────────────────────────────────────────────── */
 
-  /** Язык в настройках: подпись слева, пилюля справа — одной строкой. */
+  /** Язык в настройках: подпись слева, список справа — одной строкой. */
   function langRow() {
     var box = el("div", "walk-app__row");
     box.appendChild(el("span", "walk-app__row-label", tx("walk.app.lang")));
-    box.appendChild(langPill());
+    box.appendChild(langSelect());
     return box;
   }
 
-  /** Язык интерфейса пилюлей в шапке главной (D414): тот же выбор, что в настройках. */
-  function langPill() {
-    var pill = W.hinted(el("div", "walk-app__lang"), "lang");
-    pill.setAttribute("role", "group");
-    pill.setAttribute("aria-label", tx("walk.app.lang"));
+  /** Язык интерфейса выпадающим списком кодов в шапке главной (D414, D743): тот же выбор, что в настройках. */
+  function langSelect() {
+    var sel = W.hinted(el("select", "walk-app__select"), "lang");
+    sel.setAttribute("aria-label", tx("walk.app.lang"));
     (app().langs || []).forEach(function (l) {
-      var on = l.code === data().lang;
-      var b = W.button("walk-app__lang-opt" + (on ? " is-on" : ""), l.code.toUpperCase(), function () {
-        if (on) return;
-        act({ op: "lang", lang: l.code }).then(function (body) { if (body) W.apply(body); });
-      });
-      b.setAttribute("aria-label", l.label);
-      b.setAttribute("aria-pressed", on ? "true" : "false");
-      pill.appendChild(b);
+      var o = el("option", null, l.code.toUpperCase());
+      o.value = l.code;
+      o.lang = l.code;
+      o.title = l.label;
+      o.selected = l.code === data().lang;
+      sel.appendChild(o);
     });
-    return pill;
+    sel.addEventListener("change", function () {
+      if (sel.value === data().lang) return;
+      act({ op: "lang", lang: sel.value }).then(function (body) {
+        if (body) W.apply(body);
+        else sel.value = data().lang;
+      });
+    });
+    return sel;
   }
 
   /** Режим «Завершить» (D449): подпись, пилюля на всю ширину и строка пояснения. */
@@ -216,6 +348,7 @@
   function settings(root) {
     root.appendChild(head(tx("walk.app.settings")));
     var list = el("section", "walk-app__list");
+    list.appendChild(row(tx("walk.updates.title"), null, function () { A.go("updates"); }));
     list.appendChild(langRow());
     list.appendChild(finishModeRow());
     list.appendChild(translateModeRow());
@@ -560,9 +693,14 @@
     root.appendChild(form);
   }
 
-  var SCREENS = { home: home, start: startScreen, settings: settings, help: help };
+  var SCREENS = { preview: previewScreen, cancel: cancelScreen, home: home, start: startScreen, settings: settings, help: help };
 
   A.render = function (root) {
+    if (A.route === "updates" && W.updates) {
+      root.appendChild(head(tx("walk.updates.title")));
+      W.updates.screen(root);
+      return;
+    }
     (SCREENS[A.route] || home)(root);
   };
 

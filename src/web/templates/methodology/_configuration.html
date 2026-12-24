@@ -1,0 +1,46 @@
+<details class="mx-block">
+  <summary>{{ t('constructor.scoring.title') }}</summary>
+  <p class="field-note">{{ t('constructor.scoring.hint') }}</p>
+  {% if editable %}<form method="post" action="{{ action('methodology_scoring') }}" data-mx-form>{% endif %}
+  <fieldset class="form-grid" {% if not editable %}disabled{% endif %}>
+    <input type="hidden" name="configuration" value="1"><input type="hidden" name="expected_version" value="{{ composition.version }}">
+    <label>{{ t('methodology.rates.start') }}<input class="input" type="number" min="0" step="any" name="start_pct" value="{{ composition.rates.get('start_pct',100) }}"></label>
+    {% for level in ['D1','D2'] %}<label>{{ t('methodology.rates.'~level|lower) }}<input class="input" type="number" min="0" step="any" name="penalty_{{ level }}" value="{{ composition.rates.get('penalty',{}).get(level,0) }}"></label>{% endfor %}
+    <label>{{ t('methodology.rates.repeat') }}<input class="input" type="number" min="1" step="any" name="repeat_multiplier" value="{{ composition.rates.get('repeat_multiplier',1) }}"></label>
+    <label>{{ t('constructor.model') }}<select class="input" name="scoring_model"><option value="" {% if not composition.rates.get('scoring_model') %}selected{% endif %}>{{ t('constructor.model.zones') }}</option><option value="{{ config_editor.process_model }}" {% if composition.rates.get('scoring_model') == config_editor.process_model %}selected{% endif %}>{{ t('constructor.model.processes') }}</option></select></label>
+    <label>{{ t('constructor.floor') }}<input class="input" type="number" step="any" min="0" name="floor_pct" value="{{ composition.rates.get('floor_pct',0) }}"></label>
+    <details class="mx-block"><summary>{{ t('constructor.weights') }}</summary><p class="field-note">{{ t('constructor.weights.hint') }}</p>
+      {% for process in config_editor.processes %}<label>{{ process.name }}<input type="hidden" name="process_code" value="{{ process.code }}"><input class="input" name="weight_{{ process.code }}" type="number" min="0" step="any" value="{{ process.weight }}"></label>{% endfor %}
+    </details>
+    <details class="mx-block"><summary>{{ t('constructor.grades') }}</summary><p class="field-note">{{ t('constructor.grades.hint') }}</p>
+      {% for rule in composition.rates.get('grades',{}).get('rules',[]) + [{}] %}{% set idx=loop.index %}
+      <details class="mx-block" {% if not rule %}open{% endif %}><summary>{{ rule.get('grade') or t('constructor.grade.add') }}</summary>
+        <input type="hidden" name="rule_id" value="{{ idx }}">
+        <label>{{ t('constructor.order') }}<input class="input" type="number" min="0" name="order_{{ idx }}" value="{{ idx }}"></label>
+        <label>{{ t('constructor.grade') }}<input class="input" name="grade_{{ idx }}" value="{{ rule.get('grade','') }}" maxlength="20"></label>
+        {% for language in config_editor.languages %}<label>{{ t('constructor.grade.label',language=language|upper) }}<input class="input" name="label_{{ language }}_{{ idx }}" value="{{ rule.get('label_'~language,'') }}"></label>{% endfor %}
+        {% for condition in config_editor.conditions %}<label>{{ t('constructor.condition.'~condition) }}<input class="input" name="{{ condition }}_{{ idx }}" type="number" min="0" step="any" value="{{ rule.get('if',{}).get(condition,'') }}"></label>{% endfor %}
+        {% if rule %}<label><input type="checkbox" name="remove_{{ idx }}" value="1">{{ t('constructor.remove') }}</label>{% endif %}
+      </details>{% endfor %}
+      <label>{{ t('constructor.fallback') }}<input class="input" name="fallback_grade" value="{{ composition.rates.get('grades',{}).get('fallback',{}).get('grade','') }}" required></label>
+      {% for language in config_editor.languages %}<label>{{ t('constructor.grade.label',language=language|upper) }}<input class="input" name="fallback_{{ language }}" value="{{ composition.rates.get('grades',{}).get('fallback',{}).get('label_'~language,'') }}"></label>{% endfor %}
+    </details>
+    <details class="mx-block"><summary>{{ t('constructor.critical') }}</summary>
+      <label>{{ t('constructor.critical.mode') }}<select class="input" name="d3_mode">{% for mode in ['zero_zone_share','zero_total','none'] %}<option value="{{ mode }}" {% if composition.rates.get('d3',{}).get('mode') == mode %}selected{% endif %}>{{ t('constructor.critical.'~mode) }}</option>{% endfor %}</select></label>
+      <label><input type="checkbox" name="d3_skip" value="1" {% if composition.rates.get('d3',{}).get('skip_other_violations_in_d3_zone') %}checked{% endif %}>{{ t('constructor.critical.skip') }}</label>
+      <label><input type="checkbox" name="cap_zone_loss" value="1" {% if composition.rates.get('cap_zone_loss_at_share') %}checked{% endif %}>{{ t('constructor.cap') }}</label>
+    </details>
+    <details class="mx-block"><summary>{{ t('constructor.deadlines') }}</summary>
+      {% for level in ['D1','D2','D3'] %}<label>{{ level }}<input class="input" type="number" min="0" step="1" name="deadline_{{ level }}" value="{{ composition.rates.get('deadlines',{}).get('max_days',{}).get(level,0) }}"></label>{% endfor %}
+      <label>{{ t('constructor.plan_due') }}<input class="input" type="number" min="0" step="1" name="plan_due_days" value="{{ composition.rates.get('plan_due_days',7) }}"></label>
+    </details>
+  </fieldset>
+  {% if editable %}{{ record_foot('constructor.save',hint=false) }}</form>{% endif %}
+</details>
+
+<details class="mx-block"><summary>{{ t('constructor.route.items') }}</summary>
+{% if editable %}<form method="post" action="{{ action('methodology_route') }}" data-mx-form>{% endif %}
+<fieldset class="form-grid mx-linked" {% if not editable %}disabled{% endif %}><input type="hidden" name="route_kind" value="items">
+{% for item in composition.items %}{% set routed=route_items|selectattr('code','equalto',item.id)|first %}<label>{{ item_text(item) or item.id }}<input type="hidden" name="item_code" value="{{ item.id }}"><input class="input" type="number" min="0" name="item_order_{{ item.id }}" value="{{ routed.order if routed else loop.index * 10 }}"></label>{% endfor %}
+</fieldset>{% if editable %}{{ record_foot('constructor.save',hint=false) }}</form>{% endif %}
+</details>

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dodois.revoked.title') }}{% endblock %}
+{% block body %}
+<main class="sdodois-page">
+  <p>{{ t('dodois.revoked.body') }}</p>
+</main>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-administration.css') }}">{% endblock %}

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,13 +68,17 @@ def reason_text(rule: dict[str, Any], grade: str, detail: InspectionDetail, lang
         return t("grade.why.d2_many", lang, grade=grade, n=number(cond["min_d2"], lang))
     if keys == {"pct_below"}:
         return t("grade.why.pct_below", lang, grade=grade, pct=number(cond["pct_below"], lang))
+    if keys == {"pct_at_least"}:
+        return t(
+            "grade.why.pct_at_least", lang, grade=grade, pct=number(cond["pct_at_least"], lang)
+        )
     if keys == {"pct_at_least", "max_d2"}:
         better = rule.get("better_if")
         if better is None and cond["max_d2"] == 0:
             return t("grade.why.top", lang, grade=grade, pct=number(cond["pct_at_least"], lang))
         if better is not None and set(better) == {"pct_at_least", "max_d2"}:
             has_d2 = int(detail.counts.get("D2", 0)) > better["max_d2"]
-            low = float(detail.inspection.pct) < better["pct_at_least"]
+            low = float(detail.inspection.pct or 0.0) < better["pct_at_least"]
             pct = number(better["pct_at_least"], lang)
             if has_d2 and low:
                 return t("grade.why.mid_both", lang, grade=grade, pct=pct)
@@ -88,7 +93,13 @@ def _zone_names(detail: InspectionDetail, lang: str) -> dict[str, str]:
     return {z.code: z.name for z in view.zone_lines(detail.by_zone, lang)}
 
 
-def _breakdown_lines(raw: dict[str, Any], names: dict[str, str], lang: str) -> tuple[str, ...]:
+def _breakdown_lines(
+    raw: dict[str, Any],
+    names: dict[str, str],
+    lang: str,
+    *,
+    item_name: Callable[[str], str] = str,
+) -> tuple[str, ...]:
     # Старт — 100% у каждой проверки движка, строка ничего не сообщает (D533);
     # другой старт в `scoring.json` показываем: без него вычеты не сходятся с итогом.
     out: list[str] = []
@@ -99,7 +110,13 @@ def _breakdown_lines(raw: dict[str, Any], names: dict[str, str], lang: str) -> t
         if row["kind"] == "level":
             key = "explain.level_repeat" if row["repeat"] else "explain.level"
             out.append(t(key, lang, level=row["level"], n=row["count"], loss=loss))
-        else:
+        elif row["kind"] == "process_item":
+            zones = ", ".join(names.get(code, code) for code in row.get("zones", []))
+            key = "explain.process_item_repeat" if row.get("repeat") else "explain.process_item"
+            out.append(
+                t(key, lang, item=item_name(row["qid"]), level=row["level"], zones=zones, loss=loss)
+            )
+        elif row["kind"] == "d3_zone":
             zone = names.get(row["zone"]) or view.pick(row["name_ru"], row["name_en"], lang)
             key = "explain.d3_zone_many" if row["count"] > 1 else "explain.d3_zone"
             out.append(t(key, lang, zone=zone, n=row["count"], loss=loss))
@@ -112,13 +129,26 @@ def _breakdown_lines(raw: dict[str, Any], names: dict[str, str], lang: str) -> t
 
 def _zone_lines(detail: InspectionDetail, lang: str) -> tuple[str, ...]:
     """Записанные вычеты по зонам — запасной вид, когда строк по классам нет."""
+    processes = view.process_lines(detail.by_process, lang)
+    if processes:
+        out = [
+            t("explain.process_loss", lang, process=p.name, loss=number(p.loss, lang))
+            for p in processes
+        ]
+        out.append(t("explain.total", lang, pct=number(detail.inspection.pct, lang)))
+        return tuple(out)
     zones = view.loss_zones(view.zone_lines(detail.by_zone, lang))
     out = [t("explain.zone_loss", lang, zone=z.name, loss=number(z.loss, lang)) for z in zones]
     out.append(t("explain.total", lang, pct=number(detail.inspection.pct, lang)))
     return tuple(out)
 
 
-def build(detail: InspectionDetail, lang: str) -> Explanation | None:
+def build(
+    detail: InspectionDetail,
+    lang: str,
+    *,
+    item_name: Callable[[str], str] = str,
+) -> Explanation | None:
     """Объяснение оценки; `None` — у исторической проверки его нет (D332).
 
     Движок недоступен или не сошёлся с записанным — причина буквы не
@@ -134,12 +164,26 @@ def build(detail: InspectionDetail, lang: str) -> Explanation | None:
         return Explanation(
             reason="",
             lines=_zone_lines(detail, lang),
-            note=t("explain.zones_only", lang),
+            note=t(
+                "explain.processes_only"
+                if view.process_lines(detail.by_process, lang)
+                else "explain.zones_only",
+                lang,
+            ),
         )
-    reason = reason_text(got.grade_rule, detail.inspection.grade, detail, lang)
+    reason = reason_text(got.grade_rule, detail.inspection.grade or "", detail, lang)
     if got.breakdown.get("exact"):
-        lines = _breakdown_lines(got.breakdown, _zone_names(detail, lang), lang)
+        lines = _breakdown_lines(
+            got.breakdown, _zone_names(detail, lang), lang, item_name=item_name
+        )
         return Explanation(reason=reason, lines=lines)
     return Explanation(
-        reason=reason, lines=_zone_lines(detail, lang), note=t("explain.zones_only", lang)
+        reason=reason,
+        lines=_zone_lines(detail, lang),
+        note=t(
+            "explain.processes_only"
+            if view.process_lines(detail.by_process, lang)
+            else "explain.zones_only",
+            lang,
+        ),
     )

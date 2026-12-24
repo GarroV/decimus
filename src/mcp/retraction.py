@@ -99,9 +99,10 @@ def _describe(строка: InspectionRow) -> str:
     число, что стоит в документе у партнёра, и по нему человек узнаёт бумагу,
     которую собирается отозвать.
     """
+    оценка = "без балла" if строка.no_score else f"{строка.pct:g}% {строка.grade}"
     return (
         f"«{строка.unit_name}» от {строка.inspection_date.isoformat()}, "
-        f"{строка.pct:g}% {строка.grade}, находок — {строка.findings_count}"
+        f"{оценка}, находок — {строка.findings_count}"
     )
 
 

@@ -48,6 +48,16 @@ _COURSES_SQL = (
 )
 
 
+_UNIT_COURSES_SQL = (
+    f"select c.department_id, k.title, {', '.join(f'c.{col}' for col in COURSE_COLUMNS)} "  # noqa: S608
+    "from learning.unit_courses c "
+    "join learning.departments d on d.ispring_id = c.department_id "
+    "join learning.courses k on k.course_id = c.course_id "
+    "where c.sync_date = %(on_date)s and d.kind = 'pizzeria' "
+    "and (%(countries)s::text[] is null or d.country_code = any(%(countries)s))"
+)
+
+
 @dataclass(frozen=True)
 class UnitTotals:
     """Итог одной пиццерии: подразделение iSpring, её страна и связь с рейтингами."""
@@ -56,6 +66,15 @@ class UnitTotals:
     title: str
     country_code: str
     matched: bool
+    counters: Counters
+
+
+@dataclass(frozen=True)
+class UnitCourse:
+    """Счётчики одного курса в одной пиццерии: из них экран собирает должности."""
+
+    department_id: str
+    title: str
     counters: Counters
 
 
@@ -131,3 +150,16 @@ def course_totals(
     except psycopg.Error as exc:
         raise _fail("курсы", exc) from exc
     return tuple(CourseTotals(r[0], r[1], _counters(r[2:], COURSE_COLUMNS)) for r in rows)
+
+
+def unit_courses(on_date: date, countries: Sequence[str] | None) -> tuple[UnitCourse, ...]:
+    """Курсы каждой пиццерии снимка в охвате `countries` — для разреза по должностям."""
+    try:
+        with connection(check_environment().dsn) as conn:
+            rows = conn.execute(
+                _UNIT_COURSES_SQL,
+                {"on_date": on_date, "countries": None if countries is None else list(countries)},
+            ).fetchall()
+    except psycopg.Error as exc:
+        raise _fail("курсы пиццерий", exc) from exc
+    return tuple(UnitCourse(r[0], r[1], _counters(r[2:], COURSE_COLUMNS)) for r in rows)

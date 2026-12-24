@@ -56,6 +56,22 @@ ALERT_TEXT_LIMIT = 200
 DEFAULT_UI_LANG = "ru"
 
 TEXTS: dict[str, dict[str, str]] = {
+    "btn.technical": {
+        "ru": "Заполнить технические параметры",
+        "en": "Complete technical checks",
+    },
+    "finish.technical_pending": {
+        "ru": (
+            "Не заполнены обязательные технические параметры. "
+            "Откройте раздел «Технические параметры» в приложении и подтвердите пункты без ответа. "
+            "Все записи проверки сохранены."
+        ),
+        "en": (
+            "Required technical checks are incomplete. "
+            "Open Technical checks in the app and confirm the unanswered checks. "
+            "Your inspection findings are saved."
+        ),
+    },
     # --- вход и мастер начала проверки (T050, T051, T063) ---
     # Строка про /lang и пункт меню — на ОБОИХ языках намеренно (D303): выход из
     # чужого языка должен найти тот, кто этот язык не читает.
@@ -789,6 +805,17 @@ TEXTS: dict[str, dict[str, str]] = {
     # документов, а на английском стенде ещё и русские слова. Он уходит в
     # журнал целиком (`logger.warning` в вызывающем коде), а в чат — то, что
     # нужно человеку на точке: что случилось и что делать.
+    # Месячный потолок расхода модели пространства исчерпан (D759): вызова не было.
+    "record.model_limit": {
+        "ru": (
+            "Месячный лимит расхода пространства исчерпан. Обратитесь в управляющую компанию. "
+            "Проверка продолжается вручную — пункт выберите сами."
+        ),
+        "en": (
+            "The space's monthly spending limit has been reached. Please contact the management "
+            "company. The inspection goes on by hand — pick the item yourself."
+        ),
+    },
     "record.degraded": {
         "ru": "Модель недоступна — проверка продолжается, пункт выберите сами.",
         "en": "The model is unavailable — the inspection goes on, pick the item.",
@@ -1404,21 +1431,31 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     # --- слив завершённой проверки в историю (T123) ---
     #
-    # Оба сообщения приходят ПОСЛЕ отчёта и письма: они у аудитора на руках, и
+    # Сообщения приходят после PDF: документ у аудитора на руках, и
     # ничего из сделанного не отменяется. Сказать всё равно надо — молчание
     # оставило бы человека уверенным, что история сохранена. Причина отказа
     # (адрес базы, текст драйвера) сюда не попадает: аудитору она ничего не
     # объясняет, её место в журнале.
-    "finish.not_archived": {
+    "finish.auto_accept_pending": {
         "ru": (
-            "Отчёт и письмо на месте, но в историю проверок эта проверка не записалась — "
-            "база не ответила. Не начинайте новую: пока проверка лежит здесь, её ещё можно "
-            "сохранить, а новая её сотрёт."
+            "Отчёт сохранён. Автоматическая приёмка отложена; повторим её автоматически. "
+            "Проверка пока остаётся на приёмке."
         ),
         "en": (
-            "The report and the letter are yours, but this inspection did not reach the "
-            "history — the database did not answer. Do not start a new one yet: while this "
-            "inspection is still here it can be saved, and a new one erases it."
+            "The report is stored. Automatic acceptance is pending and will be retried. "
+            "The inspection is still awaiting acceptance."
+        ),
+    },
+    "finish.not_archived": {
+        "ru": (
+            "Отчёт выдан, но проверка ещё не записана в историю: база недоступна. "
+            "Проверка сохранена для повторной записи; бот попробует снова. "
+            "Новую проверку можно начать."
+        ),
+        "en": (
+            "The report is yours, but the inspection has not reached the history yet: "
+            "the database is unavailable. The inspection is saved and the bot will retry. "
+            "You can start a new inspection."
         ),
     },
     # Слив отклонён сторожем справочника (#482): точки нет среди точек

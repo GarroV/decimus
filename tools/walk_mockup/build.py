@@ -153,6 +153,10 @@ def main() -> None:
     static = repo / "src/web/static"
     seed = generate(repo)
     p = seed["payload"]
+    if "--important" in sys.argv:
+        from important import prepare
+
+        prepare(seed)
     fix_items = {
         "PRD01": "Заготовка промаркирована ярлыком",
         "PRD13": "Соусы разлиты по дозаторам",
@@ -216,25 +220,34 @@ def main() -> None:
     scripts = "\n".join((static / n).read_text() for n in dict.fromkeys(walk_js))
     mock = (Path(__file__).parent / "mock.js").read_text()
     seed_js = json.dumps(seed, ensure_ascii=False).replace("</", "<\\/")
+    method_document = ""
+    if "--important" in sys.argv:
+        from methodology import render
+
+        method_document = render(repo, seed)
+    method_js = json.dumps(method_document, ensure_ascii=False).replace("</", "<\\/")
+    method_controller = (Path(__file__).parent / "methodology_host.js").read_text()
     bar_css = """
     :root{--mk-bg:#fff4d6;--mk-fg:#4a3500;--mk-btn:#4a3500;--mk-btn-fg:#fff4d6}
     @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--mk-bg:#3a2c08;--mk-fg:#ffe29a;--mk-btn:#ffe29a;--mk-btn-fg:#3a2c08}}
     :root[data-theme="dark"]{--mk-bg:#3a2c08;--mk-fg:#ffe29a;--mk-btn:#ffe29a;--mk-btn-fg:#3a2c08}
-    .mk-bar{background:var(--mk-bg);color:var(--mk-fg);font:500 13px/1.4 'Golos Text',system-ui,sans-serif;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-    .mk-bar p{margin:0;min-width:0;flex:1 1 220px}
+    .mk-bar{background:var(--canvas);color:var(--ink-3);font:500 11px/1.4 'Golos Text',system-ui,sans-serif;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .mk-bar p{margin:0;min-width:0;flex:1 1 180px}
     .mk-bar button{background:var(--mk-btn);color:var(--mk-btn-fg);border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
     .mk-bar button:focus-visible{outline:2px solid var(--mk-fg);outline-offset:2px}
     """
-    page = f"""<title>Обход точки — макет</title>
+    page = f"""<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Decimus · рабочий прототип обхода</title>
     <meta name="color-scheme" content="light dark">
     <style>{styles}
-    {bar_css}</style>
-    <div class="mk-bar" role="note"><p><b>Макет для отзывов.</b> Пиццерия выдуманная, фото учебные. Всё, что вы запишете, остаётся только в этом браузере.</p><button type="button" id="mk-reset">Начать заново</button></div>
-    <main id="walk" class="walk__root" data-endpoint="/mock/data" data-photo="/mock/photo" data-photo-view="/mock/photo/view" data-finding="/mock/finding" data-info="/mock/info" data-suggest="/mock/suggest" data-app="/mock/app"><p class="walk__loading">…</p></main>
+    {bar_css}</style></head><body>
+    <div class="mk-bar" role="note"><p><b>Прототип.</b> Учебная проверка. Ответы сохраняются в этом браузере.</p><button type="button" id="mk-method">Методология</button><button type="button" id="mk-reset">Сбросить</button></div>
+    <main id="walk" class="walk__root" data-endpoint="/mock/data" data-photo="/mock/photo" data-photo-view="/mock/photo/view" data-finding="/mock/finding" data-technical="/mock/technical" data-level="/mock/level" data-info="/mock/info" data-suggest="/mock/suggest" data-app="/mock/app"><p class="walk__loading">…</p></main>
     <script>window.__MOCK_SEED__ = {seed_js};</script>
     <script>{mock}</script>
     <script>document.body.classList.add("walk");document.getElementById("mk-reset").addEventListener("click",function(){{window.__mockReset();}});</script>
     <script>{scripts}</script>
+    <script>window.__METHOD_DOCUMENT__ = {method_js};</script>
+    <script>{method_controller}</script></body></html>
     """
     out.write_text(page)
     print(f"Макет собран: {out} ({len(page) // 1024} КБ)")

@@ -146,3 +146,11 @@ def test_индекс_под_выборки_на_месте(seeded: str) -> None
 
     assert строка is not None
     assert "provider_id, company_uuid, on_date DESC" in строка[0]
+
+
+def test_map_listing_facts_keep_zero_reviews_and_requested_units_only(seeded):
+    rows = maps_store.unit_listings(1, (UNIT_X, UNIT_Y))
+    assert set(rows) == {UNIT_X, UNIT_Y}
+    assert rows[UNIT_X].score == 4.5 and rows[UNIT_X].reviews == 100
+    assert rows[UNIT_Y].reviews == 0 and rows[UNIT_Y].on_date == TODAY
+    assert maps_store.unit_listings(1, ()) == {}

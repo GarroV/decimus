@@ -181,9 +181,14 @@ def score_facts(
     Периоды, задевающие `[begin, end]` (D396: выбранная рамка захватывает каждый
     период, попавший в неё хотя бы днём), или ровно `period_ids`, если даны.
     """
-    if period_ids:
-        return _rows(_SCORES_BY_IDS, (list(countries), list(period_ids)))
-    return _rows(_SCORES_BY_DATES, (list(countries), begin, end))
+    key = ("ratings.score_facts", tuple(countries), begin, end, tuple(period_ids))
+
+    def load() -> list[tuple[Any, ...]]:
+        if period_ids:
+            return _rows(_SCORES_BY_IDS, (list(countries), list(period_ids)))
+        return _rows(_SCORES_BY_DATES, (list(countries), begin, end))
+
+    return list(memoized(key, load))
 
 
 #: Проверки РКО среза: дата заказа внутри периода, отклонённые на приёмке — вне
@@ -576,6 +581,15 @@ def source_rating_periods(
     read. The sheet importer synthesizes half-month windows; those are not an
     authoritative source of dates for these period cards.
     """
+    return memoized(
+        ("ratings.source_periods", tuple(countries), rating_type, begin, end),
+        lambda: _source_rating_periods(countries, rating_type, begin, end),
+    )
+
+
+def _source_rating_periods(
+    countries: Sequence[str], rating_type: str, begin: date, end: date
+) -> tuple[SourceRatingPeriod, ...]:
     if not countries:
         return ()
     rows = _rows(
@@ -593,3 +607,35 @@ def source_rating_periods(
         (list(countries), rating_type, begin, end),
     )
     return tuple(SourceRatingPeriod(*row) for row in rows)
+
+
+@dataclass(frozen=True)
+class CollectionFact:
+    """Saved weekly collection counts; an absent row is not a known zero."""
+
+    unit: str
+    unit_name: str
+    country: str
+    begin_on: date
+    end_on: date
+    restaurant: int
+    delivery: int
+
+
+def collection_facts(
+    *, countries: Sequence[str], begin: date, end: date
+) -> tuple[CollectionFact, ...]:
+    """Bulk read of restaurant/delivery collection for the selected countries and weeks."""
+    if not countries or begin > end:
+        return ()
+    rows = _rows(
+        "select u.dodo_id,u.name,u.country_code,p.begin_on,p.end_on,"
+        "c.restaurant_reports,c.delivery_reports "
+        "from ratings.collection c join ratings.units u on u.dodo_id=c.unit_dodo_id "
+        "join ratings.periods p on p.id=c.period_id "
+        "where u.country_code=any(%s) and p.rating_type='rko' "
+        "and p.end_on >= %s and p.begin_on <= %s "
+        "order by u.country_code,u.name,p.begin_on,p.end_on",
+        (list(countries), begin, end),
+    )
+    return tuple(CollectionFact(*row) for row in rows)

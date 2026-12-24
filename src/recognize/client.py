@@ -34,6 +34,8 @@ from src.domain.model_usage import KIND_RECOGNIZE, build_call
 
 from .config import RecognizeSettings
 from .errors import ModelKeyRejected, ModelUnavailable
+from .provider_errors import safe_provider_error
+from .spend_cap import ensure_within_cap, note_call
 from .timing import measure
 
 #: Имя схемы в запросе. Провайдеру оно нужно, на содержание не влияет.
@@ -84,10 +86,12 @@ def verify_key(api_key: str) -> None:
     client = OpenAI(api_key=api_key, timeout=VERIFY_TIMEOUT, max_retries=0)
     try:
         client.models.list()
-    except (AuthenticationError, PermissionDeniedError) as exc:
-        raise ModelKeyRejected("Провайдер не принял ключ модели") from exc
+    except (AuthenticationError, PermissionDeniedError):
+        raise ModelKeyRejected("Провайдер не принял ключ модели") from None
     except OpenAIError as exc:
-        raise ModelUnavailable(f"Не удалось проверить ключ модели ({type(exc).__name__})") from exc
+        raise ModelUnavailable(
+            f"Не удалось проверить ключ модели ({safe_provider_error(exc)})"
+        ) from None
 
 
 #: Явная точка кэша провайдера (GPT-5.6 и новее, документация prompt-caching, 26.10.2026):
@@ -143,15 +147,15 @@ def _usage(raw_usage: Any) -> dict[str, int]:
 
 def _note(kind: str, model: str, usage: dict[str, int], *, ok: bool) -> None:
     """Учесть вызов (D537). Сбой учёта в журнал процесса, ответ человеку он не меняет."""
-    model_usage.record(
-        build_call(
-            kind,
-            model,
-            ok=ok,
-            input_tokens=usage.get("input"),
-            output_tokens=usage.get("output"),
-        )
+    call = build_call(
+        kind,
+        model,
+        ok=ok,
+        input_tokens=usage.get("input"),
+        output_tokens=usage.get("output"),
     )
+    model_usage.record(call)
+    note_call(call)
 
 
 def ask_model(
@@ -182,7 +186,11 @@ def ask_model(
     `kind` — вид вызова для учёта расхода (D537, коды — `domain.model_usage`): обязателен,
     чтобы новое место вызова не могло про учёт забыть. Каждый ушедший к провайдеру запрос
     пишется строкой в `model_usage` — и удавшийся, и отказанный.
+
+    Перед запросом — месячный потолок расхода пространства (D759): достигнут — вызова нет,
+    `ModelLimitReached` (вид `ModelUnavailable`: дверь уходит на ручной выбор).
     """
+    ensure_within_cap()
     client = _new_client(settings)
     text_format = ResponseFormatTextJSONSchemaConfigParam(
         type="json_schema",
@@ -227,7 +235,7 @@ def ask_model(
             )
     except OpenAIError as exc:
         _note(kind, used_model, {}, ok=False)
-        raise ModelUnavailable(f"Модель не ответила: {exc}") from exc
+        raise ModelUnavailable(f"Модель не ответила ({safe_provider_error(exc)})") from None
     raw_usage = response.usage
     usage = _usage(raw_usage)
     if getattr(response, "status", None) == "incomplete":
@@ -243,7 +251,7 @@ def ask_model(
         _note(kind, used_model, usage, ok=False)
         raise ModelUnavailable(
             f"Ответ модели не разобран как JSON, хотя запрошена строгая схема: {exc}"
-        ) from exc
+        ) from None
     if not isinstance(payload, dict):
         _note(kind, used_model, usage, ok=False)
         raise ModelUnavailable("Ответ модели — не объект, хотя запрошена строгая схема")

@@ -75,6 +75,40 @@ _GROUP_VALUES = ("imf", "cluster", "developer", "country")
 _HEX32_LEN = 32
 
 
+def sales_summary(
+    *,
+    tenant: str,
+    month: str | None = None,
+    country: str | None = None,
+    unit: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, object]:
+    """Продажи из общей с вебом модели, с тем же охватом, что рейтинги."""
+    from .business_read import sales_summary as read_sales
+
+    return read_sales(
+        tenant=tenant, month=month, country=country, unit=unit, limit=limit, offset=offset
+    )
+
+
+def quality_summary(
+    *,
+    tenant: str,
+    month: str | None = None,
+    country: str | None = None,
+    unit: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, object]:
+    """Полная месячная сводка «Качества» без доступа к содержимому проверок."""
+    from .business_read import quality_summary as read_quality
+
+    return read_quality(
+        tenant=tenant, month=month, country=country, unit=unit, limit=limit, offset=offset
+    )
+
+
 @contextmanager
 def _ratings() -> Iterator[None]:
     """Отказ окружения базы и самой базы — отказом инструмента, а не сбоем разбора."""
@@ -152,7 +186,15 @@ def _selected(
 
 def _group_name(line: report.GroupLine, selection: report.Selection, found: report.Choices) -> str:
     names = {row.code: row.name_ru for row in found.countries}
-    clusters = {"CEE": "CEE", "TR": "Турция", "CAUCASUS": "Кавказ", "OTHER": "Остальные страны"}
+    clusters = {
+        "MENA": "MENA",
+        "TR": "Турция",
+        "BY": "Беларусь",
+        "CEE": "Европа",
+        "NEW": "Новые страны",
+        "CAUCASUS": "Кавказ и ЦА",
+        "OTHER": "Остальные страны",
+    }
     if line.level == report.LEVEL_COUNTRY and line.key:
         return names.get(line.key, line.key)
     if line.key is not None:

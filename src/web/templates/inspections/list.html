@@ -12,12 +12,13 @@
   мелкая, — вид проверки и аудитор. Процент и буква печатаются такими, какими
   лежат в базе, — на экран приходит уже подготовленная строка (`view.py`).
 
-  Слева — блок отбора и колонка стран (D498), справа два блока сверху вниз (D466). «На приёмке» — всё, что ждёт вычитки и
-  подтверждения (D199): мимо периода и отбора, давно ждущие первыми, у каждой
-  строки — сколько она ждёт. «Принятые» — история сети за выбранный период,
-  новые сверху; период и отбор (буква, вид, страна, город, пиццерия) действуют
-  только на неё, это подписано на блоке. «Где не проведено» — по галочке «Пиццерии без проверки»
-  слева (D532): вместо этих двух блоков правая часть показывает только его.
+  Сверху — фильтры одной строкой (страна, город, пиццерия, результат, буква, вид,
+  период, поиск); они действуют на весь экран (D795): график баллов во времени,
+  строку итога и список принятых по месяцам. Заметный баннер приёмки над
+  фильтрами открывает всю доступную очередь. Панель: мимо периода и отбора (кроме страны и
+  города), давно ждущие первыми, у каждой строки — сколько она ждёт. «Где не
+  проведено» — по галочке «Пиццерии без проверки» в фильтрах (D532): вместо
+  графика и списка показан только он.
 
   Период — «с — по» по дате обхода со стрелками ← →, по умолчанию всё время
   (D404; `registry_period.py`).
@@ -25,7 +26,6 @@
 {% from "_info_tip.html" import info_tip %}
 
 {% from "_pick.html" import pick %}
-{% from "_pick_ui.html" import pick_item %}
 {% from "_period.html" import period_picker with context %}
 {% from "inspections/_panel.html" import inspection_panel with context %}
 {% from "inspections/_row.html" import inspection_row with context %}
@@ -46,13 +46,13 @@
     </div>
 </header>{% endblock %}
 
-{% block split_assets %}<link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='decimus-registry.css') }}"><script src="{{ url_for('static', filename='proofread.js') }}" data-swap-safe defer></script><script src="{{ url_for('static', filename='letter.js') }}" data-swap-safe defer></script>{% endblock %}
+{% block split_assets %}<script src="{{ url_for('static', filename='registry-filters.js') }}" data-swap-safe defer></script><link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='decimus-registry.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='decimus-registry-chart.css') }}"><script src="{{ url_for('static', filename='registry-chart.js') }}" data-swap-safe defer></script><script src="{{ url_for('static', filename='proofread.js') }}" data-swap-safe defer></script><script src="{{ url_for('static', filename='letter.js') }}" data-swap-safe defer></script>{% endblock %}
 
 {% macro row_link(row, review=false) %}
   {% set текущая = split_open and picked == row.id %}
-  {% call inspection_row(row, select_url(inspection=row.id), current=текущая,
+  {% call inspection_row(row, select_url(inspection=row.id), current=текущая, drawer=true,
                          checklist=(checklist_names.get(row.checklist_code, row.checklist_code) if checklist_names is not none else none)) %}
-    {%- if review %} · <span class="srow__warn">{% if review_wait[row.id] %}{{ t('registry.review.wait', days=review_wait[row.id]) }}{% else %}{{ t('registry.review.wait_new') }}{% endif %}</span>{% endif %}
+    {%- if review %} · <span class="srow__warn">{% if review_wait[row.id] %}{{ t('registry.review.wait', days=review_wait[row.id]) }}{% else %}{{ t('registry.review.wait_new') }}{% endif %}</span>{% if review_classes.get(row.id) %} · {{ review_classes[row.id] }}{% endif %}{% endif %}
   {% endcall %}
 {% endmacro %}
 
@@ -64,22 +64,27 @@
 {% endmacro %}
 
 {% block split_top %}
-
+  {% if not filters.unchecked %}{% include "inspections/_chart.html" %}{% endif %}
 {% endblock %}
 
 {% block body %}
-{# Раскладка D498: слева блок отбора и под ним колонка стран (как в «Стране» и
-   «Методике»), справа — «На приёмке» и «Принятые». На узком экране колонка
-   стран сворачивается обратно в чип отбора. #}
-<div class="mx-shell rg-shell">
-  <aside class="mx-rail rg-rail" aria-label="{{ t('registry.filters.title') }}">
-    <div class="rg-filters pk-rail pk-rail--inline">
-      <div class="mx-rail__head mx-rail__head--list"><span>{{ t('registry.filters.title') }}</span></div>
-      {# Период: стрелки листают на длину выбранного, по заголовку — календарь (`_period.html`). #}
+<div data-registry-review-slot>
+{% if review_total %}
+<section class="rg-review-banner" aria-labelledby="registry-review-title" data-review-banner>
+  <span class="rg-review-banner__icon" aria-hidden="true">{{ icon('task') }}</span>
+  <div class="rg-review-banner__body">
+    <h2 class="rg-review-banner__title" id="registry-review-title">{{ t('registry.review.banner.title') }} <span class="sbadge sbadge--warn">{{ review_total }}</span></h2>
+    <p class="rg-review-banner__text">{{ t('registry.review.banner.text') }}</p>
+  </div>
+  <a class="sbtn sbtn--primary rg-review-banner__action" href="{{ review_all_url }}">{{ t('registry.review.banner.open') }}</a>
+</section>
+{% endif %}
+</div>
+<details class="rg-fold" open data-registry-fold><summary class="rg-fold__sum">{{ t('registry.filters.title') }}{% if filters_changed %} · {{ filters_changed }}{% endif %}</summary>
+<div class="rg-filters rg-fold__body" role="group" aria-label="{{ t('registry.filters.title') }}">
+      {% for chip in picks %}{{ pick(chip) }}{% endfor %}
       {{ period_picker(period, period_title, period_prev, period_next, period_quick, url(current_path),
                        period_hidden) }}
-      {% if country_pick %}<div class="rg-country-chip">{{ pick(country_pick) }}</div>{% endif %}
-      {% for chip in picks %}{{ pick(chip) }}{% endfor %}
       <form class="rg-search" method="get" action="{{ url(current_path) }}" role="search">
         {{ hidden_filters(skip=('q',)) }}
         {% for name, value in period.params().items() if value %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -103,42 +108,13 @@
       </form>
       {% endif %}
       {% if filters.active %}<a class="sbtn sbtn--ghost rg-reset" href="{{ reset_url }}">{{ t('registry.filter.reset') }}</a>{% endif %}
-    </div>
-    {% if country_pick %}
-      <div class="rg-countries pk-rail pk-rail--inline">
-        <div class="mx-rail__head mx-rail__head--list"><span>{{ t('country.rail.title') }}</span></div>
-        <div class="pk-rail__list">
-          {% for option in country_pick.options %}
-            {{ pick_item(option.href, option.title,
-                         ((t('registry.rail.inspections', n=option.count) if option.count else t('registry.rail.none')) if option.count is not none else ''),
-                         '', option.selected, code=(option.code or 'Σ')) }}
-          {% endfor %}
-        </div>
-      </div>
-    {% endif %}
-  </aside>
-  <div class="mx-main">
+</div></details>
 {{ super() }}
-  </div>
-</div>
 {% endblock %}
 
 {% block split_list %}
   <div class="sbox">
     {% if not filters.unchecked %}
-    {# «На приёмке» (D466): мимо периода и отбора, давно ждущие первыми. #}
-    <div class="slist slist--registry slist--review">
-      <div class="slist__group">
-        <span>{{ t('registry.review.title') }}</span><span class="sbadge">{{ review_rows|length }}</span>
-      </div>
-      {% if review_rows %}
-        <p class="slist__note">{{ t('registry.review.hint') }}</p>
-        <ul class="slist__rows">{% for row in review_rows %}{{ row_link(row, review=true) }}{% endfor %}</ul>
-      {% else %}
-        <p class="slist__note">{{ t('registry.review.empty') }}</p>
-      {% endif %}
-    </div>
-
     {% else %}
     {# «Пиццерии без проверки» (D532): по галочке слева вся правая часть — точки
        охвата без проверок за период (D501), отбор страны, города и поиска — тот
@@ -169,20 +145,11 @@
 
     {% if not filters.unchecked %}
 
-    {# «Принятые» — единственный блок, на который действуют период и отбор. #}
-    <div class="slist slist--registry">
-      <div class="slist__group">
-        <span>{{ t('registry.accepted.title') }}</span><span class="sbadge">{{ rows|length }}</span>
-      </div>
-      <p class="slist__note">{{ t('registry.accepted.hint') }}</p>
+    {# Итог и принятые проверки по месяцам (D795): отбор и период действуют на весь экран. #}
+    <div class="rlist">
       {% if rows %}
-        <div class="slist__head" aria-hidden="true">
-          <span></span>
-          <span>{{ t('registry.col.unit') }}</span>
-          <span class="is-num">{{ t('registry.col.score') }}</span>
-          <span class="is-num">{{ t('registry.col.date') }}</span>
-        </div>
-        <ul class="slist__rows">{% for row in rows %}{{ row_link(row) }}{% endfor %}</ul>
+        {% include "inspections/_registry_list.html" %}
+        {% if accepted_total > accepted_limit %}<p class="slist__note">{{ t('registry.accepted.limit_note', n=rows|length, total=accepted_total) }}</p>{% endif %}
       {% elif registry.rows %}
         {# Строки есть, но отбор их все отсёк — это другое состояние, чем пустой
            реестр, и говорить о нём надо иначе: тут виноват отбор, а не база. #}
@@ -212,10 +179,19 @@
   </div>
 {% endblock %}
 
-{% block split_title %}{{ t('registry.drawer.title') }}{% endblock %}
+{% block split_title %}{% if review_open %}{{ t('registry.review.button') }}{% else %}{{ t('registry.drawer.title') }}{% endif %}{% endblock %}
 
 {% block split_detail %}
-  {% if letter_panel %}
+  {% if review_open %}
+    {#- «Ждут приёмки» (D466, D548): мимо периода и отбора, но в срезе страны и города; давно
+        ждущие первыми, в строке — сколько ждёт. Строка открывает карточку в этой же панели. -#}
+    <div class="sdetail">
+      <div class="slist slist--registry slist--review">
+        <p class="slist__note">{{ t('registry.review.hint') }}</p>
+        <ul class="slist__rows">{% for row in review_rows %}{{ row_link(row, review=true) }}{% endfor %}</ul>
+      </div>
+    </div>
+  {% elif letter_panel %}
     {#- Письмо партнёру в той же панели, что и карточка: «‹ К карточке» возвращает
         карточку сюда же, а не на отдельную страницу (владелец 20.10.2026). -#}
     <article class="sdetail spanel spanel--letter" aria-label="{{ t('letter.title') }}" data-net-error="{{ t('registry.panel.net_error') }}">

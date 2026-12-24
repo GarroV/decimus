@@ -27,17 +27,28 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from src.domain.permissions import role_may
+from src.domain.technical import FILE_NAME, TechnicalRefused, manifest
 from src.mcp import checklist_tools as door
 from src.mcp import checklists as lists_door
-from src.mcp.checklist import Store, current_version, tip_version
+from src.mcp.checklist import (
+    Store,
+    apply_edit,
+    current_version,
+    technical_checks,
+    technical_options,
+    tip_version,
+)
 from src.mcp.checklist_layout import (
     ACTIVE,
     DEFAULT_SPACE,
@@ -49,7 +60,7 @@ from src.mcp.checklist_layout import (
     space_of,
 )
 from src.mcp.config import DATA_DIR_VAR, MCP_CHECKLIST_STORE_VAR
-from src.mcp.errors import McpError
+from src.mcp.errors import ChecklistError, McpError
 
 from .errors import MethodologyRefused
 from .texts import t
@@ -368,6 +379,7 @@ def add_item(
     kind: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Завести пункт — новой версией методики, а не правкой действующей."""
     try:
@@ -387,6 +399,7 @@ def add_item(
                 kind=_maybe(kind),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -409,6 +422,7 @@ def edit_item(
     criteria: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Поправить пункт — новой версией. Меняются только заполненные поля."""
     try:
@@ -427,6 +441,7 @@ def edit_item(
                 criteria=_maybe(criteria),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -530,6 +545,7 @@ def add_zone(
     equal_shares: bool = False,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Завести зону — новой версией методики.
 
@@ -549,6 +565,7 @@ def add_zone(
                 equal_shares=equal_shares or None,
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -565,6 +582,7 @@ def rename_zone(
     name_en: str | None = None,
     note: str | None = None,
     version_name: str | None = None,
+    localized: Mapping[str, str] | None = None,
 ) -> Edit:
     """Переименовать зону. Код зоны не меняется никогда — им она связана с пунктами."""
     try:
@@ -577,6 +595,7 @@ def rename_zone(
                 name_en=_maybe(name_en),
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
+                **dict(localized or {}),
             )
         )
     except McpError as отказ:
@@ -699,6 +718,30 @@ def set_scoring(
         raise _refusal(отказ) from None
 
 
+def configure(
+    store: Store,
+    *,
+    tenant: str,
+    author: str,
+    patch: dict[str, Any],
+    expected_version: str,
+    note: str | None = None,
+) -> Edit:
+    """Настройки конструктора через общий вход в хранилище изданий."""
+    try:
+        return _edit(
+            door.configure_checklist(
+                tenant=tenant,
+                store=store,
+                patch=patch,
+                expected_version=expected_version,
+                note="web:" + author + (": " + note if note else ""),
+            )
+        )
+    except McpError as отказ:
+        raise _refusal(отказ) from None
+
+
 def load_route(store: Store, *, tenant: str, version: str | None = None) -> dict[str, Any]:
     """Порядок обхода версии — как его получит аудитор на точке (#384)."""
     try:
@@ -726,6 +769,16 @@ def set_route_zones(
                 note=_signed(author, note),
                 version_name=_maybe(version_name),
             )
+        )
+    except McpError as отказ:
+        raise _refusal(отказ) from None
+
+
+def set_route_items(store: Store, *, tenant: str, author: str, items: list[str]) -> Edit:
+    """Порядок требований через тот же вход, что порядок физических зон."""
+    try:
+        return _edit(
+            door.set_route(tenant=tenant, store=store, items=items, note=_signed(author, None))
         )
     except McpError as отказ:
         raise _refusal(отказ) from None
@@ -1109,3 +1162,172 @@ def set_bot_access(
         )
     except McpError as отказ:
         raise _refusal(отказ) from None
+
+
+def load_technical(store: Store, *, version: str, code: str) -> list[dict[str, Any]]:
+    """Definitions for an item, retaining disabled checkpoints for reactivation."""
+    try:
+        return [c for c in technical_checks(store, version=version) if code in c["item_codes"]]
+    except McpError as exc:
+        raise _refusal(exc) from None
+
+
+def edit_technical(
+    store: Store,
+    *,
+    tenant: str,
+    author: str,
+    code: str,
+    check_id: str,
+    expected_version: str,
+    fields: Mapping[str, Any],
+    version_name: str | None = None,
+    note: str | None = None,
+) -> Edit:
+    """Save one checkpoint through the common version store, without publishing."""
+
+    def mutate(candidate: Path, holder: Path) -> tuple[str | None, str]:
+        checks = manifest(candidate, include_disabled=True)
+        existing = next((c for c in checks if c["id"] == check_id), None)
+        if check_id and (existing is None or code not in existing["item_codes"]):
+            raise ChecklistError("Контрольная точка не найдена", refusal="technical_invalid")
+        check = (
+            dict(existing)
+            if existing is not None
+            else {
+                "id": "TC_" + uuid.uuid4().hex,
+                "item_codes": [code],
+                "scope": "inspection",
+            }
+        )
+        for field in (
+            "title_ru",
+            "title_en",
+            "guidance_ru",
+            "guidance_en",
+            "applicability_ru",
+            "applicability_en",
+            "zones",
+            "countries",
+            "required",
+            "requires_photo",
+            "enabled",
+            "kind",
+        ):
+            if field in fields:
+                check[field] = fields[field]
+        from src.domain.models import REPORT_LANGS
+
+        for language in REPORT_LANGS:
+            for field in ("title", "guidance", "applicability"):
+                key = field + "_" + language
+                if key in fields:
+                    check[key] = fields[key]
+        if "item_codes" in fields:
+            check["item_codes"] = fields["item_codes"]
+        if "scope" in fields:
+            check["scope"] = fields["scope"]
+        if code not in check["item_codes"]:
+            raise ChecklistError("Current item must remain linked", refusal="technical_invalid")
+        if check != existing:
+            check["updated_at"] = datetime.now(UTC).isoformat()
+        if existing is None:
+            checks.append(check)
+        else:
+            checks[checks.index(existing)] = check
+        path = candidate / FILE_NAME
+        options = (
+            json.loads(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else {"version": 1, "policy": "important-v1", "completion_required": True}
+        )
+        options["checks"] = checks
+        path.write_text(
+            json.dumps(options, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return None, ""
+
+    try:
+        outcome = apply_edit(
+            store,
+            tenant=tenant,
+            tool="edit_technical_checkpoint",
+            mutate=mutate,
+            expected_version=expected_version,
+            note=_signed(author, note),
+            version_name=_maybe(version_name),
+        )
+    except TechnicalRefused:
+        raise MethodologyRefused(
+            "Некорректные параметры", key="refusal.technical_invalid"
+        ) from None
+    except McpError as exc:
+        raise _refusal(exc) from None
+    if not outcome.accepted:
+        raise MethodologyRefused(outcome.refusal or outcome.status)
+    return Edit(
+        base_version=outcome.base_version, version=str(outcome.version), status=outcome.status
+    )
+
+
+def load_important(store: Store, *, version: str) -> dict[str, Any]:
+    """All important checkpoints and the finish policy for the selected edition."""
+    try:
+        return technical_options(store, version=version)
+    except McpError as exc:
+        raise _refusal(exc) from None
+
+
+def edit_important(
+    store: Store,
+    *,
+    tenant: str,
+    author: str,
+    expected_version: str,
+    enabled_ids: list[str],
+    required_ids: list[str],
+    require_completion: bool,
+) -> Edit:
+    """Save the checklist's finish policy and point selection as a new edition."""
+
+    def mutate(candidate: Path, holder: Path) -> tuple[str | None, str]:
+        checks = manifest(candidate, include_disabled=True)
+        known = {row["id"] for row in checks}
+        if not set(enabled_ids) <= known or not set(required_ids) <= known:
+            raise ChecklistError("Некорректные контрольные точки", refusal="technical_invalid")
+        for check in checks:
+            check["scope"] = "inspection"
+            check["enabled"] = check["id"] in enabled_ids
+            check["required"] = check["id"] in required_ids
+        path = candidate / FILE_NAME
+        data = (
+            json.loads(path.read_text(encoding="utf-8"))
+            if path.exists()
+            else {"version": 1, "policy": "important-v1", "completion_required": True}
+        )
+        data.update(checks=checks, completion_required=require_completion)
+        data.setdefault("policy", "important-v1")
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return None, ""
+
+    try:
+        outcome = apply_edit(
+            store,
+            tenant=tenant,
+            tool="edit_important_checks",
+            mutate=mutate,
+            expected_version=expected_version,
+            note=_signed(author, None),
+        )
+    except (TechnicalRefused, McpError) as exc:
+        if isinstance(exc, McpError):
+            raise _refusal(exc) from None
+        raise MethodologyRefused(
+            "Некорректные параметры", key="refusal.technical_invalid"
+        ) from None
+    if not outcome.accepted:
+        raise MethodologyRefused(outcome.refusal or outcome.status)
+    return Edit(
+        base_version=outcome.base_version, version=str(outcome.version), status=outcome.status
+    )

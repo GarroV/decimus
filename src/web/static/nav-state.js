@@ -18,6 +18,12 @@
   }
   root.dataset.navRatingsOpen = ratingsDefault();
   root.dataset.navFly = "false";
+  try {
+    if (Number(sessionStorage.getItem("decimus-nav-scroll")) > 0) {
+      root.dataset.navRestorePending = "true";
+    }
+  } catch (_) {}
+
   function closeFly() {
     if (root.dataset.navFly === "true") { root.dataset.navFly = "false"; mark(); }
   }
@@ -45,6 +51,12 @@
       return;
     }
     event.preventDefault();
+    var rail = target.closest(".sidenav__list");
+    var anchorTop = rail ? target.getBoundingClientRect().top : 0;
+    var clip = rail && rail.querySelector(".sidenav__branch-clip");
+    if (clip && target.hasAttribute("data-nav-ratings-toggle") &&
+        root.dataset.navCollapsed !== "true") clip.style.transition = "none";
+
     if (target.hasAttribute("data-nav-collapse")) {
       root.dataset.navFly = "false";
       root.dataset.navCollapsed = String(root.dataset.navCollapsed !== "true");
@@ -58,6 +70,21 @@
       write(ratingsKey, root.dataset.navRatingsOpen);
     }
     mark();
+    if (rail && target.hasAttribute("data-nav-ratings-toggle") &&
+        root.dataset.navCollapsed !== "true") {
+      rail.style.paddingBottom = "";
+      var desired = rail.scrollTop + target.getBoundingClientRect().top - anchorTop;
+      var extra = desired - (rail.scrollHeight - rail.clientHeight);
+      if (extra > 0) {
+        rail.style.paddingBottom = (parseFloat(getComputedStyle(rail).paddingBottom) + extra) + "px";
+      }
+      rail.scrollTop = desired;
+      if (clip) requestAnimationFrame(function () { clip.style.transition = ""; });
+      try {
+        sessionStorage.setItem("decimus-nav-scroll", String(rail.scrollTop));
+        sessionStorage.setItem("decimus-nav-tail", rail.style.paddingBottom);
+      } catch (_) {}
+    }
   });
   document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeFly(); });
   window.addEventListener("resize", closeFly);

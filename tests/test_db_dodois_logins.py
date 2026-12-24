@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -24,6 +25,33 @@ pytestmark = requires_db
 ДОСТУП = "ДОСТУП-1111-значение"
 ПРОДЛЕНИЕ = "ПРОДЛЕНИЕ-2222-значение"
 ХЕШ_ПАРОЛЯ = "scrypt$16384$8$1$c29sdA$aGFzaA"
+
+
+def test_invite_retry_reuses_link_and_later_issue_revokes_it(автор: str) -> None:
+    fields = dict(
+        country="SI",
+        issued_by="director",
+        issued_by_id=автор,
+        issued_by_role="superadmin",
+        issued_by_tenant="HQ",
+        expires_at=НОВАЯ + rules.INVITE_TTL,
+    )
+    first = store.issue_invite_link(**fields, now=НОВАЯ)
+    retry = store.issue_invite_link(**fields, now=НОВАЯ + timedelta(seconds=1))
+    assert first.id == retry.id and first.token == retry.token and retry.reused
+    assert first.token not in repr(first)
+    later = store.issue_invite_link(**fields, now=НОВАЯ + timedelta(seconds=31))
+    assert later.id != first.id and later.revoked_previous
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        retries = list(
+            pool.map(
+                lambda _: store.issue_invite_link(**fields, now=НОВАЯ + timedelta(seconds=32)),
+                range(4),
+            )
+        )
+    assert all(invite.id == later.id and invite.token == later.token for invite in retries)
+    prior = store.find_invite(rules.hash_token(first.token))
+    assert prior is not None and prior.revoked_at is not None
 
 
 @pytest.fixture
@@ -415,3 +443,36 @@ def test_у_роли_администратора_есть_право_удаля
             "has_table_privilege('dodo_audit_app', 'dodois.logins', 'DELETE')"
         ).fetchone()
     assert право == (True, False)
+
+
+def test_late_state_and_account_results_do_not_change_relinked_login(база: str) -> None:
+    old = _вход()
+    linked = НОВАЯ + timedelta(minutes=1)
+    with psycopg.connect(база) as conn:
+        conn.execute(
+            "update dodois.logins set linked_at = %s, account_name = null, account_email = null "
+            "where country = 'SI'",
+            (linked,),
+        )
+    before = store.get_login("SI")
+    store.record_state(
+        "SI",
+        rules.EXPIRED,
+        "refresh_rejected",
+        now=linked,
+        units_total=9,
+        units_open=0,
+        expect_linked_at=old.linked_at,
+    )
+    store.set_account("SI", "Stale account", "stale@example.com", expect_linked_at=old.linked_at)
+    assert store.get_login("SI") == before
+    store.record_state(
+        "SI",
+        rules.FAILED,
+        "network",
+        now=linked,
+        units_total=9,
+        expect_linked_at=linked,
+    )
+    after = store.get_login("SI")
+    assert after.state == rules.FAILED and after.units_total == 9

@@ -16,8 +16,11 @@ import io
 import json
 from collections.abc import Sequence
 from datetime import date, timedelta
+from decimal import Decimal
 
+from src.db.dodois_metrics_store import replace_rating_periods
 from src.db.ratings_read import REFUSED_RULE, RatingsEditError, add_hard_rule, set_developer
+from src.domain.dodois_metrics import RatingPeriod
 from src.ratings.importer import CHANNEL_SEED, import_file
 
 #: Общее начало id демо-строк рейтингов, как у `tools/seed_ratings_demo.py`.
@@ -109,6 +112,33 @@ def unit_ids(units: Sequence[tuple[str, str]]) -> dict[str, str]:
     """Код Dodo каждой точки демо по имени: те же, что в снимке рейтингов, — по ним
     связываются оценки площадок (`open_demo_reviews`) и сведения о партнёрах."""
     return {name: dodo_id for dodo_id, name, _ in _units(units)}
+
+
+def actual_periods(units: Sequence[tuple[str, str]], today: date) -> list[RatingPeriod]:
+    """Synthetic API windows: half-month RS and Monday–Sunday CX for the demo selector."""
+    periods = halves(today)
+    rows = [
+        RatingPeriod(dodo_id, "rs", begin, end, Decimal(RS_SCORES[name][i]), "Published")
+        for dodo_id, name, _ in _units(units)
+        for i, (begin, end) in enumerate(periods)
+    ]
+    week = periods[0][0] - timedelta(days=periods[0][0].weekday())
+    while week <= today:
+        sample = min(week + timedelta(days=3), today)
+        index = max((i for i, (begin, _) in enumerate(periods) if begin <= sample), default=0)
+        rows.extend(
+            RatingPeriod(
+                dodo_id,
+                "rko",
+                week,
+                week + timedelta(days=6),
+                Decimal(RKO_SCORES[name][index]),
+                "Published",
+            )
+            for dodo_id, name, _ in _units(units)
+        )
+        week += timedelta(days=7)
+    return rows
 
 
 def snapshot(units: Sequence[tuple[str, str]], today: date) -> bytes:
@@ -245,4 +275,13 @@ def seed(units: Sequence[tuple[str, str]], today: date) -> list[str]:
     for code, (_, _, developer) in COUNTRIES.items():
         if not set_developer(code, developer, actor="demo-seed"):
             raise RuntimeError(f"девелопер страны {code} не записан")
+    rows = actual_periods(units, today)
+    if rows:
+        saved = replace_rating_periods(
+            min(row.period_from for row in rows),
+            today,
+            [dodo_id for dodo_id, _, _ in _units(units)],
+            rows,
+        )
+        lines.append(f"demo-rating-windows: {saved}")
     return lines

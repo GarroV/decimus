@@ -1,8 +1,35 @@
 /* Экран «Пользователи» поверх каркаса `decimus-split.css`: колонки списка
    людей и пространств и выбор роли карточками «название + что может». */
 
-.slist--users { --slist-cols: minmax(0, 1fr) 72px minmax(138px, 160px) 90px 90px; }
-.slist--users.slist--nobot { --slist-cols: minmax(0, 1fr) 72px minmax(138px, 160px) 90px; }
+.slist--users { --slist-cols: minmax(0, 1.5fr) minmax(110px, .45fr) minmax(140px, .8fr) minmax(95px, .5fr) minmax(130px, .65fr); }
+.slist--users.slist--nobot { --slist-cols: minmax(0, 1.5fr) minmax(110px, .45fr) minmax(140px, .8fr) minmax(130px, .65fr); }
+.slist--users .slist__head > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; padding-inline-end: var(--space-2); }
+.slist--users .srow__cell { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.slist--users .srow__main { min-width: 0; overflow-wrap: anywhere; }
+
+.partner-people { min-width: 0; }
+.partner-people__toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-6); margin-bottom: var(--space-8); }
+.partner-people__toolbar .pickbox { width: min(100%, 25rem); }
+.partner-people__layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); gap: var(--space-7); align-items: start; }
+.partner-people__add { padding: var(--space-7); min-width: 0; }
+.partner-people__add h2, .partner-people__members h2 { margin: 0; font-size: var(--fs-lead); overflow-wrap: anywhere; }
+.partner-people__add p { color: var(--ink-2); }
+.partner-person { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); padding: var(--space-7); border-top: 1px solid var(--line); }
+.partner-person__identity { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.partner-person__status { color: var(--ink-2); font-size: var(--fs-meta); }
+.partner-person__role { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.partner-person__actions { grid-column: 1 / -1; display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.partner-people__settings { margin-top: var(--space-7); }
+.partner-people .ssecret { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.partner-people .ssecret code { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 1150px) { .partner-people__layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719px) { .partner-person { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719px) {
+  .sadmin__nav .pk-rail--inline { max-height: 38vh; overflow-y: auto; }
+}
+.slist--spaces .slist__head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
 .slist--spaces { --slist-cols: minmax(0, 1fr) minmax(0, 1fr) 64px; }
 
 /* Роль — должность словом и одна строка, что она может (владелец 09.10.2026). */
@@ -55,3 +82,41 @@
 /* Должность — значимые данные, её не обрезаем ради фиксированной узкой капсулы. */
 .slist--users .srow__role { white-space: normal; overflow: visible; }
 .srow__role .sbadge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* ── События в пространствах партнёров (D759): блок ограниченной ширины, строки списком ── */
+.sevents { max-width: 720px; margin-bottom: var(--space-6); padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--r-block); }
+.sevents__title { margin: 0 0 var(--space-4); font-size: 1rem; }
+.sevents__list { margin: 0; padding: 0; list-style: none; }
+.sevents__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; }
+.sevents__row + .sevents__row { border-top: 1px solid var(--line); }
+.sevents__text { min-width: 0; overflow-wrap: anywhere; }
+.sevents__text small { display: block; opacity: .7; }
+@media (max-width: 899px) {
+  .sevents__row { flex-direction: column; align-items: stretch; }
+  .sevents .sbtn { min-height: 44px; width: 100%; }
+}
+
+
+/* Service access keeps readable columns and exposes every field on phones. */
+.skeys .ssec__title {
+  font-family: inherit; font-size: var(--fs-lead); line-height: var(--lh-lead);
+  letter-spacing: normal; text-transform: none; color: var(--ink);
+}
+@media (min-width: 720px) {
+  .slist--connections { overflow-x: auto; }
+  .slist--connections .slist__head,
+  .slist--connections .srow { min-width: 960px; }
+  .slist--connections .srow__rights {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+}
+@media (max-width: 719px) {
+  .slist--connections .srow { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .slist--connections .srow__cell[data-label] {
+    display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: var(--space-4); white-space: normal; overflow-wrap: anywhere;
+  }
+  .slist--connections .srow__cell[data-label]::before {
+    content: attr(data-label); color: var(--ink-3);
+  }
+}

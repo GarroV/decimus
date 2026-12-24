@@ -23,17 +23,17 @@
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Callable
 
 from flask import Flask, redirect, render_template, request
 from flask import Response as FlaskResponse
 from werkzeug.wrappers import Response as WerkzeugResponse
 
-from src.db import bot_links, second_factor
+from src.db import bot_links, partner_events, second_factor, space_limits
 from src.db.errors import DbError, EmailTakenError
 from src.domain.log_ids import log_id
-from src.domain.tenants import canonical_tenant
+from src.domain.tenants import HQ_TENANT, canonical_tenant
+from src.recognize import spend_cap
 
 from . import (
     access_policy,
@@ -46,6 +46,7 @@ from . import (
     journal_screen,
     partner_spaces,
     people,
+    space_limits_view,
 )
 from .access_policy import Scope
 from .config import Settings
@@ -79,10 +80,25 @@ def _target(scope: Scope, login: str, tenant: str) -> accounts.AccountRow | None
     """
     имя = login.strip().lower()
     где = canonical_tenant(tenant)
+    if not _selected_space_allows(scope, где):
+        return None
     for строка in access_policy.visible(scope, source(scope)):
         if строка.login.strip().lower() == имя and canonical_tenant(строка.tenant) == где:
             return строка
     return None
+
+
+def _selected_space_allows(scope: Scope, tenant: str) -> bool:
+    """The context of an inline space form cannot silently switch its target."""
+    if request.args.get("tab") != TAB_SPACES:
+        return True
+    selected = canonical_tenant(request.args.get("space_code", ""))
+    return bool(
+        selected
+        and selected == tenant
+        and selected != "HQ"
+        and (access_policy.manages_spaces(scope) or selected == scope.tenant)
+    )
 
 
 def _touchable_roles(scope: Scope, tenant: str) -> tuple[str, ...]:
@@ -94,6 +110,15 @@ def _settings_url() -> str:
     """«Настройки» с языком из запроса — туда ведёт `/users` тем, у кого нет вкладок."""
     lang = request.args.get("lang") or ""
     return f"{request.script_root}{section('settings').path}" + (f"?lang={lang}" if lang else "")
+
+
+def _space_is_frozen(space: str) -> bool:
+    """Заморожено ли пространство целиком (D759). Не прочиталось — `False`: заведение всё равно
+    не пройдёт сторожа в базе (`0140`), здесь только внятный отказ вместо «не вышло»."""
+    try:
+        return canonical_tenant(space) in partner_spaces.frozen_spaces()
+    except DbError:
+        return False
 
 
 def _flash(key: str, *, ok: bool, **params: object) -> Flash:
@@ -143,7 +168,11 @@ def install(app: Flask, conf: Settings) -> None:
 
     _install_edits(app, users_path)
     _install_add_freeze(app, users_path)
+    from .users_deletion_screen import install as install_deletion
+
+    install_deletion(app, users_path)
     _install_spaces(app, users_path)
+    _install_space_limits(app, users_path)
     connections_screen.install(app)
     connections_screen.install_service_keys(app)
     connections_screen.install_health(app)
@@ -191,7 +220,8 @@ def _install_edits(app: Flask, users_path: str) -> None:
             return render(Show(flash=_flash("users.edit.failed", ok=False)), 503)
         if цель is None:
             return forbidden()
-        исход = действие(цель.login, цель.tenant, _touchable_roles(круг, цель.tenant))
+        with accounts.acting_as(вошедший.id if вошедший else None):
+            исход = действие(цель.login, цель.tenant, _touchable_roles(круг, цель.tenant))
         удача = исход.status == 200 and исход.key != "edit.missing"
         return render(
             Show(person=цель.id, flash=_flash(f"users.{исход.key}", ok=удача)), исход.status
@@ -263,18 +293,6 @@ def _install_edits(app: Flask, users_path: str) -> None:
 def _install_add_freeze(app: Flask, users_path: str) -> None:
     """Добавить человека, заморозить и разморозить."""
 
-    def _set_email(круг: Scope, логин: str, пространство: str, почта: str) -> bool:
-        вошедший = auth.current_account()
-        исход = people.change_email(
-            login=логин,
-            tenant=пространство,
-            email=почта,
-            actor_login=вошедший.login if вошедший else "",
-            actor_tenant=вошедший.tenant if вошедший else "",
-            only_roles=_touchable_roles(круг, пространство),
-        )
-        return исход.key == "email.ok"
-
     @app.post(f"{users_path}/add")
     @guard.action("people.manage")
     def add_user() -> FlaskResponse | tuple[str, int]:
@@ -282,8 +300,7 @@ def _install_add_freeze(app: Flask, users_path: str) -> None:
 
         Страница, а не перенаправление: пароль в адресе остался бы в истории
         браузера и в журнале обратного прокси. Пространство или роль вне охвата
-        — подделка, отказ 403 до базы. Почта для Google необязательна и
-        задаётся той же дверью, что в карточке, уже после заведения.
+        — подделка, отказ 403 до базы. Почта и пароль создаются атомарно.
         """
         круг = people_scope()
         if круг is None:
@@ -292,14 +309,10 @@ def _install_add_freeze(app: Flask, users_path: str) -> None:
         роль = request.form.get("role") or accounts.ROLE_AUDITOR
         пространство = canonical_tenant((request.form.get("tenant") or "").strip())
         почта = (request.form.get("email") or "").strip()
+        if not _selected_space_allows(круг, пространство):
+            return forbidden()
         if not access_policy.grantable_roles(круг, пространство):
             return forbidden()
-        if почта and not people.EMAIL_SHAPE.match(почта):
-            return render(Show(add=True, flash=_flash("users.email.shape", ok=False)), 400)
-        # Логин не спрашиваем (D488): берётся из почты, имя подтянет Google при входе.
-        логин = (request.form.get("login") or "").strip() or login_from_email(почта)
-        if not логин:
-            return render(Show(add=True, flash=_flash("users.email.shape", ok=False)), 400)
         try:
             if пространство not in accounts.spaces():
                 return render(
@@ -309,12 +322,19 @@ def _install_add_freeze(app: Flask, users_path: str) -> None:
                 return render(Show(add=True, flash=_flash("users.add.role_space", ok=False)), 400)
             if not access_policy.may_grant(круг, tenant=пространство, role=роль):
                 return forbidden()
-            заведённый = accounts.add(логин, tenant=пространство, role=роль)
+            if not people.EMAIL_SHAPE.match(почта):
+                return render(Show(add=True, flash=_flash("users.email.shape", ok=False)), 400)
+            # Existing login keys are internal; all newly created web accounts need an email.
+            логин = (request.form.get("login") or "").strip() or "email-account"
+            if _space_is_frozen(пространство):
+                return render(Show(add=True, flash=_flash("users.add.space_frozen", ok=False)), 409)
+            вошедший = auth.current_account()
+            with accounts.acting_as(вошедший.id if вошедший else None):
+                заведённый = accounts.add(логин, tenant=пространство, role=роль, email=почта)
         except DbError as exc:
             note_target_mismatch(exc)
             return render(Show(add=True, flash=_flash("users.add.failed", ok=False)), 400)
-        почта_не_легла = bool(почта) and not _set_email(круг, заведённый.login, пространство, почта)
-        return render(Show(add=True, added=заведённый, added_email_failed=почта_не_легла))
+        return render(Show(add=True, added=заведённый))
 
     def _цель_заморозки() -> tuple[Scope, str, str] | FlaskResponse:
         """Общее у заморозки и разморозки: охват, происхождение, логин и пространство из формы."""
@@ -324,6 +344,8 @@ def _install_add_freeze(app: Flask, users_path: str) -> None:
         refuse_foreign_origin()
         логин = (request.form.get("login") or "").strip()
         пространство = canonical_tenant((request.form.get("tenant") or "").strip())
+        if not _selected_space_allows(круг, пространство):
+            return forbidden()
         return круг, логин, пространство
 
     @app.post(f"{users_path}/freeze")
@@ -499,9 +521,122 @@ def _install_spaces(app: Flask, users_path: str) -> None:
             return render(_исход(код, "users.spaces.countries_failed", ok=False), 400)
         return render(_исход(код, "users.spaces.countries_added", ok=True))
 
+    def _пространство_из_формы() -> str:
+        return (request.form.get("code") or "").strip()
 
-def login_from_email(email: str) -> str:
-    """Логин из почты: часть до @, строчная латиница, цифры, точка, дефис (D488)."""
-    имя = email.split("@", 1)[0].strip().lower()
-    имя = re.sub(r"[^a-z0-9._-]+", "-", имя).strip("._-")[:64]
-    return имя if len(имя) >= 2 else ""
+    @app.post(f"{users_path}/spaces/freeze")
+    @guard.action("space.manage")
+    def freeze_space() -> FlaskResponse | tuple[str, int]:
+        """Заморозить всё пространство партнёра (D759): учётки замораживаются тем же механизмом,
+        что по одной, и пространство получает отметку. УК не замораживается."""
+        отказ = _ведёт_пространства()
+        if отказ is not None:
+            return отказ
+        код = canonical_tenant(_пространство_из_формы())
+        вошедший = auth.current_account()
+        if not _is_partner_space(код):
+            return forbidden()
+        try:
+            число = partner_spaces.freeze_space(код, by=вошедший.id if вошедший else None)
+        except DbError as exc:
+            note_target_mismatch(exc)
+            return render(_исход(код, "users.spaces.freeze_failed", ok=False), 400)
+        logger.info(
+            "Веб: учётка %s заморозила пространство %s (учёток: %d)",
+            log_id(вошедший.id if вошедший else ""),
+            log_id(код),
+            число,
+        )
+        if not число:
+            return render(_исход(код, "users.spaces.already_frozen", ok=False))
+        return render(_исход(код, "users.spaces.frozen", ok=True))
+
+    @app.post(f"{users_path}/spaces/unfreeze")
+    @guard.action("space.manage")
+    def unfreeze_space() -> FlaskResponse | tuple[str, int]:
+        """Разморозить пространство (D759): возвращаются только учётки, замороженные его кнопкой."""
+        отказ = _ведёт_пространства()
+        if отказ is not None:
+            return отказ
+        код = canonical_tenant(_пространство_из_формы())
+        if not _is_partner_space(код):
+            return forbidden()
+        try:
+            число = partner_spaces.unfreeze_space(код)
+        except EmailTakenError:
+            return render(_исход(код, "users.spaces.unfreeze_email_taken", ok=False), 409)
+        except DbError as exc:
+            note_target_mismatch(exc)
+            return render(_исход(код, "users.spaces.unfreeze_failed", ok=False), 400)
+        вошедший = auth.current_account()
+        logger.info(
+            "Веб: учётка %s разморозила пространство %s (учёток: %d)",
+            log_id(вошедший.id if вошедший else ""),
+            log_id(код),
+            число,
+        )
+        return render(_исход(код, "users.spaces.unfrozen", ok=True))
+
+    @app.post(f"{users_path}/events/seen")
+    @guard.action("space.manage")
+    def partner_event_seen() -> FlaskResponse | tuple[str, int]:
+        """Отметить «Видел» у события пространства партнёра (D759): своя отметка у каждого."""
+        отказ = _ведёт_пространства()
+        if отказ is not None:
+            return отказ
+        вошедший = auth.current_account()
+        try:
+            событие = int(request.form.get("event") or "")
+        except ValueError:
+            return render(Show(flash=_flash("users.events.failed", ok=False)), 400)
+        try:
+            partner_events.mark_seen(вошедший.id if вошедший else "", событие)
+        except DbError as exc:
+            note_target_mismatch(exc)
+            return render(Show(flash=_flash("users.events.failed", ok=False)), 503)
+        return render(Show())
+
+
+def _is_partner_space(код: str) -> bool:
+    """Заведено ли пространство партнёра с таким кодом (по базе, а не по форме)."""
+    try:
+        return any(s.code == код and s.code != HQ_TENANT for s in partner_spaces.overview())
+    except DbError:
+        return False
+
+
+def _install_space_limits(app: Flask, users_path: str) -> None:
+    """Лимиты пространства партнёра (D759): правят главный админ и админ УК."""
+
+    @app.post(f"{users_path}/spaces/limits")
+    @guard.action("space.manage")
+    def space_limits_save() -> FlaskResponse | tuple[str, int]:
+        круг = people_scope()
+        if круг is None or not access_policy.manages_spaces(круг):
+            return forbidden()
+        refuse_foreign_origin()
+        код = (request.form.get("code") or "").strip()
+        вошедший = auth.current_account()
+        try:
+            space_limits.set_limits(
+                код,
+                inspections_per_unit=space_limits_view.parse_inspections(
+                    request.form.get("inspections") or ""
+                ),
+                monthly_spend_usd=space_limits_view.parse_spend(request.form.get("spend") or ""),
+                by=вошедший.login if вошедший else "",
+            )
+        except (DbError, ValueError) as exc:
+            if isinstance(exc, DbError):
+                note_target_mismatch(exc)
+            return render(
+                Show(tab=TAB_SPACES, space=код, flash=_flash("users.limits.failed", ok=False)),
+                400,
+            )
+        spend_cap.forget()
+        logger.info(
+            "Веб: лимиты пространства %s изменены учёткой %s",
+            код,
+            log_id(вошедший.id if вошедший else ""),
+        )
+        return render(Show(tab=TAB_SPACES, space=код, flash=_flash("users.limits.saved", ok=True)))

@@ -8,6 +8,17 @@
 from __future__ import annotations
 
 DODOIS_TEXTS: dict[str, dict[str, str]] = {
+    "dodois.revoked.title": {"ru": "Ссылка отозвана", "en": "Link revoked"},
+    "dodois.revoked.body": {
+        "ru": (
+            "Запросите новую ссылку у администратора. По этой ссылке подключение больше недоступно."
+        ),
+        "en": "Ask your administrator for a new link. This link can no longer be used to connect.",
+    },
+    "dodois.link.previous_revoked": {
+        "ru": "Предыдущая ссылка отозвана.",
+        "en": "The previous link was revoked.",
+    },
     # ── Блок на «Подключениях» ──
     "dodois.sub": {
         "ru": (

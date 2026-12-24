@@ -139,6 +139,13 @@ def _parse_walk_users(env: Mapping[str, str]) -> frozenset[int] | None:
         raise BotConfigError(str(exc)) from exc
 
 
+def walk_url_from_env(user_id: int, env: Mapping[str, str] | None = None) -> str | None:
+    """Read the same optional walk address and access list without requiring a bot token."""
+    src = os.environ if env is None else env
+    url = _parse_walk_url(src.get(WALK_URL_VAR) or "")
+    return url if walk_open_to(_parse_walk_users(src), user_id) else None
+
+
 def load_bot_settings(env: Mapping[str, str] | None = None) -> BotSettings:
     """Прочитать и проверить окружение бота. Отказ — `BotConfigError`."""
     src = os.environ if env is None else env

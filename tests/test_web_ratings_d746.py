@@ -414,8 +414,8 @@ def load_browser(page, html, width):
     page.route("**/*", resource)
     page.goto("http://decimus-qa.invalid/ratings/preview", wait_until="load")
     page.evaluate("document.fonts.ready")
-    # This includes the table foundation and pick controls from the real base shell.
-    assert "/static/decimus-pick.css" in loaded
+    # The shared bundle includes the table foundation and pick controls from the real shell.
+    assert "/static/decimus-shell.css" in loaded
     assert [urlparse(href).path for href in styles.hrefs] == page.locator(
         'link[rel="stylesheet"]'
     ).evaluate_all("nodes => nodes.map(n => new URL(n.href).pathname)")
@@ -432,7 +432,7 @@ def test_dialog_keyboard_focus_and_responsive_rating_controls(
         html = page_html(client, f"/ratings/rs?period=2026-Q4&lang={lang}")
     load_browser(page, html, width)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-    trigger = page.locator("[data-violations-dialog] > summary")
+    trigger = page.locator("[data-open-violations]")
     trigger.click()
     panel = page.locator('[role="dialog"]')
     page.wait_for_function("document.querySelector('[data-violations-dialog]').open")
@@ -474,15 +474,13 @@ def test_dialog_binds_after_partial_ratings_navigation(monkeypatch, browser_page
       old.replaceWith(fresh);
       document.dispatchEvent(new CustomEvent('decimus:ratings'));
     }""")
-    page.locator("[data-violations-dialog] > summary").click()
+    page.locator("[data-open-violations]").click()
     page.wait_for_function(
         "document.activeElement===document.querySelector('[data-close-violations]')"
     )
     page.keyboard.press("Escape")
     assert not page.locator("[data-violations-dialog]").evaluate("e=>e.open")
-    assert page.locator("[data-violations-dialog] > summary").evaluate(
-        "e=>e===document.activeElement"
-    )
+    assert page.locator("[data-open-violations]").evaluate("e=>e===document.activeElement")
 
 
 def gallery_contracts(monkeypatch):
@@ -628,9 +626,6 @@ def standalone_html(html):
     });
     """
     interactive = (STATIC / "decimus-rt-d746.js").read_text()
-    map_filters = STATIC / "decimus-rt-map-filters.js"
-    if map_filters.is_file():
-        interactive += "\n" + map_filters.read_text()
     result = result.replace(
         "</body>",
         "<script>" + interactive + preview_guard + "</script></body>",
@@ -821,14 +816,13 @@ def test_desktop_reference_width_gallery(monkeypatch, browser_page, topic):
         page.keyboard.press("Escape")
 
 
-def test_map_filters_initialize_after_partial_source_to_maps_navigation(monkeypatch, browser_page):
+def test_map_facts_survive_partial_navigation_without_evaluative_filters(monkeypatch, browser_page):
     with surface(monkeypatch, lang="en") as (client, _):
         gallery_contracts(monkeypatch)
         rs_html = page_html(client, "/ratings/rs?period=2026-Q4&lang=en")
         maps_html = page_html(client, "/ratings/maps?period=2026-Q4&lang=en")
     page = browser_page
     load_browser(page, rs_html, 1280)
-    assert page.locator("[data-map-filters]").count() == 0
     page.evaluate(
         """html => {
       const parsed = new DOMParser().parseFromString(html, 'text/html');
@@ -838,14 +832,12 @@ def test_map_filters_initialize_after_partial_source_to_maps_navigation(monkeypa
     }""",
         maps_html,
     )
-    root = page.locator("[data-map-filters]")
-    assert root.locator(".rt-map-filters").is_visible()
+    root = page.locator(".rt-map-facts")
     assert root.locator("[data-map-row]:visible").count() == 1
-    root.locator('[data-map-filter="low"]').click()
-    assert root.locator("[data-map-row]:visible").count() == 0
-    assert root.locator('[data-map-filter="low"]').get_attribute("aria-pressed") == "true"
-    root.locator('[data-map-filter="all"]').click()
-    assert root.locator("[data-map-row]:visible").count() == 1
+    assert root.locator("[data-map-provider='2']").count() == 2
+    assert root.locator("[data-map-provider='1']").count() == 0
+    assert root.locator(".rt-map-filters,.rt-map-attention,.rt-delta,meter").count() == 0
+    assert "Data dated 31.10.2026" in root.inner_text()
 
 
 @pytest.mark.parametrize("known", [False, True])
@@ -885,3 +877,23 @@ def test_violation_escape_closes_when_focus_is_still_outside_modal(monkeypatch, 
     opener.focus()
     page.keyboard.press("Escape")
     page.wait_for_function("!document.querySelector('[data-violations-dialog]').open")
+
+
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_period_tiles_are_compact_and_summary_tiles_carry_no_service_text(monkeypatch, lang):
+    """у плитки периода нет «завершился» и служебных подписей, «Нарушений» — сама ссылка."""
+    with surface(monkeypatch, lang=lang) as (client, _state):
+        html = page_html(client, f"/ratings/rko?period=2026-Q4&lang={lang}")
+    for gone in ("Даты периодов Dodo IS", "Dodo IS period dates", "завершился", "ended"):
+        assert gone not in html
+    assert 'class="rt-week' in html and "<strong>" in html
+    # Служебное про происхождение оценок — под «?», а не подписью внизу блока.
+    assert "rt-periods__source" not in html
+    assert 'id="info-periods-rko"' in html
+    # Длинное пояснение плитки «Пиццерий с оценкой» лежит под «?», не в самой плитке.
+    assert 'id="info-tile-scored"' in html
+    assert 'pk-tile__sub">Число обязательных' not in html
+    assert 'pk-tile__sub">The number' not in html
+    # Плитка «Нарушений» открывает разбор сама, кнопки рядом с ней нет.
+    assert re.search(r'<a class="pk-tile pk-tile--link"[^>]*data-open-violations', html)
+    assert '<summary class="btn' not in html

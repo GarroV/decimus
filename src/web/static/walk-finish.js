@@ -54,6 +54,11 @@
       busy = false;
       W.haptic("error");
       W.toast(err && err.message && err.message !== "Failed to fetch" ? err.message : tx("walk.err.network"), "err");
+      if (err && err.reason === "technical" && W.technical) {
+        done();
+        W.technical.open();
+        return;
+      }
       // Сведения не заполнены: показываем, где их заполнить.
       if (err && err.reason === "info" && W.openInfo) {
         done();

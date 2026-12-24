@@ -276,6 +276,22 @@ def _require_inspection_id(value: str) -> str:
         raise ToolError(f"«{value}» не похоже на идентификатор проверки, ожидается UUID") from None
 
 
+def _no_score(row: InspectionRow) -> dict[str, object]:
+    """Визит без оценки (D794): признак, причина и источник рядом с пустой оценкой.
+
+    `pct` и `grade` у такой проверки `null` — не ноль и не «F»: оценки нет. Источник —
+    ссылка на исходный отчёт (`source_ref`); он есть и у других загруженных проверок,
+    но только у визита без балла он обязателен, поэтому читается вместе с признаком.
+    """
+    if not row.no_score:
+        return {"no_score": False}
+    return {
+        "no_score": True,
+        "no_score_reason": row.no_score_reason,
+        "source_ref": row.source_ref or None,
+    }
+
+
 def _inspection(row: InspectionRow) -> dict[str, object]:
     """Проверка для списка.
 
@@ -293,6 +309,7 @@ def _inspection(row: InspectionRow) -> dict[str, object]:
         "checklist_version": row.checklist_version,
         "pct": row.pct,
         "grade": row.grade,
+        **_no_score(row),
         "findings_count": row.findings_count,
         "pushed_at": row.pushed_at,
     }
@@ -309,6 +326,7 @@ def _history_entry(row: InspectionRow) -> dict[str, object]:
         "inspection_date": row.inspection_date.isoformat(),
         "pct": row.pct,
         "grade": row.grade,
+        **_no_score(row),
         "findings_count": row.findings_count,
         "checklist_version": row.checklist_version,
     }
@@ -526,8 +544,11 @@ def network_summary(
     since, until = parse_window(date_from, date_to)
     page = _read_everything(tenant=tenant, date_from=since, date_to=until)
     rows = page.rows
-    best = max(rows, key=lambda row: row.pct, default=None)
-    worst = min(rows, key=lambda row: row.pct, default=None)
+    # Лучшая и худшая — только среди проверок с оценкой: визит без балла (D794)
+    # в счёт проверок входит, а «наименьшим баллом» стать не может.
+    scored = [row for row in rows if row.pct is not None]
+    best = max(scored, key=lambda row: row.pct or 0.0, default=None)
+    worst = min(scored, key=lambda row: row.pct or 0.0, default=None)
     справка = _series(rows)
     return {
         "tenant": tenant,

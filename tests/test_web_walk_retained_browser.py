@@ -104,6 +104,7 @@ def bootstrap(browser, *, sheet=False):
     for css in ("dodo-ds.css", "walk.css", "walk-record.css", "walk-menu.css", "walk-ux.css"):
         browser.add_style_tag(path=str(STATIC / css))
     browser.add_script_tag(path=str(STATIC / "walk-core.js"))
+    browser.add_script_tag(path=str(STATIC / "walk-unseen.js"))
     browser.evaluate("""async()=>{const W=DecimusWalk;window.online=false;
       Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>online});
       W.state.data=(await W.post(W.urls.data,{})).body;

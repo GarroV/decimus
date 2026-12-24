@@ -67,6 +67,8 @@ backups/
 
 # Служебный кэш wrangler (данные учётки Cloudflare) — не в git (#449)
 .wrangler/
+front/node_modules/
+/node_modules/
 
 # Фронт Cloudflare (D431): значения инфраструктуры и собранные из шаблонов конфиги
 front/.deploy.env
@@ -81,3 +83,8 @@ front/wrangler.demo.jsonc
 # SBOM меняется на каждой сборке: make sbom, в репозитории не хранится.
 sbom.cdx.json
 .venv-audit/
+
+# Working React auditor interface builds and local dependencies
+/apps/auditor/node_modules
+/apps/auditor/dist/
+/apps/auditor/dist-mini/

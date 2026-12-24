@@ -17,7 +17,7 @@ import hashlib
 import io
 import logging
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
 from datetime import date
@@ -38,7 +38,7 @@ from flask import Response as FlaskResponse
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.wrappers import Response
 
-from src.db import directory, request_memo, unit_profiles
+from src.db import directory, request_memo, service_settings, unit_profiles
 from src.db.errors import (
     AcceptError,
     DatabaseTargetError,
@@ -62,12 +62,15 @@ from src.domain.second_factor import passkey_auto_enroll
 from src.domain.tenants import HQ_TENANT, canonical_tenant
 from src.domain.uploads import MAX_UPLOAD_BYTES
 from src.report import letter_markup
+from src.report.errors import ReportError
 from src.report.info_titles import FOUND
 from src.report.letters import LetterError
+from src.settings_read import using_reader
 
 from . import (
     action_plans,
     actions_screen,
+    actor_labels,
     aggregators_actions,
     assets,
     auth,
@@ -82,21 +85,28 @@ from . import (
     grade_explain,
     guard,
     home_page,
+    inspection_followup,
+    inspection_notes,
+    inspection_remediation,
     item_labels,
     journal,
     letter_draft,
     mailings_screen,
+    methodology_config,
     navigation,
     notifications,
     oauth,
+    onboarding_screen,
     osb,
     peek,
     photo_upload,
     prescriptions,
+    product_updates,
     proofread,
     prove_return,
     quality_page,
     ratings,
+    registry_chart,
     registry_period,
     registry_view,
     review,
@@ -105,6 +115,7 @@ from . import (
     security_screen,
     settings_screen,
     swarm_api,
+    technical_condition,
     to_inspect,
     training_page,
     ui_lang,
@@ -127,6 +138,7 @@ from .errors import MethodologyRefused
 from .geo_names import city_title, country_title
 from .icons import icon
 from .origin import refuse_foreign_origin
+from .safe_link import safe_link
 from .sections import (
     CONTROL_HOME,
     SECTIONS,
@@ -138,7 +150,7 @@ from .sections import (
     visible_sections,
 )
 from .security_screen import SECURITY_PATH, is_fresh
-from .texts import UI_LANGS, t
+from .texts import UI_LANGS, extra_status, t
 
 logger = logging.getLogger(__name__)
 
@@ -146,6 +158,9 @@ logger = logging.getLogger(__name__)
 #: (`queries.DEFAULT_LIMIT`), и здесь он назван явно, чтобы менять его правкой
 #: одной строки, а не поиском по коду.
 REGISTRY_LIMIT = 100
+#: Сколько принятых читает экран «Проверки»: график и месяцы строятся по всему
+#: отбору (всё время по умолчанию, D404), а не по последним ста.
+REGISTRY_CHART_LIMIT = 1000
 
 #: Классы нарушения в форме правки записи на приёмке (D200). Только варианты
 #: выбора: допустим ли класс для пункта, решает чек-лист версии
@@ -192,7 +207,8 @@ def _open_memo() -> None:
         # Одно соединение на DSN за весь запрос (#732): чтения страницы не платят
         # выдачей и сбросом пула каждое. Возврат в пул — в `_close_memo`.
         стек = ExitStack()
-        стек.enter_context(shared_connections())
+        стек.enter_context(shared_connections(interactive=True))
+        стек.enter_context(using_reader(service_settings.read_boolean))
         request.environ[_SHARED_DB_ENVIRON_KEY] = стек
 
 
@@ -245,8 +261,27 @@ def create_app(settings: Settings | None = None) -> Flask:
     _register_overview(app, conf)
     _register_country(app, conf)
     _register_units(app, conf)
+    technical_condition.install(app, conf)
     unit_add.install(app, conf)
+    inspection_followup.install(
+        app,
+        conf,
+        render_card=lambda ident: _render_card(ident, conf=conf, notice=None, failure=None),
+    )
+    inspection_notes.install(
+        app,
+        conf,
+        permit=_permit_inspection,
+        editor=_editor,
+        render_card=lambda ident, **kw: _render_card(ident, conf=conf, **kw),
+    )
+    inspection_remediation.install(
+        app,
+        conf,
+        render_card=lambda ident: _render_card(ident, conf=conf, notice=None, failure=None),
+    )
     country_filter.install(app)
+    onboarding_screen.install(app)
     country_settings.install(app)
     country_contacts_actions.install(app, conf.ui_lang)
     mailings_screen.install(app, conf.ui_lang)
@@ -259,6 +294,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     users_screen.install(app, conf)
     settings_screen.install(app, conf)
     notifications.install(app, conf)
+    product_updates.install(app, conf)
     security_screen.install(app, conf)
     prescriptions.install(app, conf)
     osb.install(app, conf)
@@ -330,8 +366,12 @@ def _register_context(app: Flask, conf: Settings) -> None:
             "report_langs": REPORT_LANGS,
             "action_plans_enabled": action_plans_enabled,
             "t": lambda key, **params: t(key, lang, **params),
+            # Ссылка источника проверки: небезопасный адрес — пусто, выводится текстом.
+            "safe_link": safe_link,
             # Страна и город в справочнике — коды; на экран они идут словом.
             "city_title": lambda code: city_title(code, lang),
+            # Сырой статус свода («Open») рядом со стадией — только если он что-то добавляет.
+            "extra_status": lambda stage, status: extra_status(stage, status),
             "country_title": lambda code: country_title(code, lang),
             # Дата на экран — месяцем словом: `10.12.2026` путают с октябрём (#963).
             "day": lambda value: human_day(value, lang),
@@ -399,6 +439,8 @@ def _register_context(app: Flask, conf: Settings) -> None:
                 and not conf.demo
                 and account.real is None
             ),
+            # Тур по интерфейсу и ссылка «Начало работы» в меню учётки (D756).
+            **onboarding_screen.shell_context(account, lang),
         }
 
 
@@ -499,13 +541,14 @@ def _pick(
     href: Callable[[str], str],
     title: Callable[[str], str] = str,
     key: str = "",
+    empty_count: int | None = None,
 ) -> Pick:
     """Собрать чип отбора. Вариант «не сужать» всегда первый.
 
     Снять отбор должно быть так же легко, как поставить: если «все» спрятано
     в конце списка или его нет вовсе, человек снимает фильтр правкой адреса.
     """
-    опции = [PickOption(title=empty_title, href=href(""), selected=not current)]
+    опции = [PickOption(title=empty_title, href=href(""), selected=not current, count=empty_count)]
     опции += [
         PickOption(
             title=title(value),
@@ -595,9 +638,13 @@ def _register_country(app: Flask, conf: Settings) -> None:
     @app.get(section("country").path, endpoint="country_index")
     def country_index() -> Any:
         язык = _lang(conf)
+        # Страна в параметре (`?country=XX`, #1606) — на экран этой страны.
+        по_параметру = country_page.country_param_redirect()
+        if по_параметру is not None:
+            return по_параметру
         # Язык переезжает, только если его выбрали в адресе: иначе переход в
         # единственную страну вешал бы `?lang=` умолчания.
-        переход = country_page.index_redirect(bool(request.args.get("lang")), язык)
+        переход = country_page.index_redirect(язык)
         if переход is not None:
             return переход
         # Рабочая зона не пустует: без страны в адресе справа сразу первая
@@ -611,6 +658,11 @@ def _register_country(app: Flask, conf: Settings) -> None:
             kind_title=_kind_title,
             card=_registry_panel(request.args.get("inspection", "").strip()[:64], conf=conf),
         )
+
+    @app.get("/countries")
+    def countries_alias() -> Response:
+        # Старый адрес списка стран (был 404): список теперь — левая колонка «Стран».
+        return redirect(url_for("country_index") + country_page.slice_query(), 301)
 
     @app.get(section("country").path + "/<code>", endpoint="country")
     def country(code: str) -> Any:
@@ -731,12 +783,6 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         # «Проверки» открываются всем временем (D487 вернул умолчание D404 поверх
         # D466): месяц прятал проверки, и их искали; месяц — одной кнопкой.
         период = registry_period.read(request.args, today=date.today(), default_all=True)
-        registry_data = data.load_registry(
-            reach=auth.current_reach(),
-            limit=REGISTRY_LIMIT,
-            date_from=период.start,
-            date_to=период.end,
-        )
         отбор_в = registry_view.Filter(
             grade=request.args.get("grade", "").strip().upper()[:1],
             kind=request.args.get("kind", "").strip()[:20],
@@ -746,9 +792,27 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             city=request.args.get("city", "").strip()[:80],
             # Поиск: часть названия пиццерии, без учёта регистра.
             q=request.args.get("q", "").strip()[:80],
+            # Пиццерия целиком (по названию) и «Результат» — «с баллом» / «без балла» (D795).
+            unit=request.args.get("unit", "").strip()[:80],
+            result=(
+                request.args.get("result", "").strip()
+                if request.args.get("result", "").strip() in registry_chart.RESULTS
+                else ""
+            ),
             # «Пиццерии без проверки» (D532): правая часть целиком — список точек.
             unchecked=registry_view.UNCHECKED_SHOWN
             and request.args.get("unchecked", "").strip() == "1",
+        )
+        registry_data = data.load_registry(
+            reach=auth.current_reach(),
+            limit=REGISTRY_CHART_LIMIT,
+            date_from=период.start,
+            date_to=период.end,
+            country=отбор_в.country,
+            city=отбор_в.city,
+            grade=отбор_в.grade,
+            kind=отбор_в.kind,
+            q=отбор_в.q,
         )
         гео = data.load_geography(reach=auth.current_reach())
 
@@ -756,8 +820,23 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             страна_точки, город_точки = гео.get(row.unit_name, ("", ""))
             return страна_точки or "", город_точки or ""
 
-        строки = tuple(row for row in registry_data.rows if отбор_в.keeps(row, место(row)))
+        принятые = (
+            registry_data.accepted if registry_data.accepted is not None else registry_data.rows
+        )
+        строки = tuple(row for row in принятые if отбор_в.keeps(row, место(row)))
         язык = _lang(conf)
+        # Сколько принятых откроется списком: настоящее число по тем же условиям,
+        # а не длина первой страницы (предел `REGISTRY_LIMIT`, #5 «Лимит молчит»).
+        места_счёт = registry_view.place_totals(registry_data, отбор_в, место)
+        принятых_всего = sum(
+            n
+            for (страна_м, город_м), n in места_счёт.items()
+            if (not отбор_в.country or страна_м == отбор_в.country)
+            and (not отбор_в.city or город_м == отбор_в.city)
+        )
+        # Счёт по месту не прочитан (подмена в тестах) или расходится со списком —
+        # верим тому, что видно: подсказки о пределе тогда нет.
+        сколько_принятых = max(принятых_всего, len(строки))
 
         def отбор(**изменения: str) -> str:
             параметры = {**отбор_в.params(), **период.params(), "lang": язык, **изменения}
@@ -773,18 +852,28 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         на_приёмке = tuple(
             sorted(
                 (row for row in registry_data.review if срез_места.keeps(row, место(row))),
-                key=lambda row: (row.inspection_date, row.pushed_at),
+                key=registry_view.review_queued_at,
             )
         )
-        ждёт_дней = {row.id: max((сегодня - row.inspection_date).days, 0) for row in на_приёмке}
+        ждёт_дней = {row.id: registry_view.review_wait_days(row, сегодня) for row in на_приёмке}
         # Страны и города считаются и по ждущим приёмки: блок «На приёмке» режется
         # по стране (D548), и страна, где всё ещё на приёмке, иначе пропадала из
         # рейла — выбрать её было нельзя (#1047). Буква и вид — только по принятым.
         чипы = _registry_picks(
-            registry_data.rows, отбор_в, место, отбор, язык, review=registry_data.review
+            registry_data.rows,
+            отбор_в,
+            место,
+            отбор,
+            язык,
+            review=registry_data.review,
+            totals=места_счёт,
         )
+        # Пиццерия и «Результат» (D795) — между городом и буквой, одной строкой со всем отбором.
+        чипы = _with_unit_and_result(чипы, registry_data.rows, отбор_в, место, отбор, язык)
         # Буква и вид — про проверки, у точек без проверки их нет: чипов нет.
-        чипы = tuple(ч for ч in чипы if not отбор_в.unchecked or ч.key in ("country", "city"))
+        чипы = tuple(
+            ч for ч in чипы if not отбор_в.unchecked or ч.key in ("country", "city", "unit")
+        )
         # «Где не проведено» читается только по галочке (D532): без неё база не
         # спрашивается. Список целиком, без «и ещё N».
         без_проверки = (
@@ -800,17 +889,48 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             if отбор_в.unchecked
             else None
         )
+        # График, итог и месяцы строятся по тем же строкам, что и список: отбор
+        # действует на весь экран. Выбрана пиццерия — «средний по отбору»
+        # пунктиром считается без неё (отбор остальных полей).
+        без_пиццерии = replace(отбор_в, unit="")
+        сравнение = tuple(row for row in принятые if без_пиццерии.keeps(row, место(row)))
+        график = registry_chart.build_chart(
+            строки,
+            period=период,
+            lang=язык,
+            href=lambda номер: отбор(inspection=номер),
+            current_id=выбрано,
+            unit=отбор_в.unit,
+            reference_rows=сравнение,
+        )
+        панель_приёмки = request.args.get("review") == "1" and bool(на_приёмке) and not выбрано
         return render_template(
             "inspections/list.html",
             registry=registry_data,
+            chart=график,
+            summary=registry_chart.summarize(строки),
+            month_groups=registry_chart.group_by_month(строки),
+            fmt_number=registry_chart.fmt_number,
+            source_label=registry_chart.source_label,
+            source_url=registry_chart.source_url,
+            is_scored=registry_chart.is_scored,
+            row_country=lambda row: country_title(место(row)[0], язык),
+            review_open=панель_приёмки,
             review_rows=на_приёмке,
+            review_total=len(registry_data.review),
+            review_all_url=_url("registry", review="1", lang=язык),
             to_check=без_проверки,
             unit_href=lambda item: _unit_href(item, lang=язык),
             review_wait=ждёт_дней,
+            review_classes=registry_view.review_classes_lines(
+                на_приёмке, registry_data.review_classes, язык
+            ),
             rows=строки,
-            # Страна — колонкой слева (D498), остальные размерности — в блоке фильтров.
-            picks=tuple(ч for ч in чипы if ч.key != "country"),
-            country_pick=next((ч for ч in чипы if ч.key == "country"), None),
+            # Все размерности — в общем компактном блоке над списками.
+            picks=чипы,
+            accepted_total=сколько_принятых,
+            accepted_limit=REGISTRY_CHART_LIMIT,
+            filters_changed=registry_view.filters_changed(отбор_в, период),
             grade_tone=view.grade_tone,
             kind_title=_kind_title,
             # Чек-лист в строке называется, только когда их в реестре больше
@@ -827,14 +947,16 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             period_hidden={"lang": язык, **{к: з for к, з in отбор_в.params().items() if з}},
             period_all=отбор(**{"from": "", "to": "", "period": registry_period.ALL}),
             select_url=отбор,
-            reset_url=отбор(grade="", kind="", country="", city="", q="", unchecked=""),
+            reset_url=отбор(
+                grade="", kind="", country="", city="", q="", unit="", result="", unchecked=""
+            ),
             unchecked_shown=registry_view.UNCHECKED_SHOWN,
             picked=панель.picked,
             card=панель.context,
             letter_panel=панель.letter,
             card_missing=панель.missing,
             card_failed=панель.failed,
-            split_open=панель.explicit,
+            split_open=панель.explicit or панель_приёмки,
             split_back=отбор(),
         )
 
@@ -854,10 +976,22 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         detail = data.load_card(inspection_id, reach=auth.current_reach())
         if detail is None:
             return render_template("inspections/not_found.html"), 404
+        report_language = request.args.get("report_lang")
+        if report_language is not None and report_language not in REPORT_LANGS:
+            abort(400)
+        if not detail.inspection.is_legacy:
+            offered = data.offered_report_langs(detail.inspection)
+            if report_language is not None and report_language not in offered:
+                abort(400)
+            report_language = report_language or (
+                detail.inspection.report_lang
+                if detail.inspection.report_lang in offered
+                else offered[0]
+            )
         try:
             ref = data.load_report(inspection_id, reach=auth.current_reach())
             if not detail.inspection.is_legacy:
-                ref = data.ensure_report(detail, reach=auth.current_reach())
+                ref = data.ensure_report(detail, reach=auth.current_reach(), lang=report_language)
             if ref is None:
                 return _card_refusal(
                     inspection_id, conf=conf, text=t("card.report.none", lang), status=404
@@ -874,7 +1008,7 @@ def _register_registry(app: Flask, conf: Settings) -> None:
                 не_изменён.headers["Cache-Control"] = REPORT_CACHE_CONTROL
                 return не_изменён
             файл = data.report_bytes(ref)
-        except (DbError, LetterError) as exc:
+        except (DbError, LetterError, ReportError) as exc:
             logger.warning("отчёт проверки %s не выдан: %s", inspection_id, exc)
             return _card_refusal(
                 inspection_id, conf=conf, text=t("card.report.failed", lang), status=503
@@ -883,7 +1017,9 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             io.BytesIO(файл),
             mimetype=ref.content_type,
             as_attachment=True,
-            download_name=_report_name(detail.inspection),
+            download_name=data.report_name(
+                detail.inspection, lang=report_language if not detail.inspection.is_legacy else None
+            ),
         )
         ответ.set_etag(метка)
         ответ.headers["Cache-Control"] = REPORT_CACHE_CONTROL
@@ -1019,7 +1155,7 @@ def _register_registry(app: Flask, conf: Settings) -> None:
         notice: str | None = None
         failure: str | None = None
         try:
-            data.accept_card(
+            document_failures = data.accept_card(
                 inspection_id,
                 tenant=auth.current_tenant(),
                 actor=вошедший.login if вошедший else "",
@@ -1028,7 +1164,40 @@ def _register_registry(app: Flask, conf: Settings) -> None:
             failure = t("accept.failed", _lang(conf), reason=domain_reason(exc, _lang(conf)))
         else:
             notice = t("accept.done", _lang(conf))
+            if document_failures:
+                failure = t("accept.documents_pending", _lang(conf))
         return _render_card(inspection_id, conf=conf, notice=notice, failure=failure)
+
+    @app.post(f"{section('registry').path}/<inspection_id>/technical")
+    @guard.action("inspection.revise", object_in_route=True)
+    def do_technical_confirm(inspection_id: str) -> FlaskResponse | str | tuple[str, int]:
+        refusal = _permit_inspection("inspection.revise", inspection_id)
+        if refusal is not None:
+            return refusal
+        refuse_foreign_origin()
+        failure = None
+        try:
+            if request.form.get("confirmed") != "1":
+                raise ValueError("technical confirmation required")
+            number = request.form.get("finding_number", "")
+            technical_condition.confirm_review(
+                inspection_id,
+                tenant=auth.current_tenant(),
+                editor=_editor(),
+                check_id=request.form.get("check_id", ""),
+                zone=request.form.get("zone", ""),
+                status=request.form.get("status", ""),
+                reason=request.form.get("reason", ""),
+                finding_number=int(number) if number else None,
+            )
+        except (ValueError, DbError, psycopg.Error):
+            failure = t("technical.failed", _lang(conf))
+        return _render_card(
+            inspection_id,
+            conf=conf,
+            notice=None if failure else t("technical.saved", _lang(conf)),
+            failure=failure,
+        )
 
     @app.post(f"{section('registry').path}/<inspection_id>/findings/<finding_id>/revise")
     @guard.action("inspection.revise", object_in_route=True)
@@ -1622,30 +1791,33 @@ def _registry_picks(
     select: Callable[..., str],
     lang: str,
     review: tuple[InspectionRow, ...] = (),
+    totals: Mapping[tuple[str, str], int] | None = None,
 ) -> tuple[Pick, ...]:
     """Чипы отбора реестра — страна, город, буква, вид — со счётом по периоду.
 
-    Страна и город считают и `review` — ждущие приёмки: счёт равен тому, что
-    покажет щелчок (принятые за период плюс блок «На приёмке»).
+    Счёт страны и города — принятые проверки в выбранном периоде и отборе, ровно
+    то, что откроет щелчок по списку «Принятые» (`totals`, #registry-ux). Ждущие
+    приёмки в счёт не входят, но страна или город, где всё ещё на приёмке, остаются
+    в списке с нулём: блок «На приёмке» режется по ним (D548, #1047).
     """
     чипы = []
-    места = rows + review
-    страны = tuple(
-        (код, sum(1 for row in места if place(row)[0] == код))
-        for код in sorted({place(row)[0] for row in места} - {""})
-    )
+    итоги = totals if totals is not None else {}
+    ждущие = {place(row) for row in review}
+    по_странам: dict[str, int] = {}
+    for (код, _), число in итоги.items():
+        по_странам[код] = по_странам.get(код, 0) + число
+    for код, _ in ждущие:
+        по_странам.setdefault(код, 0)
+    страны = tuple((код, по_странам[код]) for код in sorted(по_странам.keys() - {""}))
     # Города — только выбранной страны, как и на «Обзоре».
-    города = tuple(
-        (код, sum(1 for row in места if place(row)[1] == код))
-        for код in sorted(
-            {
-                place(row)[1]
-                for row in места
-                if not current.country or place(row)[0] == current.country
-            }
-            - {""}
-        )
-    )
+    по_городам: dict[str, int] = {}
+    for (код_страны, код), число in итоги.items():
+        if not current.country or код_страны == current.country:
+            по_городам[код] = по_городам.get(код, 0) + число
+    for код_страны, код in ждущие:
+        if not current.country or код_страны == current.country:
+            по_городам.setdefault(код, 0)
+    города = tuple((код, по_городам[код]) for код in sorted(по_городам.keys() - {""}))
     if страны:
         чипы.append(
             _pick(
@@ -1653,9 +1825,10 @@ def _registry_picks(
                 empty_title=t("overview.filter.all_countries", lang),
                 current=current.country,
                 values=страны,
-                href=lambda значение: select(country=значение, city=""),
+                href=lambda значение: select(country=значение, city="", unit=""),
                 title=lambda код: country_title(код, lang),
                 key="country",
+                empty_count=sum(итоги.values()),
             )
         )
     if города:
@@ -1665,7 +1838,7 @@ def _registry_picks(
                 empty_title=t("overview.filter.all_cities", lang),
                 current=current.city,
                 values=города,
-                href=lambda значение: select(city=значение),
+                href=lambda значение: select(city=значение, unit=""),
                 title=lambda код: city_title(код, lang),
                 key="city",
             )
@@ -1697,6 +1870,64 @@ def _registry_picks(
             )
         )
     return tuple(чипы)
+
+
+def _with_unit_and_result(
+    chips: tuple[Pick, ...],
+    rows: tuple[InspectionRow, ...],
+    current: registry_view.Filter,
+    place: Callable[[InspectionRow], tuple[str, str]],
+    select: Callable[..., str],
+    lang: str,
+) -> tuple[Pick, ...]:
+    """Вставить в отбор «Пиццерия» и «Результат» (D795): после города, перед буквой.
+
+    Счёт — проверки при остальном отборе, без самого этого поля: выбрав
+    пиццерию, человек видит, сколько проверок у соседних, а не нули.
+    """
+    without_unit = replace(current, unit="")
+    by_unit: dict[str, int] = {}
+    for row in rows:
+        if without_unit.keeps(row, place(row)):
+            by_unit[row.unit_name] = by_unit.get(row.unit_name, 0) + 1
+    if current.unit:
+        by_unit.setdefault(current.unit, 0)
+    without_result = replace(current, result="")
+    kept = [row for row in rows if without_result.keeps(row, place(row))]
+    extra = []
+    if by_unit:
+        extra.append(
+            _pick(
+                label=t("registry.col.unit", lang),
+                empty_title=t("registry.all_units", lang),
+                current=current.unit,
+                values=tuple(sorted(by_unit.items(), key=lambda item: item[0].casefold())),
+                href=lambda значение: select(unit=значение),
+                key="unit",
+                empty_count=sum(by_unit.values()),
+            )
+        )
+    extra.append(
+        _pick(
+            label=t("registry.result.label", lang),
+            empty_title=t("registry.result.all", lang),
+            current=current.result,
+            values=tuple(
+                (код, sum(1 for row in kept if registry_chart.matches_result(row, код)))
+                for код in registry_chart.RESULTS
+            ),
+            href=lambda значение: select(result=значение),
+            title=lambda код: t(f"registry.result.{код}", lang),
+            key="result",
+            empty_count=len(kept),
+        )
+    )
+    place_keys = ("country", "city")
+    return (
+        *(chip for chip in chips if chip.key in place_keys),
+        *extra,
+        *(chip for chip in chips if chip.key not in place_keys),
+    )
 
 
 #: Заголовок, которым `split.js` отличает действие из панели от обычной формы.
@@ -1828,6 +2059,13 @@ def _card_context(
     без_страны = план_нужен and action_plans.unit_without_country(inspection_id)
     return dict(
         **журнал_обхода,
+        **inspection_remediation.card_context(detail),
+        **inspection_notes.card_context(detail),
+        **inspection_followup.card_context(
+            inspection_id,
+            finalized=not detail.inspection.on_review,
+            retracted=detail.inspection.retracted,
+        ),
         plan=план,
         plan_known=план_известен,
         # Запрос открывается панелью «Действий» (D527) — у УК и у партнёра тем же адресом.
@@ -1855,12 +2093,18 @@ def _card_context(
             and своя
             and not detail.inspection.on_review
             and not detail.inspection.retracted
+            # Визит без балла (D794) — только факт визита: основанием предписания
+            # ему быть не из чего.
+            and not detail.inspection.no_score
         ),
         sheet=лист,
         may_accept=можно_подтвердить,
         may_revise=можно_подтвердить and _inspection_may("inspection.revise", detail),
         levels=REVISE_LEVELS,
         report=отчёт,
+        report_langs=data.offered_report_langs(detail.inspection)
+        if not detail.inspection.is_legacy
+        else (),
         report_known=отчёт_известен,
         batch_lines=batch_letter.card_lines(
             inspection_id, detail.inspection.tenant_code, detail.inspection.unit_country, lang
@@ -1879,11 +2123,16 @@ def _card_context(
         # Список точек нужен и панели: карандаш у названия пиццерии (D628).
         units=_move_units() if можно_переносить else (),
         detail=detail,
-        head=detail.inspection,
+        head=replace(
+            detail.inspection, accepted_by=actor_labels.actor_label(detail.inspection.accepted_by)
+        ),
         zones=zone_lines,
-        grade_explain=grade_explain.build(detail, lang),
+        grade_explain=grade_explain.build(detail, lang, item_name=метка_пункта),
+        processes=view.process_lines(detail.by_process, lang),
         loss_zones=view.loss_zones(zone_lines),
         counts=view.count_lines(detail.counts),
+        # Перечень допустимых классов убран из вопроса; класс записи показан отдельно.
+        plain=mview.plain_question,
         grade_tone=view.grade_tone,
         level_tone=view.level_tone,
         kind=_kind_title(detail.inspection.kind, lang),
@@ -1974,6 +2223,12 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 kind=form.get("kind"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith(("question_", "process_"))
+                    and key not in ("question_ru", "question_en", "process_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure)
@@ -1983,6 +2238,21 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_edit(code: str) -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("extra_fields") == "1":
+            result = _apply(
+                conf,
+                lambda store, author: methodology_config.save(
+                    store,
+                    tenant=auth.current_tenant(),
+                    author=author,
+                    patch={"items": {code: methodology_config.extra_fields(form)}},
+                    expected_version=form.get("expected_version", ""),
+                    note=form.get("note"),
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, item=code
+            )
         итог = _apply(
             conf,
             lambda store, автор: method.edit_item(
@@ -2000,9 +2270,83 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 criteria=form.get("criteria"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith(("question_", "process_"))
+                    and key not in ("question_ru", "question_en", "process_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, item=code)
+
+    @app.post(f"{путь}/important")
+    @guard.action("checklist.edit")
+    def methodology_important() -> str:
+        refuse_foreign_origin()
+        form = request.form
+        result = _apply(
+            conf,
+            lambda store, author: method.edit_important(
+                store,
+                tenant=auth.current_tenant(),
+                author=author,
+                expected_version=form.get("expected_version", ""),
+                enabled_ids=form.getlist("enabled_checks"),
+                required_ids=form.getlist("required_checks"),
+                require_completion=form.get("completion_required") == "1",
+            ),
+        )
+        return _render_methodology(
+            conf, notice=result.notice, failure=result.failure, panel="important"
+        )
+
+    @app.post(f"{путь}/items/<code>/technical")
+    @guard.action("checklist.edit")
+    def methodology_technical(code: str) -> str:
+        refuse_foreign_origin()
+        form = request.form
+        fields: dict[str, Any] = {
+            key: (form.get(key) or "").strip()
+            for key in (
+                "title_ru",
+                "title_en",
+                "guidance_ru",
+                "guidance_en",
+                "applicability_ru",
+                "applicability_en",
+                "kind",
+            )
+        }
+        fields.update(
+            zones=form.getlist("zones"),
+            countries=(form.get("countries") or "").upper().replace(",", " ").split(),
+            **{key: form.get(key) == "1" for key in ("enabled", "required", "requires_photo")},
+        )
+        for language in REPORT_LANGS:
+            for field in ("title", "guidance", "applicability"):
+                key = field + "_" + language
+                if key in form:
+                    fields[key] = form[key].strip()
+        if "item_codes_present" in form or "item_codes" in form:
+            fields["item_codes"] = form.getlist("item_codes")
+        if "scope" in form:
+            fields["scope"] = form["scope"]
+        result = _apply(
+            conf,
+            lambda store, author: method.edit_technical(
+                store,
+                tenant=auth.current_tenant(),
+                author=author,
+                code=code,
+                check_id=form.get("check_id", ""),
+                expected_version=form.get("expected_version", ""),
+                fields=fields,
+                version_name=form.get("version_name"),
+                note=form.get("note"),
+            ),
+        )
+        return _render_methodology(conf, notice=result.notice, failure=result.failure, item=code)
 
     @app.post(f"{путь}/items/<code>/disable")
     @guard.action("checklist.edit")
@@ -2056,6 +2400,11 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 equal_shares=bool(form.get("equal_shares")),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith("name_") and key not in ("name_ru", "name_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, panel="scoring")
@@ -2101,6 +2450,11 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
                 name_en=form.get("name_en"),
                 note=form.get("note"),
                 version_name=form.get("version_name"),
+                localized={
+                    key: form[key]
+                    for key in form
+                    if key.startswith("name_") and key not in ("name_ru", "name_en")
+                },
             ),
         )
         return _render_methodology(conf, notice=итог.notice, failure=итог.failure, panel="scoring")
@@ -2129,6 +2483,16 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_route() -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("route_kind") == "items":
+            result = _apply(
+                conf,
+                lambda store, author: methodology_config.save_item_route(
+                    store, tenant=auth.current_tenant(), author=author, form=form
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, panel="scoring"
+            )
         номера = {ключ[len("order_") :]: form[ключ] for ключ in form if ключ.startswith("order_")}
         сейчас = [код for код in form.getlist("zone") if код]
         итог = _apply(
@@ -2149,6 +2513,23 @@ def _register_methodology(app: Flask, conf: Settings) -> None:
     def methodology_scoring() -> str:
         refuse_foreign_origin()
         form = request.form
+        if form.get("configuration") == "1":
+            from .methodology_config import save, scoring_patch
+
+            result = _apply(
+                conf,
+                lambda store, author: save(
+                    store,
+                    tenant=auth.current_tenant(),
+                    author=author,
+                    patch=scoring_patch(form),
+                    expected_version=form.get("expected_version", ""),
+                    note=form.get("note"),
+                ),
+            )
+            return _render_methodology(
+                conf, notice=result.notice, failure=result.failure, panel="scoring"
+            )
         итог = _apply(
             conf,
             lambda store, автор: method.set_scoring(
@@ -2430,9 +2811,12 @@ def _render_checklists(conf: Settings, *, notice: str | None, failure: str | Non
         "methodology/checklists.html",
         checklists=перечень,
         states=method.CHECKLIST_STATES,
-        own_space=method.own_space(auth.current_tenant()),
         notice=notice,
         failure=failure,
+        # Состояние меняется только у своих чек-листов:
+        # строки эталона у партнёра и партнёрские у УК — без формы, которая откажет.
+        own_space=method.own_space(auth.current_tenant()),
+        can_create=guard.may("checklist.manage"),
     )
 
 
@@ -2553,7 +2937,7 @@ def _который_показан(перечень: list[Any], попросил
 
 
 #: Панели «Методики» помимо пункта: адрес `?panel=`.
-METHODOLOGY_PANELS = ("scoring", "versions", "new", "bot")
+METHODOLOGY_PANELS = ("scoring", "versions", "new", "bot", "important")
 
 
 def _render_methodology(
@@ -2619,6 +3003,10 @@ def _render_methodology(
     # колонке и пропадали, как только выбирали пункт.
     панель = panel or (request.args.get("panel") or "").strip()
     панель = панель if панель in METHODOLOGY_PANELS and not выбран and not новый else ""
+    заводит = guard.may("checklist.manage")
+    if панель == "new" and not заводит:
+        # Создание доступно только ролям с правом checklist.manage.
+        панель = ""
 
     def адрес(**изменения: str) -> str:
         """Адрес этого экрана с тем же чек-листом, версией и отбором.
@@ -2670,6 +3058,12 @@ def _render_methodology(
             )["item"]
         except MethodologyRefused as отказ:
             failure = failure or method.refusal_text(отказ, _lang(conf))
+    technical_points: list[dict[str, Any]] = []
+    if карточка is not None and выбран:
+        try:
+            technical_points = method.load_technical(склад, version=состав.version, code=выбран)
+        except MethodologyRefused as отказ:
+            failure = failure or method.refusal_text(отказ, lang)
     # Разница действующей и свежей записанной — по запросу: чтение каждого
     # пункта целиком дорого, а полоса версии и так говорит, что она есть.
     разница: tuple[mview.Change, ...] | None = None
@@ -2730,6 +3124,8 @@ def _render_methodology(
         # Своё пространство вошедшего: ссылки на чек-листы другого пространства
         # несут его в адресе, а переключатели бота — только у своих (D283).
         own_space=method.own_space(auth.current_tenant()),
+        # Новый чек-лист заводит только УК (D283): у партнёра кнопки нет — дверь откажет.
+        can_create=заводит,
         picking=not _который(request),
         checklist_code=код,
         needs_name=method.needs_set_name(состав),
@@ -2750,12 +3146,21 @@ def _render_methodology(
         plain=mview.plain_question,
         selected=выбран,
         card=карточка,
+        config_editor=methodology_config.view(состав.rates, состав.items, lang),
+        technical_points=technical_points,
+        important=method.load_important(склад, version=состав.version)
+        if панель == "important"
+        else None,
         usage=сводка,
         changes=разница,
         route_zones=обход,
+        route_items=method.load_route(
+            склад, tenant=auth.current_tenant(), version=состав.version
+        ).get("items", []),
         zone_card=зона,
         zone_items=dict(mview.zone_options(состав.items, состав.zones)).get(открыта_зона, 0),
-        adding=новый,
+        # Форма нового пункта — только там, где запись пройдёт (эталон у партнёра — нет).
+        adding=новый and правит,
         panel=панель,
         missing_item=пропал,
         prev_href=адрес(item=раньше) if раньше else None,
@@ -2850,11 +3255,6 @@ def report_etag(ref: ReportRef) -> str:
     """Метка версии отчёта: путь в хранилище, время и размер сохранения (#697)."""
     основа = f"{ref.storage_path}|{ref.created_at.isoformat()}|{ref.size_bytes}"
     return hashlib.sha256(основа.encode()).hexdigest()[:32]
-
-
-def _report_name(head: InspectionRow) -> str:
-    """Имя PDF для скачивания и вложения берётся из одного правила."""
-    return data.report_name(head)
 
 
 def _kind_title(code: str, lang: str) -> str:

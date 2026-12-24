@@ -51,9 +51,10 @@ from .ratelimit import CODE_RATE_LIMITED, RATE_LIMITED, McpRate, token_key
 from .rpc import CODE_PARSE_ERROR, handle
 from .untrusted import wrap_call_result
 
-#: Больше мегабайта читающему серверу присылать нечего: вопросы к базе
-#: короткие. Предел стоит до чтения тела, иначе он не предел, а пожелание.
-MAX_BODY_BYTES = 1 << 20
+#: A bounded larger body is accepted only for authenticated inline-photo uploads.
+#: Ordinary JSON-RPC messages retain their one-megabyte limit.
+MAX_BODY_BYTES = 9 << 20
+MAX_MESSAGE_BYTES = 1 << 20
 
 #: Заголовок, в котором Worker фронта шлёт ключ; Caddy проверяет его и пропускает дальше.
 FRONT_KEY_HEADER = "X-Decimus-Front-Key"
@@ -402,6 +403,19 @@ class _Handler(BaseHTTPRequestHandler):
                     "id": None,
                     "error": {"code": CODE_PARSE_ERROR, "message": "Тело запроса не разбирается"},
                 },
+            )
+            return
+
+        inline_photo = (
+            isinstance(message, dict)
+            and message.get("method") == "tools/call"
+            and isinstance(message.get("params"), dict)
+            and message["params"].get("name") == "import_add_photo"
+        )
+        if length > MAX_MESSAGE_BYTES and not inline_photo:
+            self._send(
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                {"error": "Только import_add_photo допускает тело больше 1 МБ"},
             )
             return
 

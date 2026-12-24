@@ -267,22 +267,30 @@ def unit_scores(provider_id: int, *, until: date) -> dict[str, tuple[float, int]
     }
 
 
-def unit_latest(provider_id: int) -> dict[str, tuple[float, date]]:
-    """Последняя оценка каждой связанной пиццерии на карте и её дата:
-    код → (оценка, дата). Без ограничения по дате — для экрана охвата."""
+@dataclass(frozen=True)
+class MapListing:
+    score: float
+    reviews: int
+    on_date: date
+    source_url: str | None
+
+
+def unit_listings(provider_id: int, units: Sequence[str]) -> dict[str, MapListing]:
+    """Последние факты выбранных пиццерий, включая карточки без отзывов."""
+    if not units:
+        return {}
     sql = """
-        select distinct on (c.dodo_id) c.dodo_id, r.avg_rating, r.on_date
-        from maps.ratings r
-        join maps.companies c on c.uuid = r.company_uuid
-        where c.dodo_id is not null and r.provider_id = %s
-          and c.excluded_reason is null and r.ratings_count > 0
-        order by c.dodo_id, r.on_date desc
+        select distinct on (c.dodo_id) c.dodo_id, r.avg_rating, r.ratings_count,
+               r.on_date, c.pointer_link
+        from maps.ratings r join maps.companies c on c.uuid = r.company_uuid
+        where c.dodo_id = any(%s) and r.provider_id = %s and c.excluded_reason is null
+        order by c.dodo_id, r.on_date desc, r.loaded_at desc, c.uuid
     """
     try:
         with connection(check_environment().dsn) as conn:
-            rows = conn.execute(sql, (provider_id,)).fetchall()
+            rows = conn.execute(sql, (list(units), provider_id)).fetchall()
     except psycopg.Error as exc:
         raise RatingsError(
-            f"Оценки пиццерий на картах не прочитались ({exc.__class__.__name__})"
+            f"Карточки пиццерий на картах не прочитались ({exc.__class__.__name__})"
         ) from exc
-    return {str(r[0]): (float(r[1]), r[2]) for r in rows}
+    return {str(r[0]): MapListing(float(r[1]), int(r[2]), r[3], r[4]) for r in rows}

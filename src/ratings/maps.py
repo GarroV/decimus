@@ -15,7 +15,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from src.db import maps_store, service_keys
+from src.db import maps_reviews_store, maps_store, service_keys
 from src.db.maps_store import LatestRating
 from src.db.space import SYSTEM_SPACE, acting_space
 
@@ -201,6 +201,7 @@ def load_once(fetch: pointer.Fetch | None = None) -> tuple[int, int]:
     """Забрать сети и филиалы с оценками и записать снимок. След — в журнале загрузок."""
     fetch = fetch or _key_fetch()
     try:
+        maps_reviews_store.save_providers([(p.id, p.name) for p in pointer.providers(fetch)])
         found = pointer.companies(fetch)
         companies = [
             (

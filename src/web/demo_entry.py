@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
@@ -39,6 +40,11 @@ LOCKED_ENDPOINTS = frozenset(
         "country_contact_delete",
         "freeze_user",
         "unfreeze_user",
+        "delete_user",
+        "cancel_user_deletion",
+        "freeze_space",
+        "unfreeze_space",
+        "partner_event_seen",
         "user_role",
         "user_email",
         "user_name_latin",
@@ -65,6 +71,10 @@ LOCKED_ENDPOINTS = frozenset(
         # Общая настройка живого workflow не меняется посетителем демо.
         "action_plan_setting",
         "home_setting",
+        # Обратная связь (D761): в демо ничего не уходит команде, чат Telegram не меняется.
+        "feedback_send",
+        "feedback_review",
+        "feedback_chat",
         "service_key_check",
         # «Проверить сейчас» (D638) — проба настоящих провайдеров настоящими ключами.
         "connection_health_check",
@@ -92,6 +102,8 @@ LOCKED_ENDPOINTS = frozenset(
         "add_user",
         "add_space",
         "space_countries",
+        # Лимиты партнёра (D759): общий для всех посетителей демо потолок расхода и проверок.
+        "space_limits_save",
         # Языки отчёта страны общие для всех пространств и задают отчёт настоящего бота.
         "country_set_report_langs",
         # Почты сотрудников УК в копии писем (D608): персональные данные, общий список.
@@ -123,6 +135,10 @@ LOCKED_ENDPOINTS = frozenset(
 #: стоит в одном из двух списков — новое не проскочит в демо незамеченным (тест).
 OPEN_ENDPOINTS = frozenset(
     {
+        # D780: файлы и обсуждение синтетической проверки доступны в демо.
+        "inspection_work_add",
+        "inspection_repair_submit",
+        "inspection_repair_review",
         "demo_enter",
         "login",
         "logout",
@@ -136,7 +152,10 @@ OPEN_ENDPOINTS = frozenset(
         "settings_lang",
         "notifications_read",
         "notifications_read_all",
+        "product_updates_read",
         "country_filter",
+        # Онбординг (D756): в демо пометка тура лежит в куке браузера, а не в общей учётке.
+        "settings_onboarding",
         "photo_upload_post",
         "rx_create",
         "rx_close",
@@ -166,6 +185,8 @@ OPEN_ENDPOINTS = frozenset(
         "checklists_state",
         "methodology_add",
         "methodology_edit",
+        "methodology_technical",
+        "methodology_important",
         "methodology_disable",
         "methodology_restore",
         "methodology_publish",
@@ -179,12 +200,14 @@ OPEN_ENDPOINTS = frozenset(
         "trip_update",
         "trip_delete",
         "trip_step_add",
+        "trip_step_update",
         "trip_step_delete",
         "country_set_developer",
         "country_set_space",
         "unit_create",
         "unit_profile_save",
         "do_accept",
+        "do_technical_confirm",
         "do_add_finding",
         "do_add_photo",
         "do_revise",
@@ -205,6 +228,7 @@ OPEN_ENDPOINTS = frozenset(
         "ratings_rule_remove",
         "ratings_upload",
         "ratings_settings",
+        "quality_manual_save",
     }
 )
 
@@ -226,6 +250,43 @@ def install(
 
     if not conf.demo:
         return
+
+    if conf.demo_auto_role:
+
+        @app.after_request
+        def _open_preview(response: Response) -> Response:
+            """An anonymous GET enters the seeded demo role and keeps its destination."""
+            if request.method != "GET":
+                return response
+            entry = request.endpoint in {"login", "landing", "demo_pick"}
+            if request.endpoint == "demo_pick" and request.args.get("roles") == "1":
+                return response
+            destination = urlsplit(response.headers.get("Location", "")).path
+            to_login = response.status_code in {301, 302, 303, 307, 308} and destination in {
+                url_for("login"),
+                url_for("landing"),
+            }
+            if not entry and not to_login:
+                return response
+            role = demo_role(conf.demo_auto_role or "")
+            account = find_by_login(role.login) if role else None
+            if role is None or account is None or account.tenant != role.tenant:
+                return app.make_response(
+                    (
+                        render_template(
+                            "demo/pick.html", roles=DEMO_ROLES, not_ready=True, walk_href=None
+                        ),
+                        503,
+                    )
+                )
+            ip, browser = web_journal.login_origin(conf)
+            session = open_session(account, ip=ip, user_agent=browser, step_waived=True)
+            target = (
+                url_for("quality")
+                if entry or request.endpoint == "home"
+                else (request.script_root + request.full_path.rstrip("?"))
+            )
+            return remember(redirect(target), session)
 
     @app.before_request
     def _в_демо_выключено() -> tuple[str, int] | None:

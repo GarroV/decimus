@@ -556,15 +556,26 @@ def _png() -> bytes:
     return буфер.getvalue()
 
 
+@pytest.mark.parametrize("heic", [False, True])
 def test_кадр_ложится_в_хранилище_и_уходит_со_снятой_записью(
-    сеть: None, хранилище: Store, monkeypatch: pytest.MonkeyPatch
+    сеть: None, хранилище: Store, monkeypatch: pytest.MonkeyPatch, heic: bool
 ) -> None:
     # Arrange
     склад = Склад()
     monkeypatch.setattr(imports, "_photo_storage", lambda: склад)
     ident = _черновик(хранилище)
     _добавить(хранилище, ident, "CLN03", "D1", "hot_kitchen")
-    кадр = base64.b64encode(_png()).decode()
+    source = _png()
+    if heic:
+        import pillow_heif
+        from PIL import Image
+
+        output = io.BytesIO()
+        with Image.open(io.BytesIO(source)) as image:
+            pillow_heif.from_pillow(image).save(output)
+        source = output.getvalue()
+    кадр = base64.b64encode(source).decode()
+    mime = "application/octet-stream" if heic else "image/png"
 
     # Act
     imports.import_add_photo(
@@ -574,7 +585,7 @@ def test_кадр_ложится_в_хранилище_и_уходит_со_сн
         inspection_id=ident,
         n=1,
         image_base64=кадр,
-        mime="image/png",
+        mime=mime,
     )
 
     # Assert
@@ -587,7 +598,7 @@ def test_кадр_ложится_в_хранилище_и_уходит_со_сн
             inspection_id=ident,
             n=1,
             image_base64=кадр,
-            mime="image/png",
+            mime=mime,
         )
     imports.import_remove_finding(tenant="HQ", store=хранилище, actor=КТО, inspection_id=ident, n=1)
     assert склад.объекты == {}
@@ -600,14 +611,14 @@ def test_большой_кадр_отклоняется_до_хранилища(
     monkeypatch.setattr(imports, "_photo_storage", lambda: склад)
     ident = _черновик(хранилище)
     _добавить(хранилище, ident, "CLN03", "D1", "hot_kitchen")
-    with pytest.raises(ToolError, match="КБ"):
+    with pytest.raises(ToolError, match="МБ"):
         imports.import_add_photo(
             tenant="HQ",
             store=хранилище,
             actor=КТО,
             inspection_id=ident,
             n=1,
-            image_base64=base64.b64encode(b"\xff" * (imports.MAX_PHOTO_BYTES + 1)).decode(),
+            image_base64=base64.b64encode(b"\xff" * (imports.MAX_INPUT_BYTES + 1)).decode(),
             mime="image/jpeg",
         )
     assert склад.объекты == {}

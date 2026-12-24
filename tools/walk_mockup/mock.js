@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var SEED = window.__MOCK_SEED__;
-  var STORE = "decimus-walk-mock-v2";
+  var STORE = SEED.payload.technical && SEED.payload.technical.enabled ? "decimus-important-native-v1" : "decimus-walk-mock-v2";
   var LEVELS_REPEAT = ["D1", "D2"];
 
   function b64ToBlob(dataUrl) {
@@ -62,8 +62,78 @@
   var items = {};
   SEED.payload.items.forEach(function (i) { items[i.code] = i; });
 
+  function technicalPayload() {
+    var data = JSON.parse(JSON.stringify(SEED.payload.technical || {enabled: false, checks: []}));
+    var answers = S.technicalAnswers || {};
+    var method = S.activeMethod;
+    Object.keys(S.activePointSettings || {}).forEach(function(id) {
+      if (!data.checks.some(function(c) { return c.id===id; })) {
+        var extra=S.activePointSettings[id];
+        data.checks.push(Object.assign({id:id,zone:(extra.zones || ["fridge"])[0],item_codes:extra.item_codes || [],kind:"violation",status:"pending",terminal:false,required:true,requires_photo:false},extra));
+      }
+    });
+    if (method) data.checks = data.checks.filter(function(c) { return method.enabled_ids.indexOf(c.id)!==-1; });
+    data.checks.forEach(function (check) {
+      Object.assign(check,(S.activePointSettings || {})[check.id] || {});
+      if (method) check.required = method.completion_required && method.required_ids.indexOf(check.id)!==-1;
+      var a = answers[check.id + ":" + check.zone] || {};
+      check.title = check["title_" + (S.lang || "ru")] || check.title;
+      check.guidance = check["guidance_" + (S.lang || "ru")] || check.guidance;
+      check.candidate_finding_numbers = [];
+      S.findings.forEach(function (f, at) {
+        if (f.zone === check.zone && check.item_codes.indexOf(f.code) !== -1 && f.photos.length && f.text.trim()) check.candidate_finding_numbers.push(at + 1);
+      });
+      var valid = (a.sources || []).every(function (source) {
+        return S.findings[source.n - 1] && JSON.stringify(S.findings[source.n - 1]) === source.value;
+      });
+      check.status = valid ? a.status || "pending" : "pending";
+      check.terminal = ["ok", "issue", "recorded", "na"].indexOf(check.status) !== -1;
+      check.reason = check.terminal ? a.reason || "" : "";
+      check.finding_numbers = check.terminal ? (a.sources || []).map(function (source) { return source.n; }) : [];
+    });
+    data.total = data.checks.length;
+    data.checked = data.checks.filter(function (c) { return c.terminal; }).length;
+    data.pending = data.total - data.checked;
+    data.required_pending = data.checks.filter(function (c) { return c.required && !c.terminal; }).length;
+    return data;
+  }
+
+  function acknowledge(body) {
+    if (body.run_id !== payload().run_id) throw new Refused("Проверка уже изменилась.", 409);
+    var check = technicalPayload().checks.filter(function (c) { return c.id === body.check_id && c.zone === body.zone; })[0];
+    if (!check || ["pending", "ok", "issue", "recorded", "na"].indexOf(body.status) === -1) throw new Refused("Пункт не найден.", 422);
+    if (body.status === "na" && !cleanText(body.reason)) throw new Refused("Укажите причину неприменимости.", 422);
+    var sources = [];
+    if (body.status === "issue" || body.status === "recorded") {
+      if (!(body.finding_numbers || []).length) throw new Refused("Нужна запись с фото.", 422);
+      body.finding_numbers.forEach(function (n) {
+        var f = S.findings[n - 1];
+        if (check.candidate_finding_numbers.indexOf(n) === -1 || !f || (body.status === "issue" ? !/^D[1-3]$/.test(f.level) : f.level !== "D0")) throw new Refused("Нужна подходящая запись с фото.", 422);
+        sources.push({n: n, value: JSON.stringify(f)});
+      });
+    }
+    if (!S.technicalAnswers) S.technicalAnswers = {};
+    S.technicalAnswers[check.id + ":" + check.zone] = {status: body.status, reason: cleanText(body.reason), sources: sources};
+  }
+
+  window.__mockImportantState = function() {
+    var checks=SEED.payload.technical.checks;
+    return {method:S.futureMethod || S.activeMethod || {enabled_ids:checks.filter(function(c){return c.enabled!==false;}).map(function(c){return c.id;}),required_ids:checks.filter(function(c){return c.required;}).map(function(c){return c.id;}),completion_required:true},points:S.pointSettings || {}};
+  };
+  window.__mockImportantSettings = function(options,start) {
+    if(options) S.futureMethod = options;save();
+    if (start) { var future=S.futureMethod, points=S.pointSettings; S=initial();S.activeMethod=future;S.futureMethod=future;S.pointSettings=points;S.activePointSettings=points;S.prototypeRun=Date.now();save(); }
+  };
+  window.__mockImportantPoint = function(point) {
+    if (!S.pointSettings) S.pointSettings={}; S.pointSettings[point.id]=point;
+    var method=JSON.parse(JSON.stringify(window.__mockImportantState().method));
+    [['enabled_ids',point.enabled],['required_ids',point.required]].forEach(function(pair){method[pair[0]]=method[pair[0]].filter(function(id){return id!==point.id});if(pair[1])method[pair[0]].push(point.id)});
+    S.futureMethod=method;save();
+  };
+  window.__mockPayload = function() { return payload(); };
   function payload() {
     var p = JSON.parse(JSON.stringify(SEED.payload));
+    if (S.prototypeRun) { p.key += "_"+S.prototypeRun; p.run_id += "_"+S.prototypeRun; }
     p.zones.forEach(function (z) { z.recorded = []; });
     var byZone = {};
     p.zones.forEach(function (z) { byZone[z.code] = z; });
@@ -91,6 +161,7 @@
         return {ref: ref, own: true};
       });
     });
+    p.technical = technicalPayload();
     // Приложение (D373): язык человека и подключение Claude (D448 — каждому).
     p.lang = S.lang || "ru";
     if (p.lang === "en") p.texts = SEED.texts_en;
@@ -296,6 +367,7 @@
       return Promise.resolve(new Response(b64ToBlob(src), { headers: { "Content-Type": "image/jpeg" } }));
     }
     try {
+      if (path === "/mock/technical") { acknowledge(data); save(); return Promise.resolve(json(payload())); }
       if (path === "/mock/suggest") {
         refs(data.photos);
         // Модель думает дольше сети — так видно «Система ищет пункт…».

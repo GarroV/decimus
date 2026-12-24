@@ -48,6 +48,7 @@ from . import import_modes as modes
 from .checklist_layout import Store
 from .db_target import config_refusal
 from .errors import McpError, ToolError
+from .photo_decode import MAX_INPUT_BYTES, prepare_image
 from .photo_quality import low_resolution_warning
 from .retraction import _same_unit
 from .tools import _finding, _item_texts_of, _parse_date, _require_inspection_id
@@ -70,22 +71,12 @@ ACCEPT_NOT_CONNECTED = (
     "(роль dodo_audit_admin), отдельным подключением. Черновик остался как был"
 )
 
-#: Предел кадра в байтах ПОСЛЕ разбора base64. Тело запроса MCP ограничено
-#: мегабайтом (`server.MAX_BODY_BYTES`), а base64 раздувает байты на треть:
-#: 700 КБ кадра — это ~933 КБ строки плюс обёртка JSON-RPC. Больше — сервер
-#: отказал бы ещё до разбора, и отказ назвал бы тело, а не кадр.
-MAX_PHOTO_BYTES = 700_000
-
 #: Предел СТРОКИ base64 — проверяется до всякой обработки строки (разбора,
-#: чистки переносов): ровно столько знаков даёт кадр в MAX_PHOTO_BYTES, плюс
+#: чистки переносов): ровно столько знаков даёт исходный кадр в MAX_INPUT_BYTES, плюс
 #: запас на переносы строк каждые 76 знаков (MIME) и выравнивание.
 _B64_LINE = 76
-MAX_PHOTO_B64_CHARS = (MAX_PHOTO_BYTES + 2) // 3 * 4
+MAX_PHOTO_B64_CHARS = (MAX_INPUT_BYTES + 2) // 3 * 4
 MAX_PHOTO_B64_RAW = MAX_PHOTO_B64_CHARS + 2 * (MAX_PHOTO_B64_CHARS // _B64_LINE + 1)
-
-#: Форматы кадров. Сжатую копию снимает `db.previews.make_preview`; формат,
-#: которого она не прочтёт, отклоняется ещё до хранилища.
-PHOTO_MIMES = frozenset({"image/jpeg", "image/png", "image/webp"})
 
 #: Пределы полей шапки и записи. Формулировка печатается в отчёте строкой —
 #: тот же порог, что у правки на приёмке (`web/revision.MAX_TEXT`). Слой базы
@@ -317,11 +308,15 @@ def import_create_inspection(
     legacy_method: str | None = None,
     source_ref: str | None = None,
     second_visit: bool = False,
+    no_score: bool = False,
+    no_score_reason: str | None = None,
 ) -> dict[str, object]:
     """Завести черновик без записей в названном режиме (D334).
 
     `current` — по действующей версии эталона, оценку считает движок.
     `history` — оценка из старого отчёта как есть (D332), движок не зовётся.
+    `history` + `no_score` — визит без оценки (D794): в отчёте процента нет; нужны
+    причина и `source_ref`, процент и буква не передаются.
     """
     from ..db import imports as db
 
@@ -360,6 +355,11 @@ def import_create_inspection(
     }
     if режим == modes.MODE_CURRENT:
         modes.refuse_history_fields(reported_status, legacy_method)
+        if no_score or no_score_reason:
+            raise ToolError(
+                "no_score и no_score_reason — только для режима history: у текущей проверки "
+                "оценку считает движок, «без балла» она быть не может"
+            )
         эталон = modes.current_only(
             store, tenant=tenant, code=checklist_code, version=checklist_version
         )
@@ -378,11 +378,19 @@ def import_create_inspection(
             ident = db.create_draft(черновик, apply_score=_rescorer())
         return _view(ident, tenant=tenant, note="current-mode draft created with no findings")
     modes.refuse_history_choice(checklist_code, checklist_version)
-    if процент is None:
+    без_балла = modes.no_score_visit(
+        no_score=no_score,
+        reason=_text(no_score_reason, field="no_score_reason", limit=db.MAX_NO_SCORE_REASON),
+        pct=процент,
+        grade=буква,
+        source_ref=ссылка,
+    )
+    if процент is None and без_балла is None:
         raise ToolError(
             "В режиме history оценка из старого отчёта обязательна: reported_pct — процент, "
             "как напечатан в отчёте (например, Score 95.29 → 95.29). Она и станет оценкой "
-            "проверки, без пересчёта (D332)"
+            "проверки, без пересчёта (D332). Если в отчёте процента нет вовсе, а визит был — "
+            "no_score=true, no_score_reason (почему нет балла) и source_ref (ссылка на источник)"
         )
     метка = _text(legacy_method, field="legacy_method", limit=modes.MAX_LEGACY_METHOD) or None
     черновик = db.NewDraft(
@@ -396,6 +404,8 @@ def import_create_inspection(
         )
         or None,
         legacy_method=метка,
+        no_score=без_балла is not None,
+        no_score_reason=без_балла,
     )
     with _db():
         ident = db.create_draft(черновик, apply_score=None)
@@ -448,7 +458,7 @@ def _comparison(detail: InspectionDetail, шапка: Any) -> dict[str, object]:
     """Сверка с оценкой старого отчёта. Ничего не пересчитывает: обе цифры записаны."""
     pct, grade = detail.inspection.pct, detail.inspection.grade
     ждали_pct, ждали_букву = шапка.reported_pct, шапка.reported_grade
-    if ждали_pct is None and ждали_букву is None:
+    if pct is None or grade is None or (ждали_pct is None and ждали_букву is None):
         return {
             "reported_pct": None,
             "reported_grade": None,
@@ -597,9 +607,15 @@ def _legacy_view(
         "source_ref": шапка.source_ref,
         "pct": строка.pct,
         "grade": строка.grade or None,
+        "no_score": строка.no_score,
+        "no_score_reason": строка.no_score_reason or None,
         "reported_status": шапка.reported_status,
         "score": (
-            "historical inspection: the score is the old report's, transferred as is "
+            "visit WITHOUT a score (D794): the old report gives none — only the fact of "
+            "the visit (pizzeria, date, reason, source). No percentage and no letter; "
+            "it is excluded from averages, ratings, trends and letters"
+            if строка.no_score
+            else "historical inspection: the score is the old report's, transferred as is "
             "under the methodology of that time; it is NOT recomputed and findings do "
             "not change it (D332)"
         ),
@@ -638,6 +654,7 @@ def import_list_drafts(*, tenant: str, store: Store, actor: str) -> dict[str, ob
                 "checklist_version": r.checklist_version,
                 "pct": r.pct,
                 "grade": r.grade,
+                "no_score": r.no_score,
                 "reported_pct": r.reported_pct,
                 "reported_grade": r.reported_grade,
                 "source_ref": r.source_ref,
@@ -999,12 +1016,10 @@ def import_add_photo(
     from ..db import imports as db
     from ..db.errors import ConfigError as DbConfigError
 
-    del store, actor
+    del store, actor, mime
     ident = _require_inspection_id(inspection_id)
     _only_import(ident, tenant=tenant)
     номер = _check_n(n)
-    if mime.strip().lower() not in PHOTO_MIMES:
-        raise ToolError(f"Формат кадра mime — один из: {', '.join(sorted(PHOTO_MIMES))}")
     # Предел — по длине строки ДО всякой работы над ней: ни чистка переносов,
     # ни разбор base64 не начинаются над строкой сверх предела.
     if len(image_base64) > MAX_PHOTO_B64_RAW:
@@ -1018,8 +1033,7 @@ def import_add_photo(
         raise ToolError("image_base64 не разбирается как base64 — кадр не приложен") from None
     if not байты:
         raise ToolError("image_base64 пуст — кадр не приложен")
-    if len(байты) > MAX_PHOTO_BYTES:
-        raise ToolError(_too_big())
+    байты = prepare_image(байты)
     try:
         хранилище = _photo_storage()
     except DbConfigError:
@@ -1040,9 +1054,8 @@ def import_add_photo(
 
 def _too_big() -> str:
     return (
-        f"Кадр больше {MAX_PHOTO_BYTES // 1000} КБ после разбора base64 — не приложен. "
-        f"Уменьшите его (например, до 1600 пикселей по длинной стороне, JPEG): тело "
-        f"запроса MCP ограничено мегабайтом"
+        f"Кадр больше {MAX_INPUT_BYTES // 1_000_000} МБ после разбора base64 — не приложен. "
+        "Передайте оригинал через import_upload_photos или local_attach_photos"
     )
 
 
@@ -1063,9 +1076,16 @@ def _confirm(detail: InspectionDetail, *, unit: str, day: str, что: str) -> N
     raise ToolError(
         f"Подтверждение не сошлось, {что} не выполнено. Названы точка «{точка}» и дата "
         f"{дата.isoformat()}, а проверка {строка.id} — это «{строка.unit_name}» от "
-        f"{строка.inspection_date.isoformat()}, {строка.pct:g}% {строка.grade}, записей — "
+        f"{строка.inspection_date.isoformat()}, {_score_words(строка)}, записей — "
         f"{len(detail.findings)}"
     )
+
+
+def _score_words(строка: Any) -> str:
+    """Оценка словами для отказа: у визита без балла — «без балла», а не «None%»."""
+    if строка.no_score:
+        return "без балла"
+    return f"{строка.pct:g}% {строка.grade}"
 
 
 def import_accept_inspection(
@@ -1100,6 +1120,7 @@ def import_accept_inspection(
         "inspection_date": detail.inspection.inspection_date.isoformat(),
         "pct": detail.inspection.pct,
         "grade": detail.inspection.grade or None,
+        "no_score": detail.inspection.no_score,
         "accepted_by": actor,
         **({} if история else _comparison(detail, шапка)),
         **итог,
@@ -1211,6 +1232,13 @@ def _finish(ident: str, *, tenant: str) -> dict[str, object]:
         logger.warning("письмо принятой проверки %s не собрано: %s", ident, exc)
         итог["letter"] = None
         итог["letter_error"] = str(exc)
+    from ..db.reach import own_reach
+    from ..report import documents
+
+    try:
+        итог["document_errors"] = documents.prepare(ident, reach=own_reach(tenant))
+    except (ReportError, ToolError, DbError, OSError) as exc:
+        итог["document_errors"] = {"ru": str(exc), "en": str(exc)}
     return итог
 
 

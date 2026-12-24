@@ -58,7 +58,9 @@ ENDPOINTS = frozenset({PAGE_ENDPOINT, START_ENDPOINT, STATUS_ENDPOINT})
 POLL_EVERY_SEC = 3
 
 
-def _resolve(conf: Settings, token: str) -> tuple[Invite, flow.Flow | None] | None:
+def _resolve(
+    conf: Settings, token: str, *, show_revoked: bool = False
+) -> tuple[Invite, flow.Flow | None] | None:
     """Приглашение по токену из адреса либо `None` (одинаково для любого «нет»).
 
     Ссылка, погашенная только что этим же входом, ещё узнаётся — чтобы страница показала «Готово».
@@ -70,6 +72,8 @@ def _resolve(conf: Settings, token: str) -> tuple[Invite, flow.Flow | None] | No
             return None
         found = _find(token)
         shown = None if found is None else _alive(found)
+        if show_revoked and found is not None and found.revoked_at is not None:
+            shown = (found, None)
         if shown is None:
             web_throttle.note_link_failure(tenant=tenant, address=address)
         return shown
@@ -121,9 +125,11 @@ def _page(invite: Invite, current: flow.Flow | None, token: str, *, error: str =
 def install(app: Flask, conf: Settings) -> None:
     @app.get(PATH, endpoint=PAGE_ENDPOINT)
     def dodois_connect(token: str) -> Response:
-        shown = _resolve(conf, token)
+        shown = _resolve(conf, token, show_revoked=True)
         if shown is None:
             abort(404)
+        if shown[0].revoked_at is not None:
+            return Response(render_template("dodois/revoked.html"), status=410)
         return _page(shown[0], shown[1], token)
 
     @app.post(PATH + "/start", endpoint=START_ENDPOINT)

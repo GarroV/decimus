@@ -46,7 +46,7 @@ from . import (
     tools,
 )
 from .annotations import annotations_for
-from .confirm import TOKEN_ARGUMENT
+from .confirm import TOKEN_ARGUMENT, requires_confirmation
 from .import_catalogue import IMPORT_TOOLS
 from .lang_fields import text_properties
 
@@ -171,10 +171,12 @@ class ToolSpec:
     #: именно этот список и держит `tests/test_mcp_catalogue.py` в
     #: `ИМЕНА_ЧИТАЮЩИХ_МЕТОДИКУ`, а не угадывает его отсюда.
     writes: bool = True
-    #: Опасный инструмент: с первого вызова не выполняется, а отвечает этим
-    #: описанием эффекта и токеном подтверждения (`confirm.py`, F-130, #1006).
-    #: Пустая строка — подтверждение не нужно. Аргумент-токен дописывается в
-    #: схему ниже, одним местом, как «какой чек-лист».
+    #: Описание эффекта для ответа-подтверждения уровня «спросить человека»
+    #: (`confirm.py`, F-130, #1006): методика всей сети, указатель прода,
+    #: необратимое. Пустая строка — подтверждение всё равно есть у каждого
+    #: правящего инструмента (`confirm.requires_confirmation`, по классу из
+    #: `annotations.py`), но уровня «если человек уже попросил ровно это —
+    #: повторить сразу». Аргумент-токен дописывается в схему ниже, одним местом.
     confirm_effect: str = ""
 
 
@@ -407,7 +409,50 @@ _METHODOLOGIES_NOTE = (
 )
 
 
+#: Визит без балла (D794): историческая проверка, у которой в старом отчёте нет процента.
+_NO_SCORE_NOTE = (
+    "Some historical entries are visits WITHOUT a score (`no_score: true`): the "
+    "pizzeria was visited on that date but the old report gives no percentage, so "
+    "`pct` and `grade` are null (not zero) and `no_score_reason` plus `source_ref` "
+    "say why and where it came from. Count them as visits only: leave them out of "
+    "any average, trend, ranking or before/after comparison."
+)
+
+
 TOOLS: tuple[ToolSpec, ...] = (
+    ToolSpec(
+        name="configure_checklist",
+        description=(
+            "Edit a checklist edition through the same validated version store as the "
+            "website constructor. Patch sections: items (item code to string fields, except "
+            "id/kind), scoring (complete scoring configuration, recursively merged), "
+            "technical (checkpoint configuration; checks replaces the list). Creates an "
+            "unpublished edition; publication remains explicit. Expected version prevents "
+            "stale writes."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "patch": {
+                    "type": "object",
+                    "properties": {
+                        "items": {"type": "object"},
+                        "scoring": {"type": "object"},
+                        "technical": {"type": "object"},
+                    },
+                    "additionalProperties": False,
+                },
+                "expected_version": {"type": "string"},
+                "version_name": _VERSION_NAME_PROPERTY,
+                "note": _NOTE_PROPERTY,
+            },
+            "required": ["patch"],
+            "additionalProperties": False,
+        },
+        handler=checklist_tools.configure_checklist,
+        kind=KIND_CHECKLIST,
+        confirm_effect="Сохранит настройки чек-листа новой неопубликованной версией.",
+    ),
     ToolSpec(
         name="list_inspections",
         description=(
@@ -418,7 +463,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "and finding count exactly as they were recorded when that "
             "inspection was completed — nothing is recalculated here. "
             "Optionally filter by unit name and by the date range the "
-            "inspections took place in. " + _METHODOLOGIES_NOTE
+            "inspections took place in. " + _METHODOLOGIES_NOTE + " " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",
@@ -447,7 +492,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "recent inspection first — a series of percentages and letter "
             "grades exactly as recorded at the time of each inspection. No "
             "trend, average, or difference between entries is computed here; "
-            "the caller compares the series itself. " + _METHODOLOGIES_NOTE
+            "the caller compares the series itself. " + _METHODOLOGIES_NOTE + " " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",
@@ -468,7 +513,9 @@ TOOLS: tuple[ToolSpec, ...] = (
             "many inspections and units, total findings, the distribution of "
             "recorded letter grades, and the best- and worst-scoring recorded "
             "inspections. No average score is computed — that number was "
-            "never recorded by the audit engine, so it is not invented here. " + _METHODOLOGIES_NOTE
+            "never recorded by the audit engine, so it is not invented here. "
+            "Visits without a score count as inspections but are left out of the "
+            "grade distribution and of best/worst. " + _METHODOLOGIES_NOTE
         ),
         input_schema={
             "type": "object",
@@ -505,7 +552,7 @@ TOOLS: tuple[ToolSpec, ...] = (
             "whether these answers were recorded at all. Returns "
             "found: false, with no error, when the id does not match "
             "any inspection of this tenant (including one that belongs to "
-            "another tenant)."
+            "another tenant). " + _NO_SCORE_NOTE
         ),
         input_schema={
             "type": "object",
@@ -623,7 +670,7 @@ TOOLS: tuple[ToolSpec, ...] = (
                     "enum": [1, 2],
                     "description": (
                         "Letter template (D664). 1 (default): the auditor's "
-                        "strengths of the pizzeria right after the grade, the "
+                        "positive feedback right after the grade, the "
                         "violations after them, the growth areas after the "
                         "violations. 2: the violations as usual and both "
                         "feedback parts at the end, before the thanks. The "
@@ -1268,10 +1315,8 @@ TOOLS: tuple[ToolSpec, ...] = (
             "percentage, the price of each violation class and the repeat "
             "multiplier. These are read from the edition's file, never "
             "recalculated — a score always comes from the engine. Grade "
-            "thresholds and the D3 mode live in the same file but are not "
-            "returned here, because they are not editable through set_scoring "
-            "either, and showing them beside editable fields would promise "
-            "otherwise."
+            "thresholds, D3 policy and process weights are returned as well; "
+            "configure_checklist edits the complete configuration."
         ),
         input_schema={
             "type": "object",
@@ -1293,8 +1338,8 @@ TOOLS: tuple[ToolSpec, ...] = (
             "edition identical to the previous one. A rate is the price of a "
             "violation — the same nature as a zone share, counted by class "
             "instead of by zone. Grade thresholds and the D3 mode are NOT "
-            "changed by this tool: they are an ordered list of rules and are "
-            "edited in the file. As with every checklist-editing tool, the "
+            "changed by this tool: use configure_checklist for complete rules. "
+            "As with every checklist-editing tool, the "
             "change is stored as a NEW checklist version and is not published "
             "automatically (publish_checklist_version does that)."
         ),
@@ -1987,6 +2032,10 @@ TOOLS: tuple[ToolSpec, ...] = (
         },
         handler=retraction.retract_inspection,
         kind=KIND_RETRACTION,
+        confirm_effect=(
+            "Снимет проверку из истории партнёра: она пропадёт из отчётов и оценок, "
+            "вернуть её нельзя."
+        ),
         history=True,
     ),
     ToolSpec(
@@ -2231,6 +2280,67 @@ TOOLS: tuple[ToolSpec, ...] = (
         kind=KIND_RATINGS,
     ),
     ToolSpec(
+        name="sales_summary",
+        description=(
+            "Read monthly Dodo IS sales by country and pizzeria: revenue with currency, orders, "
+            "average check, dine-in/takeaway/delivery breakdown and order-source shares. "
+            "Includes previous month and the same month last year; countries' currencies are "
+            "never added together. Uses the same sales calculation as the Quality page. "
+            "month is YYYY-MM (defaults to current), country is ISO code, unit is an id or name "
+            "substring. Missing data is null, not zero. Current-month changes are suppressed "
+            "because comparison months are complete. limit/offset paginate units; next_offset "
+            "is null on the final page. Read-only; partner sees only its assigned countries. "
+            "For customer ratings, Google/Yandex maps and quality scores use quality_summary; "
+            "for inspections use list_inspections/get_inspection."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "month": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+                "country": {"type": "string", "minLength": 2, "maxLength": 2},
+                "unit": {"type": "string", "minLength": 1, "maxLength": 200},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+                "offset": {"type": "integer", "minimum": 0, "maximum": 100000, "default": 0},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        handler=ratings_read.sales_summary,
+        kind=KIND_RATINGS_READ,
+        writes=False,
+    ),
+    ToolSpec(
+        name="quality_summary",
+        description=(
+            "Read the full monthly Quality page data by country and pizzeria: RS/RKO, "
+            "customer ratings (overall and dine-in/delivery counts), all Pointer maps, "
+            "aggregators with native and normalized scales, order-source shares, weights and "
+            "customer-experience score (lko). Audit is excluded, so the new overall total is null. "
+            "Missing LKO and RS carry forward. Includes previous month and "
+            "the same month last year. "
+            "month is YYYY-MM (defaults to current); country is ISO code, unit is an id or "
+            "name substring. limit/offset paginate units; next_offset is null at the end. "
+            "Read-only, same calculations as the website and same country scope as ratings. "
+            "For sales and average check use sales_summary; for inspection findings use "
+            "list_inspections/get_inspection; for RS/RKO periods use ratings_unit_periods."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "month": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+                "country": {"type": "string", "minLength": 2, "maxLength": 2},
+                "unit": {"type": "string", "minLength": 1, "maxLength": 200},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+                "offset": {"type": "integer", "minimum": 0, "maximum": 100000, "default": 0},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+        handler=ratings_read.quality_summary,
+        kind=KIND_RATINGS_READ,
+        writes=False,
+    ),
+    ToolSpec(
         name="ratings_summary",
         description=(
             "РС и РКО — рейтинги Dodo из таблицы контроля «база рейтингов» и выгрузок Dodo IS, "
@@ -2240,8 +2350,8 @@ TOOLS: tuple[ToolSpec, ...] = (
             "группам стран за период: средняя оценка группы и изменение к прошлому такому же "
             "периоду — те же числа, что на экране «Рейтинги». Звать на вопросы «как дела с "
             "рейтингами», «где просело», «как сравниваются кластеры или страны». group_by: "
-            "imf — четыре строки, кластеры CEE, Турция, Кавказ и «Остальные страны»; "
-            "cluster (value CEE, TR, CAUCASUS или OTHER); "
+            "imf — строка на кластер: MENA, Турция, Беларусь, Европа, новые страны, Кавказ и ЦА, "
+            "«Остальные страны»; cluster (value MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER); "
             "developer (value — имя бизнес-девелопера) — общая строка и строка на каждую "
             "страну; country (value — код страны, например RS). Период: period — месяц "
             "2026-09, квартал 2026-Q3, период РС rs:<номер> или отрезок "
@@ -2262,7 +2372,7 @@ TOOLS: tuple[ToolSpec, ...] = (
                 "value": {
                     "type": "string",
                     "description": (
-                        "Значение среза: CEE, TR, CAUCASUS или OTHER для cluster, имя девелопера "
+                        "Значение среза: MENA, TR, BY, CEE, NEW, CAUCASUS или OTHER для cluster, имя девелопера "
                         "для developer, код страны для country. Для imf не нужно."
                     ),
                 },
@@ -2641,7 +2751,7 @@ for _спец in TOOLS:
             _свойства.setdefault("checklist", _CHECKLIST_CODE_PROPERTY)
 
 for _спец in TOOLS:
-    if _спец.confirm_effect:
+    if requires_confirmation(_спец.name):
         _свойства = _спец.input_schema.setdefault("properties", {})
         if isinstance(_свойства, dict):
             _свойства.setdefault(TOKEN_ARGUMENT, _CONFIRMATION_PROPERTY)

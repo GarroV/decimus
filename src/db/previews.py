@@ -139,10 +139,11 @@ class ReportPhoto:
     info_code: str | None
     storage_path: str | None
     preview_path: str | None
+    technical_key: str | None = None
 
 
 _REPORT_PHOTOS_SQL = """
-select p.id, f.n, answer.code, p.storage_path, p.preview_path
+select p.id, f.n, answer.code, p.storage_path, p.preview_path, p.technical_key
 from photos p
 join inspections i on i.id = p.inspection_id
 join units u on u.id = i.unit_id
@@ -164,6 +165,7 @@ def report_photos(inspection_id: str, *, reach: Reach) -> tuple[ReportPhoto, ...
             str(row[2]) if row[2] is not None else None,
             str(row[3]) if row[3] is not None else None,
             str(row[4]) if row[4] is not None else None,
+            str(row[5]) if len(row) > 5 and row[5] is not None else None,
         )
         for row in _read(_REPORT_PHOTOS_SQL, {"id": inspection_id, **require_reach(reach).params()})
     )
@@ -184,6 +186,12 @@ def info_previews(inspection_id: str, *, reach: Reach) -> dict[str, FindingShots
             _INFO_PREVIEWS_OF_INSPECTION_SQL, {"id": inspection_id, **require_reach(reach).params()}
         )
     )
+
+
+def technical_previews(inspection_id: str, *, reach: Reach) -> dict[str, FindingShots]:
+    """Technical frames use the same inspection reach and existing photo route."""
+    sql = _PREVIEWS_OF_INSPECTION_SQL.replace("p.finding_id", "p.technical_key")
+    return _group_previews(_read(sql, {"id": inspection_id, **require_reach(reach).params()}))
 
 
 def _group_previews(rows: list[tuple[Any, ...]]) -> dict[str, FindingShots]:

@@ -17,10 +17,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from typing import Any
+from urllib.parse import urlencode
 
-from flask import render_template, request
+from flask import abort, render_template, request
 
-from src.db import bot_links
+from src.db import bot_links, partner_events
 from src.db.errors import DbError
 from src.domain.geo import COUNTRIES
 from src.domain.tenants import HQ_TENANT, canonical_tenant
@@ -30,11 +31,15 @@ from . import (
     accounts,
     administration,
     auth,
+    onboarding,
+    onboarding_facts,
     partner_spaces,
     people,
+    space_limits_view,
 )
 from .access_policy import Scope
 from .db_refusal import note_target_mismatch
+from .geo_names import country_title
 from .sections import section
 from .users_view import (
     TAB_PEOPLE,
@@ -200,6 +205,13 @@ def render(show: Show | None = None, code: int = 200) -> tuple[str, int]:
     экран = f"{request.script_root}{section('administration').path}"
     язык = request.args.get("lang") or ""
 
+    if вкладка == TAB_SPACES:
+        if круг is None:
+            abort(403)
+        return _render_partner_people(
+            show, code, круг, люди, известны, пространства, пр_известны, адрес, экран, язык
+        )
+
     def link(**extra: str) -> str:
         return screen_url(экран, lang=язык, f=f, **{"tab": TAB_PEOPLE, **extra})
 
@@ -236,6 +248,85 @@ def render(show: Show | None = None, code: int = 200) -> tuple[str, int]:
     )
 
 
+def _render_partner_people(
+    show: Show,
+    status: int,
+    scope: Scope,
+    rows: tuple[Any, ...],
+    known: bool,
+    spaces: tuple[Any, ...],
+    spaces_known: bool,
+    users_url: str,
+    screen: str,
+    lang: str,
+) -> tuple[str, int]:
+    """A selected partner space and its people, without a drawer or a second list."""
+    key = canonical_tenant(show.space or request.args.get("space_code", ""))
+    picked = next((s for s in spaces if s.code == key), None)
+    adding = show.add_space or request.args.get("add_space") == "1"
+    if key and picked is None and spaces_known and not adding and not show.space:
+        abort(404)
+    picked = picked or (spaces[0] if spaces else None)
+    members = tuple(r for r in rows if picked and canonical_tenant(r.tenant) == picked.code)
+
+    def label(space: Any) -> str:
+        if len(space.countries) == 1:
+            country = space.countries[0]
+            defaults = {
+                space.code.casefold(),
+                country_title(country, "ru").casefold(),
+                country_title(country, "en").casefold(),
+            }
+            if not space.name or space.name.casefold() in defaults:
+                return country_title(country, lang or "ru")
+        return str(space.name or space.code)
+
+    def link(**extra: str) -> str:
+        args = {
+            "tab": TAB_SPACES,
+            "lang": lang,
+            "space_code": picked.code if picked else "",
+            **extra,
+        }
+        return screen + "?" + urlencode({k: v for k, v in args.items() if v})
+
+    def action(name: str) -> str:
+        return (
+            users_url
+            + "/"
+            + name
+            + "?"
+            + urlencode(
+                {"tab": TAB_SPACES, "space_code": picked.code if picked else "", "lang": lang}
+            )
+        )
+
+    return render_template(
+        "users/spaces.html",
+        **administration.nav(TAB_SPACES),
+        **_people_context(scope, members, members, Filters(off=True), known, {}),
+        **_space_context(
+            scope,
+            replace(show, space=picked.code if picked else ""),
+            spaces,
+            spaces_known,
+            TAB_SPACES,
+        ),
+        space_label=label,
+        role_choices=lambda row: role_choices(scope, row),
+        grantable=lambda space: access_policy.grantable_roles(scope, space),
+        show=show,
+        me=auth.current_account(),
+        link=link,
+        action=action,
+        users_url=users_url,
+        new_email=request.form.get("email", "") if request.endpoint == "add_user" else "",
+        new_role=request.form.get("role", "auditor")
+        if request.endpoint == "add_user"
+        else "auditor",
+    ), status
+
+
 def _people_context(
     круг: Scope | None,
     люди: tuple[accounts.AccountRow, ...],
@@ -256,7 +347,61 @@ def _people_context(
         "space_filter": sorted({canonical_tenant(r.tenant) for r in люди}),
         "bindings": привязки,
         "may_unfreeze": круг is not None and access_policy.may_unfreeze(круг),
+        "may_delete": круг is not None and круг.kind == access_policy.SUPER,
         "may_reset_factor": круг is not None and access_policy.may_reset_second_factor(круг),
+    }
+
+
+def _frozen(круг: Scope | None, вкладка: str) -> tuple[dict[str, Any], bool]:
+    """Замороженные пространства для вкладки «Пространства» и признак «прочиталось».
+
+    Не прочиталось — кнопки заморозки не рисуются: «не заморожено» по умолчанию было бы враньём.
+    """
+    if круг is None or вкладка != TAB_SPACES or not access_policy.manages_spaces(круг):
+        return {}, True
+    try:
+        return dict(partner_spaces.frozen_spaces()), True
+    except DbError as exc:
+        note_target_mismatch(exc)
+        return {}, False
+
+
+def _partner_events(круг: Scope | None, вкладка: str) -> tuple[tuple[Any, ...], int, bool]:
+    """Непросмотренные события пространств партнёров: (строки, всего, прочиталось ли).
+
+    Только тем, кто ведёт пространства (D759): остальным блок не строится вовсе.
+    """
+    вошедший = auth.current_account()
+    if круг is None or вкладка != TAB_PEOPLE or вошедший is None:
+        return (), 0, True
+    if not access_policy.manages_spaces(круг):
+        return (), 0, True
+    try:
+        строки, всего = partner_events.unseen(вошедший.id)
+    except DbError as exc:
+        note_target_mismatch(exc)
+        return (), 0, False
+    return строки, всего, True
+
+
+def _limits_context(
+    круг: Scope | None, пространства: tuple[Any, ...], pick: Any, вкладка: str
+) -> dict[str, Any]:
+    """Лимиты и расход (D759): выбранного пространства и, у админа партнёра, своего.
+
+    Только для тех, кто пространство видит (перечень уже сужен). База молчит — `None`
+    в виде, экран говорит об этом словами, а не рисует нули.
+    """
+    свой = None
+    if круг is not None and круг.kind == access_policy.PARTNER_ADMIN and круг.tenant:
+        свой = space_limits_view.build(canonical_tenant(круг.tenant))
+    выбранное = None
+    if вкладка == TAB_SPACES and pick is not None:
+        выбранное = space_limits_view.build(pick.code)
+    return {
+        "limits_view": выбранное,
+        "limits_asked": вкладка == TAB_SPACES and pick is not None,
+        "own_limits": свой,
     }
 
 
@@ -267,16 +412,43 @@ def _space_context(
     известны: bool,
     вкладка: str,
 ) -> dict[str, Any]:
+    pick = _space_pick(show, пространства)
+    замороженные, заморозка_известна = _frozen(круг, вкладка)
+    события, события_всего, события_известны = _partner_events(круг, вкладка)
     return {
+        "space_frozen": замороженные,
+        "space_frozen_known": заморозка_известна,
+        "partner_events": события,
+        "partner_events_total": события_всего,
+        "partner_events_known": события_известны,
+        **_limits_context(круг, пространства, pick, вкладка),
         "tab": вкладка,
         "partner_spaces": пространства,
         "partner_spaces_known": известны,
         "manages_spaces": круг is not None and access_policy.manages_spaces(круг),
-        "space_pick": _space_pick(show, пространства),
+        "space_pick": pick,
         "space_add": вкладка == TAB_SPACES
         and (show.add_space or request.args.get("add_space") == "1"),
         "country_options": country_options(пространства),
+        "space_readiness": (
+            _space_readiness(вкладка, _space_pick(show, пространства))
+            if круг is not None and access_policy.manages_spaces(круг)
+            else ()
+        ),
     }
+
+
+def _space_readiness(вкладка: str, выбрано: Any) -> tuple[onboarding.Step, ...]:
+    """Готовность выбранного пространства (D756): страны, пиццерии, чек-лист.
+
+    Те же три строки, по которым партнёр видит «ждёт управляющую компанию»: одна функция
+    `onboarding.space_rows`. Показывается управляющей компании (партнёру в своей карточке
+    она ни к чему). Читаем только на вкладке «Пространства», чтобы остальные вкладки не
+    платили за три запроса.
+    """
+    if вкладка != TAB_SPACES or выбрано is None:
+        return ()
+    return onboarding.space_rows(onboarding_facts.space_facts(выбрано.code))
 
 
 def country_options(

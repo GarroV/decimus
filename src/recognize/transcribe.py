@@ -24,6 +24,8 @@ from src.domain.model_usage import KIND_TRANSCRIBE, build_call
 
 from .config import RecognizeSettings, load_recognize_settings
 from .errors import TranscriptionFailed
+from .provider_errors import safe_provider_error
+from .spend_cap import ensure_within_cap, note_call
 
 #: Таймаут перекодировки. Голосовые аудитора короткие (секунды-десятки
 #: секунд); минута — щедрый запас на медленный старт ffmpeg в контейнере.
@@ -73,22 +75,21 @@ def _reencode(audio: bytes, ffmpeg: str) -> bytes:
                 capture_output=True,
                 timeout=REENCODE_TIMEOUT,
             )
-        except FileNotFoundError as exc:
+        except FileNotFoundError:
             raise TranscriptionFailed(
                 f"Не найден ffmpeg ({ffmpeg}). Голосовое не перекодировано, "
                 "попросите аудитора написать текстом"
-            ) from exc
-        except subprocess.TimeoutExpired as exc:
+            ) from None
+        except subprocess.TimeoutExpired:
             raise TranscriptionFailed(
                 f"Перекодировка не уложилась в {REENCODE_TIMEOUT:.0f} с. "
                 "Голосовое не разобрано, попросите написать текстом"
-            ) from exc
+            ) from None
         except subprocess.CalledProcessError as exc:
-            stderr = exc.stderr.decode("utf-8", errors="replace") if exc.stderr else ""
             raise TranscriptionFailed(
-                f"ffmpeg не смог перекодировать голосовое: {stderr.strip() or exc}. "
+                f"ffmpeg не смог перекодировать голосовое (код {exc.returncode}). "
                 "Попросите написать текстом"
-            ) from exc
+            ) from None
         data = dst.read_bytes()
         if not data:
             raise TranscriptionFailed(
@@ -100,16 +101,16 @@ def _reencode(audio: bytes, ffmpeg: str) -> bytes:
 def _note(model: str, usage: object | None, *, ok: bool) -> None:
     """Учесть расшифровку (D537): токены, если провайдер их отдал, иначе секунды звука."""
     seconds = getattr(usage, "seconds", None)
-    model_usage.record(
-        build_call(
-            KIND_TRANSCRIBE,
-            model,
-            ok=ok,
-            input_tokens=getattr(usage, "input_tokens", None),
-            output_tokens=getattr(usage, "output_tokens", None),
-            audio_seconds=float(seconds) if isinstance(seconds, int | float) else None,
-        )
+    call = build_call(
+        KIND_TRANSCRIBE,
+        model,
+        ok=ok,
+        input_tokens=getattr(usage, "input_tokens", None),
+        output_tokens=getattr(usage, "output_tokens", None),
+        audio_seconds=float(seconds) if isinstance(seconds, int | float) else None,
     )
+    model_usage.record(call)
+    note_call(call)
 
 
 def transcribe(
@@ -137,6 +138,8 @@ def transcribe(
             f"Голосовое слишком большое ({len(audio) / 1024 / 1024:.0f} МБ, предел "
             f"{MAX_AUDIO_BYTES // 1024 // 1024} МБ). Не разобрано, попросите написать текстом"
         )
+    # Месячный потолок расхода пространства (D759): достигнут — ни перекодировки, ни вызова.
+    ensure_within_cap()
     wav = _reencode(audio, cfg.ffmpeg)
     if (len(wav) - _WAV_HEADER_BYTES) / _WAV_BYTES_PER_SECOND > MAX_AUDIO_SECONDS:
         raise TranscriptionFailed(
@@ -157,7 +160,9 @@ def transcribe(
         )
     except OpenAIError as exc:
         _note(cfg.transcribe_model, None, ok=False)
-        raise TranscriptionFailed(f"Транскрипция не ответила: {exc}") from exc
+        raise TranscriptionFailed(
+            f"Транскрипция не ответила ({safe_provider_error(exc)})"
+        ) from None
 
     text = result.text.strip()
     _note(cfg.transcribe_model, getattr(result, "usage", None), ok=bool(text))

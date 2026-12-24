@@ -123,7 +123,8 @@ def test_ждущая_своя_показана_с_плашкой_правкой
 
     # Assert — принять, править на месте и отклонить можно (D465, D535); дату и
     # пиццерию ждущей тоже правят — «Исправить» шапки (#1045).
-    assert "Проверка на приёмке" in страница
+    # Статус говорит одна метка в шапке, плашки-дубля «Проверка на приёмке» нет.
+    assert "На приёмке" in страница and "Проверка на приёмке" not in страница
     assert "/accept?lang=" in страница
     assert "/findings/f1/revise?lang=" in страница
     assert 'data-proofread-form="edit"' in страница
@@ -238,10 +239,12 @@ def test_реестр_показывает_ждущих_приёмки_отде�
 
     # Act
     страница = стенд.get("/inspections").get_data(as_text=True)
+    панель = стенд.get("/inspections?review=1").get_data(as_text=True)
 
-    # Assert
-    assert "На приёмке" in страница
-    assert "Ждущая точка" in страница
+    # Assert — плашка над отбором, строки — в боковой панели
+    assert "Проверки ждут приёмки" in страница
+    assert "Ждущая точка" not in страница
+    assert "Ждущая точка" in панель
 
 
 # --- правка записи на приёмке (D200) ------------------------------------------
@@ -387,7 +390,7 @@ def test_панель_ждущей_принимает_и_правит_на_ме�
         'action="/inspections/11111111-1111-1111-1111-111111111111/accept?lang=ru" '
         "data-panel-form data-accept-guard" in страница
     )
-    assert "Принять проверку" in страница
+    assert "<span>Принять</span>" in страница
     assert "/findings/f1/revise?lang=ru" in страница
     assert 'data-proofread-form="edit"' in страница and "data-panel-form" in страница
     assert "data-proofread-add" in страница  # «+ Добавить нарушение» в шапке записей

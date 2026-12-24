@@ -1,0 +1,9 @@
+{% macro technical_state(status, reason='') -%}
+  {% set shown = status if status in ('ok', 'issue', 'recorded') else 'absent' %}
+  {% set label = t('technical.matrix.ok') if shown == 'ok' else t('technical.matrix.absent') if shown == 'absent' else t('technical.' ~ shown) %}
+  <span class="technical-state technical-state--{{ shown }}" role="img" aria-label="{{ label }}" title="{{ label }}{% if reason %} — {{ reason }}{% endif %}">
+    {% if shown == 'ok' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+    {% elif shown == 'issue' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    {% else %}<span aria-hidden="true">{{ 'ⓘ' if shown == 'recorded' else '—' }}</span>{% endif %}
+  </span>
+{%- endmacro %}

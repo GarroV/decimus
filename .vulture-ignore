@@ -220,6 +220,7 @@ methodology_edit
 methodology_disable
 methodology_restore
 methodology_publish
+methodology_important
 
 # Поля и свойства, которые читает только шаблон Jinja. Vulture разбирает
 # Python, разметку он не видит вовсе, поэтому «прочитано из шаблона» для него
@@ -626,6 +627,7 @@ trip_create
 trip_update
 trip_delete
 trip_step_add
+trip_step_update
 trip_step_delete
 steps_on
 # Почта замороженной учётки (аудит 12.10): фикстура заводит замороженную учётку
@@ -825,3 +827,66 @@ _.title_texts
 _.name_texts
 # Заслон записи в чужой чек-лист (D761 п.4): крюк `@app.before_request`, регистрирует декоратор.
 _foreign_checklist_write
+
+# pytest autouse: asserts real browser drafts emit no JavaScript page errors.
+no_browser_errors
+
+# D778: Flask calls these POST handlers; Jinja reads AccountRow.delete_after
+# in the people list, person card and selected workspace page.
+delete_user
+cancel_user_deletion
+_.delete_after
+
+# D780: Flask invokes the follow-up POST and file-download routes.
+inspection_work_add
+inspection_work_file
+# Entry.author_tenant is rendered by inspections/_work.html.
+_.author_tenant
+
+inspection_work_preview
+inspection_repair_submit
+inspection_repair_review
+
+# Flask invokes registered routes and context processors.
+countries_alias
+do_technical_confirm
+methodology_technical
+_feedback_limits
+feedback_send
+feedback_photo
+feedback_review
+feedback_chat
+settings_onboarding
+partner_event_seen
+space_limits_save
+acknowledge
+# Jinja reads these dataclass fields in users/_spaces.html.
+_.frozen_at
+_.is_default
+
+# Фикстура pytest с `autouse=True` (tests/test_db_technical_snapshot.py):
+# включает обязательное техническое завершение каждому тесту файла.
+technical_completion_enabled
+
+# Маршрут Flask (`src/web/technical_condition.py`) — регистрирует декоратор, по имени не зовёт никто.
+technical_screen
+
+# Jinja reads the matrix's HQ-only developer flag in ratings/_s_matrix.html.
+_.show_developers
+
+# Flask invokes the opt-in demo auto-entry callback registered with @app.after_request.
+_open_preview
+
+# Jinja reads release links in updates.html and _product_update_card.html.
+_.read_url
+_.detail_url
+# Flask g stores the HQ preview restriction; walk_data reads it via g.get().
+_.walk_preview_only
+
+# Same-origin auditor UI/API routes in walk_preview_gateway.install are registered
+# by Flask decorators; src/web/walk.py installs them, Flask invokes the handlers.
+preview_ui
+preview_api
+
+# Flask registers this POST handler in inspection_notes.install and invokes it by route.
+inspection_notes_save

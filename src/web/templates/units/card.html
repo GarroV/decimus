@@ -56,6 +56,9 @@
             <span class="muted">—</span>
           {% endif %}
         </div>
+        {% if data.newer_no_score %}
+          <div class="ov-tile__note muted">{{ t('unit.no_score.visit', day=data.newer_no_score.inspection_date.strftime('%d.%m.%Y'), reason=data.newer_no_score.no_score_reason) }}</div>
+        {% endif %}
       </div>
       {# Плитки «Открытых предписаний» здесь нет, пока нет предписаний
          (T357): прочерк с подписью «раздел в разработке» занимал полшапки и

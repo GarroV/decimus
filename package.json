@@ -1,0 +1,6 @@
+{
+  "name": "decimus-web-assets",
+  "private": true,
+  "scripts": { "build:web": "node tools/build-web-shell.mjs" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

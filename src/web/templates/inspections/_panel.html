@@ -17,7 +17,7 @@
   <article class="sdetail spanel" aria-labelledby="inspection-title" data-net-error="{{ t('registry.panel.net_error') }}">
     <header class="sdetail__head">
       <span class="grade grade--lg tag {{ c.grade_tone(head.grade) }}">{{ head.grade or '—' }}</span>
-      <b class="mono spanel__pct">{{ head.pct }}</b>
+      <b class="mono spanel__pct">{{ t('registry.no_score') if head.no_score else head.pct }}</b>
       <div class="sdetail__who">
         <div class="tedit__row"><h2 class="sdetail__title" id="inspection-title">{{ head.unit_name }}</h2>{{ unit_pencil(c, head, True) }}</div>
         <p class="sdetail__hint"><b class="sdetail__date">{{ day(head.inspection_date) }}</b> · {{ c.kind }}</p>
@@ -40,8 +40,9 @@
     {% endif %}
     {% if head.retracted %}
       <div class="note note--error"><div class="note__text">{{ t('retract.banner.text', reason=head.retraction_reason or '—') }}</div></div>
-    {% elif head.on_review %}
-      <div class="note note--warn"><div class="note__text">{{ t('accept.banner.text') if c.own else t('accept.foreign') }}</div></div>
+    {% elif head.on_review and not c.own %}
+      {#- «На приёмке» говорит метка в шапке; плашка — только про отсутствие кнопки «Принять». -#}
+      <div class="note note--warn"><div class="note__text">{{ t('accept.foreign') }}</div></div>
     {% endif %}
     {% if c.plan_no_country %}
       <div class="note note--warn"><div class="note__text">{{ t('card.plan.no_country') }}</div></div>
@@ -56,7 +57,7 @@
         {% if head.partner %}<div><dt>{{ t('card.fact.partner') }}</dt><dd>{{ head.partner }}</dd></div>{% endif %}
         <div><dt>{{ t('registry.panel.checklist') }}</dt><dd>{{ c.checklist_name }}</dd></div>
       </dl>
-      {% if head.is_legacy %}<p class="ssec__note">{{ t('card.legacy.title') }}</p>{% endif %}
+      {% if head.no_score %}<p class="ssec__note">{{ t('card.no_score.title') }}</p>{% elif head.is_legacy %}<p class="ssec__note">{{ t('card.legacy.title') }}</p>{% endif %}
     </section>
 
     {{ explain_block(c) }}

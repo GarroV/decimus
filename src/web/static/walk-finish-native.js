@@ -30,10 +30,22 @@
     if (!view) return;
     var note = view.querySelector(".walk-finish__error");
     note.textContent = err && err.message && err.message !== "Failed to fetch" ? err.message : W.tx("walk.err.network");
+    if (err && err.reason === "technical" && W.technical) {
+      var body = view.querySelector(".walk-finish__body");
+      if (!body.querySelector("[data-open-technical]")) {
+        var open = button(W.tx("walk.technical.fill"), function () { close(); W.technical.open(); });
+        open.setAttribute("data-open-technical", "");
+        note.after(open);
+      }
+    }
   }
   function post(body) {
     return W.post(W.urls.app, body).then(function (res) {
-      if (!res.ok) throw new Error(res.body && res.body.message || W.tx("walk.error"));
+      if (!res.ok) {
+        var err = new Error(res.body && res.body.message || W.tx("walk.error"));
+        err.reason = res.body && res.body.reason;
+        throw err;
+      }
       return res.body;
     });
   }
@@ -294,7 +306,7 @@
   function ask() {
     if (view || document.getElementById("walk-confirm")) return;
     var d = data();
-    flow = { key: d.key, run: d.run_id, fields: {}, busy: false };
+    flow = { key: d.key, run: d.run_id, fields: {}, busy: false, language: d.report_lang };
     var saved = W.local.get(key());
     if (saved && saved.run_id === flow.run && saved.fields && typeof saved.fields === "object") {
       Object.keys(saved.fields).forEach(function (code) { if (typeof saved.fields[code] === "string") flow.fields[code] = saved.fields[code]; });

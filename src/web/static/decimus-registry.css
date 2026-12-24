@@ -73,38 +73,35 @@
    (216px, на узком 56px, `dodo-ds.css` .sidenav) + отступ страницы и строки
    (~88px) + место под название (~220px), но не уже прежних 560px. На экране шире каркаса страница
    стоит по центру — край сдвигается вместе с ней. */
-.page--split:has(.slist--registry) .sdrawer__panel {
+.page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel {
   left: min(max(530px, calc((100vw + 216px - 110rem) / 2 + 310px)), calc(100vw - 560px));
   width: auto; max-width: none;
 }
 @media (max-width: 1099px) {
-  .page--split:has(.slist--registry) .sdrawer__panel { left: min(370px, calc(100vw - 560px)); }
+  .page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel { left: min(370px, calc(100vw - 560px)); }
 }
 @media (max-width: 719px) {
-  .page--split:has(.slist--registry) .sdrawer__panel { left: 0; }
+  .page--split:has(.slist--registry, .rlist, .rchart) .sdrawer__panel { left: 0; }
 }
 
-/* Раскладка D498: блок отбора и колонка стран слева, списки справа. Колонка
-   не прокручивается сама и не липнет: выпадающие списки и календарь периода
-   раскрываются внутри неё и не должны обрезаться. */
-.rg-rail { position: static; max-height: none; overflow: visible; }
-/* Карточка отбора — та же `.pk-rail` (подложка, отступ, подпись), что и колонка стран под ней. */
-.rg-filters { display: grid; gap: var(--space-3); margin-bottom: var(--space-6); }
-.rg-filters > :not(.mx-rail__head) { margin-inline: 2px; }
-/* Период в колонке — на всю её ширину (#978): подпись получает всё место между
-   стрелками. Узкой колонке перенос разрешён только у тире — даты внутри
-   неразрывны (`registry_view.period_title`), год не уезжает от месяца. */
-.rg-filters .speriod { display: flex; width: 100%; }
-.rg-filters .speriod__pick { flex: 1; min-width: 0; }
-.rg-filters .speriod__title { width: 100%; height: auto; min-height: 30px; padding-block: var(--space-1); line-height: 1.3; justify-content: center; text-align: center; }
+/* Компактные фильтры над реестром; список стран не занимает отдельную колонку. */
+.rg-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4);
+  margin-bottom: var(--space-6); padding: var(--space-4); border: 1px solid var(--line);
+  border-radius: var(--r-block); background: var(--surface-2); }
+.rg-filters > .pickbox { flex: 1 1 10rem; min-width: 0; max-width: 16rem; }
+.rg-filters .pickbox__select { min-width: 0; max-width: 100%; }
+.rg-filters .speriod { min-width: 0; }
+.rg-filters .speriod__title { max-width: 100%; }
+.rg-search { flex: 1 1 12rem; min-width: 0; max-width: 20rem; }
 .rg-filters .spill--search { display: flex; width: 100%; min-width: 0; }
-.rg-filters .spill--check { display: flex; width: 100%; min-width: 0; }
-.rg-reset { justify-self: start; }
-.rg-country-chip { display: none; }
-@media (max-width: 1023px) {
-  .rg-shell .mx-rail { display: grid; }
-  .rg-countries { display: none; }
-  .rg-country-chip { display: block; }
+.rg-filters .spill--search input { min-width: 0; }
+.rg-reset { flex: none; }
+@media (max-width: 519px) {
+  .rg-filters > .pickbox { flex-basis: calc(50% - var(--space-4)); max-width: none; }
+  .rg-search { flex-basis: 100%; max-width: none; }
+  .rg-filters .speriod { width: 100%; }
+  .rg-filters .speriod__pick { flex: 1; min-width: 0; }
+  .rg-filters .speriod__title { width: 100%; }
 }
 
 /* ── «Календарь» (D497): сетка месяца, неделя с понедельника ──
@@ -154,7 +151,7 @@
    поездка не читалась проверкой. Отменённая — зачёркнута, прошедшая — приглушена.
    Карточка — в панели справа, детали формы общие (`decimus-split.css`). */
 .cal__trip {
-  display: flex; min-width: 0; padding: 2px var(--space-2); border-radius: 6px;
+  display: flex; flex-direction: column; min-width: 0; padding: 2px var(--space-2); border-radius: 6px;
   background: var(--surface-2); box-shadow: inset 3px 0 0 var(--warn);
   color: var(--ink); font-size: var(--fs-dense); text-decoration: none;
 }
@@ -175,3 +172,22 @@
 .trip-step__done { font-size: var(--fs-meta); color: var(--ok); }
 .trip-step__del { height: 26px; padding: 0 var(--space-3); }
 .trip-add { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+.cal__traveller { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); }
+.trip-visit { margin: 0; min-width: 0; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--r-control); }
+.trip-step__edit { grid-column: 1 / -1; font-size: var(--fs-meta); }
+.trip-step__edit summary { cursor: pointer; color: var(--ink-2); }
+.trip-step__edit .sform { margin-top: var(--space-3); }
+[data-trip-unit-picker] { display: grid; gap: var(--space-2); }
+.trip-day[data-trip-selected-day] { color: var(--ink); }
+.trip-period summary { cursor: pointer; font-size: var(--fs-meta); color: var(--ink-2); }
+.trip-period[open] .trip-dates { margin-top: var(--space-3); }
+
+/* The compact filter row can collapse on a phone. */
+.rg-fold { margin-bottom: var(--space-6); }
+a.srow:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+.rg-fold__sum { display: none; cursor: pointer; padding: var(--space-4); }
+.rg-fold > .rg-filters { margin-bottom: 0; }
+@media (max-width: 719px) {
+  .rg-fold__sum { display: list-item; border: 1px solid var(--line); border-radius: var(--r-block); }
+  .rg-fold[open] > .rg-fold__sum { margin-bottom: var(--space-3); }
+}

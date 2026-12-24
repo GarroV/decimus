@@ -44,6 +44,18 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
 #: после этого не меняется никогда. Правка комментария к применённой миграции
 #: отпечаток не двигает намеренно: раскатка 17.09.2026 встала именно на ней.
 ОТПЕЧАТКИ: dict[str, str] = {
+    "0139_technical_confirmation_edits.sql": (
+        "sql1:90fe08b493b48df9c256fda9de9e3b685973198e0421fba42d04fbf740ae80af"
+    ),
+    "0138_technical_snapshot.sql": (
+        "sql1:4b3b84f7d59b8ee8f65594886bdbdb6a39cd11505ec749ab21741ad07d122752"
+    ),
+    "0137_report_languages.sql": (
+        "sql1:dc4fd45e8d0f8bc13d9dd9deef32484c07bae19e8caac1f8a388febb4f196fef"
+    ),
+    "0136_inspection_remediation.sql": (
+        "sql1:6098a0672d8d7cff5f3c527881c9bc7827ae3a1c9c57704b536315bf400a96ac"
+    ),
     "0001_initial_schema.sql": (
         "sql1:c68eb1b448da2143443f5d5145cd75dcd27bd4f0df745599c1514965f39ee335"
     ),
@@ -479,6 +491,47 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     ),
     "0131_mailing_templates_lang.sql": (
         "sql1:bb4a88d5b22fcc5866ed2391b30901db79e2a5b4f812e457adae222246a7353d"
+    ),
+    "0132_photo_backfill_fairness.sql": (
+        "sql1:bdb184a14e907b91354942a0c55381e4b17ee82237d362c94abd2afd07461392"
+    ),
+    "0133_user_deletion.sql": (
+        "sql1:b97f1509f6308cb51af4f0f38555828f644de08566c0b1a472cf5156eb2cb760"
+    ),
+    "0134_inspection_followup.sql": (
+        "sql1:9af99a8316fd99336d8409a73b9571cf7685e5bd9dfda22d3550dc42e76b8608"
+    ),
+    "0135_performance.sql": (
+        "sql1:6c9bcea101826179185faa1ef5f0634c2cbf875de2cc055ea23e7da2f60ae137"
+    ),
+    "0140_partner_space_safety.sql": (
+        "sql1:e232cc8f1179839da7406c5c06aa93cd09cd8b3959c87daafb6c7a33d1492924"
+    ),
+    "0141_space_limits.sql": (
+        "sql1:debf9ce865b3c244311e8276e01e742cad7fa4ef2cef76ff496e4e7312a67d86"
+    ),
+    "0142_web_onboarding.sql": (
+        "sql1:277ce90a69b55aef04b44b7389254c4241716dd6fb2cd976c1a04dba12dad844"
+    ),
+    "0143_feedback.sql": ("sql1:3056ada2d995412ac8b7c60bb781dd65d8ce4c24c1165c9b5663296932432977"),
+    "0145_moldova.sql": ("sql1:ad2c16e7a2653432b914731b6c763673e691150a00dd77ca9753a3f981fbafb9"),
+    "0146_history_no_score.sql": (
+        "sql1:96c3c4b243af90d76c6c29a81878199792ae57c6a0e096b372b741f8ed411f7f"
+    ),
+    "0147_technical_review_freeze.sql": (
+        "sql1:2e4813495166f18ed9298bc88464b30d32fdf03d4657deb3dd7947e9c5401f7c"
+    ),
+    "0148_quality_sources.sql": (
+        "sql1:c8b3b098759dd7d8fac05461a53749b06945ba0dac90040d3916795a7fb45d1d"
+    ),
+    "0150_product_updates.sql": (
+        "sql1:f0fcfae09971e6514e4c520172f47975fbccce44d143bb8eddabe840d4973146"
+    ),
+    "0151_technical_photos.sql": (
+        "sql1:4a64ba56c4de790820de345033ac50fe39135de2b87a1bf7a7e6b5338885457a"
+    ),
+    "0154_ratings_clusters_six.sql": (
+        "sql1:f723b7ed9aa3065d394472651ed3725bf1a4faa749ffc7e5d1f1fa7dc5395e17"
     ),
 }
 

@@ -1,3 +1,12 @@
+# Working UI is compiled once; runtime containers serve the immutable bundle locally.
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS auditor-ui
+WORKDIR /build
+COPY apps/auditor/package.json apps/auditor/package-lock.json ./apps/auditor/
+RUN cd apps/auditor && npm ci --ignore-scripts
+COPY apps/auditor ./apps/auditor
+COPY src/web/static ./src/web/static
+RUN npm run build --prefix apps/auditor -- --base=/tg/walk/visual/app/ --outDir=dist-mini
+
 # Образ бота выездных проверок (задача T070, блок infra).
 #
 # python:3.12-slim — Debian, не Alpine (решение D009 / docs/furca/plan.md,
@@ -41,6 +50,7 @@ WORKDIR /app
 COPY pyproject.toml requirements.txt requirements-build.txt ./
 COPY engine ./engine
 COPY src ./src
+COPY --from=auditor-ui --chown=10001:10001 /build/apps/auditor/dist-mini ./apps/auditor/dist-mini
 # Сид демо-набора (`tools/seed_demo.py`, задача T074) — тоже код продукта:
 # демо-стенд из `docker-compose.yml` (профиль `demo`) запускает его этим же
 # образом, а не отдельным. Синтетический чек-лист рядом не копируется: он
@@ -50,6 +60,14 @@ COPY tools ./tools
 # Бланк нового чек-листа (`src/mcp/checklists.py: BLANK_DIR`) — без него
 # «Новый чек-лист» в контейнере отказывает «бланк неполный» (#758).
 COPY checklist-blank ./checklist-blank
+
+# Checkout под umask 077 даёт новые исходники 0600 и каталоги 0700.
+# COPY сохраняет режимы и root-владельца: штатный app иначе не прочтёт код.
+# Нормализуем только скопированный код; секретов и изменяемых томов здесь нет.
+# X сохраняет исполняемость скриптов, но не делает исполняемым обычный исходник.
+RUN find /app/src /app/engine /app/tools /app/checklist-blank -type d -exec chmod 0755 {} + \
+    && find /app/src /app/engine /app/tools /app/checklist-blank -type f -exec chmod u=rwX,go=rX {} + \
+    && chmod 0644 /app/pyproject.toml /app/requirements.txt /app/requirements-build.txt
 
 # Зависимости — из lockfile с хэшами (`requirements.txt`, всё дерево продукта,
 # см. GHSA-7gm6-hc9m-w3vc): `--require-hashes` отказывает на любом пакете, чьего хэша нет в
@@ -93,6 +111,10 @@ RUN groupadd --system --gid 10001 app \
     && mkdir -p /app/state /app/frames /app/methodology \
     && chown app:app /app/state /app/frames /app/methodology
 USER app
+
+# Установка от root не доказывает, что app читает код. До принятия образа
+# проверяем все скопированные файлы и входы приложений фактическим uid/gid.
+RUN python tools/image_preflight.py bot web walk mcp
 
 # Версия сборки (T246, #201). Внутри контейнера нет ни `.git`, ни репозитория,
 # поэтому спросить git о версии некому — значение обязано попасть в образ при

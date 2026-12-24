@@ -5,7 +5,7 @@
 язык добавляется строками каталога, а не правкой скрипта.
 
 Числа — после двоеточия («Замечаний: 3»), а не перед существительным: так
-русская форма не зависит от числа, и склонение не нужно ни на одном языке.
+русская форма не зависит от числа. Исключение — счётчик пунктов: формы выбирает `txCount`.
 """
 
 from __future__ import annotations
@@ -16,8 +16,11 @@ from .texts_edit import EDIT_TEXTS
 from .texts_hints import HINT_TEXTS
 from .texts_level import LEVEL_TEXTS
 from .texts_split import SPLIT_TEXTS
+from .texts_technical_errors import TECHNICAL_ERROR_TEXTS
+from .texts_technical_ui import TECHNICAL_UI_TEXTS
 
 WALK_TEXTS: dict[str, dict[str, str]] = {
+    **TECHNICAL_ERROR_TEXTS,
     "walk.sheet.search_tag.dirty": {"ru": "Грязно", "en": "Dirty"},
     "walk.sheet.search_tag.expired": {"ru": "Просрочка", "en": "Expired"},
     "walk.sheet.search_tag.segregation": {"ru": "Соседство", "en": "Food segregation"},
@@ -108,6 +111,7 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Текущий черновик останется в зоне «{zone}».",
         "en": "The current draft will stay in “{zone}”.",
     },
+    "walk.zone.more": {"ru": "Ещё в зоне", "en": "More in this zone"},
     "walk.zone.measure_here": {"ru": "Измерения в этой зоне", "en": "Measurements in this zone"},
     "walk.zone.measure_add": {"ru": "внести", "en": "add"},
     "walk.zone.need_prev": {
@@ -120,11 +124,14 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
     "walk.rec.advice": {"ru": "Рек.", "en": "Rec."},
     "walk.cl.title": {"ru": "Чек-лист зоны", "en": "Zone checklist"},
     "walk.cl.count": {"ru": "{count} пунктов", "en": "{count} items"},
+    "walk.cl.count.one": {"ru": "{count} пункт", "en": "{count} item"},
+    "walk.cl.count.few": {"ru": "{count} пункта", "en": "{count} items"},
     "walk.cl.hint": {
         "ru": "Нажмите пункт, чтобы записать по нему нарушение.",
         "en": "Tap an item to record a finding against it.",
     },
     "walk.timing.active": {"ru": "Идёт проверка", "en": "Inspection in progress"},
+    "walk.timing.approx": {"ru": "примерно {time}", "en": "about {time}"},
     "walk.timing.finished": {"ru": "Длительность проверки", "en": "Inspection duration"},
     "walk.timing.unknown": {"ru": "Время не фиксировалось", "en": "Time was not recorded"},
     "walk.timing.unavailable": {"ru": "Время недоступно", "en": "Time unavailable"},
@@ -315,7 +322,7 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "en": "Zone checked, nothing found.",
     },
     "walk.zone.done_toast": {"ru": "{zone}: осмотрено", "en": "{zone}: checked"},
-    "walk.next.mark": {"ru": "Осмотрено →", "en": "Checked →"},
+    "walk.next.mark": {"ru": "Зона готова →", "en": "Zone done →"},
     "walk.next.go": {"ru": "Следующая →", "en": "Next →"},
     "walk.info.open": {"ru": "Сведения", "en": "Details"},
     "walk.zone.unmark": {"ru": "Вернуть в неосмотренные", "en": "Mark as not checked"},
@@ -542,7 +549,16 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
     "walk.sheet.save": {"ru": "Сохранить", "en": "Save"},
     "walk.sheet.saving": {"ru": "Сохраняю…", "en": "Saving…"},
     "walk.sheet.add_photos": {"ru": "Добавить фото к записи", "en": "Add photos to the record"},
-    "walk.sheet.need_photo": {"ru": "Нужно фото", "en": "A photo is needed"},
+    "walk.sheet.need_photo": {
+        "ru": "Без фото нарушение не записать: оно нужно для отчёта.",
+        "en": "A finding can't be saved without a photo: the report needs it.",
+    },
+    "walk.sheet.photo_cta": {"ru": "Сфотографировать нарушение", "en": "Photograph the issue"},
+    "walk.sheet.saved_line": {
+        "ru": "Записано: {item} · {level}",
+        "en": "Recorded: {item} · {level}",
+    },
+    "walk.sheet.discard_keep": {"ru": "Продолжить запись", "en": "Keep editing"},
     "walk.sheet.need_upload": {"ru": "Дождитесь загрузки фото", "en": "Wait for the photo upload"},
     "walk.sheet.need_online": {
         "ru": "Кадры ждут связи — сохранить можно, когда они загрузятся",
@@ -685,32 +701,27 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "en": "Photos for this finding",
     },
     "walk.sheet.photo_assignment.hint": {
-        "ru": "Выберите кадры, подтверждающие именно этот факт, и проверьте привязку.",
-        "en": "Choose the photos supporting this particular fact and check the assignment.",
+        "ru": "Отметьте кадры, подтверждающие именно этот факт.",
+        "en": "Mark the photos supporting this particular fact.",
     },
     "walk.sheet.photo_assignment.frame": {"ru": "Кадр {n}", "en": "Frame {n}"},
-    "walk.sheet.photo_assignment.confirm": {
-        "ru": "Проверил: выбранные фото относятся к этой записи",
-        "en": "I checked: the selected photos belong to this finding",
-    },
     "walk.sheet.photo_assignment.need": {
-        "ru": "Выберите и подтвердите фото для каждой выбранной записи",
-        "en": "Choose and confirm photos for each selected finding",
+        "ru": "Отметьте фото для каждой выбранной записи",
+        "en": "Mark photos for each selected finding",
     },
     "walk.err.photo_assignment": {
-        "ru": "Привязка фото устарела или не подтверждена. Выберите фото записи заново.",
-        "en": "Photo assignment is stale or unconfirmed. Select this finding's photos again.",
+        "ru": "Привязка фото устарела или не выбрана. Отметьте фото записи заново.",
+        "en": "Photo assignment is stale or empty. Mark this finding's photos again.",
     },
     "walk.sheet.need_zone": {"ru": "Выберите зону", "en": "Choose a zone"},
     "walk.sheet.delete": {"ru": "Удалить запись", "en": "Delete the record"},
     "walk.sheet.delete_confirm": {"ru": "Удалить насовсем?", "en": "Delete for good?"},
     "walk.sheet.delete_yes": {"ru": "Да, удалить", "en": "Yes, delete"},
     "walk.sheet.cancel": {"ru": "Отмена", "en": "Cancel"},
-    "walk.sheet.discard": {
-        "ru": "Запись не сохранена. Закрыть без сохранения?",
-        "en": "The record is not saved. Close without saving?",
+    "walk.sheet.discard_yes": {
+        "ru": "Закрыть без сохранения",
+        "en": "Close without saving",
     },
-    "walk.sheet.discard_yes": {"ru": "Закрыть", "en": "Close"},
     "walk.sheet.restored": {
         "ru": "Вернули несохранённый черновик.",
         "en": "Your unsaved draft is back.",
@@ -791,6 +802,16 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
     "walk.err.suggest_busy": {
         "ru": "Система ещё ищет пункт по прошлому нажатию — подождите пару секунд.",
         "en": "Still looking for the item from your last tap — give it a few seconds.",
+    },
+    "walk.err.model_limit": {
+        "ru": (
+            "Месячный лимит расхода пространства исчерпан. Обратитесь в управляющую компанию. "
+            "Пункт и текст можно ввести вручную."
+        ),
+        "en": (
+            "The space's monthly spending limit has been reached. Please contact the management "
+            "company. You can still enter the item and text by hand."
+        ),
     },
     "walk.err.recognize": {
         "ru": "Система сейчас не может найти пункт. Выберите его вручную — запись не потеряется.",
@@ -1045,3 +1066,96 @@ WALK_TEXTS["walk.measurement.target_changed"] = {
         "your clarifications are retained in the draft."
     ),
 }
+
+
+WALK_TEXTS.update(TECHNICAL_UI_TEXTS)
+
+
+WALK_TEXTS.update(
+    {
+        "walk.scope.common": {
+            "ru": "Общие требования",
+            "en": "Shared requirements",
+            "tr": "Ortak gereklilikler",
+        },
+        "walk.scope.country_unknown": {
+            "ru": "Страна точки не определена: уточните применимость перед оценкой.",
+            "en": "The pizzeria's country is unknown: confirm applicability before grading.",
+            "tr": "Şubenin ülkesi bilinmiyor: puanlamadan önce uygulanabilirliği doğrulayın.",
+        },
+        "walk.scope.common_hint": {
+            "ru": "Проверяются один раз за обход. Для наблюдения выберите фактическое место.",
+            "en": "Checked once per inspection. Choose the actual location for each observation.",
+            "tr": "Denetim başına bir kez kontrol edilir. Her gözlem için gerçek konumu seçin.",
+        },
+        "walk.scope.observations": {
+            "ru": "По этому пункту уже есть наблюдения: {zones}. Можно добавить здесь.",
+            "en": "This item already has observations in: {zones}. Add one here.",
+            "tr": "Bu madde için şu alanlarda gözlem var: {zones}. Buraya da ekleyebilirsiniz.",
+        },
+        "walk.scope.observations_common": {
+            "ru": "По этому пункту уже есть наблюдения: {zones}. "
+            "Можно дополнить в выбранном месте.",
+            "en": "This item already has observations in: {zones}. "
+            "Add details at the selected location.",
+            "tr": "Bu madde için şu alanlarda gözlem var: {zones}. "
+            "Seçilen konumda ek bilgi ekleyebilirsiniz.",
+        },
+    }
+)
+
+
+WALK_TEXTS.update(
+    {
+        "walk.updates.title": {
+            "ru": "Обновления",
+            "en": "Updates",
+            "tr": "Güncellemeler",
+        },
+        "walk.updates.unread": {
+            "ru": "Непрочитанных обновлений: {count} · Открыть",
+            "en": "Unread updates: {count} · Open",
+            "tr": "Okunmamış güncellemeler: {count} · Aç",
+        },
+        "walk.updates.unavailable": {
+            "ru": "Обновления сейчас недоступны · Повторить",
+            "en": "Updates are currently unavailable · Retry",
+            "tr": "Güncellemeler şu anda kullanılamıyor · Tekrar dene",
+        },
+        "walk.updates.retry": {
+            "ru": "Повторить загрузку",
+            "en": "Retry loading",
+            "tr": "Yeniden yükle",
+        },
+        "walk.updates.loading": {
+            "ru": "Загрузка обновлений…",
+            "en": "Loading updates…",
+            "tr": "Güncellemeler yükleniyor…",
+        },
+        "walk.updates.empty": {
+            "ru": "Новых обновлений нет.",
+            "en": "No updates yet.",
+            "tr": "Henüz güncelleme yok.",
+        },
+        "walk.updates.new": {
+            "ru": "Новое",
+            "en": "New",
+            "tr": "Yeni",
+        },
+        "walk.updates.read": {
+            "ru": "Отметить прочитанным",
+            "en": "Mark as read",
+            "tr": "Okundu olarak işaretle",
+        },
+        "walk.updates.read_done": {
+            "ru": "Прочитано",
+            "en": "Read",
+            "tr": "Okundu",
+        },
+        "walk.updates.read_failed": {
+            "ru": "Не удалось сохранить отметку. Повторите нажатие.",
+            "en": "Could not save the receipt. Try again.",
+            "tr": "Okundu bilgisi kaydedilemedi. Tekrar deneyin.",
+        },
+    }
+)

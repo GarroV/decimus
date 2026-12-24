@@ -279,20 +279,20 @@
   /** Что мешает спросить систему: без кадра нарушение не разбирается (D078). */
   function findBlocker() {
     if (!readyPhotos().length) return missingPhoto();
-    if (uploading()) return "walk.sheet.need_upload";
+    if (f.restoringPhotos || uploading()) return "walk.sheet.need_upload";
     return null;
   }
 
   /** Готовых кадров нет: загружаются, ждут связи или не снято вовсе. */
   function missingPhoto() {
-    if (uploading()) return "walk.sheet.need_upload";
+    if (f.restoringPhotos || uploading()) return "walk.sheet.need_upload";
     return waitingPhotos().length ? "walk.sheet.need_online" : "walk.sheet.need_photo";
   }
 
   function blocker() {
     // Рекомендации кадр не обязателен: «крышка открывается туго» не снять.
     if (!isAdvice() && !readyPhotos().length) return missingPhoto();
-    if (uploading()) return "walk.sheet.need_upload";
+    if (f.restoringPhotos || uploading()) return "walk.sheet.need_upload";
     // Кадр, ждущий связи, нельзя бросить за порогом записи: она ушла бы без него.
     if (waitingPhotos().length) return "walk.sheet.need_online";
     if (f.photos.some(function (p) { return p.state === "failed" && !p.entryId; })) return "walk.offline.nostore";
@@ -333,10 +333,84 @@
       level: f.level || f.legacyLevel || null, text: f.text,
       comment: f.comment, repeat: f.repeat, words: f.words, reading: f.reading,
       reading_source: f.readingSource || "model", reading_confirmed: !!f.readingConfirmed,
-      class_facts: classFactDrafts(),
+      class_facts: classFactDrafts(), selection: selectionDraft(),
       photos: readyPhotos().map(function (p) { return p.ref; }),
       reconcile: !!f.reconcile, submitted_ops: f.submitted_ops || [],
     }));
+  }
+
+  function draftCandidate(cand) {
+    var copy = {};
+    ["code", "level", "zone", "wording", "confidence", "reading_c", "flags", "frame_refs", "frame_count", "frame_indices", "resolution"].forEach(function (key) {
+      if (cand[key] !== undefined) copy[key] = cand[key];
+    });
+    return JSON.parse(JSON.stringify(copy));
+  }
+
+  /** Persist human selections, never a settled model class or its pending request. */
+  function selectionDraft() {
+    if (!recognizing() || !f.code || (!f.picked && !f.also.length)) return null;
+    function selected(cand, primary) {
+      var copy = draftCandidate(cand);
+      if (primary) copy.resolution = Object.assign({}, copy.resolution || {}, {zone:f.zone, source:f.zoneSource});
+      var state = classState(cand), context = classContext(cand);
+      return {candidate:copy, assignment:assignmentEnabled() ? assignmentPayload(cand) : null,
+        manual:state.status === "manual" && state.key === context.key && !context.blocked ? {level:state.level, scope:context.scope} : null};
+    }
+    return {version:1, run_id:f.run_id, key:draftKey(), checklist_version:W.state.data.checklist_version,
+      words:f.words.trim(), photos:readyPhotos().map(function (p) {return p.ref;}),
+      asked:f.asked || null, via:f.via || null, primary_picked:!!f.picked,
+      primary:selected(primaryPhotoCandidate(), true), additional:f.also.map(function (cand) {return selected(cand, false);})};
+  }
+
+  function restoreSelection(saved) {
+    if (!saved || saved.version !== 1 || saved.run_id !== f.run_id || saved.key !== draftKey() ||
+        saved.checklist_version !== W.state.data.checklist_version || !saved.primary || !Array.isArray(saved.additional)) return;
+    var entries = [saved.primary].concat(saved.additional).map(function (entry) {
+      return entry && entry.candidate ? Object.assign({}, entry, {candidate:draftCandidate(entry.candidate)}) : entry;
+    });
+    var pairs = [];
+    // Restore the complete selection or none of it; never silently drop a row.
+    var valid = entries.every(function (entry, at) {
+      var cand = entry && entry.candidate, known = cand && item(cand.code);
+      var zone = cand && extraZone(cand);
+      if (!known || known.note || (at > 0 && !zone) || (at === 0 && (cand.code !== f.code || zone !== f.zone))) return false;
+      var pair = JSON.stringify([cand.code, zone]);
+      if (pairs.indexOf(pair) !== -1) return false;
+      pairs.push(pair);
+      return true;
+    });
+    if (!valid) return;
+    f.found = entries.map(function (entry) {return entry.candidate;});
+    if (saved.primary_picked) f.picked = f.found[0];
+    else {f.manualPhotoCandidate = f.found.shift();}
+    f.also = entries.slice(1).map(function (entry) {return entry.candidate;});
+    f.zoneSource = (entries[0].candidate.resolution || {}).source || null;
+    f.asked = typeof saved.asked === "string" ? saved.asked : null;
+    f.via = saved.via;
+    var sameEvidence = saved.words === f.words.trim() && JSON.stringify(saved.photos) === JSON.stringify(readyPhotos().map(function (p) {return p.ref;}));
+    entries.forEach(function (entry) {
+      var cand = entry.candidate, old = entry.assignment;
+      var state = frameAssignment(cand);
+      var indices = old && validFrameIndices(old.assigned_frame_indices, state.source_photos.length);
+      if (sameEvidence && old && indices && JSON.stringify(old.source_photos) === JSON.stringify(state.source_photos)) {
+        state.assigned_frame_indices = indices;
+        state.confirmed = old.confirmed === true && indices.length > 0;
+      }
+      cand.draftManual = sameEvidence ? entry.manual : null;
+    });
+  }
+
+  function restoreManualSelections() {
+    if (!recognizing() || !f.code) return;
+    selectedClassCandidates().forEach(function (cand) {
+      var manual = cand.draftManual;
+      delete cand.draftManual;
+      if (!manual) return;
+      var state = classState(cand), context = classContext(cand);
+      if (!context.blocked && manual.scope === context.scope) W.classReview.chooseManual(state, context, manual.level);
+    });
+    syncClassSelections();
   }
 
   function changed() {
@@ -499,6 +573,10 @@
       changed();
       redraw("photos", "item", "footer");
       W.offline.kick();
+    }).finally(function () {
+      if (f !== mine) return;
+      f.restoringPhotos = false;
+      redraw("footer");
     });
   }
 
@@ -651,6 +729,11 @@
    */
   function applyResolution(i, cand, keepPhysical) {
     var physical = zoneOf(f.zone);
+    if (f.requirePlace && f.zoneSource !== "pick") {
+      f.zone = null;
+      f.zoneSource = "ask";
+      return;
+    }
     if (keepPhysical && f.zoneSource === "pick" && physical && !physical.equipment) {
       // A human location belongs to this selection, never to every candidate
       // sharing its item code. Keep the raw model zone untouched.
@@ -859,7 +942,7 @@
     var on = f.picked ? f.picked === cand : isPrimary(cand);
     var top = el("span", "walk-found__top");
     var kind = cand.level === ADVICE_LEVEL ? "advice" : cand.level === "D0" || i.measure ? "info" : /^D[1-3]$/.test(cand.level || "") ? "violation" : null;
-    top.appendChild(el("span", "walk-option__code" + (kind ? " walk-item-code--" + kind : ""), i.label || cand.code));
+    top.appendChild(el("span", "walk-option__code" + (kind ? " walk-item-code--" + kind : ""), i.label || W.itemName(cand.code)));
     if (kind) top.appendChild(el("span", "walk-item-kind walk-item-kind--" + kind, tx("walk.item.kind." + kind)));
     if (!recognizing() && cand.level && cand.level !== ADVICE_LEVEL) top.appendChild(W.level(cand.level));
     if (on) {
@@ -894,7 +977,7 @@
     var also = isAlso(cand);
     var t = W.button("walk-found__also" + (also ? " is-on" : ""), tx(also ? "walk.sheet.also_on" : "walk.sheet.also"), function () { toggleAlso(cand); });
     t.setAttribute("aria-pressed", String(also));
-    t.disabled = !also && (!extraZone(cand) || isPrimary(cand) || (assignmentEnabled() && !assignmentReady(cand)));
+    t.disabled = !also && (!extraZone(cand) || isPrimary(cand));
     if (!extraZone(cand)) t.title = tx("walk.sheet.need_zone");
     row.appendChild(b);
     row.appendChild(t);
@@ -908,8 +991,14 @@
     return group;
   }
 
-  /** Модель предлагает кадры; выбранная человеком привязка хранится отдельно. */
-  function assignmentEnabled() { return recognizing() && f.found && f.found.length > 1; }
+  /** Распределяем кадры только между выбранными записями; единственный кадр общий. */
+  function assignmentEnabled() {
+    return recognizing() && f.also.length > 0 && readyFrameRefs().length !== 1;
+  }
+
+  function readyFrameRefs() {
+    return readyPhotos().map(function (p) { return p.ref; }).filter(function (ref, i, all) { return all.indexOf(ref) === i; });
+  }
 
   function primaryPhotoCandidate() {
     if (f.picked) return f.picked;
@@ -941,20 +1030,22 @@
     if (typeof count !== "number" || Math.floor(count) !== count || count < 0 || count !== modelRefs.length) {
       count = 0; modelRefs = [];
     }
+    var single = source.length === 1;
     var raw = validFrameIndices(cand.frame_indices, count);
     var proposed = raw ? raw.map(function (i) { return source.indexOf(modelRefs[i]); }) : [];
     if (proposed.some(function (i) { return i < 0; })) proposed = [];
+    var assigned = single ? [0] : snapshot === f.asked ? proposed : [];
     cand.photoAssignment = {
       key: key, source_photos: source, model_source_photos: modelRefs,
       model_frame_indices: raw,
-      assigned_frame_indices: snapshot === f.asked ? proposed : [], confirmed: false,
+      assigned_frame_indices: assigned, confirmed: assigned.length > 0,
     };
     return cand.photoAssignment;
   }
 
   function assignmentReady(cand) {
     var state = frameAssignment(cand);
-    return state.confirmed && state.assigned_frame_indices.length > 0;
+    return state.assigned_frame_indices.length > 0;
   }
 
   function assignmentPayload(cand) {
@@ -972,7 +1063,7 @@
   }
 
   function photoAssignmentControl(cand) {
-    if (!assignmentEnabled()) return null;
+    if (!assignmentEnabled() || (cand !== primaryPhotoCandidate() && !isAlso(cand))) return null;
     var state = frameAssignment(cand);
     var box = section(tx("walk.sheet.photo_assignment.title"), tx("walk.sheet.photo_assignment.hint"));
     box.setAttribute("data-photo-assignment", cand.code);
@@ -986,8 +1077,9 @@
         state.assigned_frame_indices = state.assigned_frame_indices.filter(function (i) { return i !== index; });
         if (input.checked) state.assigned_frame_indices.push(index);
         state.assigned_frame_indices.sort(function (a, b) { return a - b; });
-        state.confirmed = false;
+        state.confirmed = state.assigned_frame_indices.length > 0;
         classSelectionChanged();
+        if (state.confirmed && classSelected(cand)) requestClass(cand);
         redraw("item", "level", "footer");
       });
       label.appendChild(input);
@@ -996,21 +1088,6 @@
       label.appendChild(el("span", null, tx("walk.sheet.photo_assignment.frame", { n: index + 1 })));
       box.appendChild(label);
     });
-    var label = el("label", "walk-option");
-    var confirm = document.createElement("input");
-    confirm.type = "checkbox";
-    confirm.setAttribute("data-photo-confirm", "");
-    confirm.checked = state.confirmed;
-    confirm.disabled = !state.assigned_frame_indices.length;
-    confirm.addEventListener("change", function () {
-      state.confirmed = confirm.checked;
-      classSelectionChanged();
-      if (confirm.checked && classSelected(cand)) requestClass(cand);
-      redraw("item", "level", "footer");
-    });
-    label.appendChild(confirm);
-    label.appendChild(el("span", null, tx("walk.sheet.photo_assignment.confirm")));
-    box.appendChild(label);
     return box;
   }
 
@@ -1028,10 +1105,12 @@
   function isAlso(cand) { return f.also.some(function (c) { return sameCandidate(c, cand); }); }
 
   function toggleAlso(cand) {
-    if (!isAlso(cand) && (!extraZone(cand) || isPrimary(cand) || (assignmentEnabled() && !assignmentReady(cand)))) return;
+    if (!isAlso(cand) && (!extraZone(cand) || isPrimary(cand))) return;
+    var wasAssignment = assignmentEnabled();
     f.also = isAlso(cand) ? f.also.filter(function (c) { return !sameCandidate(c, cand); }) : f.also.concat([cand]);
     W.haptic();
     changed();
+    if (wasAssignment !== assignmentEnabled()) requestClass(primaryClassCandidate());
     if (isAlso(cand)) requestClass(cand);
     redraw("item", "level", "footer");
   }
@@ -1126,7 +1205,13 @@
   }
 
   function classPhotoRefs(cand) {
-    if (assignmentEnabled()) return assignmentReady(cand) ? assignedPhotos(cand) : null;
+    if (assignmentEnabled()) {
+      if (assignmentReady(cand)) return assignedPhotos(cand);
+      // У основной записи уже есть кадры одиночного ввода. Пока человек распределяет
+      // их между записями, не теряем проверку класса по тем же фактам; сохранение
+      // всё равно ждёт привязки. Изменённый набор кадров потребует новой проверки.
+      if (!classIsPrimary(cand)) return null;
+    }
     return readyPhotos().map(function (p) { return p.ref; }).filter(function (ref, i, all) { return all.indexOf(ref) === i; });
   }
   function classFactsBinding(cand) {
@@ -1223,9 +1308,9 @@
     var words = [primary ? f.words.trim() : "", state.additionalWords, state.answerQuestion ? "" : state.answer.trim()].filter(Boolean).join("\n");
     var chain = state.clarifications.slice();
     if (state.answerQuestion && state.answer.trim()) chain.push({question:state.answerQuestion, answer:state.answer.trim()});
-    var confirmed = !assignmentEnabled() || assignmentReady(cand);
-    var photos = assignmentEnabled() ? (confirmed ? assignedPhotos(cand) : [])
-      : readyPhotos().map(function (p) { return p.ref; }).filter(function (ref, i, all) { return all.indexOf(ref) === i; });
+    var selectedPhotos = classPhotoRefs(cand);
+    var confirmed = selectedPhotos !== null;
+    var photos = selectedPhotos || [];
     var body = { run_id: f.run_id, checklist_version: W.state.data.checklist_version,
       code: cand.code, zone: zone || null, words: words, photos: photos, clarifications:chain,
       reading_c: reading.confirmed ? reading.value : null,
@@ -1681,7 +1766,7 @@
       var card = el("div", "walk-choice");
       var line = el("div", "walk-choice__line");
       var kind = isAdvice() ? "advice" : chosen.measure ? "info" : "violation";
-      if (!chosen.note) line.appendChild(el("span", "walk-choice__code walk-item-code--" + kind, chosen.label || chosen.code));
+      if (!chosen.note) line.appendChild(el("span", "walk-choice__code walk-item-code--" + kind, chosen.label || W.itemName(chosen.code)));
       line.appendChild(el("span", "walk-item-kind walk-item-kind--" + kind, tx("walk.item.kind." + kind)));
       line.appendChild(el("span", "walk-choice__text", chosen.q));
       card.appendChild(line);
@@ -1921,17 +2006,21 @@
     footer: function () {
       var box = el("div", "walk-sheet__foot");
       if (f.confirmClose) {
-        box.appendChild(el("p", "walk-form__note", tx("walk.sheet.discard")));
-        var row = el("div", "walk-row");
-        row.appendChild(W.button("walk-btn walk-btn--danger", tx("walk.sheet.discard_yes"), function () {
+        // Фразы нет: две кнопки говорят сами, а несохранённые места подсвечены (D749).
+        // Порядок единый для нижних панелей: вторичное слева, главное справа. Безопасное — главное;
+        // потеря записи — вторым, словами, без красной заливки.
+        var row = el("div", "walk-bar__row");
+        row.appendChild(W.button("walk-btn walk-btn--danger-quiet", tx("walk.sheet.discard_yes"), function () {
           if (!f.n) W.local.drop(draftKey());
           else if (W.editDraft) W.editDraft.clear(f);
           f.photos.forEach(function (p) { (p.receiptIds || (p.entryId ? [p.entryId] : [])).forEach(function (id) { W.offline.remove(id); }); });
           close(true);
         }));
-        row.appendChild(W.button("walk-btn", tx("walk.sheet.cancel"), function () {
+        row.appendChild(W.button("walk-mark", tx("walk.sheet.discard_keep"), function () {
+          var first = node && node.querySelector(".walk-unsaved");
           f.confirmClose = false;
           redraw("footer");
+          focusFirst(first);
         }));
         box.appendChild(row);
         return box;
@@ -1939,6 +2028,11 @@
       if (f.error) box.appendChild(el("p", "walk-form__error", f.error));
       if (recognizing() && !f.code && !hasNoViolation()) {
         var blocked = findBlocker();
+        if (blocked === "walk.sheet.need_photo") {
+          box.appendChild(photoAction());
+          box.appendChild(el("p", "walk-sheet__why", tx(blocked)));
+          return box;
+        }
         var go = W.hinted(W.button("walk-mark walk-mark--find", f.finding ? tx("walk.sheet.finding_short") : tx("walk.sheet.find"), find), "find");
         go.disabled = !!blocked || !!f.finding;
         box.appendChild(go);
@@ -1946,6 +2040,12 @@
         return box;
       }
       var why = blocker();
+      // Кадра нет вовсе (D078): главная кнопка — сам снимок, а не серая «Сохранить».
+      if (why === "walk.sheet.need_photo" && !f.saving) {
+        box.appendChild(photoAction());
+        box.appendChild(el("p", "walk-sheet__why", tx(why)));
+        return box;
+      }
       var recheck = !f.n && !recognizing() && readingChanged() && !readingInvalid();
       var label = f.saving ? tx("walk.sheet.saving")
         : f.finding ? tx("walk.sheet.rechecking")
@@ -1989,6 +2089,15 @@
     },
   };
 
+  /** Кнопка «Сфотографировать нарушение» вместо недоступной «Сохранить»: открывает камеру. */
+  function photoAction() {
+    var b = W.button("walk-mark walk-mark--photo", null, function () { W.photo.capture(addFiles); });
+    b.setAttribute("data-photo-cta", "");
+    b.appendChild(W.icon("camera"));
+    b.appendChild(el("span", null, tx("walk.sheet.photo_cta")));
+    return b;
+  }
+
   /** Что нашла система: карточки предложений, выбранное — сверху. */
   function found() {
     var box = section(f.found || f.finding || f.code ? tx("walk.sheet.found") : null);
@@ -2006,6 +2115,10 @@
     var list = el("div", "walk-found");
     (f.found || []).forEach(function (cand) { list.appendChild(proposal(cand)); });
     var manual = item(f.code);
+    if (manual && W.itemContextHint) {
+      var context = W.itemContextHint(manual, manual.display_scope === "inspection");
+      if (context) box.appendChild(context);
+    }
     var fromList = (f.found || []).some(function (c) { return f.picked ? c === f.picked : isPrimary(c); });
     if (manual && !fromList) list.appendChild(proposal({ code: f.code, level: f.level, zone: f.zone, resolution: { zone: f.zone } }));
     if (list.childNodes.length) box.appendChild(list);
@@ -2043,6 +2156,45 @@
       var made = draw[name]();
       if (made) holder.appendChild(made);
     });
+    markUnsaved();
+  }
+
+  /** Места формы с несохранённым вводом: то же, что считает `dirty()`, но по полям (D749). */
+  function unsavedTargets() {
+    var out = [];
+    function add(target) { if (target && out.indexOf(target) === -1) out.push(target); }
+    function slot(name) { return parts[name] && parts[name].firstElementChild; }
+    function field(name, selector) { return parts[name] && parts[name].querySelector(selector); }
+    var o = f.original;
+    if (f.n ? f.photos.some(function (p) { return p.fresh; }) || f.removed.length > 0 : f.photos.length) add(slot("photos"));
+    if (!f.n && f.words) add(field("words", "textarea"));
+    if (f.n ? f.text !== o.text : f.text) add(field("text", "textarea"));
+    if (f.n ? f.comment !== o.comment : f.comment) add(field("comment", "textarea") || slot("comment"));
+    if (f.n ? f.code !== o.code : f.code !== f.preset) add(slot("item"));
+    if (f.n && f.level !== o.level) add(slot("level"));
+    if (f.n && f.zone !== o.zone) add(field("context", ".walk-ctx__pill--zone"));
+    if (f.n && f.repeat !== o.repeat) add(slot("repeat"));
+    if (f.n && readingChanged()) add(slot("reading"));
+    return out;
+  }
+
+  /** Пока показана развилка закрытия — несохранённые места обведены; иначе обводка снята. */
+  function markUnsaved() {
+    if (!node || !f) return;
+    Array.prototype.forEach.call(node.querySelectorAll(".walk-unsaved"), function (n) { n.classList.remove("walk-unsaved"); });
+    if (!f.confirmClose) return;
+    var targets = unsavedTargets();
+    targets.forEach(function (n) { n.classList.add("walk-unsaved"); });
+    if (targets[0]) targets[0].scrollIntoView({ block: "nearest" });
+  }
+
+  /** «Продолжить запись»: фокус в первое подсвеченное место (поле — само, блок — первый его элемент). */
+  function focusFirst(target) {
+    if (!target) return;
+    var focusable = target.matches("textarea, input, button") ? target : target.querySelector("textarea, input, button");
+    if (!focusable) { target.setAttribute("tabindex", "-1"); focusable = target; }
+    focusable.focus({ preventScroll: true });
+    focusable.scrollIntoView({ block: "nearest" });
   }
 
   /* ── сохранение ───────────────────────────────────────────────────── */
@@ -2143,13 +2295,18 @@
     submit(list);
   }
 
-  /** «Записано: <зона>»; зона не та, что на экране, — со ссылкой «Перейти» (D445). */
-  function savedToast(zoneCode, more) {
+  /** «Записано: <пункт> · <класс D1–D3>» (aria-live); без пункта — «Записано: <зона>».
+   *  Зона не та, что на экране, — со ссылкой «Перейти» (D445). */
+  function savedToast(zoneCode, more, form) {
     var z = zoneOf(zoneCode);
     var actions = more ? [more] : [];
-    if (!z) { W.toast(tx("walk.sheet.saved"), "ok", actions); return; }
-    var text = tx("walk.sheet.saved_in", { zone: z.title });
-    if (zoneCode !== W.state.open && W.goZone) actions.unshift({ label: tx("walk.sheet.saved_go"), run: function () { W.goZone(zoneCode); } });
+    if (z && zoneCode !== W.state.open && W.goZone) actions.unshift({ label: tx("walk.sheet.saved_go"), run: function () { W.goZone(zoneCode); } });
+    var chosen = form && item(form.code);
+    var text;
+    if (chosen) {
+      var word = /^D[1-3]$/.test(form.level) ? form.level : "";
+      text = tx("walk.sheet.saved_line", { item: chosen.label || chosen.q, level: word }).replace(/ · $/, "");
+    } else text = z ? tx("walk.sheet.saved_in", { zone: z.title }) : tx("walk.sheet.saved");
     W.toast(text, "ok", actions);
   }
 
@@ -2213,14 +2370,15 @@
           run_id: runId, mode: f.mode, zone: null, code: null, level: null, text: "", comment: "", repeat: false,
           reading: null, words: f.words, photos: remaining.filter(function (p) { return p.ref; }).map(function (p) { return p.ref; }),
           queued: remaining.filter(function (p) { return p.ref; }).map(function (p) { return p.ref; }),
-          reconcile: false, submitted_ops: [],
+          reconcile: false, submitted_ops: [], selection: null,
         }));
       } else if (W.editDraft) W.editDraft.clear(form);
       W.haptic("success");
       if (remaining && remaining.length) W.toast(tx("walk.sheet.remaining_material", { n: remaining.length }), "warn");
-      else savedToast(at, photoAgain(form, confirmed));
+      else savedToast(at, photoAgain(form, confirmed), form);
       close(true);
       if (last) W.apply(last);
+      if (typeof form.onSaved === "function") form.onSaved(last, list);
     }, function (err) {
       if (f !== form || W.state.data.run_id !== runId) return;
       W.haptic("error");
@@ -2341,10 +2499,12 @@
     var rec = opts.record;
     f = {
       source_record: rec || null,
+      onSaved: typeof opts.onSaved === "function" ? opts.onSaved : null,
       run_id: W.state.data.run_id,
       run_key: W.state.data.key,
       draftKey: openingDraftKey(opts),
       contextZone: contextZone(opts),
+      requirePlace: !!opts.requirePlace,
       mode: opts.mode || "violation",
       n: rec ? rec.n : null,
       zone: opts.zone || null,
@@ -2400,6 +2560,7 @@
         f.repeat = !!draft.repeat;
         f.reconcile = !!draft.reconcile; f.submitted_ops = draft.submitted_ops || [];
         f.photos = (draft.photos || []).map(function (ref) { return { id: ++seq, ref: ref, own: true, state: "done", fresh: true }; });
+        restoreSelection(draft.selection);
         f.restored = true;
       } else if (draft && draft.mode === f.mode && (draft.queued || []).length) {
         // Пункт задан явно — черновик не трогаем, но кадры, дошедшие без связи, возвращаем.
@@ -2415,12 +2576,15 @@
       f.unregisterDraft = W.offline.register(f.draftKey, {uploaded: adopt, failed: uploadFailed});
     }
     syncMeasurementEditMode();
+    restoreManualSelections();
+    f.restoringPhotos = (!f.n || hasEditDraft()) && W.offline.available();
     build();
     restoreWaiting();
     if (f.n && W.editDraft) {
       var editForm = f;
       W.editDraft.activate(editForm, function () { changed(); redraw("photos", "footer"); }, function () {return f === editForm;});
     }
+    if (opts.analyze === true && !rec && f.photos.length) find();
   }
 
   function build() {

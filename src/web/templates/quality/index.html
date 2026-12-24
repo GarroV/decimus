@@ -2,7 +2,8 @@
   Экран «Качество»: рабочая страница здоровья по странам и пиццериям за период (docs/21-quality.md,
   D677, D750, D751). Каркас — `_pick_page.html` без левого столбца (`pick_norail`): один заголовок
   страницы со значками «?»; под ним строка фильтров `strip` (D751) — «Страна» (список) и «Период»
-  (общий календарь `_period.html`); ниже таблица стран или страна целиком — строки пиццерий и блоки. Ни одного вычисления — всё приходит из `quality_page.py`.
+  (общий календарь `_period.html`); ниже три представления и раскрываемые таблицы.
+  Оценки приходят из `quality_data`, визуальные ориентиры — `quality_visuals`.
 #}{% extends "_pick_page.html" %}
 {% from "_info_tip.html" import info_tip, fresh_tip %}
 {% from "_period.html" import period_picker with context %}
@@ -21,6 +22,7 @@
 {% block pick_assets %}
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-period.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-quality.css') }}">
+  <script src="{{ url_for('static', filename='quality.js') }}" data-swap-safe defer></script>
 {% endblock %}
 
 {% macro delta(d) %}{% if d.kind %}<span class="qa-delta qa-delta--{{ d.kind }}">{{ d.text }}</span>{% endif %}{% endmacro %}
@@ -40,18 +42,63 @@
   {% for c in columns if c.group %}<th class="qa-num{{ ' qa-edge' if c.edge else '' }}"{% if c.on %} aria-sort="{{ 'descending' if c.desc else 'ascending' }}"{% endif %}>{{ sort_link(c, c.label) }}</th>{% endfor %}
   </tr>
 {% endmacro %}
-{% macro tds(row_cells) %}{% for c in row_cells %}<td class="qa-num{% if c.tone %} qa-tone--{{ c.tone }}{% endif %}{% if c.edge %} qa-edge{% endif %}">{{ c.text }}{{ delta(c.delta) }}{% if c.incomplete %}<span class="qa-delta qa-incomplete">{{ t('quality.cell.incomplete', pct=c.incomplete) }}</span>{% endif %}</td>{% endfor %}{% endmacro %}
+{% macro tds(row_cells) %}{% for c in row_cells %}<td class="qa-num{% if c.tone %} qa-tone--{{ c.tone }}{% endif %}{% if c.edge %} qa-edge{% endif %}">{% if c.href %}<a href="{{ c.href }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}{{ delta(c.delta) }}{% if c.note %}<span class="qa-delta qa-incomplete">{{ c.note }}</span>{% endif %}{% if c.incomplete %}<span class="qa-delta qa-incomplete">{{ t('quality.cell.incomplete', pct=c.incomplete) }}</span>{% endif %}</td>{% endfor %}{% endmacro %}
 
 {% block pick_work %}
 {% if failed %}
   <section class="pk-block"><div class="qa-body"><p class="note note--warn" role="status">{{ t('quality.failed') }}</p></div></section>
 {% else %}
+  <nav class="qa-variants" aria-label="{{ t('quality.visual.switch') }}">
+    {% for v in variants %}<a href="{{ v.href }}"{% if v.on %} aria-current="page"{% endif %}>{{ v.title }}</a>{% endfor %}
+  </nav>
+  <div data-quality-filters>
   {% call strip() %}
+    {% if cluster_view %}
+    {% set cv = cluster_view %}
+    {% call field(t('quality.cl.filter.cluster')) %}
+      <select class="pickselect" data-pick-nav aria-label="{{ t('quality.cl.filter.cluster') }}">
+        {% for o in cv.switch %}<option value="{{ o.href }}"{% if o.on %} selected{% endif %}>{{ o.title }}</option>{% endfor %}
+      </select>
+    {% endcall %}
+    {#- Страны и пиццерии кластера — одна форма GET; выбранное уходит в адрес (`c`, `u`). -#}
+    <form class="qc-filter-form" method="get" action="{{ period_action }}" data-qc-filter-form>
+      {% for name, value in cv.hidden.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if cv.all_countries > 1 %}
+      {% call field(t('quality.cl.filter.countries')) %}
+        <details class="cscope pick qc-multi">
+          <summary class="cscope__title">{{ t('quality.cl.filter.some', n=cv.picked_countries, total=cv.all_countries) if cv.picked_countries else t('quality.cl.filter.all', n=cv.all_countries) }}</summary>
+          <div class="cscope__pop">
+            <div class="cscope__countries">
+              {% for o in cv.filter_countries %}<label><input type="checkbox" name="c" value="{{ o.code }}"{% if o.on %} checked{% endif %}> {{ o.title }}</label>{% endfor %}
+            </div>
+            <button class="btn btn--primary btn--sm" type="submit">{{ t('quality.cl.filter.apply') }}</button>
+          </div>
+        </details>
+      {% endcall %}
+      {% endif %}
+      {% call field(t('quality.cl.filter.units')) %}
+        <details class="cscope pick qc-multi">
+          <summary class="cscope__title">{{ t('quality.cl.filter.some', n=cv.picked_units, total=cv.all_units) if cv.picked_units else t('quality.cl.filter.all', n=cv.all_units) }}</summary>
+          <div class="cscope__pop qc-multi__pop">
+            <input class="qc-multi__search" type="search" placeholder="{{ t('quality.cl.filter.search') }}" aria-label="{{ t('quality.cl.filter.search') }}" data-qc-search>
+            <div class="cscope__countries qc-multi__list">
+              {% for o in cv.filter_units %}<label data-qc-item="{{ (o.title ~ ' ' ~ o.country)|lower }}"><input type="checkbox" name="u" value="{{ o.id }}"{% if o.on %} checked{% endif %}> {{ o.title }}{% if cv.all_countries > 1 %} <small>{{ o.country }}</small>{% endif %}</label>{% endfor %}
+            </div>
+            <div class="qc-multi__actions">
+              <button class="btn btn--primary btn--sm" type="submit">{{ t('quality.cl.filter.apply') }}</button>
+              {% if cv.picked_units or cv.picked_countries %}<a class="btn btn--sm" href="{{ cv.reset }}">{{ t('quality.cl.filter.reset') }}</a>{% endif %}
+            </div>
+          </div>
+        </details>
+      {% endcall %}
+    </form>
+    {% else %}
     {% call field(t('quality.filters.country')) %}
-      <select class="pickselect" data-pick-nav aria-label="{{ t('quality.filters.country') }}">
+      <select class="pickselect" data-pick-nav data-quality-country aria-label="{{ t('quality.filters.country') }}">
         {% for o in countries %}<option value="{{ o.href }}"{% if o.on %} selected{% endif %}>{{ o.title }}</option>{% endfor %}
       </select>
     {% endcall %}
+    {% endif %}
     {% call field(t('quality.filters.period')) %}
       {{ period_picker(period, period_title, period_prev, period_next, period_quick, period_action, period_hidden) }}
       {% if period_note %}<span class="qa-filter__note">{{ period_note }}</span>{% endif %}
@@ -63,6 +110,17 @@
       <a href="{{ latest_data_href }}">{{ t('quality.latest_open') }}</a>
     </p>
   {% endif %}
+  </div>
+  {% include 'quality/_visual.html' %}
+  <div hidden data-quality-view-store data-quality-base="{{ local_view_base }}">
+    {% for local_variant in local_views %}
+    <template data-quality-variant="{{ local_variant }}">{% with variant=local_variant %}{% include 'quality/_visual.html' %}{% endwith %}</template>
+    {% endfor %}
+  </div>
+  <details class="qa-details" id="quality-details"{% if details_open or manual_result %} open{% endif %}>
+  <summary>{{ t('quality.visual.details') }}</summary>
+  <div class="qa-details__body">
+  <p class="note qa-note">{{ t('quality.method.provisional') }}</p>
   {% if not view %}
     <section class="pk-block">
     {% call block_bar(t('quality.block.network'), [], 'qnet', network|length) %}{% endcall %}
@@ -94,7 +152,7 @@
         <thead>{{ th_row(columns, t('quality.col.unit')) }}</thead>
         <tbody>
           <tr class="qa-total"><td>{{ t('quality.total') }}</td>{{ tds(view.total) }}</tr>
-        {% for u in view.units %}<tr><td>{{ u.name }}</td>{{ tds(u.cells) }}</tr>{% endfor %}
+        {% for u in view.units %}<tr><td>{% if u.href %}<a href="{{ u.href }}">{{ u.name }}</a>{% else %}{{ u.name }}{% endif %}</td>{{ tds(u.cells) }}</tr>{% endfor %}
         </tbody>
       </table></div>
     </section>
@@ -103,13 +161,15 @@
       <div class="qa-body"><ul class="qa-how">{% for line in view.overall %}<li>{{ line }}</li>{% endfor %}</ul></div>
     {% endcall %}
 
+    {% include 'quality/_manual.html' %}
+
     {% call pick_block(t('quality.block.aggs')) %}
-      {% if view.dodois_note or not view.aggs %}{% call pick_empty() %}{{ view.dodois_note or t('quality.nothing') }}{% endcall %}{% else %}
+      {% if not view.aggs %}{% call pick_empty() %}{{ view.dodois_note or t('quality.nothing') }}{% endcall %}{% else %}
       <div class="qa-scroll"><table class="qa-table qa-table--mid">
         <thead><tr><th>{{ t('quality.col.aggregator') }}</th><th class="qa-num">{{ t('quality.col.orders') }}</th><th class="qa-num">{{ t('quality.col.share') }}</th><th class="qa-num">{{ t('quality.col.agg_score') }}</th><th class="qa-num">{{ t('quality.col.agg_score5') }}</th></tr></thead>
         <tbody>
         {% for a in view.aggs %}
-          <tr><td>{{ a.name }}{% if a.no_collector %} <span class="qa-dim">· {{ t('quality.agg.no_collector') }}</span>{% elif a.no_score %} <span class="qa-dim">· {{ t('quality.agg.no_score') }}</span>{% endif %}</td>
+          <tr><td>{{ a.name }}{% if a.manual %} <span class="qa-dim">· {{ t('quality.agg.manual') }}</span>{% elif a.no_collector %} <span class="qa-dim">· {{ t('quality.agg.no_collector') }}</span>{% elif a.no_score %} <span class="qa-dim">· {{ t('quality.agg.no_score') }}</span>{% endif %}</td>
           <td class="qa-num">{{ a.orders }}</td><td class="qa-num">{{ a.share }}</td><td class="qa-num">{{ a.score }}</td><td class="qa-num">{{ a.score5 }}</td></tr>
         {% endfor %}
         </tbody>
@@ -160,5 +220,7 @@
       {% else %}{% call pick_empty() %}{{ t('quality.nothing') }}{% endcall %}{% endif %}
     {% endcall %}
   {% endif %}
+  </div>
+  </details>
 {% endif %}
 {% endblock %}

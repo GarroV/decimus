@@ -245,6 +245,8 @@ exclude = [".venv"]
 known_first_party = [
     "src",
     "audit",
+    "process_score",  # соседний модуль движка при запуске engine/manage.py
+    "technical_report",  # соседний модуль engine/report.py
     "seed_demo",
     "seed_web_demo",
     "seed_ratings_demo",
@@ -253,6 +255,11 @@ known_first_party = [
     "open_demo_notices",
     "open_demo_people",
     "open_demo_reviews",
+    # tools/walk_mockup: build.py берёт соседние important/methodology, а те —
+    # tests/web_harness, всё через sys.path (сборка макета обхода, не пакет).
+    "important",
+    "methodology",
+    "web_harness",
 ]
 # engine/ сканируется: иначе объявленные зависимости движка выглядят
 # неиспользуемыми, и проверку пришлось бы глушить списком исключений.

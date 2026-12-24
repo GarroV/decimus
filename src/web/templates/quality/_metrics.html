@@ -1,0 +1,33 @@
+<header class="qa-compare-heading">
+  <div><h2>{{ focus.title }}</h2><p>{{ t('quality.metrics.intro') }}</p></div>
+  {{ score(focus) }}
+</header>
+<details class="qa-method qa-calculation-guide">
+  <summary>{{ t('quality.guide.title') }}</summary>
+  <p>{{ t('quality.guide.intro') }}</p>
+  <ol class="qa-calculation-steps">
+    <li><h3>{{ t('quality.guide.lko') }}</h3>
+      <p>{{ focus.explain.rko_rule }}</p>
+      <p>{{ t('quality.guide.kr') }}</p>
+      <p>{{ t('quality.guide.maps', weight=focus.explain.maps_weight) }}</p>
+      <p>{{ t('quality.guide.aggs') }}</p>
+      <p>{{ t('quality.explain.lko_rule', maps=focus.explain.maps_weight) }}</p>
+    </li>
+    <li><h3>{{ t('quality.guide.blocks') }}</h3>
+      <p>{{ t('quality.guide.rs', divisor=focus.explain.divisor) }}</p>
+      {% if show_audit %}<p>{{ t('quality.explain.audit_rule') }}</p>{% endif %}
+    </li>
+    <li><h3>{{ t('quality.guide.pizzeria') }}</h3>
+      {% if show_audit %}<p class="qa-formula">{{ t('quality.explain.formula', lko=focus.explain.formula_weights[0], rs=focus.explain.formula_weights[1], audit=focus.explain.formula_weights[2], divisor=focus.explain.divisor) }}</p>
+      {% else %}<p>{{ t('quality.visual.restricted') }}</p>{% endif %}
+      <p>{{ t('quality.guide.history') }}</p>
+    </li>
+    <li><h3>{{ t('quality.guide.country') }}</h3>
+      <p>{{ t('quality.explain.country_rule') }}</p>
+      <p>{{ t('quality.guide.period') }}</p>
+    </li>
+  </ol>
+  <p><a href="https://docs.google.com/presentation/d/1a4elmj_SnrVrpCho2A0gV882cWPPVKDNGmFBvL0RMGo/edit" target="_blank" rel="noopener">{{ t('quality.guide.source') }}</a></p>
+</details>
+{{ blocks(focus) }}
+{% include 'quality/_evidence.html' %}

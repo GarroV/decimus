@@ -107,7 +107,9 @@ def _двери(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
         monkeypatch.setattr(data, имя, дверь)
     monkeypatch.setattr(revision, "revise_card", lambda *_a, **_k: зовы["revise_card"].append(1))
 
-    def добавить(login: str, *, tenant: str, role: str = "auditor") -> accounts.Added:
+    def добавить(
+        login: str, *, tenant: str, role: str = "auditor", email: str | None = None
+    ) -> accounts.Added:
         зовы["add"].append((tenant, role))
         return accounts.Added(login=login, role=role, password="одноразовый-пароль-24-знака")
 
@@ -156,7 +158,12 @@ def _действие(client: FlaskClient, действие: str) -> Any:
         ),
         "user_add_developer": (
             "/users/add",
-            {"login": "newbie", "tenant": "HQ", "role": "developer"},
+            {
+                "login": "newbie",
+                "email": "newbie@test.invalid",
+                "tenant": "HQ",
+                "role": "developer",
+            },
         ),
         "space_add": ("/users/spaces/add", {"code": "AM", "name": "Партнёр", "countries": "AM"}),
     }
@@ -231,7 +238,12 @@ def test_админ_партнёра_заводит_сотрудника_и_ад
     for роль in ("auditor", "admin"):
         ответ = клиент.post(
             "/users/add",
-            data={"login": f"p-{роль}", "tenant": ПАРТНЁР, "role": роль},
+            data={
+                "email": "new-person@test.invalid",
+                "login": f"p-{роль}",
+                "tenant": ПАРТНЁР,
+                "role": роль,
+            },
             headers=ЗАГОЛОВКИ,
         )
         assert ответ.status_code == 200, ответ.data[:200]
@@ -246,7 +258,12 @@ def test_админ_партнёра_не_заводит_роли_уК(
     for роль in ("developer", "guest", "superadmin", "control"):
         клиент.post(
             "/users/add",
-            data={"login": "x", "tenant": ПАРТНЁР, "role": роль},
+            data={
+                "email": "new-person@test.invalid",
+                "login": "x",
+                "tenant": ПАРТНЁР,
+                "role": роль,
+            },
             headers=ЗАГОЛОВКИ,
         )
 
@@ -383,6 +400,7 @@ def test_вкладка_рейтинги_во_вкладках_админист�
     # Свои уведомления (#1129, D604): отметка «прочитано» — дело самого человека, любой роли.
     "/settings/notifications/1/read",
     "/settings/notifications/read-all",
+    "/settings/updates/x/read",
     # Свой постоянный отбор стран экрана «Страны» (D536) — настройка своей учётки, как язык.
     "/country/filter",
     # Подтверждение входа перед долгоживущим доступом — своя же учётка.
@@ -399,6 +417,9 @@ def test_вкладка_рейтинги_во_вкладках_админист�
     "/settings/security/totp/remove",
     "/settings/security/backup/generate",
     "/settings/security/prove",
+    # Свои пометки онбординга (D756) и сообщение команде из «Обратной связи» (D761).
+    "/settings/onboarding",
+    "/feedback",
 }
 
 
@@ -436,7 +457,13 @@ def test_гость_не_пишет_ни_одним_адресом(
             # Вкладка Dodo IS (D641) — та же скрытая админка суперадмина, что «Подключения».
             ждём = (
                 404
-                if путь.startswith(("/administration/connections", "/administration/dodois"))
+                if путь.startswith(
+                    (
+                        "/administration/connections",
+                        "/administration/dodois",
+                        "/administration/feedback/chat",
+                    )
+                )
                 else 403
             )
             if ответ.status_code != ждём:

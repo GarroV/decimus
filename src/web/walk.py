@@ -40,6 +40,7 @@ from src.db.errors import DbError
 from src.db.models import PreviousFindings
 from src.db.space import enter_space, leave_space
 from src.domain import (
+    assessment_scope,
     finding_revision,
     get_item,
     get_state,
@@ -63,11 +64,14 @@ from . import (
     walk_batch,
     walk_finish,
     walk_level,
+    walk_preview,
+    walk_preview_gateway,
     walk_rate,
     walk_search_tags,
     walk_settings,
     walk_start,
     walk_suggest,
+    walk_technical,
     walk_translate,
     walk_unseen,
     walk_voice,
@@ -162,6 +166,10 @@ def _catalogue(items: Iterable[ChecklistItem], lang: str) -> list[dict[str, Any]
             "levels": list(item.levels),
             "zones": [] if not item.zones or item.zones == ["*"] else list(item.zones),
             "measure": item.levels == [INFO_LEVEL],
+            "display_scope": item.display_scope,
+            "applicability": next(
+                (item.applicability(code) for code in (lang, "en") if item.applicability(code)), ""
+            ),
         }
         for item in items
         if item.kind == "violation"
@@ -178,6 +186,8 @@ def build_walk(
     items: Iterable[ChecklistItem] = (),
     info: list[dict[str, Any]] | None = None,
     sealed: bool = False,
+    scoring_model: str = "",
+    country: str | None = None,
 ) -> dict[str, Any]:
     """Данные экрана обхода. Чистая функция: всё нужное приходит аргументами.
 
@@ -188,6 +198,11 @@ def build_walk(
     """
     found = previous.found
     catalogue = list(items)
+    process_mode = assessment_scope.uses_processes(scoring_model)
+    if process_mode and country:
+        catalogue = [
+            item for item in catalogue if not item.countries or country.upper() in item.countries
+        ]
     again = {(f.code, f.zone) for f in inspection.findings if f.level not in NON_DEDUCTING}
     by_zone: dict[str, dict[str, Any]] = {}
     for zone in zones:
@@ -196,7 +211,9 @@ def build_walk(
             "title": zone.title(lang),
             "recorded": [],
             "previous": [],
-            **walk_unseen.unseen_in_zone(zone.code, catalogue, inspection.findings, lang=lang),
+            **walk_unseen.unseen_in_zone(
+                zone.code, catalogue, inspection.findings, lang=lang, process_mode=process_mode
+            ),
         }
 
     def slot(code: str) -> dict[str, Any]:
@@ -232,6 +249,29 @@ def build_walk(
                 "again": (old.code, old.zone) in again,
             }
         )
+    item_rows = _catalogue(catalogue, lang)
+    if process_mode:
+        for row in item_rows:
+            row["observed_zones"] = list(
+                dict.fromkeys(f.zone for f in inspection.findings if f.code == row["code"])
+            )
+            item = next(item for item in catalogue if item.code == row["code"])
+            if item.countries and not country:
+                row["applicability"] = " ".join(
+                    filter(
+                        None,
+                        (
+                            row["applicability"],
+                            WALK_TEXTS["walk.scope.country_unknown"][lang],
+                        ),
+                    )
+                )
+        indexed = {row["code"]: row for row in item_rows}
+        for zone_payload in by_zone.values():
+            for row in zone_payload.get("unseen", []):
+                row.update(
+                    {key: indexed[row["code"]][key] for key in ("observed_zones", "applicability")}
+                )
     return {
         "state": "active",
         "lang": lang,
@@ -257,7 +297,14 @@ def build_walk(
         ),
         "previous_unavailable": previous.unavailable,
         "zones": list(by_zone.values()),
-        "items": _catalogue(catalogue, lang),
+        "items": item_rows,
+        "scoring_model": scoring_model,
+        "process_assessment": process_mode,
+        "common_items": [
+            row for row in item_rows if row["display_scope"] == "inspection" and not row["measure"]
+        ]
+        if process_mode
+        else [],
         "info": info or [],
     }
 
@@ -335,6 +382,8 @@ def walk_payload(
         }
     lang = chosen or (inspection.ui_lang if inspection.ui_lang in UI_LANGS else fallback_lang)
     items = list_items(chat_id=chat_id)
+    from src.domain.technical import _country, public_payload
+
     questions = {item.code: item.question(lang) for item in items}
     payload = build_walk(
         inspection,
@@ -345,10 +394,13 @@ def walk_payload(
         items=items,
         info=info_fields(inspection, lang),
         sealed=handed_over(chat_id),
+        scoring_model=assessment_scope.scoring_model(chat_id),
+        country=_country(inspection),
     )
     from src.domain.measurement_sets import public_sets
 
     payload["measurement_sets"] = public_sets(inspection)
+    payload["technical"] = public_payload(chat_id, lang)
     payload["item_search_tags"] = walk_search_tags.search_tags(items, chat_id=chat_id)
     payload["item_aliases"] = walk_aliases.item_aliases(
         inspection, (item["code"] for item in payload["items"])
@@ -386,6 +438,7 @@ def identify(
     header_only: bool = False,
     kind: str = walk_rate.OTHER,
     new_inspection: bool = False,
+    allow_preview: bool = False,
 ) -> int | tuple[Response, int]:
     """Чей это запрос — номер чата или готовый отказ.
 
@@ -416,12 +469,28 @@ def identify(
         message = WALK_TEXTS["walk.err.too_fast"]
         return jsonify({"error": "refused", "message": message.get(ui_lang) or message["en"]}), 429
     if not walk_open_to(conf.users, chat_id):
+        if allow_preview and walk_preview.preview_enabled():
+            try:
+                if access := walk_preview.access_for(chat_id):
+                    g.walk_preview_only = True
+                    _act_for(access.tenant)
+                    return chat_id
+            except DbError:
+                return jsonify(error="unavailable"), 503
         # Пробный запуск на боевом боте: кнопки у человека нет, а адрес мог
         # прийти пересланным — страница пускает ровно тех же, что и кнопка.
         logger.info("Обход: чат %s не в круге тестеров — отказ", log_id(chat_id))
         return jsonify({"error": "closed", "texts": texts_for(ui_lang)}), 403
     try:
         if conf.bot_token is not None and walk_access.role_is_closed(chat_id):
+            if (
+                allow_preview
+                and walk_preview.preview_enabled()
+                and (access := walk_preview.access_for(chat_id))
+            ):
+                g.walk_preview_only = True
+                _act_for(access.tenant)
+                return chat_id
             # Учётка своя, но её роли поле закрыто (D420): объяснить словами.
             logger.info("Обход: роли учётки чата %s поле закрыто — отказ", log_id(chat_id))
             lang = walk_settings.chosen_lang(chat_id) or ui_lang
@@ -515,12 +584,22 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
 
     @app.post(DATA_PATH, endpoint=DATA_ENDPOINT)
     def walk_data() -> tuple[Response, int]:
-        who = identify(conf, ui_lang)
+        who = identify(conf, ui_lang, allow_preview=True)
         if not isinstance(who, int):
             return who
+        if g.get("walk_preview_only"):
+            lang = walk_settings.chosen_lang(who) or ui_lang
+            block = walk_settings.app_block(who, lang)
+            block["sections"] = []
+            block["preview_only"] = True
+            response = jsonify(state="none", lang=lang, texts=texts_for(lang), app=block)
+            response.headers["Cache-Control"] = "no-store"
+            return response, 200
         return respond(who, ui_lang)
 
+    walk_preview_gateway.install(app, conf=conf, ui_lang=ui_lang, identify=identify, bot=bot)
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
+    walk_technical.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_settings.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     model_session = ModelSession()
     walk_suggest.install(app, conf=conf, ui_lang=ui_lang, identify=identify, session=model_session)
@@ -529,3 +608,6 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
     walk_translate.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_voice.install(app, conf=conf, ui_lang=ui_lang, identify=identify)
     walk_start.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond, bot=bot)
+    from . import walk_updates
+
+    walk_updates.install(app, conf=conf, ui_lang=ui_lang)

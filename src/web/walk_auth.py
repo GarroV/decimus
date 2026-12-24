@@ -75,8 +75,13 @@ VOICE_ENDPOINT = "walk_voice"
 MAX_VOICE_BYTES = 5 * 1024 * 1024
 #: Приложение аудитора (D373): настройки и круг доступа к MCP.
 APP_ENDPOINT = "walk_app"
+PREVIEW_UI_ENDPOINT = "walk_preview_ui"
+PREVIEW_API_ENDPOINT = "walk_preview_api"
 #: Начало проверки из мини-аппа (D392): мастер с полями вместо чата.
 START_ENDPOINT = "walk_start"
+TECHNICAL_ENDPOINT = "walk_technical"
+UPDATES_ENDPOINT = "walk_updates"
+UPDATES_READ_ENDPOINT = "walk_updates_read"
 #: Пути тех же адресов. Здесь, а не в `walk.py`: их вешают и сервис обхода
 #: (`walk.py`, `walk_write.py`), и админка, передающая ему запросы
 #: (`walk_proxy.py`), — две копии путей разошлись бы молча.
@@ -94,6 +99,9 @@ TRANSLATE_PATH = "/tg/walk/translate"
 VOICE_PATH = "/tg/walk/transcribe"
 APP_PATH = "/tg/walk/app"
 START_PATH = "/tg/walk/start"
+TECHNICAL_PATH = "/tg/walk/technical"
+UPDATES_PATH = "/tg/walk/updates"
+UPDATES_READ_PATH = "/tg/walk/updates/read"
 ENDPOINTS = frozenset(
     {
         PAGE_ENDPOINT,
@@ -109,7 +117,12 @@ ENDPOINTS = frozenset(
         TRANSLATE_ENDPOINT,
         VOICE_ENDPOINT,
         APP_ENDPOINT,
+        PREVIEW_UI_ENDPOINT,
+        PREVIEW_API_ENDPOINT,
         START_ENDPOINT,
+        TECHNICAL_ENDPOINT,
+        UPDATES_ENDPOINT,
+        UPDATES_READ_ENDPOINT,
     }
 )
 

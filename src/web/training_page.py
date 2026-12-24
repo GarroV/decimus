@@ -1,8 +1,9 @@
 """Экран «Обучение»: обученность пиццерий по данным iSpring (D574, D575, D578, #906).
 
-Каркас — общий шаблон «выбор слева — рабочая область справа» (`templates/_pick_page.html`,
-D474), как у «Стран»: слева «Все страны» и страны с обученностью, выбранная страна
-раскрывается своими пиццериями; справа плитки, список худших сверху и курсы выбранного.
+Каркас — общий шаблон `templates/_pick_page.html` без левого столбца:
+страна и пиццерия выбираются фильтрами над плитками, списком и курсами.
+Счётчики и строки страны используют один набор сопоставленных пиццерий;
+несопоставленные подразделения показываются отдельно.
 Вопрос экрана: «насколько обучены люди в пиццерии, стране, сети — и где хуже всего».
 
 Состояние живёт в адресе: `/training` — сеть, `/training/<код страны>` — страна,
@@ -19,7 +20,6 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
@@ -28,10 +28,12 @@ from flask import Flask, abort, render_template, request, url_for
 from src.db import training_read
 from src.db.errors import LearningError
 from src.domain import training_metrics as tm
+from src.domain import training_roles as troles
 from src.domain.training_metrics import Counters
 from src.ratings.countries import country_names
 
 from . import auth, guard, ui_lang
+from . import training_roles_view as rv
 from .config import Settings
 from .geo_names import country_title as geo_title
 from .sections import section
@@ -41,18 +43,6 @@ log = logging.getLogger(__name__)
 
 #: Курсов в списке: у сети их сотни, длинный хвост экрану не нужен.
 COURSE_LIMIT = 50
-
-
-@dataclass(frozen=True)
-class Row:
-    """Строка списка: название, ссылка, обученность и цифры рядом."""
-
-    title: str
-    href: str
-    pct: float | None
-    assigned: int
-    overdue: int
-    note: str = ""
 
 
 def country_title(code: str, lang: str) -> str:
@@ -84,51 +74,9 @@ def _total(counters: Iterable[Counters]) -> Counters:
     return sum(counters, Counters())
 
 
-def worst_first(rows: Iterable[Row]) -> tuple[Row, ...]:
-    """Хуже всех — сверху; без данных — в конец, внутри равных по названию."""
-    return tuple(
-        sorted(rows, key=lambda r: (r.pct is None, r.pct if r.pct is not None else 0.0, r.title))
-    )
-
-
-def _row(title: str, href: str, counters: Counters, note: str = "") -> Row:
-    return Row(title, href, tm.trained_pct(counters), counters.assigned, counters.overdue, note)
-
-
-def _tiles(c: Counters, lang: str) -> tuple[dict[str, str], ...]:
-    """Пять плиток: обученность, полностью обучены, просрочено, время на курс, сдали тест."""
-    return (
-        {
-            "label": t("training.tile.trained", lang),
-            "value": percent_text(tm.trained_pct(c)),
-            "sub": t("training.tile.trained_sub", lang, done=c.completed, total=c.assigned),
-            "hint": t("training.tile.trained_hint", lang),
-        },
-        {
-            "label": t("training.tile.people", lang),
-            "value": percent_text(tm.fully_trained_pct(c)),
-            "sub": t("training.tile.people_sub", lang, done=c.people_trained, total=c.people_total),
-            "hint": t("training.tile.people_hint", lang),
-        },
-        {
-            "label": t("training.tile.overdue", lang),
-            "value": str(c.overdue),
-            "sub": t("training.tile.overdue_sub", lang),
-            "hint": t("training.tile.overdue_hint", lang),
-        },
-        {
-            "label": t("training.tile.time", lang),
-            "value": duration_text(tm.avg_time(c), lang),
-            "sub": t("training.tile.time_sub", lang, n=c.time_n),
-            "hint": t("training.tile.time_hint", lang),
-        },
-        {
-            "label": t("training.tile.pass", lang),
-            "value": percent_text(tm.pass_rate(c)),
-            "sub": t("training.tile.pass_sub", lang, n=c.passed + c.failed),
-            "hint": t("training.tile.pass_hint", lang),
-        },
-    )
+def _role_title(title: str, lang: str) -> str:
+    role = troles.role_of(title)
+    return t(f"training.role.{role}", lang) if role else ""
 
 
 def _course_rows(
@@ -139,6 +87,7 @@ def _course_rows(
     rows = tuple(
         {
             "title": k.title,
+            "role": _role_title(k.title, lang),
             "assigned": k.counters.assigned,
             "pct": tm.trained_pct(k.counters),
             "pct_text": percent_text(tm.trained_pct(k.counters)),
@@ -157,9 +106,9 @@ def _empty(*, failed: bool) -> str:
     """
     return render_template(
         "training/index.html",
+        pick_norail=True,
         view=None,
         failed=failed,
-        rail=(),
         may_configure=guard.may("keys.manage"),
     )
 
@@ -211,82 +160,127 @@ def _screen(
     by_country: dict[str, list[training_read.UnitTotals]] = {}
     for u in units:
         by_country.setdefault(u.country_code, []).append(u)
-    rail = tuple(
+    country_options = (
         {
-            "code": c,
-            "title": country_title(c, lang),
-            "pct": percent_text(tm.trained_pct(_total(u.counters for u in us if u.matched))),
-            "meta": t("training.rail.units", lang, n=len(us)),
-            "href": link(c),
-            "on": c == code,
-            "units": tuple(
+            "title": f"{t('training.network', lang)} · "
+            f"{percent_text(tm.trained_pct(_total(u.counters for u in matched)))}",
+            "href": link(None),
+            "on": code is None and picked is None,
+        },
+        *(
+            {
+                "title": f"{country_title(c, lang)} · "
+                f"{percent_text(tm.trained_pct(_total(u.counters for u in us if u.matched)))}",
+                "href": link(c),
+                "on": c == code,
+            }
+            for c, us in sorted(
+                by_country.items(), key=lambda kv: country_title(kv[0], lang).casefold()
+            )
+        ),
+    )
+    unit_options = (
+        (
+            {
+                "title": t("training.filter.all_units", lang),
+                "href": link(code),
+                "on": picked is None,
+            },
+            *(
                 {
-                    "title": u.title,
-                    "pct": percent_text(tm.trained_pct(u.counters)),
-                    "href": link(c, u.department_id),
+                    "title": f"{u.title} · {percent_text(tm.trained_pct(u.counters))}",
+                    "href": link(code, u.department_id),
                     "on": picked is not None and u.department_id == picked.department_id,
                 }
-                for u in sorted(us, key=lambda x: x.title.casefold())
+                for u in sorted(by_country.get(code, ()), key=lambda x: x.title.casefold())
                 if u.matched
             ),
-        }
-        for c, us in sorted(
-            by_country.items(), key=lambda kv: country_title(kv[0], lang).casefold()
         )
+        if code
+        else ()
     )
 
+    roles_of = rv.by_unit(training_read.unit_courses(on_date, scope))
+    funnel: tuple[dict[str, Any], ...] = ()
+    place: tuple[int, int] | None = None
+    below: tuple[int, int] | None = None
     if picked is not None:
         counters = picked.counters
-        title = picked.title
         courses = training_read.course_totals(on_date, scope, department=picked.department_id)
-        rows: tuple[Row, ...] = ()
+        groups: list[dict[str, Counters]] = [roles_of.get(picked.department_id, {})]
+        funnel = rv.funnel(groups[0], lang)
+        peers = sorted(
+            (u for u in matched if u.country_code == picked.country_code),
+            key=lambda u: -(tm.trained_pct(u.counters) or -1.0),
+        )
+        rank = next(
+            (i for i, u in enumerate(peers, 1) if u.department_id == picked.department_id), 0
+        )
+        place = (rank, len(peers)) if rank else None
+        below = None if rank else (0, 0)
+        cols = rv.columns(groups, lang)
+        rows: tuple[dict[str, Any], ...] = ()
+        total_row = None
         rows_title = ""
         lost: tuple[training_read.UnitTotals, ...] = ()
-        kicker = country_title(picked.country_code, lang)
-    elif code:
-        in_country = [u for u in matched if u.country_code == code]
-        counters = _total(u.counters for u in in_country)
-        title = country_title(code, lang)
-        courses = training_read.course_totals(on_date, scope, country=code)
-        rows = worst_first(
-            _row(u.title, link(code, u.department_id), u.counters) for u in in_country
-        )
-        rows_title = t("training.block.units", lang)
-        lost = tuple(u for u in unmatched if u.country_code == code)
-        kicker = t("training.kicker.country", lang)
     else:
-        counters = _total(u.counters for u in matched)
-        title = t("training.network", lang)
-        courses = training_read.course_totals(on_date, scope)
-        rows = worst_first(
-            _row(
-                country_title(c, lang),
-                link(c),
-                _total(u.counters for u in us if u.matched),
-                t("training.rail.units", lang, n=sum(1 for u in us if u.matched)),
-            )
-            for c, us in by_country.items()
-        )
-        rows_title = t("training.block.countries", lang)
-        lost = unmatched
-        kicker = t("training.kicker.network", lang)
+        if code:
+            in_country = [u for u in matched if u.country_code == code]
+            counters = _total(u.counters for u in in_country)
+            courses = training_read.course_totals(on_date, scope, country=code)
+            parts = [
+                (
+                    u.title,
+                    link(code, u.department_id),
+                    u.counters,
+                    roles_of.get(u.department_id, {}),
+                    "",
+                )
+                for u in in_country
+            ]
+            rows_title = t("training.block.units", lang)
+            total_title = country_title(code, lang)
+            lost = tuple(u for u in unmatched if u.country_code == code)
+        else:
+            counters = _total(u.counters for u in matched)
+            courses = training_read.course_totals(on_date, scope)
+            parts = [
+                (
+                    country_title(c, lang),
+                    link(c),
+                    _total(u.counters for u in us if u.matched),
+                    rv.add(roles_of.get(u.department_id, {}) for u in us if u.matched),
+                    t("training.rail.units", lang, n=sum(1 for u in us if u.matched)),
+                )
+                for c, us in by_country.items()
+            ]
+            rows_title = t("training.block.countries", lang)
+            total_title = t("training.network", lang)
+            lost = unmatched
+        cols = rv.columns((p[3] for p in parts), lang)
+        rows = rv.worst_first(rv.line(*p[:4], cols, note=p[4]) for p in parts)
+        total_row = rv.line(total_title, "", counters, rv.add(p[3] for p in parts), cols)
+        with_data = [r for r in rows if r["sort"] is not None]
+        n_below = len([r for r in with_data if r["sort"] < troles.NORM_BAD])
+        below = (n_below, len(with_data))
 
     course_rows, course_total = _course_rows(courses, lang)
     return render_template(
         "training/index.html",
+        pick_norail=True,
         view=True,
         failed=False,
-        rail=rail,
-        network_href=link(None),
-        network_on=code is None and picked is None,
-        network_pct=percent_text(tm.trained_pct(_total(u.counters for u in matched))),
+        country_options=country_options,
+        unit_options=unit_options,
         on_date=on_date,
-        title=title,
-        kicker=kicker,
-        tiles=_tiles(counters, lang),
+        tiles=rv.tiles(counters, lang, below=below, place=place),
         empty_counters=counters.assigned == 0,
         rows_title=rows_title,
         rows=rows,
+        total_row=total_row,
+        cols=cols,
+        funnel=funnel,
+        articles=rv.articles(lang),
         courses=course_rows,
         course_total=course_total,
         course_limit=COURSE_LIMIT,

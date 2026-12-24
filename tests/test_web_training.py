@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from datetime import date
 
@@ -48,7 +49,18 @@ def чтения(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[object]]:
         asked["courses"].append((countries, kw))
         return COURSES
 
+    def unit_courses(on_date: date, countries: object) -> tuple[training_read.UnitCourse, ...]:
+        return tuple(
+            training_read.UnitCourse(
+                u.department_id, title, _c(c.assigned // 2, c.completed // 2, not_started=5)
+            )
+            for u in UNITS
+            if countries is None or u.country_code in countries
+            for title, c in (("Pizza maker – Course", u.counters), ("Cashier — Course", u.counters))
+        )
+
     monkeypatch.setattr(training_read, "unit_totals", units)
+    monkeypatch.setattr(training_read, "unit_courses", unit_courses)
     monkeypatch.setattr(training_read, "course_totals", courses)
     return asked
 
@@ -92,10 +104,26 @@ def test_проценты_не_среднее_процентов(ук: FlaskClie
     assert "30.0%" in page
 
 
-def test_страна_раскрывается_пиццериями_и_худшая_сверху(ук: FlaskClient) -> None:
+def test_страна_и_пиццерия_выбираются_фильтрами_без_левого_столбца(ук: FlaskClient) -> None:
+    page = ук.get("/training/RO?unit=d-ro-1").get_data(as_text=True)
+    assert "pk-rail" not in page and "pk-item" not in page
+    assert "pk-shell--solo" in page  # без этого класса рабочая область сжимается в узкую колонку
+    assert page.count("data-pick-nav") == 2
+    assert '<option value="/training/RO" selected>Румыния · 30.0%</option>' in page
+    assert '<option value="/training">Все страны · 34.0%</option>' in page
+    assert '<option value="/training/RO?unit=d-ro-1" selected>Brasov-1 · 10.0%</option>' in page
+    assert '<option value="/training/RO">Все пиццерии</option>' in page
+    # Несопоставленная пиццерия в списке выбора не нужна: у неё нет обученности.
+    assert "Bucharest-12 ·" not in page
+
+
+def test_пиццерии_в_фильтре_только_у_выбранной_страны(ук: FlaskClient) -> None:
+    assert ук.get("/training").get_data(as_text=True).count("data-pick-nav") == 1
+
+
+def test_худшая_пиццерия_сверху(ук: FlaskClient) -> None:
     page = ук.get("/training/RO").get_data(as_text=True)
-    assert "pk-item--sub" in page
-    table = page.split("tr-table", 1)[1]
+    table = page.split("tr-mx__row", 1)[1]
     assert table.index("Brasov-1") < table.index("Iasi-1")
 
 
@@ -103,6 +131,16 @@ def test_несопоставленные_показаны_отдельным_б
     page = ук.get("/training").get_data(as_text=True)
     assert "Не сопоставлены" in page and "Bucharest-12" in page
     assert "tr-table--lost" in page
+
+
+def test_обучение_считает_только_сопоставленные_пиццерии(ук: FlaskClient) -> None:
+    network = ук.get("/training").get_data(as_text=True)
+    assert "пиццерий: 2" in network and "пиццерий: 3" not in network
+    country = ук.get("/training/RO").get_data(as_text=True)
+    assert '<option value="/training/RO" selected>Румыния · 30.0%</option>' in country
+    filters = re.findall(r"<select.*?</select>", country, re.S)
+    assert "Bucharest-12" not in "".join(filters)
+    assert "Не сопоставлены" in country and "Bucharest-12" in country
 
 
 def test_пиццерия_выбирается_адресом_и_курсы_читаются_по_её_подразделению(
@@ -133,7 +171,7 @@ def test_английский_язык(ук: FlaskClient) -> None:
 
 def test_пункт_меню_в_группе_статистики_рядом_с_рейтингами(ук: FlaskClient) -> None:
     page = ук.get("/training").get_data(as_text=True)
-    assert 'href="/training"' in page and "Обучение" in page
+    assert 'href="/training?lang=ru"' in page and "Обучение" in page
 
 
 def test_пустое_состояние_без_загрузки(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -198,3 +236,17 @@ def test_контролю_экран_закрыт_он_ведёт_только_�
 ) -> None:
     for client in _войти(monkeypatch, role="control"):
         assert client.get("/training").status_code == 404
+
+
+def test_должности_и_материалы_на_экране(ук: FlaskClient) -> None:
+    page = ук.get("/training/RO").get_data(as_text=True)
+    matrix = page.split('class="tr-mx"', 1)[1].split("</table>", 1)[0]
+    assert "Пиццамейкер" in matrix and "Кассир" in matrix
+    assert "tr-cell--bad" in matrix
+    assert "knowledgebase.dodois.com" in page and "Courier Training" in page
+
+
+def test_пиццерия_показывает_воронку_по_должностям(ук: FlaskClient) -> None:
+    page = ук.get("/training/RO?unit=d-ro-2").get_data(as_text=True)
+    assert "tr-funnel" in page
+    assert "50 → 45 → 25" in page

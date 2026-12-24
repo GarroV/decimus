@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 229 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -65,11 +65,13 @@
 | `/admin/checklists/<code>/apply` | POST | `checklists_apply` | `src/web/app.py` |
 | `/admin/checklists/<code>/master` | POST | `checklists_master` | `src/web/app.py` |
 | `/admin/checklists/<code>/state` | POST | `checklists_state` | `src/web/app.py` |
+| `/admin/important` | POST | `methodology_important` | `src/web/app.py` |
 | `/admin/items` | POST | `methodology_add` | `src/web/app.py` |
 | `/admin/items/<code>` | GET | `methodology_item` | `src/web/app.py` |
 | `/admin/items/<code>` | POST | `methodology_edit` | `src/web/app.py` |
 | `/admin/items/<code>/disable` | POST | `methodology_disable` | `src/web/app.py` |
 | `/admin/items/<code>/restore` | POST | `methodology_restore` | `src/web/app.py` |
+| `/admin/items/<code>/technical` | POST | `methodology_technical` | `src/web/app.py` |
 | `/admin/publish` | POST | `methodology_publish` | `src/web/app.py` |
 | `/admin/route` | POST | `methodology_route` | `src/web/app.py` |
 | `/admin/scoring` | POST | `methodology_scoring` | `src/web/app.py` |
@@ -90,6 +92,9 @@
 | `/administration/dodois/<country>/disconnect` | POST | `dodois_disconnect` | `src/web/dodois_screen.py` |
 | `/administration/dodois/invite` | POST | `dodois_invite_issue` | `src/web/dodois_screen.py` |
 | `/administration/dodois/invite/<int:invite_id>/revoke` | POST | `dodois_invite_revoke` | `src/web/dodois_screen.py` |
+| `/administration/feedback/<feedback_id>/review` | POST | `feedback_review` | `src/web/feedback.py` |
+| `/administration/feedback/chat` | POST | `feedback_chat` | `src/web/feedback.py` |
+| `/administration/feedback/photo/<photo_id>` | GET | `feedback_photo` | `src/web/feedback.py` |
 | `/administration/home/settings` | POST | `home_setting` | `src/web/home_settings.py` |
 | `/administration/mailings/<kind>/cc/add` | POST | `mailing_cc_add` | `src/web/mailings_screen.py` |
 | `/administration/mailings/<kind>/cc/remove` | POST | `mailing_cc_remove` | `src/web/mailings_screen.py` |
@@ -101,6 +106,7 @@
 | `/api/v1/inspections/<inspection_id>` | GET | `swarm_api_inspection` | `src/web/swarm_api.py` |
 | `/api/v1/inspections/violations` | GET | `swarm_api_inspection_violations` | `src/web/swarm_api.py` |
 | `/api/v1/maps/ratings` | GET | `swarm_api_maps` | `src/web/swarm_api.py` |
+| `/api/v1/performance` | GET | `swarm_api_performance` | `src/web/swarm_api.py` |
 | `/api/v1/ratings/checkups` | GET | `swarm_api_checkups` | `src/web/swarm_api.py` |
 | `/api/v1/ratings/scores` | GET | `swarm_api_scores` | `src/web/swarm_api.py` |
 | `/api/v1/ratings/violations` | GET | `swarm_api_violations` | `src/web/swarm_api.py` |
@@ -112,7 +118,9 @@
 | `/calendar/trips/<trip_id>` | POST | `trip_update` | `src/web/calendar_screen.py` |
 | `/calendar/trips/<trip_id>/delete` | POST | `trip_delete` | `src/web/calendar_screen.py` |
 | `/calendar/trips/<trip_id>/steps` | POST | `trip_step_add` | `src/web/calendar_screen.py` |
+| `/calendar/trips/<trip_id>/steps/<step_id>` | POST | `trip_step_update` | `src/web/calendar_screen.py` |
 | `/calendar/trips/<trip_id>/steps/<step_id>/delete` | POST | `trip_step_delete` | `src/web/calendar_screen.py` |
+| `/countries` | GET | `countries_alias` | `src/web/app.py` |
 | `/country` | GET | `country_index` | `src/web/app.py` |
 | `/country/<code>` | GET | `country` | `src/web/app.py` |
 | `/country/<code>/batch-letter/draft` | POST | `batch_letter_draft` | `src/web/batch_letter.py` |
@@ -129,6 +137,7 @@
 | `/dodois/connect/<token>` | GET | `dodois_connect` | `src/web/dodois_connect.py` |
 | `/dodois/connect/<token>/start` | POST | `dodois_connect_start` | `src/web/dodois_connect.py` |
 | `/dodois/connect/<token>/status` | GET | `dodois_connect_status` | `src/web/dodois_connect.py` |
+| `/feedback` | POST | `feedback_send` | `src/web/feedback.py` |
 | `/inspections` | GET | `registry` | `src/web/app.py` |
 | `/inspections/<inspection_id>` | GET | `card` | `src/web/app.py` |
 | `/inspections/<inspection_id>/accept` | POST | `do_accept` | `src/web/app.py` |
@@ -140,11 +149,19 @@
 | `/inspections/<inspection_id>/letter/draft` | POST | `letter_draft` | `src/web/letter_draft.py` |
 | `/inspections/<inspection_id>/letter/save` | POST | `save_letter` | `src/web/app.py` |
 | `/inspections/<inspection_id>/move` | POST | `do_move` | `src/web/app.py` |
+| `/inspections/<inspection_id>/notes` | POST | `inspection_notes_save` | `src/web/inspection_notes.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>` | GET | `photo` | `src/web/app.py` |
 | `/inspections/<inspection_id>/photos/<photo_id>/delete` | POST | `do_delete_photo` | `src/web/app.py` |
+| `/inspections/<inspection_id>/repairs/<finding_id>/review/<decision>` | POST | `inspection_repair_review` | `src/web/inspection_remediation.py` |
+| `/inspections/<inspection_id>/repairs/<finding_id>/submit` | POST | `inspection_repair_submit` | `src/web/inspection_remediation.py` |
 | `/inspections/<inspection_id>/report` | GET | `report` | `src/web/app.py` |
 | `/inspections/<inspection_id>/retract` | POST | `do_retract` | `src/web/app.py` |
 | `/inspections/<inspection_id>/suggest` | POST | `do_suggest` | `src/web/app.py` |
+| `/inspections/<inspection_id>/technical` | POST | `do_technical_confirm` | `src/web/app.py` |
+| `/inspections/<inspection_id>/work` | POST | `inspection_work_add` | `src/web/inspection_followup.py` |
+| `/inspections/<inspection_id>/work/<entry_id>/file` | GET | `inspection_work_file` | `src/web/inspection_followup.py` |
+| `/inspections/<inspection_id>/work/<entry_id>/preview` | GET | `inspection_work_preview` | `src/web/inspection_followup.py` |
+| `/inspections/technical` | GET | `technical_screen` | `src/web/technical_condition.py` |
 | `/login` | GET, POST | `login` | `src/web/auth.py` |
 | `/login/google` | GET | `google_start` | `src/web/auth.py` |
 | `/login/passkey/options` | POST | `passkey_login_options` | `src/web/passkey_login.py` |
@@ -168,15 +185,17 @@
 | `/prescriptions/<prescription_id>` | GET | `order` | `src/web/prescriptions.py` |
 | `/prescriptions/files/<reply_id>` | GET | `order_file_legacy` | `src/web/prescriptions.py` |
 | `/quality` | GET | `quality` | `src/web/quality_page.py` |
+| `/quality/aggregator` | POST | `quality_manual_save` | `src/web/quality_inputs.py` |
+| `/quality/history` | GET | `quality_history` | `src/web/quality_page.py` |
 | `/ratings` | GET | `ratings` | `src/web/ratings.py` |
-| `/ratings/<any(overview,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_section` | `src/web/ratings.py` |
+| `/ratings/<any(overview,matrix,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_section` | `src/web/ratings.py` |
 | `/ratings/aggregators/absent` | POST | `aggregators_absent` | `src/web/aggregators_actions.py` |
 | `/ratings/aggregators/pin` | POST | `aggregators_pin` | `src/web/aggregators_actions.py` |
 | `/ratings/aggregators/present` | POST | `aggregators_present` | `src/web/aggregators_actions.py` |
 | `/ratings/aggregators/unpin` | POST | `aggregators_unpin` | `src/web/aggregators_actions.py` |
 | `/ratings/aggregators/update` | POST | `ratings_agg_update` | `src/web/ratings.py` |
 | `/ratings/countries` | POST | `ratings_developer` | `src/web/ratings.py` |
-| `/ratings/country/<code>/<any(overview,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_country` | `src/web/ratings.py` |
+| `/ratings/country/<code>/<any(overview,matrix,rs,rko,clients,maps,agg,risk,violations,compare,inspections):key>` | GET | `ratings_country` | `src/web/ratings.py` |
 | `/ratings/coverage` | GET | `ratings_coverage` | `src/web/ratings.py` |
 | `/ratings/coverage/link` | POST | `ratings_coverage_link` | `src/web/ratings.py` |
 | `/ratings/hard-rules` | POST | `ratings_rule_add` | `src/web/ratings.py` |
@@ -206,6 +225,7 @@
 | `/settings/notifications` | GET | `notifications_menu` | `src/web/notifications.py` |
 | `/settings/notifications/<int:notification_id>/read` | POST | `notifications_read` | `src/web/notifications.py` |
 | `/settings/notifications/read-all` | POST | `notifications_read_all` | `src/web/notifications.py` |
+| `/settings/onboarding` | POST | `settings_onboarding` | `src/web/onboarding_screen.py` |
 | `/settings/password` | POST | `settings_own_password` | `src/web/settings_screen.py` |
 | `/settings/security` | GET | `security_page` | `src/web/security_screen.py` |
 | `/settings/security/backup/generate` | POST | `security_backup_generate` | `src/web/security_screen.py` |
@@ -219,6 +239,8 @@
 | `/settings/security/totp/start` | POST | `security_totp_start` | `src/web/security_screen.py` |
 | `/settings/sign-ins` | GET | `settings_signins` | `src/web/journal_screen.py` |
 | `/settings/sign-out-everywhere` | POST | `settings_sign_out_everywhere` | `src/web/settings_screen.py` |
+| `/settings/updates` | GET | `product_updates_history` | `src/web/product_updates.py` |
+| `/settings/updates/<release_id>/read` | POST | `product_updates_read` | `src/web/product_updates.py` |
 | `/space/peek` | POST | `space_peek` | `src/web/peek.py` |
 | `/static/<path:filename>` | GET | `static` | (библиотека) |
 | `/tg/walk` | GET | `walk_page` | `src/web/walk_proxy.py` |
@@ -233,25 +255,37 @@
 | `/tg/walk/photo/view` | POST | `walk_photo_view` | `src/web/walk_proxy.py` |
 | `/tg/walk/start` | POST | `walk_start` | `src/web/walk_proxy.py` |
 | `/tg/walk/suggest` | POST | `walk_suggest` | `src/web/walk_proxy.py` |
+| `/tg/walk/technical` | POST | `walk_technical` | `src/web/walk_proxy.py` |
 | `/tg/walk/transcribe` | POST | `walk_voice` | `src/web/walk_proxy.py` |
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_proxy.py` |
+| `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_proxy.py` |
+| `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/api/<path:name>` | GET | `walk_preview_api` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/api/<path:name>` | POST | `walk_preview_api` | `src/web/walk_proxy.py` |
+| `/tg/walk/visual/app/<path:name>` | GET | `walk_preview_ui` | `src/web/walk_proxy.py` |
 | `/training` | GET | `training_index` | `src/web/training_page.py` |
 | `/training/<code>` | GET | `training` | `src/web/training_page.py` |
 | `/units/<unit_id>` | GET | `unit` | `src/web/app.py` |
 | `/users` | GET | `users` | `src/web/users_screen.py` |
 | `/users/add` | POST | `add_user` | `src/web/users_screen.py` |
 | `/users/bot-unlink` | POST | `bot_unlink` | `src/web/users_screen.py` |
+| `/users/cancel-deletion` | POST | `cancel_user_deletion` | `src/web/users_deletion_screen.py` |
+| `/users/delete` | POST | `delete_user` | `src/web/users_deletion_screen.py` |
 | `/users/email` | POST | `user_email` | `src/web/users_screen.py` |
+| `/users/events/seen` | POST | `partner_event_seen` | `src/web/users_screen.py` |
 | `/users/freeze` | POST | `freeze_user` | `src/web/users_screen.py` |
 | `/users/name-latin` | POST | `user_name_latin` | `src/web/users_screen.py` |
 | `/users/reset-second-factor` | POST | `reset_second_factor` | `src/web/users_screen.py` |
 | `/users/role` | POST | `user_role` | `src/web/users_screen.py` |
 | `/users/spaces/add` | POST | `add_space` | `src/web/users_screen.py` |
 | `/users/spaces/countries` | POST | `space_countries` | `src/web/users_screen.py` |
+| `/users/spaces/freeze` | POST | `freeze_space` | `src/web/users_screen.py` |
+| `/users/spaces/limits` | POST | `space_limits_save` | `src/web/users_screen.py` |
+| `/users/spaces/unfreeze` | POST | `unfreeze_space` | `src/web/users_screen.py` |
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
 
-**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 15 маршрутов
+**Мини-апп обхода (`src/web/walk_app.py: create_walk_app`)** — 20 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -268,14 +302,19 @@
 | `/tg/walk/photo/view` | POST | `walk_photo_view` | `src/web/walk_write.py` |
 | `/tg/walk/start` | POST | `walk_start` | `src/web/walk_start.py` |
 | `/tg/walk/suggest` | POST | `walk_suggest` | `src/web/walk_suggest.py` |
+| `/tg/walk/technical` | POST | `walk_technical` | `src/web/walk_technical.py` |
 | `/tg/walk/transcribe` | POST | `walk_voice` | `src/web/walk_voice.py` |
 | `/tg/walk/translate` | POST | `walk_translate` | `src/web/walk_translate.py` |
+| `/tg/walk/updates` | POST | `walk_updates` | `src/web/walk_updates.py` |
+| `/tg/walk/updates/read` | POST | `walk_updates_read` | `src/web/walk_updates.py` |
+| `/tg/walk/visual/api/<path:name>` | GET, POST | `walk_preview_api` | `src/web/walk_preview_gateway.py` |
+| `/tg/walk/visual/app/<path:name>` | GET | `walk_preview_ui` | `src/web/walk_preview_gateway.py` |
 <!-- map:end -->
 
 ## Инструменты MCP
 
 <!-- map:begin mcp -->
-Всего **83** инструментов (checklist — 33, checklist_source — 2, import — 19, inspections — 7, letter — 2, move — 1, plan — 11, ratings — 2, ratings_read — 5, retraction — 1).
+Всего **86** инструментов (checklist — 34, checklist_source — 2, import — 19, inspections — 7, letter — 2, move — 1, plan — 11, ratings — 2, ratings_read — 7, retraction — 1).
 
 | Инструмент | Вид | Класс | Что делает (описание для агента) | Обработчик |
 |---|---|---|---|---|
@@ -288,6 +327,7 @@
 | `checklist_meta` | checklist | read | Read one checklist's card: code, both names, state, whether it is applied to production and which edition it publishes | `src/mcp/checklists_tools.py` |
 | `checklist_versions` | checklist | read | List every stored checklist version, newest first | `src/mcp/checklist_tools.py` |
 | `checklists` | checklist | read | List the checklists visible to this tenant: code, names, state (draft / active / retired) and which one is applied to… | `src/mcp/checklists_tools.py` |
+| `configure_checklist` | checklist | destructive | Edit a checklist edition through the same validated version store as the website constructor | `src/mcp/checklist_tools.py` |
 | `create_checklist` | checklist | write | Create a new checklist from the blank: an empty item list, one zone at 100 per cent and blank scoring rates | `src/mcp/checklists_tools.py` |
 | `edit_checklist_item` | checklist | write | Edit fields of an existing checklist item | `src/mcp/checklist_tools.py` |
 | `edit_photo_cue` | checklist | write | Change one cue row of the synonym dictionary — its codes, its phrase, or both — storing a new methodology version… | `src/mcp/checklist_tools.py` |
@@ -358,9 +398,11 @@
 | `request_aggregators_update` | ratings | write | Запросить внеочередное обновление оценок пиццерий в агрегаторах доставки (Wolt, Glovo, Bolt Food, Yemeksepeti, Trendyol… | `src/mcp/ratings_tools.py` |
 | `aggregators_status` | ratings_read | read | Состояние сбора оценок в агрегаторах доставки: по каждому — когда был последний сбор, чем кончился (ok, failed или… | `src/mcp/ratings_read.py` |
 | `dodois_status` | ratings_read | read | Состояние подключений Dodo IS по странам: подключена ли страна, когда привязана, через кого, состояние и причина, когда… | `src/mcp/dodois_read.py` |
+| `quality_summary` | ratings_read | read | Read the full monthly Quality page data by country and pizzeria: RS/RKO, customer ratings (overall and dine-in/delivery… | `src/mcp/ratings_read.py` |
 | `ratings_summary` | ratings_read | read | РС и РКО — рейтинги Dodo из таблицы контроля «база рейтингов» и выгрузок Dodo IS, а не наши выездные проверки по… | `src/mcp/ratings_read.py` |
 | `ratings_unit_periods` | ratings_read | read | Разбивка одной пиццерии по периодам рейтинга РС и РКО — рейтингов Dodo из таблицы контроля «база рейтингов» и выгрузок… | `src/mcp/ratings_read.py` |
 | `ratings_units` | ratings_read | read | РС и РКО — рейтинги Dodo из таблицы контроля «база рейтингов» и выгрузок Dodo IS, а не наши выездные проверки по… | `src/mcp/ratings_read.py` |
+| `sales_summary` | ratings_read | read | Read monthly Dodo IS sales by country and pizzeria: revenue with currency, orders, average check… | `src/mcp/ratings_read.py` |
 | `retract_inspection` | retraction | destructive | Retract a finalized inspection from the history | `src/mcp/retraction.py` |
 <!-- map:end -->
 
@@ -396,7 +438,8 @@
 | `API_TOKEN_BY` | `tools/api_token.py` | да |
 | `ATTACHMENT_MAX_MB` | `src/db/config.py` | да |
 | `AUDITOR_NAMES` | `src/bot/config.py` | да |
-| `AUDIT_DATA_DIR` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 8 | да |
+| `AUDITOR_UI_DIST` | `src/web/walk_preview_gateway.py` | да |
+| `AUDIT_DATA_DIR` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 11 | да |
 | `BACKUP_DIR` | `tools/state_backup.py` | да |
 | `BACKUP_KEEP_DAYS` | `tools/state_backup.py` | да |
 | `BOT_MCP_URL` | `src/bot/mcp_setup.py`, `tools/mcp_outside.py` | да |
@@ -411,14 +454,15 @@
 | `DATABASE_APP_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_PASSWORD` | `src/db/migrate.py` | да |
 | `DATABASE_RETRACTION_URL` | `src/db/config.py`, `tools/seed_web_demo.py` | да |
-| `DATABASE_URL` | `src/db/config.py`, `src/mcp/config.py`, `src/settings_read.py` | да |
+| `DATABASE_URL` | `src/db/config.py`, `src/db/service_settings.py`, `src/mcp/config.py` и ещё 1 | да |
 | `DB_BATCH_STATEMENT_TIMEOUT_S` | `src/db/timeouts.py` | да |
 | `DB_LOCK_TIMEOUT_S` | `src/db/timeouts.py` | да |
 | `DB_POOL_MAX` | `src/db/pool.py` | да |
 | `DB_POOL_TIMEOUT_S` | `src/db/pool.py` | да |
 | `DB_STATEMENT_TIMEOUT_S` | `src/db/timeouts.py` | да |
-| `DECIMUS_MCP_TOKEN` | `tools/mcp_outside.py` | да |
-| `DECIMUS_MCP_URL` | `tools/mcp_outside.py` | да |
+| `DECIMUS_MCP_TOKEN` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
+| `DECIMUS_MCP_URL` | `tools/mcp_business_smoke.py`, `tools/mcp_outside.py` | да |
+| `DECIMUS_TECHNICAL_SNAPSHOT` | `engine/report.py` | нет — путь временного закреплённого снимка, передаётся подпроцессу отчёта |
 | `DEMO_PHOTOS_DIR` | `tools/seed_open_demo.py` | да |
 | `DEMO_STATE_DIR` | `tools/seed_demo.py` | да |
 | `DODO_MCP_TOKEN` | `tools/mcp_outside.py` | да |
@@ -438,7 +482,7 @@
 | `LANDING_SHOTS_ONLY` | `tools/landing_shots.py` | да |
 | `LANDING_SHOTS_WALK_BASE` | `tools/landing_shots.py` | да |
 | `LOG_ID_SALT` | `src/domain/log_ids.py` | да |
-| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 3 | да |
+| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 5 | да |
 | `MCP_CHECKLIST_TENANTS` | `src/mcp/config.py` | да |
 | `MCP_CONFIRM_SECRET` | `src/mcp/confirm.py` | да |
 | `MCP_FRONT_KEY` | `src/mcp/config.py` | да |
@@ -449,6 +493,9 @@
 | `MCP_PORT` | `src/mcp/config.py` | да |
 | `MCP_PUBLIC_URL` | `src/domain/public_urls.py`, `tools/oauth_smoke.py` | да |
 | `MCP_RETRACTION_TOKENS` | `src/mcp/config.py` | да |
+| `MCP_SMOKE_COUNTRY` | `tools/mcp_business_smoke.py` | да |
+| `MCP_SMOKE_FORBIDDEN_COUNTRY` | `tools/mcp_business_smoke.py` | да |
+| `MCP_SMOKE_MONTH` | `tools/mcp_business_smoke.py` | да |
 | `MCP_TOKENS` | `src/mcp/config.py` | да |
 | `MCP_TOKEN_TTL_DAYS` | `src/db/mcp_access.py` | да |
 | `MCP_TRUSTED_PROXIES` | `src/mcp/config.py` | да |
@@ -458,6 +505,7 @@
 | `OPENAI_API_KEY` | `src/recognize/config.py` | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
+| `PRODUCT_UPDATES_PUBLISHED` | `src/domain/product_updates.py` | да |
 | `RATE_WINDOW_SHARED` | `src/db/rate_window.py` | да |
 | `RATINGS_SHEET_ID` | `src/ratings/sheet_sync.py` | да |
 | `RECOGNIZE_MAX_CANDIDATES` | `src/recognize/config.py` | да |
@@ -474,17 +522,24 @@
 | `S3_SECRET_ACCESS_KEY` | `src/db/config.py` | да |
 | `SECRETS_KEY` | `src/db/secret_crypto.py` | да |
 | `SEED_WEB_DEMO_FORCE` | `tools/seed_web_demo.py` | да |
-| `STATE_DIR` | `src/domain/config.py`, `src/report/letters.py`, `tools/state_backup.py` | да |
-| `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/walk_auth.py` | да |
+| `STATE_DIR` | `src/dodois/refresh_outbox.py`, `src/domain/config.py`, `src/report/letters.py` и ещё 1 | да |
+| `TECHNICAL_COMPLETION_POLICY` | `src/domain/technical_policy.py` | да |
+| `TECHNICAL_COMPLETION_REQUIRED` | `src/domain/technical.py` | да |
+| `TECHNICAL_PREVIEW_SEED` | `tools/seed_technical_preview.py` | нет — разрешение синтетического посева отдельного технического стенда |
+| `TELEGRAM_BOT_TOKEN` | `src/bot/config.py`, `src/health/checks.py`, `src/web/feedback_telegram.py` и ещё 1 | да |
 | `WALK_MOCKUP_ZONES` | `tools/walk_mockup/build.py` | нет — ручной рычаг сборки макета (tools/walk_mockup/build.py), не настройка |
 | `WALK_MODEL_MAX_CONCURRENT` | `src/web/server_limits.py` | да |
+| `WALK_NEW_UI_ENABLED` | `src/web/walk_preview.py` | да |
+| `WALK_NEW_UI_PREVIEW_ENABLED` | `src/web/walk_preview.py` | да |
+| `WALK_PREVIEW_SECRET` | `src/web/walk_preview.py` | да |
 | `WALK_USERS` | `src/domain/walk_users.py` | да |
 | `WEBAUTHN_ORIGIN` | `src/web/config.py` | да |
 | `WEBAUTHN_RP_ID` | `src/web/config.py` | да |
 | `WEB_BOT_USERNAME` | `src/web/config.py` | да |
 | `WEB_CHANNEL_TIMEOUT_SEC` | `src/web/server_limits.py` | да |
 | `WEB_CONNECTION_LIMIT` | `src/web/server_limits.py` | да |
-| `WEB_DEMO` | `src/domain/demo.py` | да |
+| `WEB_DEMO` | `src/domain/demo.py`, `tools/seed_technical_preview.py` | да |
+| `WEB_DEMO_AUTO_ROLE` | `src/web/config.py` | да |
 | `WEB_DEMO_URL` | `src/domain/demo.py` | да |
 | `WEB_FRONT_KEY` | `src/web/config.py` | да |
 | `WEB_HOST` | `src/web/config.py` | да |
@@ -531,6 +586,7 @@
 | `POSTGRES_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `POSTGRES_USER` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `S3_STAND_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
+| `WALK_PREVIEW_URL` | **нигде не читается** — остаток, убрать из `.env.example` |
 | `WEB_HOST_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 | `WEB_WALK_PORT` | читается compose (`docker-compose*.yml`), коду не нужна |
 <!-- map:end -->
@@ -671,6 +727,25 @@
 | `0129_calendar_deadline.sql` | `calendar_grants`, `calendar_events` |
 | `0130_close_invariants.sql` | — |
 | `0131_mailing_templates_lang.sql` | — |
+| `0132_photo_backfill_fairness.sql` | — |
+| `0133_user_deletion.sql` | — |
+| `0134_inspection_followup.sql` | `inspection_followup` |
+| `0135_performance.sql` | `dodois.performance_windows`, `dodois.performance_lfl`, `dodois.performance_loads` |
+| `0136_inspection_remediation.sql` | `inspection_remediation`, `inspection_remediation_events` |
+| `0137_report_languages.sql` | `inspection_document_cache` |
+| `0138_technical_snapshot.sql` | — |
+| `0139_technical_confirmation_edits.sql` | — |
+| `0140_partner_space_safety.sql` | `partner_account_events`, `partner_event_seen` |
+| `0141_space_limits.sql` | `space_limits` |
+| `0142_web_onboarding.sql` | — |
+| `0143_feedback.sql` | `feedback`, `feedback_photos`, `feedback_chat`, `feedback_attempts` |
+| `0145_moldova.sql` | — |
+| `0146_history_no_score.sql` | — |
+| `0147_technical_review_freeze.sql` | — |
+| `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
+| `0150_product_updates.sql` | — |
+| `0151_technical_photos.sql` | — |
+| `0154_ratings_clusters_six.sql` | — |
 <!-- map:end -->
 
 ## Makefile

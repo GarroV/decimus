@@ -9,6 +9,8 @@
   Формулировки — на языке РЕЧИ той проверки, подписи — на языке интерфейса.
 #}
 {% from "inspections/_card_parts.html" import loss_zone_list, level_chips with context %}
+{% from "inspections/_repairs.html" import repair_controls with context %}
+{% from "inspections/_visit_notes.html" import visit_notes with context %}
 
 {#
   Правка прямо в записях на вычитке (D535). Отдельного режима «Исправить» нет:
@@ -187,7 +189,7 @@
   {% set lost = entry.missing if entry else 0 %}
   {% set editable = can_proof and finding.level in c.levels %}
   {% set pick = (sheet.picks|selectattr('code', 'equalto', finding.code)|first) if sheet else None %}
-  <div class="find-item{% if can_proof %} find-item--acts{% endif %}" data-finding="{{ finding.id }}">
+  <div class="find-item{% if can_proof %} find-item--acts{% endif %}" id="finding-{{ finding.n }}" data-finding="{{ finding.id }}">
   {% if shots %}<details class="find-row find-row--photos"><summary class="find-row__summary">{% else %}<div class="find-row">{% endif %}
     {% if informational %}
       <span class="tag tag--neutral find-row__level" aria-label="{{ t('card.findings.advice') if finding.level == 'R' else t('card.info.record') }}" title="{{ t('card.findings.advice') if finding.level == 'R' else t('card.info.record') }}">i</span>
@@ -196,9 +198,13 @@
     {% endif %}
     <span class="find-row__num">{{ finding.n }}</span>
     <span class="find-row__main">
-      {% if can_proof and not informational %}<span class="find-row__title">{{ pick.question if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) }}</span>{% endif %}
+      {% if can_proof and not informational %}
+      {% set requirement = c.plain(pick.question) if pick else (t('card.findings.note') if finding.code == 'NOTE' else item_label(finding.code)) %}
+      <span class="find-row__title">{{ t('card.processes.requirement', text=requirement) if c.processes else requirement }}</span>
+      {% endif %}
       {% if informational or not can_proof or not shots %}<span class="find-row__text" lang="{{ finding.lang }}">{{ finding.text or '—' }}</span>{% endif %}
       <span class="find-row__meta">
+        {% if finding.repeat and not informational %}<b class="find-row__repeat" title="{{ t('card.findings.repeat_hint') }}">{{ t('card.findings.repeat') }}</b> · {% endif %}
         {% if informational and finding.level == 'R' %}{{ t('card.findings.advice') }} · {% endif %}
         {#- Маркеры исторической записи (D332): LEGACY — пункт не назван, пустая зона — не названа. #}
         {{ t('card.findings.note') if finding.code == 'NOTE' else (t('card.findings.no_item') if finding.code == 'LEGACY' else item_label(finding.code)) }} · {{ zone_names.get(finding.zone, finding.zone) if finding.zone else t('card.findings.no_zone') }}
@@ -216,6 +222,9 @@
   {% else %}
     {% if lost %}<span class="find-row__shots find-row__lost">{{ t('card.findings.photos_lost', n=lost) }}</span>{% endif %}
   </div>
+  {% endif %}
+  {% if finding.id in c.repairs %}
+    {{ repair_controls(c, finding, panel) }}
   {% endif %}
   {% if can_proof %}
     {#- Пиктограммы у строки: правка (D535; у D0, R, без класса её нет — D624) и удаление (любой класс). -#}
@@ -260,7 +269,10 @@
   {% set info = c.info %}
   {% set info_titles_found = c.info_titles_found %}
   {% set violations = detail.findings|rejectattr('level', 'in', ('D0', 'R'))|list %}
-  {% set information = detail.findings|selectattr('level', 'in', ('D0', 'R'))|list %}
+  {% set information = [] %}
+  {% for finding in detail.findings if finding.level in ('D0', 'R') and finding not in c.visit_notes %}
+    {% set _ = information.append(finding) %}
+  {% endfor %}
   {% set recommendations = [] %}
   {% for finding in detail.findings if finding.comment and finding.comment.strip() %}
     {% set _ = recommendations.append(finding) %}
@@ -272,18 +284,33 @@
   {% set may_retract = c.may_retract %}
   {% set checklist_name = c.checklist_name %}
   {% set build_since = c.build_since %}
+  {{ visit_notes(c, panel) }}
   {# ── Потери по зонам ───────────────────────────────────────────────────
      Только зоны с потерей, от большей к меньшей, полосой с числом рядом (D190,
      D401): строки с нулями растягивали блок ни о чём. Числа — записанные, ни
      одно не пересчитано. У исторической разбивки по зонам нет (D332) —
      блока тоже нет, а не «потеряно 0». #}
-  {% if not head.is_legacy %}
+  {% if not head.is_legacy and (not c.zones or c.processes or c.zones|selectattr('scored')|list) %}
   <section class="ov-card ov-card--wide">
     <div class="ov-card__head">
-      <div class="ov-card__title">{{ t('card.zones.title') }}</div>
+      <div class="ov-card__title">{{ t('card.processes.title') if c.processes else t('card.zones.title') }}</div>
       {% if loss_zones %}<div class="ov-card__count">{{ t('card.zones.total', loss=detail.deductions) }}</div>{% endif %}
     </div>
-    <div class="ov-card__body">{{ loss_zone_list(c) }}</div>
+    <div class="ov-card__body">
+      {% if c.processes %}
+      <ul class="zlist zlist--processes">
+        {% for process in c.processes %}
+        <li class="{% if process.zeroed %}is-zeroed{% endif %}">
+          <span class="zlist__name">{{ process.name }}{% if process.zeroed %} · {{ t('card.processes.zeroed') }}{% endif %}</span>
+          <span class="zlist__value">
+            <span class="mono">{{ t('card.processes.remaining', score=process.score, weight=process.weight) }}</span>
+            <small class="zlist__deduction">{{ t('card.processes.loss', loss=process.loss) }}</small>
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ loss_zone_list(c) }}{% endif %}
+    </div>
   </section>
   {% endif %}
 
@@ -300,7 +327,7 @@
      поэтому кавычки атрибута — одинарные. #}
   {% if can_proof %}
     {% set pick_items = [] %}
-    {% for pick in sheet.picks %}{% set _ = pick_items.append({'c': pick.code, 'n': pick.label, 'q': pick.question, 'l': pick.levels, 'z': pick.zones}) %}{% endfor %}
+    {% for pick in sheet.picks %}{% set _ = pick_items.append({'c': pick.code, 'n': pick.label, 'q': c.plain(pick.question), 'l': pick.levels, 'z': pick.zones}) %}{% endfor %}
     {% set proof_data = {
       'items': pick_items,
       'busy': t('proofread.suggest.busy_label'),
@@ -317,6 +344,7 @@
     <div class="ov-card__head">
       <div class="ov-card__title">{{ t('card.findings.title') }}</div>
       {{ level_chips(c) }}
+      {% if c.repairs_visible and c.repairs_known and c.repair_items %}<span class="field-note" data-repair-progress>{{ t('repair.progress', closed=c.repairs_closed, total=c.repair_items|length) }}</span>{% endif %}
       {% if can_proof %}{{ photos_toggle(violations, photos) }}{% endif %}
       {% if can_proof %}
         <button class="hbtn hbtn--primary" type="button" data-proofread-add aria-controls="compose-{{ head.id }}" aria-expanded="false">{{ icon('plus') }}<span>{{ t('proofread.add') }}</span></button>
@@ -326,6 +354,7 @@
     {% if can_proof %}
       {{ composer(c, panel) }}
     {% endif %}
+    {% if c.repairs_visible and not c.repairs_known %}<p class="ov-card__empty" role="alert">{{ t('work.error.load') }}</p>{% endif %}
     {% if violations %}
       {#
         Кадры записи (D219) — под раскрытием: развернул запись — видишь фото.
@@ -340,7 +369,7 @@
         {{ finding_card(c, finding, can_proof, panel) }}
       {% endfor %}
     {% else %}
-      <div class="ov-card__empty">{{ t('card.findings.empty') }}</div>
+      <div class="ov-card__empty">{{ t('card.no_score.findings') if c.head.no_score else t('card.findings.empty') }}</div>
     {% endif %}
   </section>
 
@@ -421,6 +450,7 @@
 
   {% include "inspections/_split_history.html" %}
 
+  {% include "inspections/_work.html" %}
   {% include "inspections/_walk_log.html" %}
 
   {# Версия чек-листа (до #969 «Сборка») — свёрнутой справкой внизу (D218), и названа она ДАТОЙ:
@@ -428,7 +458,7 @@
      он нужен только при разборе расхождений. #}
   <details class="mx-more">
     <summary>{{ t('card.build.title') }}</summary>
-    <dl class="kv mt-gap">
+    <dl class="kv kv--card">
       <div><dt class="muted">{{ t('card.build.checklist') }}</dt><dd>{{ checklist_name }}</dd></div>
       {% if head.is_legacy %}
       <div><dt class="muted">{{ t('card.legacy.method') }}</dt><dd>{{ detail.legacy_method or t('card.legacy.unlabelled') }}</dd></div>

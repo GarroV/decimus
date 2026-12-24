@@ -1,0 +1,58 @@
+[
+  {
+    "id": "checklist-ru-en-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "process-2026",
+    "texts": {
+      "ru": {
+        "title": "Новый чек-лист включён",
+        "summary": "Новые проверки используют обновлённый состав на русском и английском. Начатые проверки сохраняют прежнюю версию. По 12 техническим точкам обязательны фотографии, даже без нарушений.",
+        "detail": "Новые проверки используют обновлённый состав на русском и английском. Начатые проверки сохраняют прежнюю версию. По 12 техническим точкам обязательны фотографии, даже без нарушений."
+      },
+      "en": {
+        "title": "The new checklist is active",
+        "summary": "New inspections use the updated checklist in Russian and English. Inspections already started keep their previous version. Photos are required for 12 technical checks, even when there are no violations.",
+        "detail": "New inspections use the updated checklist in Russian and English. Inspections already started keep their previous version. Photos are required for 12 technical checks, even when there are no violations."
+      }
+    }
+  },
+  {
+    "id": "process-scoring-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "bizdev",
+    "texts": {
+      "ru": {
+        "title": "Новая оценка и фото технического состояния",
+        "summary": "В новых проверках оценка рассчитывается по процессам, а техническое состояние подтверждается фотографиями даже без нарушений. Уже начатые проверки продолжаются по прежним правилам. Новый состав чек-листа пока не включён.",
+        "detail": "В новых проверках оценка складывается из результатов по процессам. Уже начатые проверки продолжаются по прежним правилам. Нарушение одного пункта снижает оценку один раз за всю проверку, даже если найдено в нескольких зонах. Все наблюдения и фотографии из этих зон сохраняются. Буква определяется итоговым процентом. По 12 обязательным техническим пунктам нужно сохранить фотографии состояния, в том числе когда всё исправно. Фотофиксация сама по себе не снижает оценку. Новый состав чек-листа пока не включён: продолжаем работать по действующему составу."
+      },
+      "en": {
+        "title": "New scoring and technical condition photos",
+        "summary": "For new inspections, scores are calculated by process and technical condition is documented with photos even when there are no violations. Inspections already started continue under their previous rules. The new checklist content has not been activated yet.",
+        "detail": "For new inspections, the overall score combines the results for each process. Inspections already started continue under their previous rules. A violation of the same checklist item reduces the score once per inspection, even if it is found in several zones. All observations and photos from those zones are retained. The letter grade is determined by the final percentage. Condition photos must be saved for 12 mandatory technical checks, including when everything is in working order. Recording these photos does not itself reduce the score. The new checklist content has not been activated yet: inspections continue with the current checklist content."
+      }
+    }
+  },
+  {
+    "id": "process-2026-2026-12-14",
+    "date": "2026-12-14",
+    "checklist": "process-2026",
+    "texts": {
+      "ru": {
+        "title": "Обновление Decimus",
+        "summary": "Теперь новости сервиса видны при входе. Открывайте подробности и отмечайте прочитанное; история обновлений доступна в настройках.",
+        "detail": "Добавлен новый чек-лист с оценкой по процессам. Действующий чек-лист не переключён. Находки одного пункта из разных зон сохраняются вместе и учитываются в новой оценке один раз."
+      },
+      "en": {
+        "title": "Decimus update",
+        "summary": "Service updates now appear when you sign in. Open the details and mark updates as read; the update history is available in settings.",
+        "detail": "A new checklist with process-based scoring has been added. The current checklist has not been switched. Findings for the same item from different zones are kept together and counted once in the new score."
+      },
+      "tr": {
+        "title": "Decimus güncellemesi",
+        "summary": "Hizmet güncellemeleri artık giriş yaptığınızda görünür. Ayrıntıları açıp güncellemeleri okundu olarak işaretleyebilirsiniz; güncelleme geçmişine ayarlardan ulaşabilirsiniz.",
+        "detail": "Süreç bazlı puanlama içeren yeni bir kontrol listesi eklendi. Mevcut kontrol listesi değiştirilmedi. Farklı alanlarda aynı maddeye ait bulgular birlikte saklanır ve yeni puanlamada bir kez hesaba katılır."
+      }
+    }
+  }
+]

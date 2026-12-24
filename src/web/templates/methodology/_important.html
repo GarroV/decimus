@@ -1,0 +1,26 @@
+<header class="mx-drawer__head">
+  <div class="grow mx-drawer__code" id="mx-drawer-title">{{ t('methodology.important.title') }}</div>
+  <a class="mx-icon" href="{{ href(panel='') }}" data-mx-close aria-label="{{ t('methodology.panel.close') }}">{{ icon('x') }}</a>
+</header>
+<div class="mx-drawer__body">
+  <p class="field-note">{{ t('methodology.important.hint') }}</p>
+  <form method="post" action="{{ action('methodology_important') }}" data-mx-form>
+    <input type="hidden" name="expected_version" value="{{ composition.version }}">
+    <fieldset class="mx-fieldset" {% if not editable %}disabled{% endif %}>
+      <label class="mx-choice"><input type="checkbox" name="completion_required" value="1" {% if important.completion_required %}checked{% endif %}> {{ t('methodology.important.block') }}</label>
+      <p class="field-note">{{ t('methodology.important.block_hint') }}</p>
+      {% for point in important.checks %}
+        <div class="mx-block" data-important-setting="{{ point.id }}">
+          <div class="mx-block__title">{{ point.get('title_' ~ lang) or point.title_ru }}</div>
+          <label class="mx-choice"><input type="checkbox" name="enabled_checks" value="{{ point.id }}" {% if point.get('enabled', true) %}checked{% endif %}> {{ t('methodology.important.selected') }}</label>
+          <label class="mx-choice"><input type="checkbox" name="required_checks" value="{{ point.id }}" {% if point.required %}checked{% endif %}> {{ t('methodology.technical.required') }}</label>
+          <a class="btn btn--sm" href="{{ href(item=point.item_codes[0], panel='') }}" data-mx-open>{{ t('methodology.important.edit') }}</a>
+        </div>
+      {% else %}
+        <p class="field-note">{{ t('methodology.important.empty') }}</p>
+      {% endfor %}
+    </fieldset>
+    {% if editable and important.checks %}{{ record_foot('methodology.important.save', hint=false) }}{% endif %}
+  </form>
+  <p class="field-note">{{ t('methodology.important.version_hint') }}</p>
+</div>

@@ -66,6 +66,8 @@ TOOL_CLASSES: dict[str, ToolClass] = {
     "ratings_summary": _read(),
     "ratings_units": _read(),
     "ratings_unit_periods": _read(),
+    "sales_summary": _read(),
+    "quality_summary": _read(),
     "aggregators_status": _read(),
     "dodois_status": _read(),
     # Чтение при загрузке проверки (подбор пункта сам ничего не пишет).
@@ -116,6 +118,7 @@ TOOL_CLASSES: dict[str, ToolClass] = {
     "remove_checklist_item": _destructive(True),
     "remove_zone": _destructive(True),
     "set_zone_shares": _destructive(True),
+    "configure_checklist": _destructive(False),
     "set_scoring": _destructive(True),
     "set_route": _destructive(True),
     "remove_photo_cue": _destructive(True),

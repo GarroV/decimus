@@ -40,7 +40,7 @@ from src.domain.errors import DomainError
 from src.domain.log_ids import log_id
 from src.domain.public_urls import ADMIN_PUBLIC_URL_VAR, parse_public_url
 
-from . import walk_finish
+from . import walk_finish, walk_preview
 from .texts import UI_LANGS
 from .texts_walk import WALK_TEXTS
 from .walk_auth import (
@@ -132,6 +132,8 @@ def app_block(chat_id: int, lang: str) -> dict[str, Any]:
         "version": build_version(),
         "settings_url": web_settings_url(),
         "sections": ["audit"],
+        "preview": walk_preview.visible(chat_id),
+        "preview_default": walk_preview.enabled() and walk_preview.visible(chat_id),
     }
 
 
@@ -147,12 +149,15 @@ def _finish(who: int, conf: WalkSettings, body: dict[str, Any], lang: str) -> tu
         raise Refused("walk.finish.err.none", 409)
     if outcome == walk_finish.SEALED:
         raise Refused("walk.sealed", 409)
+    if outcome == walk_finish.TECHNICAL_MISSING:
+        raise Refused("walk.technical.err.pending", 409, reason="technical")
     if outcome == walk_finish.FAILED:
         raise Refused("walk.finish.err.failed", 503)
     return jsonify({"sent": True, "mode": mode}), 200
 
 
 _REPORT_REFUSALS = {
+    walk_finish.TECHNICAL_MISSING: ("walk.technical.err.pending", 409),
     walk_finish.NO_INSPECTION: ("walk.finish.err.none", 409),
     walk_finish.LANG_GONE: ("walk.finish.err.lang", 409),
     walk_finish.INFO_MISSING: ("walk.finish.err.info", 409),
@@ -172,6 +177,8 @@ def _finish_report(who: int, token: str, body: dict[str, Any], lang: str) -> tup
         key, status = _REPORT_REFUSALS[started.status]
         if started.status == walk_finish.INFO_MISSING:
             raise Refused(key, status, count=started.missing, reason="info")
+        if started.status == walk_finish.TECHNICAL_MISSING:
+            raise Refused(key, status, reason="technical")
         raise Refused(key, status)
     return jsonify({"sent": True, "mode": finish_modes.REPORT}), 200
 
@@ -249,6 +256,8 @@ def _native_finish(
         walk_finish.READY,
     ):
         key, code = _REPORT_REFUSALS[status]
+        if status == walk_finish.TECHNICAL_MISSING:
+            raise Refused(key, code, reason="technical")
         raise Refused(key, code)
     return jsonify(
         {"status": status, **({"data": payload()} if status == walk_finish.COMPLETED else {})}
@@ -284,6 +293,10 @@ def install(
 
     @app.post(APP_PATH, endpoint=APP_ENDPOINT)
     def walk_app() -> tuple[Response, int]:
+        launch_body = request.get_json(silent=True)
+        if isinstance(launch_body, dict) and launch_body.get("op") == "preview":
+            lang = launch_body.get("lang")
+            return walk_preview.launch(conf, lang if lang in UI_LANGS else ui_lang)
         who = identify(conf, ui_lang, header_only=True)
         if not isinstance(who, int):
             return who
