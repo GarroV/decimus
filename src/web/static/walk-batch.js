@@ -494,13 +494,20 @@
     return tx("walk.batch.zone_item");
   }
 
+  /** Класс словом, без кода «D1 ·»: код аудитору ничего не говорит (#2338). */
+  function classWord(level) {
+    var key = "walk.sheet.class_review.level." + level;
+    var word = tx(key);
+    return word === key ? level : word;
+  }
+
   function levelPills(line) {
     var item = itemOf(code(line));
     var box = el("div", "walk-batch__levels");
     box.appendChild(el("span", "walk-form__hint", tx("walk.batch.level_pick")));
     (item ? item.levels : []).forEach(function (level) {
       var on = line.manualLevel === level;
-      var pill = W.button("walk-btn walk-btn--small" + (on ? " is-on" : ""), level + " · " + tx("walk.sheet.class_review.level." + level), function () {
+      var pill = W.button("walk-btn walk-btn--small" + (on ? " is-on" : ""), classWord(level), function () {
         line.manualLevel = level;
         draw();
       });

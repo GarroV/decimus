@@ -169,3 +169,43 @@ for name in ('src.bot.app','src.web.__main__','src.web.walk_main','src.mcp.__mai
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.count("import OK") == 4
+
+
+def _copied_image(tmp_path: Path) -> Path:
+    image = tmp_path / "image"
+    for name in ("src", "engine", "tools", "checklist-blank"):
+        (image / name).mkdir(parents=True)
+        (image / name / "module.py").write_text("x = 1\n")
+    (image / "pyproject.toml").write_text("")
+    return image
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads files regardless of mode")
+def test_unreadable_source_file_from_a_restrictive_checkout_fails_the_read_check(tmp_path: Path):
+    """Checkout under umask 077 gives 0600 files that the runtime UID cannot open (02.11.2026)."""
+    from tools import image_preflight
+
+    image = _copied_image(tmp_path)
+    image_preflight.read_copied_sources(image)  # a readable tree passes
+    broken = image / "src" / "module.py"
+    broken.chmod(0o000)
+    try:
+        with pytest.raises(PermissionError):
+            image_preflight.read_copied_sources(image)
+    finally:
+        broken.chmod(0o644)
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads files regardless of mode")
+def test_unreadable_directory_fails_the_read_check(tmp_path: Path):
+    from tools import image_preflight
+
+    image = _copied_image(tmp_path)
+    (image / "src" / "pkg").mkdir()
+    (image / "src" / "pkg" / "inner.py").write_text("y = 2\n")
+    (image / "src" / "pkg").chmod(0o000)
+    try:
+        with pytest.raises(PermissionError):
+            image_preflight.read_copied_sources(image)
+    finally:
+        (image / "src" / "pkg").chmod(0o755)
