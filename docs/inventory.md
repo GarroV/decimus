@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 263 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 265 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -130,7 +130,9 @@
 | `/country/<code>/settings/developer` | POST | `country_set_developer` | `src/web/country_settings.py` |
 | `/country/<code>/settings/report-langs` | POST | `country_set_report_langs` | `src/web/country_settings.py` |
 | `/country/<code>/settings/space` | POST | `country_set_space` | `src/web/country_settings.py` |
+| `/country/<code>/unit-alias` | POST | `unit_alias_add` | `src/web/unit_profile_edit.py` |
 | `/country/<code>/unit-profile` | POST | `unit_profile_save` | `src/web/unit_profile_edit.py` |
+| `/country/<code>/unit-rename` | POST | `unit_rename` | `src/web/unit_profile_edit.py` |
 | `/country/<code>/units/new` | GET | `unit_new` | `src/web/unit_add.py` |
 | `/country/<code>/units/new` | POST | `unit_create` | `src/web/unit_add.py` |
 | `/country/filter` | POST | `country_filter` | `src/web/country_filter.py` |

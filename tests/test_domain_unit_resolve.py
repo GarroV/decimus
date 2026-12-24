@@ -125,6 +125,38 @@ def test_две_строки_справочника_подряд_не_угады
     assert find_reference("Тбилиси-1", дубли, country="GE") is None
 
 
+# ── #2065: переименование и синоним не отнимают написание у соседней точки ─────
+
+
+def _directory() -> list[DirUnit]:
+    return [
+        DirUnit("a", "Belgrade-1", ("БГ1",)),
+        DirUnit("b", "Belgrade-2", ("БГ2",)),
+        DirUnit("c", "Belgrade-3", merged_into="a"),
+    ]
+
+
+def test_spelling_of_another_unit_is_taken_by_name_synonym_and_other_alphabet() -> None:
+    from src.domain.unit_resolve import spelling_taken_by_other
+
+    units = _directory()
+
+    assert spelling_taken_by_other(units, "a", "Belgrade-2").id == "b"  # type: ignore[union-attr]
+    assert spelling_taken_by_other(units, "a", "бг2").id == "b"  # type: ignore[union-attr]
+    assert spelling_taken_by_other(units, "a", "belgrade 2").id == "b"  # type: ignore[union-attr]
+
+
+def test_own_name_synonym_and_merged_names_are_not_a_clash() -> None:
+    from src.domain.unit_resolve import spelling_taken_by_other
+
+    units = _directory()
+
+    assert spelling_taken_by_other(units, "a", "Belgrade-1") is None
+    assert spelling_taken_by_other(units, "a", "бг1") is None
+    assert spelling_taken_by_other(units, "a", "Belgrade-3") is None, "влитая в неё — её же"
+    assert spelling_taken_by_other(units, "a", "Belgrade-9") is None
+
+
 def test_ближайшие_имена_подсказывают_живые_точки_без_влитых() -> None:
     from src.domain.unit_resolve import DirUnit, nearest_unit_names
 

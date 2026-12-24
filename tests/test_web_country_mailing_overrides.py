@@ -236,3 +236,72 @@ def test_developer_cannot_edit_administrative_pizzeria_contacts(
             "/country/RS/unit-profile", headers=ORIGIN, data={"unit_key": ROW.key}
         ).status_code in (403, 404)
     assert calls["units"] == []
+
+
+# ── #2065: переименование и синоним ─────────────────────────────────────
+
+
+@pytest.fixture
+def directory_calls(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
+    from src.db import directory
+
+    out: dict[str, list[Any]] = {"rename": [], "alias": []}
+    monkeypatch.setattr(
+        directory, "rename_unit", lambda *a, **kw: out["rename"].append((a, kw)) or a[1]
+    )
+    monkeypatch.setattr(
+        directory, "add_unit_alias", lambda *a, **kw: out["alias"].append((a, kw)) or a[1]
+    )
+    return out
+
+
+def test_rename_and_alias_reach_directory_by_unit_id_not_by_submitted_identity(
+    admin: FlaskClient, directory_calls: Any
+) -> None:
+    renamed = admin.post(
+        "/country/RS/unit-rename",
+        headers=ORIGIN,
+        data={"unit_key": ROW.key, "name": "  Belgrade-7 ", "unit_id": "attack"},
+    )
+    aliased = admin.post(
+        "/country/RS/unit-alias", headers=ORIGIN, data={"unit_key": ROW.key, "alias": "БГ7"}
+    )
+
+    assert renamed.status_code == 302 and "saved=ok" in renamed.location
+    assert aliased.status_code == 302 and "saved=ok" in aliased.location
+    assert directory_calls["rename"] == [(("unit-1", "Belgrade-7"), {"tenant": "HQ"})]
+    assert directory_calls["alias"] == [(("unit-1", "БГ7"), {"tenant": "HQ"})]
+
+
+@pytest.mark.parametrize("value", ["", "   ", "x" * 121, "a\x01b"])
+def test_invalid_name_or_alias_never_reaches_directory(
+    admin: FlaskClient, directory_calls: Any, value: str
+) -> None:
+    for path, field in (("unit-rename", "name"), ("unit-alias", "alias")):
+        response = admin.post(
+            f"/country/RS/{path}", headers=ORIGIN, data={"unit_key": ROW.key, field: value}
+        )
+        assert response.status_code == 302 and "unit_name_invalid" in response.location
+    assert directory_calls == {"rename": [], "alias": []}
+
+
+def test_taken_spelling_is_reported_and_unknown_unit_is_404(
+    admin: FlaskClient, directory_calls: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from src.db import directory
+    from src.db.errors import UnitExistsError
+
+    def taken(*_: Any, **__: Any) -> str:
+        raise UnitExistsError("taken", unit_id="u2", name="Belgrade-2")
+
+    monkeypatch.setattr(directory, "rename_unit", taken)
+
+    response = admin.post(
+        "/country/RS/unit-rename", headers=ORIGIN, data={"unit_key": ROW.key, "name": "Belgrade-2"}
+    )
+    missing = admin.post(
+        "/country/RS/unit-rename", headers=ORIGIN, data={"unit_key": "other", "name": "X-1"}
+    )
+
+    assert response.status_code == 302 and "unit_name_taken" in response.location
+    assert missing.status_code == 404

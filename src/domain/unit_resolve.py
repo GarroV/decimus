@@ -116,6 +116,25 @@ def find_unit(units: Sequence[DirUnit], *typed: str) -> Resolution:
     return NOT_FOUND
 
 
+def spelling_taken_by_other(
+    units: Sequence[DirUnit], unit_id: str, spelling: str
+) -> DirUnit | None:
+    """Другая живая точка, которую написание `spelling` уже называет (#2065); нет такой — `None`.
+
+    Нужна переименованию и синониму: новое имя или синоним не должны отнять у соседней точки
+    её написание. Сама точка и влитые в неё снятые не в счёт — их имена и так её. Поиск тот
+    же, что у всех дверей (`find_unit`): «Тбилиси-1» занято, если есть «Tbilisi-1». Если
+    написание подходит нескольким точкам сразу (`ambiguous`), берётся любая из них —
+    важно, что оно занято, а не кем.
+    """
+    own = {unit_id} | {u.id for u in units if u.merged_into == unit_id}
+    others = [u for u in units if u.id not in own]
+    found = _find_one(others, spelling)
+    if found.unit is not None:
+        return found.unit
+    return next((u for u in others if u.merged_into is None), None) if found.ambiguous else None
+
+
 def nearest_unit_names(units: Sequence[DirUnit], typed: str, *, limit: int = 5) -> list[str]:
     """Имена живых точек, ближайшие к написанному: подсказка в отказе, а не выбор за человека.
 

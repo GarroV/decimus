@@ -28,6 +28,29 @@ COUNTRY_TEXTS: dict[str, dict[str, str]] = {
             "details stay unchanged."
         ),
     },
+    "country.unit.rename": {"ru": "Название пиццерии", "en": "Pizzeria name"},
+    "country.unit.rename_save": {"ru": "Переименовать", "en": "Rename"},
+    "country.unit.rename_hint": {
+        "ru": (
+            "Прежнее название останется синонимом: старые проверки и бот найдут пиццерию "
+            "по нему. История не меняется."
+        ),
+        "en": (
+            "The old name stays as a synonym: past inspections and the bot still find the "
+            "pizzeria by it. History is unchanged."
+        ),
+    },
+    "country.unit.aliases": {"ru": "Синонимы", "en": "Synonyms"},
+    "country.unit.alias_new": {"ru": "Новый синоним", "en": "New synonym"},
+    "country.unit.alias_add": {"ru": "Добавить синоним", "en": "Add synonym"},
+    "country.unit.name_invalid": {
+        "ru": "Название или синоним пустые или слишком длинные. Ничего не изменено.",
+        "en": "The name or synonym is empty or too long. Nothing was changed.",
+    },
+    "country.unit.name_taken": {
+        "ru": "Такое написание уже называет другую пиццерию. Ничего не изменено.",
+        "en": "This spelling already names another pizzeria. Nothing was changed.",
+    },
     "country.contacts.invalid": {
         "ru": "Проверьте адрес и почты. Изменения не сохранены.",
         "en": "Check the address and emails. Changes were not saved.",

@@ -11,6 +11,7 @@ Migration 0112 once stored a free-text override in country_mailing_recipients; m
 Routes:
 
 - POST /country/<code>/unit-profile: contact-only update, space.manage plus country reach.
+- POST /country/<code>/unit-rename and /unit-alias: rename a directory pizzeria / add a synonym (#2065), space.manage plus country reach, same origin. The old name stays as a synonym; a name or synonym that already names another pizzeria is refused (`directory.rename_unit`, `directory.add_unit_alias`). Rows that exist only in the pizzeria register (no directory unit) have no forms.
 - Existing developer, partner and report-language routes remain compatible. The country agreement block was removed (D702).
 
 Regression coverage: tests/test_web_country_contacts.py and tests/test_db_country_contacts.py, plus existing unit creation/country/contract tests. The database tests use temporary databases on the documented remote test PostgreSQL instance, never production.

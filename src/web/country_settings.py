@@ -48,7 +48,9 @@ SAVED = "ok"
 FAILED = "failed"
 #: Языки отчёта: пусто или язык не из методики — отказ, ничего не записано.
 LANGS_INVALID = "langs_invalid"
-_OUTCOMES = frozenset({SAVED, FAILED, LANGS_INVALID, "contacts_invalid"})
+_OUTCOMES = frozenset(
+    {SAVED, FAILED, LANGS_INVALID, "contacts_invalid", "unit_name_invalid", "unit_name_taken"}
+)
 
 #: Длина имени девелопера — как у поля справочника (`country_page.DEVELOPER_MAX`).
 DEVELOPER_MAX = 120
