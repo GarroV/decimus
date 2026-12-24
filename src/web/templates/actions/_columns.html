@@ -6,13 +6,16 @@
 #}
 {% from "_pick_ui.html" import pick_item, pick_block, pick_empty with context %}
 
-{# Столбец: «Все страны» и страна за страной, у каждой — что ждёт; просрочка выделена. #}
+{# Столбец: «Все страны» и страна за страной — как список на экране «Страны» (#2188): код в
+   плашке, название, под ним что ждёт, справа общее число; просрочка выделена. #}
 {% macro country_rail() %}
   {% for item in rail %}
     {% set bits = [] %}
-    {% for text, n in item.parts %}{% set _ = bits.append(t(text, n=n)) %}{% endfor %}
-    {% call pick_item(select_url(country=item.code, id=''), (country_title(item.code) or item.code) if item.code else t('actions.all_countries'), meta=bits|join(' · '), on=item.code == country) %}
+    {% set total = namespace(n=0) %}
+    {% for text, n in item.parts %}{% set _ = bits.append(t(text, n=n)) %}{% set total.n = total.n + n %}{% endfor %}
+    {% call pick_item(select_url(country=item.code, id=''), (country_title(item.code) or item.code) if item.code else t('actions.all_countries'), meta=bits|join(' · '), on=item.code == country, code=item.code) %}
       {% if item.alert %}<span class="pk-item__alert">{{ t('actions.rail.overdue', n=item.alert) }}</span>{% endif %}
+      {% if total.n %}<span class="pk-item__count">{{ total.n }}</span>{% endif %}
     {% endcall %}
   {% endfor %}
 {% endmacro %}
