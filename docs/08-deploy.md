@@ -238,14 +238,16 @@ docker run --rm \
 `src/report/engine.py`); лишняя ждёт очереди до `QUEUE_WAIT_SEC`, потом отказ
 «сборка занята».
 
-**Сроки базы.** Соединения роли приложения (пул `src/db/pool.py` и прямые
-подключения слива, рейтингов, агрегаторов, OAuth) получают при старте
-`statement_timeout` 30 с, `lock_timeout` 10 с и `connect_timeout` 10 с
-(`src/db/timeouts.py`); пакетные загрузки рейтингов (`ratings_sync`,
-`agg_store`, `ratings/importer`) — `statement_timeout` 300 с
-(`DB_BATCH_STATEMENT_TIMEOUT_S`), остальные сроки те же. Не затронуты: накат миграций, подключения владельца
-схемы и администратора истории вне пула, `tools/`; предписания УК держат свои
-5 с / 15 с. Настройка: `DB_STATEMENT_TIMEOUT_S`, `DB_LOCK_TIMEOUT_S`, `DB_BATCH_STATEMENT_TIMEOUT_S` (секунды;
+**Сроки базы.** Каждое соединение продукта — пул `src/db/pool.py` и все прямые
+подключения, включая роли администратора истории и владельца схемы, —
+открывается через `timed_connect` (`src/db/timeouts.py`) и получает при старте
+`statement_timeout` 30 с, `lock_timeout` 10 с и `connect_timeout` 10 с;
+пакетные загрузки рейтингов (`ratings_sync`, `agg_store`, `ratings/importer`) и
+сверка рецепта (`recipe_audit`) — `statement_timeout` 300 с
+(`DB_BATCH_STATEMENT_TIMEOUT_S`), остальные сроки те же. Голый `psycopg.connect`
+в `src/` ловит `tests/test_db_connect_bounded.py`. Не затронуты: накат миграций,
+`src/settings_read.py` (свои 3 с / 1 с), `tools/` и `scripts/`; предписания УК
+и короткие настройки бота держат свои, более тесные сроки поверх общих. Настройка: `DB_STATEMENT_TIMEOUT_S`, `DB_LOCK_TIMEOUT_S`, `DB_BATCH_STATEMENT_TIMEOUT_S` (секунды;
 `0` — не ставить). Если `DATABASE_URL` поведёт через пулер, не принимающий
 стартовый параметр `options` (Supabase), — обе переменные в `0`.
 
@@ -603,7 +605,7 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml -f compose.edge.
 | Сборка | `docker-compose.yml` + `docker-compose.prod.yml` + `deploy/demo/compose.demo.yaml` |
 | Настройки | `/srv/decimus-demo/.env` (вне git): свои пароли ролей базы, `WEB_SECRET_KEY`, `AUDIT_DATA_DIR=./demo/data`, `S3_*` на `http://storage:9090`, `WEB_TRUSTED_PROXY_ADDR` — подсеть `edge-decimus` |
 | Кадры для посева | `/srv/decimus-demo-photos` — снимки Белграда-1 и -2 без метаданных (вне git: репозиторий публичный) |
-| Посев | `tools/seed_open_demo.py`: восемь точек в RS, GE, AM; проверки за полгода, календарь сдвигается к дню посева (текущий месяц всегда наполнен); поездки; рейтинги РС и РКО и тяжёлые нарушения (`tools/open_demo_ratings.py`, импортёр продукта) и обучение из выдуманного iSpring (`tools/open_demo_training.py`, загрузчик продукта) — D590; оценки Wolt/Glovo и карт Google/Yandex (`tools/open_demo_reviews.py`, `agg_store.save`/`maps_store.save`, недельные снимки за квартал от дня посева); девять предписаний во всех очередях «ОСБ» (`tools/open_demo_notices.py`, двери `prescriptions_write`, письмо в почту не кладётся); люди с почтой `example.com`, партнёры стран в своде (`tools/open_demo_people.py`) — D656 |
+| Посев | `tools/seed_open_demo.py`: восемь точек в RS, GE, AM; проверки за полгода, календарь сдвигается к дню посева (текущий месяц всегда наполнен); поездки; рейтинги РС и РКО и тяжёлые нарушения (`tools/open_demo_ratings.py`, импортёр продукта; странам демо проставляются кластеры главной качества — RS в `CEE`, GE и AM в `CAUCASUS`, #2479) и обучение из выдуманного iSpring (`tools/open_demo_training.py`, загрузчик продукта) — D590; оценки Wolt/Glovo и карт Google/Yandex (`tools/open_demo_reviews.py`, `agg_store.save`/`maps_store.save`, недельные снимки за квартал от дня посева); девять предписаний во всех очередях «ОСБ» (`tools/open_demo_notices.py`, двери `prescriptions_write`, письмо в почту не кладётся); люди с почтой `example.com`, партнёры стран в своде (`tools/open_demo_people.py`) — D656 |
 | Обход (`walk`) | `WEB_WALK_PREVIEW_CHAT` — один чат просмотра, английская проверка для любого браузера (D656). `WEB_WALK_PREVIEW_CHAT_RU` у демо не задан; посев по-прежнему кладёт русскую копию (чат `…702`) для превью-стенда [§8.22](35-platform-services.md) и съёмки лендинга |
 | Сброс | `deploy/demo/reset.sh`: тома `pgdata`, `state`, `methodology` заново → миграции → `tools/seed_open_demo.py` → подъём, около минуты. Cron пользователя `garva`: `17 * * * *`, лог `~/decimus-demo-reset.log` |
 | Обновление кода | `deploy/demo/update.sh`: `git pull`, сверка источника ([§8.23](35-platform-services.md)), сборка, сброс. Запускать **только из `/srv/decimus-demo`**: оба скрипта (`update.sh`, `reset.sh`) сами отказывают (`deploy/demo/guard.sh`, #1246), если дерево не `/srv/decimus-demo` и в его настройках нет `AUDIT_DATA_DIR` на `demo/data`; а из `/srv/decimus` compose возьмёт боевой `.env` (боевые пароли, ключи хранилища, токен бота) и поднимет демо на нём. Токен бота у демо-`walk` перекрыт пустым значением в `compose.demo.yaml` (иначе `walk_auth` отказывается стартовать, #1222), остальное — нет |

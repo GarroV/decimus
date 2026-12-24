@@ -310,7 +310,7 @@ def test_чистка_убирает_только_отжившее(база: str
     брошенный = register_client("Брошенный", [ВОЗВРАТ], address=АДРЕС, limits=ПРЕДЕЛЫ)
     пара = _обмен(_код(клиент, учётка), клиент)
     with psycopg.connect(база) as conn:
-        conn.execute("update oauth_clients set created_at = now() - interval '2 days'")
+        conn.execute("update oauth_clients set created_at = now() - interval '100 days'")
         conn.execute(
             "update oauth_tokens set expires_at = now() - interval '2 days' where kind = 'access'"
         )
@@ -326,6 +326,19 @@ def test_чистка_убирает_только_отжившее(база: str
     assert токены == [("refresh",)]
     свежая = refresh_tokens(пара.refresh_token, client_id=клиент.client_id)
     assert resolve_access_token(свежая.access_token, resource=РЕСУРС) is not None
+
+
+def test_чистка_держит_незадействованного_клиента_до_девяноста_дней(база: str) -> None:
+    ожидающий = register_client("Ожидающий", [ВОЗВРАТ], address=АДРЕС, limits=ПРЕДЕЛЫ)
+    with psycopg.connect(база) as conn:
+        conn.execute("update oauth_clients set created_at = now() - interval '30 days'")
+
+    убрано = purge_stale()
+
+    with psycopg.connect(база) as conn:
+        клиенты = {r[0] for r in conn.execute("select client_id from oauth_clients")}
+    assert убрано == 0
+    assert ожидающий.client_id in клиенты
 
 
 def test_роль_приложения_не_удаляет_клиентов_напрямую(db_env: str, клиент: Client) -> None:

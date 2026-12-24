@@ -55,10 +55,10 @@ def save_inspection_letter(
         detail = queries.get_inspection(ident, reach=own_reach(tenant))
         if detail is None:
             raise ToolError(NO_SUCH_INSPECTION)
-        if detail.inspection.is_uploaded:
+        if detail.inspection.is_legacy:
             raise ToolError(
-                "У загруженной через MCP проверки письма нет: оно собирается только по "
-                "проверке, проведённой в боте"
+                "У исторической проверки, загруженной через MCP, письма нет: оно собирается "
+                "по проверке, проведённой в боте, и по загруженной текущей (D569)"
             )
         if detail.inspection.on_review:
             raise ToolError(

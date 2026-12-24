@@ -123,3 +123,21 @@ def test_две_строки_справочника_подряд_не_угады
     дубли = (Ref("GE", "Tbilisi-1", "1"), Ref("GE", "Tbilisi - 1", "2"))
 
     assert find_reference("Тбилиси-1", дубли, country="GE") is None
+
+
+def test_ближайшие_имена_подсказывают_живые_точки_без_влитых() -> None:
+    from src.domain.unit_resolve import DirUnit, nearest_unit_names
+
+    units = [
+        DirUnit(id="1", name="Bishkek-1"),
+        DirUnit(id="2", name="Bishkek-2"),
+        DirUnit(id="3", name="Bishkek-3", merged_into="1"),
+        DirUnit(id="4", name="Tbilisi-1"),
+    ]
+
+    found = nearest_unit_names(units, "Бишкек 5")
+
+    assert found[:2] == ["Bishkek-1", "Bishkek-2"] or set(found) == {"Bishkek-1", "Bishkek-2"}
+    assert "Bishkek-3" not in found and "Tbilisi-1" not in found
+    assert nearest_unit_names(units, "   ") == []
+    assert nearest_unit_names(units, "Zzzzzz") == []
