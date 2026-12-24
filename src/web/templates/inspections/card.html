@@ -92,9 +92,9 @@
         {{ grade_reason(c) }}
       </div>
       {% if head.retracted %}
-        <span class="tag tag--err tag--micro">{{ t('state.retracted') }}</span>
+        <span class="tag tag--err tag--micro tip tip--end" tabindex="0" data-tip="{{ t('hint.state.retracted') }}">{{ t('state.retracted') }}</span>
       {% elif head.on_review %}
-        <span class="tag tag--warn tag--micro">{{ t('state.review') }}</span>
+        <span class="tag tag--warn tag--micro tip tip--end" tabindex="0" data-tip="{{ t('hint.state.review') }}">{{ t('state.review') }}</span>
       {% else %}
         {{ accept_badge(head) }}
       {% endif %}
