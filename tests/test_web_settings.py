@@ -37,7 +37,6 @@ from src.web.google_auth import GoogleSettings
 #: Все плитки страницы (D470, вся страница плитками): у каждой своя панель, `id` панели = ключ.
 ПЛИТКИ = (
     "profile",
-    "language",
     "password",
     "security",
     "signins",

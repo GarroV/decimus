@@ -469,7 +469,7 @@ def pg_dsn() -> Iterator[str]:
     create = sql.SQL("create database {}").format(sql.Identifier(dbname))
     drop = sql.SQL("drop database if exists {} with (force)").format(sql.Identifier(dbname))
 
-    with psycopg.connect(maintenance_dsn, autocommit=True) as conn:
+    with db_names.maintenance_connect(maintenance_dsn) as conn:
         conn.execute(create)
     try:
         dsn = make_conninfo(BASE_DSN, dbname=dbname)
@@ -583,6 +583,8 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         return
     from psycopg.conninfo import make_conninfo
 
+    # Недоступная база — отказ одной строкой до прогона, а не сотни ERROR в фикстурах (#1849).
+    db_names.require_reachable(make_conninfo(BASE_DSN, dbname="postgres"))
     try:
         удалено = db_names.sweep(make_conninfo(BASE_DSN, dbname="postgres"))
     except Exception as exc:

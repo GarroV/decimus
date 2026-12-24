@@ -87,6 +87,21 @@ def test_sales_weighted_average_comparisons_and_currencies(data):
     assert result["next_offset"] is None
 
 
+def test_bulgaria_before_euro_is_labelled_bgn_and_not_compared(data, monkeypatch):
+    rows, _ = data
+    rows[("BG", MONTH)] = [dm.UnitSales("b1", "Website", "Delivery", 2, D(100), "")]
+    rows[("BG", date(2025, 10, 1))] = [dm.UnitSales("b1", "Website", "Delivery", 2, D(180), "")]
+    monkeypatch.setattr(tool.read, "countries", lambda: [SimpleNamespace(code="BG", is_imf=True)])
+    monkeypatch.setattr(
+        tool.agg_store, "units", lambda codes: [SimpleNamespace(dodo_id="b1", name="Sofia-1")]
+    )
+    bg = tool.sales_summary(tenant="HQ", month="2026-10")["countries"][0]
+    prev_year = bg["comparison"]["previous_year"]
+    assert bg["currency"] == "EUR"
+    assert prev_year["values"]["currency"] == "BGN"
+    assert prev_year["change"] is None  # разные валюты: изменение не считается
+
+
 def test_partner_scope_pagination_and_forbidden_country(data):
     _, calls = data
     page = tool.sales_summary(tenant="PARTNER", month="2026-10", limit=1)

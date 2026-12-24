@@ -23,7 +23,7 @@
   а решающая — под замком заметок вместе с самой записью (`domain.while_open`):
   сдача, пришедшая между ними, получает отказ, а не запись после себя.
 * **Кадр показывается только хозяину**: ссылка должна висеть на записи или
-  сведении его проверки.
+  сведении его проверки. Кадр из чата бота веб берёт у Telegram (`walk_chat_photo`, #1933).
 * **Приложить можно только свой кадр** (F-034): присланный этим чатом
   (`own_upload`) или уже висящий в его проверке. Чужой отвечает так же, как
   пропавший, — ответ не выдаёт, присылал ли кто-то такой снимок.
@@ -88,6 +88,7 @@ from .walk_auth import (
     PHOTO_VIEW_PATH,
     WalkSettings,
 )
+from .walk_chat_photo import fetch_chat_photo, is_chat_file_id
 from .walk_write_timing import FINDING, INFO, PHOTO, timed_write
 
 logger = logging.getLogger(__name__)
@@ -556,6 +557,12 @@ def _info_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None
     set_info(chat_id, code, value, photos=photos)
 
 
+def _image(data: bytes) -> Response:
+    ответ = Response(data, mimetype="image/jpeg")
+    ответ.headers["Cache-Control"] = "no-store"
+    return ответ
+
+
 def _owns(inspection: Inspection, ref: str) -> bool:
     if any(ref in f.photos for f in inspection.findings):
         return True
@@ -732,17 +739,22 @@ def install(
             return who
         body = request.get_json(silent=True)
         ref = body.get("ref") if isinstance(body, dict) else None
-        if not isinstance(ref, str) or not is_upload_ref(ref):
+        chat_photo = isinstance(ref, str) and is_chat_file_id(ref) and not is_upload_ref(ref)
+        if not isinstance(ref, str) or not (is_upload_ref(ref) or chat_photo):
             return refused(said("walk.err.bad_request", ui_lang), 400)
         inspection = get_state(who)
         if inspection is None or not _owns(inspection, ref):
             return jsonify({"error": "not_found"}), 404
+        if chat_photo:
+            # Кадр чата лежит у Telegram: берём его Bot API тем же токеном, что и подпись.
+            data = None if conf.bot_token is None else fetch_chat_photo(conf.bot_token, ref)
+            if data is None:
+                return jsonify({"error": "not_found"}), 404
+            return _image(data)
         path = upload_file(ref, check_environment())
         if path is None:
             return jsonify({"error": "not_found"}), 404
-        ответ = Response(path.read_bytes(), mimetype="image/jpeg")
-        ответ.headers["Cache-Control"] = "no-store"
-        return ответ
+        return _image(path.read_bytes())
 
     @app.post(FINDING_PATH, endpoint=FINDING_ENDPOINT)
     @timed_write(FINDING)
