@@ -23,6 +23,7 @@ from src.db import (
     action_plans,
     directory,
     imports,
+    inspection_notes,
     move,
     photos,
     plan_flow,
@@ -264,6 +265,7 @@ _ЧИТАЮТ_ПРОВЕРКУ_ЦЕЛИКОМ = {
     ("db/imports.py", "_locked_detail"),
     ("db/review_edit.py", "add_finding"),
     ("db/review_edit.py", "delete_finding"),
+    ("db/inspection_notes.py", "save"),
 }
 
 
@@ -339,6 +341,17 @@ def test_проверку_целиком_читают_только_после_о
     )
     замок = [строка for строка, запрос in _вызовы_execute(загрузка) if запрос == "_LOCK_SQL"]
     assert замок and min(замок) < вызовы[("db/imports.py", "_locked_detail")]
+
+    # Общий комментарий проверки: замок правки своего пространства до чтения (D816).
+    заметка = next(
+        у
+        for у in ast.walk(ast.parse(inspect.getsource(inspection_notes)))
+        if isinstance(у, ast.FunctionDef) and у.name == "save"
+    )
+    замок = [строка for строка, запрос in _вызовы_execute(заметка) if запрос == "_LOCK_SQL"]
+    assert замок and min(замок) < вызовы[("db/inspection_notes.py", "save")], (
+        "заметка читает проверку до замка своего пространства"
+    )
 
 
 def test_слив_не_заводит_пространство() -> None:
