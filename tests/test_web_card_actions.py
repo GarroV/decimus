@@ -16,6 +16,7 @@ from test_web_app import карточка, стенд, шапка  # noqa: F401
 
 from src.web import action_plans
 from src.web import inspections as data
+from src.web.texts import t as _t
 
 АДРЕС = "/inspections/11111111-1111-1111-1111-111111111111?lang=ru"
 
@@ -79,7 +80,7 @@ def test_оценка_слева_у_названия_а_действия_под�
     # Короткие надписи, полное имя — в aria-label и в мгновенной подсказке.
     for короткая in ("Письмо", "План", "Сформировать предписание"):
         assert f"<span>{короткая}</span>" in страница, короткая
-    assert 'aria-label="Письмо партнёру" data-tip="Письмо партнёру"' in страница
+    assert 'aria-label="Письмо партнёру" data-tip="Собрать письмо партнёру' in страница
     assert 'title="Письмо партнёру"' not in страница
 
 
@@ -117,3 +118,34 @@ def test_язык_отчёта_словом_а_не_кодом(стенд: Flask
     страница = _открыть(стенд, monkeypatch, уК=True, report_lang="en")
     факт = страница.split("Язык отчёта", 1)[1].split("</div>", 2)[1]
     assert "английский" in факт and ">en<" not in факт
+
+
+@pytest.mark.parametrize("стенд", ["admin"], indirect=True)
+def test_кнопки_решения_и_письма_объясняют_что_делают(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Act (#2173) — проверка ждёт приёмки: план и предписание ещё не предлагаются.
+    страница = _открыть(стенд, monkeypatch, уК=True, on_review=True)
+
+    # Assert — у кнопок решения и письма подсказка про действие, а не повтор подписи;
+    # статус «На приёмке» говорит, кто принимает и что дальше.
+    for ключ in (
+        "hint.act.accept",
+        "hint.act.move",
+        "hint.act.retract",
+        "hint.act.letter",
+        "hint.state.review",
+    ):
+        assert f'data-tip="{_t(ключ, "ru")}"' in страница, ключ
+
+
+@pytest.mark.parametrize("стенд", ["admin"], indirect=True)
+def test_кнопки_плана_и_предписания_объясняют_что_делают(
+    стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Act
+    страница = _открыть(стенд, monkeypatch, уК=True)
+
+    # Assert
+    for ключ in ("hint.act.plan", "hint.act.rx", "hint.act.pdf"):
+        assert f'data-tip="{_t(ключ, "ru")}"' in страница, ключ
