@@ -149,7 +149,7 @@ def _sales_values(
     currencies = {r.currency.strip().upper() for r in rows if r.currency and r.currency.strip()}
     if len(currencies) > 1:
         raise ToolError(f"В стране {code} за {month:%Y-%m} разные валюты: суммы не объединяются")
-    currency = next(iter(currencies), currency_of(code))
+    currency = next(iter(currencies), currency_of(code, month))
     totals = sales_totals(rows, aggregator_orders=sum(r.orders for r in aggs))
     money = bool(rows) and currency is not None
     revenue = sum(totals.revenue.values(), Decimal(0)) if money else None

@@ -12,6 +12,8 @@ Dodo IS отдаёт выручку «пиццерия × месяц» в мес
 
 from __future__ import annotations
 
+from datetime import date
+
 COUNTRY_CURRENCY: dict[str, str] = {
     "AM": "AMD",
     "AZ": "AZN",
@@ -38,6 +40,17 @@ COUNTRY_CURRENCY: dict[str, str] = {
 }
 
 
-def currency_of(country_code: str) -> str | None:
-    """Трёхбуквенный код валюты страны или `None`, если страны нет в перечне."""
-    return COUNTRY_CURRENCY.get(country_code.upper())
+#: Болгария перешла с левов на евро 01.01.2026: периоды до этой даты — в BGN.
+BG_EURO_FROM = date(2026, 1, 1)
+
+
+def currency_of(country_code: str, period: date | None = None) -> str | None:
+    """Трёхбуквенный код валюты страны или `None`, если страны нет в перечне.
+
+    `period` — любая дата периода: у Болгарии до 01.01.2026 валюта — лев (BGN), иначе
+    сравнение «год к году» подписывало бы левы как евро (#2419).
+    """
+    code = country_code.upper()
+    if code == "BG" and period is not None and period < BG_EURO_FROM:
+        return "BGN"
+    return COUNTRY_CURRENCY.get(code)
