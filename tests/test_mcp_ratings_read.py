@@ -239,6 +239,23 @@ def _состояние(error: str | None) -> agg_store.LoadState:
     )
 
 
+def test_частичный_сбор_не_выдаётся_за_полный(база: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    момент = datetime(2026, 10, 12, 3, 0, tzinfo=UTC)
+    состояния = (
+        agg_store.LoadState("glovo", момент, "ok", 40, "ошибок 3 из 40: HTTP 503", момент),
+        agg_store.LoadState("wolt", момент, "ok", 40, None, момент),
+    )
+    monkeypatch.setattr(agg_store, "load_states", lambda: состояния)
+    monkeypatch.setattr(agg_store, "open_request", lambda: None)
+
+    партнёр = tool.aggregators_status(tenant="GE")
+
+    by = {a["aggregator"]: a for a in партнёр["aggregators"]}
+    assert by["glovo"]["outcome"] == "ok" and by["glovo"]["complete"] is False
+    assert by["glovo"]["error"] is None  # текст ошибки партнёру не отдаётся
+    assert by["wolt"]["complete"] is True
+
+
 def test_статус_агрегаторов_текст_ошибки_только_уК(
     база: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

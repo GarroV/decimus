@@ -351,3 +351,12 @@ def test_сведения_не_легли_точка_заведена_и_экр�
     ответ = отправить(уК, name="Belgrade-6", address="Terazije 5")
     assert ответ.status_code == 302 and "profile_failed=1" in ответ.headers["Location"]
     assert len(заведено) == 1  # точка заведена и верна; неудача справочника её не откатывает
+
+
+def test_код_dodo_и_подстановка_из_справочника_объясняют_себя(уК: FlaskClient) -> None:
+    # Act (#2173)
+    страница = уК.get(АДРЕС).get_data(as_text=True)
+
+    # Assert
+    assert "Идентификатор пиццерии в Dodo IS" in страница
+    assert "Ничего не сохраняется, пока не нажато" in страница
