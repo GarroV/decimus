@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -43,7 +44,11 @@ def _двери(
     """Вошедший `role` в `tenant`; проверка — пространства `владелец` (по умолчанию
     своего); двери записи пишут зовы."""
     зовы: list[str] = []
-    деталь = карточка(шапка(on_review=ждёт, tenant_code=владелец or tenant, origin=origin))
+    # «Свежая» — в окне правки 72 часа после завершения (review_window); принятая — давняя.
+    свежая = {"pushed_at": datetime.now(UTC).isoformat()} if ждёт else {}
+    деталь = карточка(
+        шапка(on_review=ждёт, tenant_code=владелец or tenant, origin=origin, **свежая)
+    )
     monkeypatch.setattr(data, "retraction_available", lambda: True)
     monkeypatch.setattr(data, "load_card", lambda *_a, **_k: деталь)
     monkeypatch.setattr(data, "load_moves", lambda *_a, **_k: ())

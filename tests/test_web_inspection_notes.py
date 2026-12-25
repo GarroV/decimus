@@ -2,6 +2,7 @@
 """Visit comments are editable on review, without exposing scored-record fields."""
 
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 from test_web_acceptance import ORIGIN, _приёмка, админ, стенд  # noqa: F401
@@ -80,7 +81,9 @@ def test_existing_general_note_is_shown_once_and_editing_depends_on_review(
     стенд, monkeypatch, pending
 ):
     _приёмка(monkeypatch, ждёт=pending)
-    detail = карточка(шапка(on_review=pending))
+    # Правка — в окне 72 часа после завершения (review_window): ждущая — свежая.
+    свежая = {"pushed_at": datetime.now(UTC).isoformat()} if pending else {}
+    detail = карточка(шапка(on_review=pending, **свежая))
     note = replace(detail.findings[0], code="NOTE", level="R", text="Обстоятельства визита")
     monkeypatch.setattr(
         inspections, "load_card", lambda *a, **kw: replace(detail, findings=(note,))

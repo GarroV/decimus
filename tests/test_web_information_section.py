@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import pytest
 from flask.testing import FlaskClient
@@ -26,7 +27,9 @@ def _section(html: str, marker: str) -> str:
 def _mixed(monkeypatch: pytest.MonkeyPatch, *, on_review: bool = True) -> InspectionDetail:
     _приёмка(monkeypatch, ждёт=on_review)
     _лист(monkeypatch)
-    detail = карточка(шапка(on_review=on_review, tenant_code=ТЕНАНТ))
+    # Правки открыты в окне 72 часа после завершения (review_window): свежая — «сейчас».
+    свежая = {"pushed_at": datetime.now(UTC).isoformat()} if on_review else {}
+    detail = карточка(шапка(on_review=on_review, tenant_code=ТЕНАНТ, **свежая))
     base = detail.findings[0]
     violations = tuple(
         replace(
