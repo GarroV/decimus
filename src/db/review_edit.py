@@ -382,10 +382,12 @@ def detach_photo(inspection_id: str, photo_id: str, *, tenant: str, storage: Pho
             cur.execute(_LOCK_SQL, {"id": ident, "tenant": tenant_code})
             if cur.fetchone() is None:
                 raise _refuse_lock(cur, ident, tenant_code)
-            preserve = cur.execute(
+            row = cur.execute(
                 "select origin = 'field' and status='finalized' from inspections where id=%s",
                 (ident,),
-            ).fetchone()[0]
+            ).fetchone()
+            # Строка заперта выше в той же транзакции, поэтому она есть.
+            preserve = bool(row and row[0])
             cur.execute(_PHOTO_PATH_SQL, (кадр, ident))
             найден = cur.fetchone()
             if найден is None:
