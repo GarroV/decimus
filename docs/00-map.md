@@ -95,7 +95,7 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,technical_settings,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,technical_settings,technical_photos,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
@@ -126,6 +126,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
 | `src/web/space_merge_screen.py` | One superadmin workflow; no automatic action on opening a page |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
+| `src/web/technical_photos.py` | Technical photo editor: existing inspection permissions, bounded uploads and history |
 | `src/web/technical_settings.py` | HQ operational switch, independent of the edition's important-check configuration |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
@@ -537,7 +538,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Проверки, справочники, чтение
 
-<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,accept,duplicates,photo_intake,bot_langs,bot_links,auditor_card,checklist_langs,directory,fingerprint,finish_modes,imports,imports_legacy,inspection_edits,inspection_notes,letters,mcp_access,move,push,pushed,queries,reach,retract,review_edit,revise,spaces,swarm_read,synonyms,translate_modes,trips,unit_limits,unit_profiles,unit_scores,units}.py -->
+<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,accept,duplicates,photo_intake,bot_langs,bot_links,auditor_card,checklist_langs,directory,fingerprint,finish_modes,imports,imports_legacy,inspection_edits,inspection_notes,letters,mcp_access,move,push,pushed,queries,reach,retract,review_edit,review_deadline,technical_photos,revise,spaces,swarm_read,synonyms,translate_modes,trips,unit_limits,unit_profiles,unit_scores,units}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/accept.py` | Приёмка проверки вручную или по истечении 72 часов вычитки |
@@ -565,6 +566,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/queries.py` | Чтение уже слитых проверок |
 | `src/db/reach.py` | Охват чтения: что видит пространство (волна 1, #340; D283, D284, D289) |
 | `src/db/retract.py` | T210, T233: снятие сданной проверки из истории |
+| `src/db/review_deadline.py` | Bounded discovery of completed field inspections whose review time elapsed |
 | `src/db/review_edit.py` | Добавление, удаление находок и изменение фото в общем окне редактирования |
 | `src/db/revise.py` | Правка пунктов своего пространства в течение 72 часов после завершения |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
@@ -573,6 +575,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/swarm_read.py` | Чтение для API Swarm (#567, D387): рейтинги, собираемость, нарушения, проверки |
 | `src/db/synonyms.py` | T284: карта синонимов формулировок — где живёт выученное (D119) |
 | `src/db/technical.py` | Previous technical snapshot of the same unit, space and checklist, within reach |
+| `src/db/technical_photos.py` | Append-only photo versions, scoped through their original inspection |
 | `src/db/translate_modes.py` | Перевод комментариев на язык отчёта, выбранный аудитором (D443): чтение и запись |
 | `src/db/trips.py` | Поездки «Календаря» (D497, D505, D506): чтение и запись |
 | `src/db/unit_limits.py` | Лимит проверок на пиццерию у пространств партнёров на время теста (D755) |

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -200,7 +201,10 @@ def test_enter_submits_only_current_edit_and_keeps_photos(
 
     _приёмка(monkeypatch)
     _лист(monkeypatch)
-    detail = карточка(шапка(on_review=True, tenant_code=ТЕНАНТ))
+    # Свежая проверка — в окне правки 72 часа после завершения (review_window).
+    detail = карточка(
+        шапка(on_review=True, tenant_code=ТЕНАНТ, pushed_at=datetime.now(UTC).isoformat())
+    )
     finding = replace(detail.findings[0], reading_c=4)
     monkeypatch.setattr(
         inspections, "load_card", lambda *args, **kw: replace(detail, findings=(finding,))
