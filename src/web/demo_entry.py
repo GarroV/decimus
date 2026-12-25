@@ -68,6 +68,7 @@ LOCKED_ENDPOINTS = frozenset(
         "settings_claude_token_revoke",
         "settings_sign_out_everywhere",
         "service_key_save",
+        "space_model_key",  # Provider credentials and HQ funding never change in the public demo.
         # Общая настройка живого workflow не меняется посетителем демо.
         "action_plan_setting",
         "home_setting",

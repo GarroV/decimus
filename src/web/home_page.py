@@ -52,6 +52,7 @@ from src.ratings import report
 
 from . import (
     auth,
+    calendar_tracking,
     connect_reminder,
     home_board,
     home_ratings,
@@ -330,6 +331,7 @@ def render(
     )
     return render_template(
         "overview/index.html",
+        calendar_reminder=calendar_tracking.missing(),
         partner_scope=partner_scope,
         partner_title=country_title(страна, lang) if partner_scope and страна else "",
         partner_details=_url("country", code=страна, lang=lang, **period.params())

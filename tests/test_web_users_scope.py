@@ -21,8 +21,9 @@ import pytest
 from flask.testing import FlaskClient
 from web_harness import ЛОГИН, СВОЙ, войти, подменить_двери, собрать
 
-from src.db import bot_links, space_limits
+from src.db import bot_links, space_creation, space_limits
 from src.db.errors import AccessError, EmailTakenError
+from src.domain.geo import COUNTRIES
 from src.web import accounts, partner_spaces, space_limits_view
 
 ЗАГОЛОВКИ = {"Origin": СВОЙ}
@@ -108,6 +109,11 @@ def база(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
     monkeypatch.setattr(accounts, "reassign_role", reassign)
     monkeypatch.setattr(accounts, "set_email", set_email)
     monkeypatch.setattr(partner_spaces, "create_partner_space", create_space)
+    monkeypatch.setattr(
+        space_creation,
+        "create",
+        lambda country: create_space(country, name=COUNTRIES[country]["en"], countries=(country,)),
+    )
     monkeypatch.setattr(partner_spaces, "add_countries", add_countries)
     monkeypatch.setattr(
         partner_spaces,
@@ -174,7 +180,8 @@ def test_главный_админ_видит_всех_и_пространств
     for r in ПЕРЕЧЕНЬ:
         assert r.login in страница and r.email in страница, r.login
     пространства = главный.get("/administration?tab=spaces&space_code=GE").get_data(as_text=True)
-    assert 'action="/users/spaces/countries' in пространства
+    assert 'action="/users/spaces/countries' not in пространства
+    assert "Объединить с другим" in пространства
     новое = главный.get("/administration?tab=spaces&add_space=1").get_data(as_text=True)
     assert 'action="/users/spaces/add' in новое
     форма = добавление(главный)
@@ -344,7 +351,7 @@ def test_админ_уК_заводит_пространство_и_админа
 ) -> None:
     пространство = админ_уК.post(
         "/users/spaces/add",
-        data={"code": "kz", "name": "Партнёр К", "countries": "kz, uz"},
+        data={"countries": "RS"},
         headers=ЗАГОЛОВКИ,
     )
     человек = админ_уК.post(
@@ -361,16 +368,16 @@ def test_админ_уК_заводит_пространство_и_админа
     assert пространство.status_code == 200 and "Пространство заведено" in пространство.get_data(
         as_text=True
     )
-    assert база["space"] == [("KZ", "Партнёр К", ("KZ", "UZ"))]
+    assert база["space"] == [("RS", "Serbia", ("RS",))]
     assert человек.status_code == 200 and база["add"] == [("aidar", "GE", "admin")]
 
 
-def test_админ_уК_добавляет_страны(админ_уК: FlaskClient, база: dict[str, list[Any]]) -> None:
+def test_админ_уК_не_добавляет_страны(админ_уК: FlaskClient, база: dict[str, list[Any]]) -> None:
     ответ = админ_уК.post(
         "/users/spaces/countries", data={"code": "GE", "countries": "AZ"}, headers=ЗАГОЛОВКИ
     )
 
-    assert ответ.status_code == 200 and база["countries"] == [("GE", ("AZ",))]
+    assert ответ.status_code == 403 and база["countries"] == []
 
 
 def test_отказ_базы_на_пространстве_сказан_и_не_пятисотый(
@@ -379,7 +386,7 @@ def test_отказ_базы_на_пространстве_сказан_и_не_
     def отказ(*_a: Any, **_k: Any) -> Any:
         raise AccessError("страна занята")
 
-    monkeypatch.setattr(partner_spaces, "create_partner_space", отказ)
+    monkeypatch.setattr(space_creation, "create", отказ)
     ответ = админ_уК.post(
         "/users/spaces/add", data={"code": "KZ", "countries": "GE"}, headers=ЗАГОЛОВКИ
     )
@@ -550,7 +557,7 @@ def test_тексты_экрана_есть_по_английски(
             as_text=True
         )
 
-    for текст in ("Partner spaces", "Super admin", "Add a country", "Every space"):
+    for текст in ("Spaces &amp; access", "Super admin", "Merge with another", "Every space"):
         assert текст in страница, текст
 
 

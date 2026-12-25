@@ -403,7 +403,7 @@ def test_девелопера_сохраняет_админ_через_спра�
     assert записано == [("GE", "Иван", "director")]
 
 
-def test_партнёра_страны_закрепляет_админ_тем_же_способом_что_экран_людей(
+def test_обычный_админ_не_добавляет_страну_через_карточку(
     админ: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     позвали: list[tuple[str, tuple[str, ...]]] = []
@@ -413,8 +413,8 @@ def test_партнёра_страны_закрепляет_админ_тем_ж
         lambda space, codes: позвали.append((space, codes)) or codes,
     )
     ответ = админ.post("/country/GE/settings/space", data={"space": "LOTOS"}, headers=ЗАГОЛОВКИ)
-    assert ответ.status_code == 302 and "saved=ok" in ответ.headers["Location"]
-    assert позвали == [("LOTOS", ("GE",))]
+    assert ответ.status_code == 403
+    assert позвали == []
 
 
 @pytest.mark.parametrize("путь", ["/country/GE/settings/developer", "/country/GE/settings/space"])

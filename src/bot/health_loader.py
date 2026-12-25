@@ -38,6 +38,9 @@ def probe_all() -> None:
             logger.warning("Проверка подключений: исход %s не записался", code, exc_info=True)
         except Exception:
             logger.exception("Проверка подключений: проба %s упала", code)
+    from src.health.space_model_keys import check_all
+
+    check_all()
 
 
 async def check_forever() -> None:

@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 265 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 269 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -210,6 +210,7 @@
 | `/settings/avatar` | GET | `settings_avatar` | `src/web/settings_screen.py` |
 | `/settings/bot-link` | POST | `settings_bot_link` | `src/web/settings_screen.py` |
 | `/settings/bot-unlink` | POST | `settings_bot_unlink` | `src/web/settings_screen.py` |
+| `/settings/calendar-notice` | POST | `calendar_notice_settings` | `src/web/calendar_tracking.py` |
 | `/settings/chatgpt-token` | POST | `settings_chatgpt_token` | `src/web/settings_screen.py` |
 | `/settings/claude-revoke` | POST | `settings_claude_revoke` | `src/web/settings_screen.py` |
 | `/settings/claude-token` | POST | `settings_claude_token` | `src/web/settings_screen.py` |
@@ -283,6 +284,9 @@
 | `/users/spaces/countries` | POST | `space_countries` | `src/web/users_screen.py` |
 | `/users/spaces/freeze` | POST | `freeze_space` | `src/web/users_screen.py` |
 | `/users/spaces/limits` | POST | `space_limits_save` | `src/web/users_screen.py` |
+| `/users/spaces/merge/confirm` | POST | `space_merge_confirm` | `src/web/space_merge_screen.py` |
+| `/users/spaces/merge/preview` | POST | `space_merge_preview` | `src/web/space_merge_screen.py` |
+| `/users/spaces/model-key/<action>` | POST | `space_model_key` | `src/web/space_model_keys.py` |
 | `/users/spaces/unfreeze` | POST | `unfreeze_space` | `src/web/users_screen.py` |
 | `/users/unfreeze` | POST | `unfreeze_user` | `src/web/users_screen.py` |
 | `/welcome` | GET | `landing` | `src/web/landing.py` |
@@ -437,6 +441,8 @@
 |---|---|---|
 | `ACTION_PLANS_ENABLED` | `src/domain/features.py` | да |
 | `ADMIN_PUBLIC_URL` | `src/domain/public_urls.py`, `tools/oauth_smoke.py` | да |
+| `ANTHROPIC_BASE_URL` | `src/recognize/anthropic_client.py` | да |
+| `ANTHROPIC_MODEL` | `src/recognize/client.py` | да |
 | `API_TOKEN_BY` | `tools/api_token.py` | да |
 | `ATTACHMENT_MAX_MB` | `src/db/config.py` | да |
 | `AUDITOR_NAMES` | `src/bot/config.py` | да |
@@ -485,7 +491,7 @@
 | `LANDING_SHOTS_ONLY` | `tools/landing_shots.py` | да |
 | `LANDING_SHOTS_WALK_BASE` | `tools/landing_shots.py` | да |
 | `LOG_ID_SALT` | `src/domain/log_ids.py` | да |
-| `MCP_CHECKLIST_STORE` | `src/domain/config.py`, `src/mcp/config.py`, `src/report/letters.py` и ещё 5 | да |
+| `MCP_CHECKLIST_STORE` | `src/db/space_merge.py`, `src/domain/config.py`, `src/mcp/config.py` и ещё 6 | да |
 | `MCP_CHECKLIST_TENANTS` | `src/mcp/config.py` | да |
 | `MCP_CONFIRM_SECRET` | `src/mcp/confirm.py` | да |
 | `MCP_FRONT_KEY` | `src/mcp/config.py` | да |
@@ -505,7 +511,7 @@
 | `MCP_TRUSTED_PROXY_ADDR` | `src/mcp/config.py` | да |
 | `MIGROS_RELAY_URL` | `src/ratings/aggregators/migros.py` | да |
 | `OAUTH_SMOKE_PASSWORD` | `tools/oauth_smoke.py` | да |
-| `OPENAI_API_KEY` | `src/recognize/config.py` | да |
+| `OPENAI_API_KEY` | `src/db/model_key.py`, `src/recognize/availability.py`, `src/recognize/config.py` и ещё 1 | да |
 | `POINTER_API_KEY` | `src/ratings/maps.py` | да |
 | `PRESCRIPTION_MAX_REPLIES` | `src/db/config.py` | да |
 | `PRODUCT_UPDATES_PUBLISHED` | `src/domain/product_updates.py` | да |
@@ -749,6 +755,12 @@
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
 | `0154_ratings_clusters_six.sql` | — |
+| `0155_space_model_keys.sql` | `model_key_access` |
+| `0156_model_key_pilot_expiry.sql` | — |
+| `0157_model_usage_provider.sql` | — |
+| `0159_calendar_notice_journal.sql` | — |
+| `0160_space_merge.sql` | `space_merge_previews` |
+| `0161_merged_usage_reads.sql` | — |
 | `0162_oauth_purge_client_retention.sql` | — |
 <!-- map:end -->
 

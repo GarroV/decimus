@@ -70,3 +70,15 @@ def test_кэш_живёт_минуту_и_не_дольше(monkeypatch: pytest
     часы[0] += 2
     assert config.resolve_api_key() == "sk-rotated-3333", "после минуты — свежее значение"
     assert len(чтений) == 2
+
+
+@pytest.fixture(autouse=True)
+def _explicit_hq_model_scope():
+    """These provider tests exercise an explicitly HQ-funded service call.
+
+    Scope rejection is tested separately in test_space_model_keys without this fixture.
+    """
+    from src.domain.model_usage import usage_scope
+
+    with usage_scope(tenant="HQ"):
+        yield

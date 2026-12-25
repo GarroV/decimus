@@ -1,0 +1,14 @@
+<section class="sbox">
+  <h2>{{ t('merge.open') }}</h2><p>{{ t('merge.effect') }}</p>
+  <form method="post" action="{{ url_for('space_merge_preview') }}" class="sform">
+    <input type="hidden" name="csrf" value="{{ merge_csrf }}"><input type="hidden" name="target" value="{{ space_pick.code }}">
+    <p>{{ t('merge.target') }}: {{ space_label(space_pick) }} · {{ space_pick.code }}</p>
+    <label>{{ t('merge.source') }}<select class="sinput" name="source" required><option value="">—</option>{% for space in merge_sources %}<option value="{{ space.code }}">{{ space_label(space) }} · {{ space.code }}</option>{% endfor %}</select></label>
+    <label>{{ t('merge.key') }}<select class="sinput" name="key" required><option value="">—</option><option value="target">{{ t('merge.key_target') }}</option><option value="source">{{ t('merge.key_source') }}</option><option value="none">{{ t('merge.key_none') }}</option></select></label>
+    <label>{{ t('merge.inspections') }}<input class="sinput" type="number" min="1" step="1" name="inspections"></label>
+    <label><input type="checkbox" name="inspections_unlimited" value="yes">{{ t('merge.unlimited') }}</label>
+    <label>{{ t('merge.spend') }}<input class="sinput" type="number" min="0" step="0.01" name="spend"></label>
+    <label><input type="checkbox" name="spend_unlimited" value="yes">{{ t('merge.unlimited') }}</label>
+    <p>{{ t('merge.policy_hint') }}</p><button class="sbtn" type="submit">{{ t('merge.preview') }}</button>
+  </form>
+</section>

@@ -73,6 +73,10 @@ def install(app: Flask, *, conf: WalkSettings, ui_lang: str, identify: Identify)
         if inspection is None:
             return refused("walk.none.title", ui_lang, 409)
         lang = inspection.ui_lang
+        from src.recognize.availability import for_space
+
+        if not for_space(inspection.tenant).voice:
+            return refused("walk.voice.provider", lang, 403)
         audio = read_audio()
         if audio is None:
             return refused("walk.err.voice_big", lang, 413)

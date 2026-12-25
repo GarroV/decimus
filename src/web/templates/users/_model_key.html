@@ -1,0 +1,57 @@
+{% from "_split_ui.html" import confirm %}
+{% if space_model_key %}{% set mk = space_model_key %}
+<section class="ssec" id="space-model-key" data-model-key>
+  <h3 class="ssec__title">{{ t('space_key.title') }}</h3>
+  {% if mk.notice %}<div class="note" role="status">{{ t(mk.notice) }}</div>{% endif %}
+  {% if not mk.known %}<p>{{ t('space_key.unavailable') }}</p>
+  {% else %}
+    <p class="ssec__text"><b>{{ t('space_key.hq') if mk.tenant == 'HQ' and (mk.own or mk.env_masked) else t('space_key.own') if mk.own else t('space_key.hq') if mk.access.active_hq else t('space_key.none') }}</b></p>
+    {% if mk.access.expired %}<p class="note note--warn" role="status">{{ t('space_key.expired', date=mk.access.hq_until) }}</p>
+    {% elif mk.access.ending_soon %}<p class="note note--warn" role="status">{{ t('space_key.ending', date=mk.access.hq_until) }}</p>{% endif %}
+    {% if mk.own %}
+      <p class="mono">{{ mk.own.masked }}</p>
+      <p class="ssec__note">{{ t('space_key.changed_by', by=mk.own.set_by) }} · <time data-model-date datetime="{{ mk.own.set_at.isoformat() }}">{{ mk.own.set_at.isoformat() }}</time></p>
+      <p class="ssec__text">{{ t('space_key.hq_owner_note') if mk.tenant == 'HQ' else t('space_key.own_note') }}</p>
+      <p class="ssec__text">{{ t('space_key.probe.' ~ mk.probe) }}</p>
+      {% if mk.access.checked_at %}<p class="ssec__note">{{ t('space_key.checked_label') }} · <time data-model-date datetime="{{ mk.access.checked_at.isoformat() }}">{{ mk.access.checked_at.isoformat() }}</time></p>{% endif %}
+      {% if mk.tenant != 'HQ' %}<p class="ssec__note">{{ t('space_key.fallback_note') }}</p>{% endif %}
+    {% elif mk.env_masked %}<p class="mono">{{ mk.env_masked }}</p><p class="ssec__note">{{ t('space_key.hq_env') }}</p>
+    {% elif mk.access.active_hq %}<p class="ssec__note">{{ t('space_key.hq_note') }}</p>
+    {% else %}<p class="ssec__note">{{ t('space_key.none_note') }}</p>{% endif %}
+    <form method="post" action="{{ users_url }}/spaces/model-key/save?lang={{ lang }}" class="sform" data-no-swap>
+      <input type="hidden" name="code" value="{{ mk.tenant }}">
+      <label><span class="sform__label">{{ t('space_key.provider') }}</span>
+        <select class="sinput" name="provider">{% for provider in mk.providers %}<option value="{{ provider.code }}"{% if mk.own and mk.own.provider == provider.code %} selected{% endif %}>{{ provider.name }}</option>{% endfor %}</select>
+      </label>
+      <p>{{ t("space_key.voice_note") }}</p>
+      <p class="ssec__note">{{ t("space_key.deepseek_note") }}</p>
+      <p class="ssec__note">{{ t("space_key.replace_note") }}</p>
+      <label><span class="sform__label">{{ t('space_key.input') }}</span>
+        <input class="sinput" type="password" name="secret_api_key" maxlength="400" autocomplete="new-password" spellcheck="false" required>
+      </label>
+      <div class="sactions"><button class="sbtn sbtn--primary" type="submit">{{ t('space_key.save') }}</button></div>
+    </form>
+    <p class="ssec__note">{{ t('space_key.confirm_note') }} <a href="{{ url_for('security_page') }}">{{ t('space_key.security') }}</a></p>
+    <p class="ssec__text"><a href="{{ mk.keys_url }}" target="_blank" rel="noopener noreferrer">{{ t('space_key.get') }}</a> · <a href="{{ url_for('administration', tab='usage', lang=lang) }}">{{ t('space_key.usage') }}</a></p>
+    {% if mk.own %}
+    <form method="post" action="{{ users_url }}/spaces/model-key/check?lang={{ lang }}" class="sform">
+      <input type="hidden" name="code" value="{{ mk.tenant }}">
+      <button class="sbtn" type="submit">{{ t('space_key.check') }}</button>
+    </form>
+    {{ confirm('space-key-remove-' ~ mk.tenant, t('space_key.remove'), t('space_key.remove_confirm'), t('space_key.remove'), users_url ~ '/spaces/model-key/delete?lang=' ~ lang, [('code',mk.tenant)]) }}
+    {% endif %}
+    {% if mk.may_fund %}
+    <h4 class="ssec__title">{{ t('space_key.funding') }}</h4>
+    <form method="post" action="{{ users_url }}/spaces/model-key/funding?lang={{ lang }}" class="sform">
+      <input type="hidden" name="code" value="{{ mk.tenant }}">
+      <label class="srole"><input type="checkbox" name="allowed" value="1"{% if mk.access.active_hq %} checked{% endif %}><span>{{ t('space_key.allow') }}</span></label>
+      <label><span class="sform__label">{{ t('space_key.until') }}</span>
+        <input class="sinput" type="date" name="until" value="{{ mk.access.hq_until or '' }}">
+        <small class="sform__hint">{{ t('space_key.until_note') }}</small></label>
+      <p class="ssec__note">{{ t('space_key.allow_note') }}</p>
+      <button class="sbtn" type="submit">{{ t('space_key.apply') }}</button>
+    </form>
+    {% endif %}
+  {% endif %}
+</section>
+{% endif %}

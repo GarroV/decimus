@@ -82,6 +82,9 @@ def _href(key: str, lang: str) -> str:
     where = {
         onboarding.BOT: lambda: _page(section("settings").path, lang, tile="bot") + "#connections",
         onboarding.PEOPLE: lambda: _page(section("administration").path, lang, tab="people"),
+        onboarding.MODEL_KEY: lambda: (
+            _page(section("administration").path, lang, tab="spaces") + "#space-model-key"
+        ),
         onboarding.UNITS: lambda: _page(section("country").path, lang),
         onboarding.CHECKLIST: lambda: _page(section("admin").path, lang),
         onboarding.CLAUDE: lambda: (

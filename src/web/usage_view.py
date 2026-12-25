@@ -130,6 +130,11 @@ def by_kind(rows: tuple[UsageRow, ...], *, prices: dict[str, Price] | None = Non
     return _grouped(rows, DIM_KIND, prices)
 
 
+def by_key_owner(rows: tuple[UsageRow, ...]) -> list[Line]:
+    """Собственный ключ и оплата УК; каждая строка вызова учитывается один раз."""
+    return _grouped(rows, "key_owner", None)
+
+
 def by_inspection(
     rows: tuple[UsageRow, ...], *, prices: dict[str, Price] | None = None
 ) -> list[Line]:

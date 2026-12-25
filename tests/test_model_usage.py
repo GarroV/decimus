@@ -267,7 +267,7 @@ def test_подбор_на_экране_учитывается_как_suggest(
     monkeypatch: pytest.MonkeyPatch, model_usage_calls: list[ModelCall]
 ) -> None:
     ok = _Responses(answer=_Response("{}", _Usage(1, 1)))
-    with usage_scope(kind=KIND_SUGGEST):
+    with usage_scope(kind=KIND_SUGGEST, tenant="HQ"):
         _ask(monkeypatch, ok, kind=KIND_RECOGNIZE)
     assert model_usage_calls[0].kind == KIND_SUGGEST
 
@@ -284,7 +284,7 @@ def test_подбор_на_экране_учитывается_как_suggest(
 def test_неудавшийся_вызов_тоже_учтён_как_неуспешный(
     monkeypatch: pytest.MonkeyPatch, model_usage_calls: list[ModelCall], responses: _Responses
 ) -> None:
-    with pytest.raises(ModelUnavailable):
+    with usage_scope(tenant="HQ"), pytest.raises(ModelUnavailable):
         _ask(monkeypatch, responses, kind=KIND_RECOGNIZE)
     (call,) = model_usage_calls
     assert call.ok is False
@@ -339,9 +339,11 @@ def test_расшифровка_учитывается_с_токенами_ил�
         {"text": "привет", "usage": {"type": "duration", "seconds": 12}}
     )
     patch(with_tokens)
-    transcribe(b"a", settings=_settings())
+    with usage_scope(tenant="HQ"):
+        transcribe(b"a", settings=_settings())
     patch(with_seconds)
-    transcribe(b"a", settings=_settings())
+    with usage_scope(tenant="HQ"):
+        transcribe(b"a", settings=_settings())
     first, second = model_usage_calls
     assert (first.kind, first.input_tokens, first.output_tokens) == (KIND_TRANSCRIBE, 40, 6)
     assert (second.input_tokens, second.audio_seconds) == (None, 12.0)
@@ -353,12 +355,13 @@ def test_проверка_чата_бота_называется_пиццери�
 
     from src.bot import usage as bot_usage
 
-    state = SimpleNamespace(run_id="run-9", unit="Тбилиси-1", date="2026-10-02")
+    state = SimpleNamespace(run_id="run-9", unit="Тбилиси-1", date="2026-10-02", tenant="GE")
     monkeypatch.setattr(bot_usage, "get_state", lambda _chat: state)
 
     with bot_usage.chat_usage(5):
         scope = current_scope()
 
+    assert scope.tenant == "GE"
     assert (scope.inspection_ref, scope.inspection_label) == ("run-9", "Тбилиси-1 · 2026-10-02")
     # Проверка, названная выше (веб знает номер в базе), не перетирается.
     with usage_scope(inspection_ref="uuid-1"), bot_usage.chat_usage(5):

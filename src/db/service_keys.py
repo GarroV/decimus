@@ -42,6 +42,7 @@ from .config import check_environment
 from .database_target import managing_dsn
 from .errors import AccessError, DbError
 from .pool import connection
+from .spaces import SPACE_CODE
 from .timeouts import timed_connect
 
 logger = logging.getLogger(__name__)
@@ -167,18 +168,22 @@ def probe_snapshot(code: str, *, conn: Any = None) -> ProbeSnapshot:
 _lock = Lock()
 #: имя → (когда прочитано, сколько жить, значение).
 _cache: dict[str, tuple[float, float, str | None]] = {}
+_failed: set[str] = set()
 
 
 def _forget(name: str | None = None) -> None:
     with _lock:
         if name is None:
             _cache.clear()
+            _failed.clear()
         else:
             _cache.pop(name, None)
+            _failed.discard(name)
 
 
 def _known(name: str) -> str:
-    if name not in VAULT_NAMES:
+    space_name = name.removeprefix("model_key.") if name.startswith("model_key.") else ""
+    if name not in VAULT_NAMES and not SPACE_CODE.fullmatch(space_name):
         # Имя приходит из реестра; сюда попасть чужому имени нечем — но отказ дешевле догадки.
         raise AccessError("Имя секрета не из реестра")
     return name
@@ -197,28 +202,33 @@ def _read_decrypted(name: str) -> str | None:
     return secret_crypto.decrypt(name, bytes(row[0]))
 
 
-def stored(name: str) -> str | None:
+def stored(name: str, *, strict: bool = False) -> str | None:
     """Значение из базы (расшифрованное) или `None`; не дольше `CACHE_SECONDS` назад.
 
-    Любой сбой — `None` и строка в журнал процесса с типом сбоя: вызывающий берёт окружение.
+    По умолчанию сбой — `None`. `strict=True` запрещает подменять недоступный
+    собственный ключ пространства ключом УК и выдаёт AccessError.
     """
     _known(name)
     now = time.monotonic()
     with _lock:
         hit = _cache.get(name)
         if hit is not None and now - hit[0] < hit[1]:
+            if strict and name in _failed:
+                raise AccessError("Не удалось прочитать ключ пространства")
             return hit[2]
     try:
         value = _read_decrypted(name)
     except DbError as exc:
-        logger.warning(
-            "ключ сервиса из базы не прочитан (%s), берётся окружение", type(exc).__name__
-        )
+        logger.warning("ключ сервиса из базы не прочитан (%s)", type(exc).__name__)
         with _lock:
             _cache[name] = (now, FAILURE_CACHE_SECONDS, None)
+            _failed.add(name)
+        if strict:
+            raise AccessError("Не удалось прочитать ключ пространства") from None
         return None
     with _lock:
         _cache[name] = (now, CACHE_SECONDS, value)
+        _failed.discard(name)
     return value
 
 
@@ -268,26 +278,32 @@ def _managing() -> Any:
     return timed_connect(dsn)
 
 
+def write_in(conn: Any, values: Mapping[str, str], *, provider: str, by: str) -> None:
+    """Записать секреты в транзакции вызывающего; после commit сбросить кэш имён."""
+    blobs = {}
+    for name, raw in values.items():
+        value = raw.strip()
+        blobs[_known(name)] = (secret_crypto.encrypt(name, value), value[-LAST_CHARS:])
+    with conn.cursor() as cur:
+        codes = _named_locks(conn, blobs)
+        for name, (blob, last4) in blobs.items():
+            cur.execute(_UPSERT_SQL, (name, provider, blob, last4, by))
+        _invalidate_health(conn, codes)
+
+
 def save_many(values: Mapping[str, str], *, provider: str, by: str) -> dict[str, KeyStatus]:
     """Положить значения (имя → значение) одной транзакцией; ничего не записано при сбое.
 
     Нет `SECRETS_KEY` — отказ до записи. Возвращает записи без значений.
     """
-    blobs = {}
-    for name, raw in values.items():
-        value = raw.strip()
-        blobs[_known(name)] = (secret_crypto.encrypt(name, value), value[-LAST_CHARS:])
     try:
-        with _managing() as conn, conn.cursor() as cur:
-            codes = _named_locks(conn, blobs)
-            for name, (blob, last4) in blobs.items():
-                cur.execute(_UPSERT_SQL, (name, provider, blob, last4, by))
-            _invalidate_health(conn, codes)
+        with _managing() as conn:
+            write_in(conn, values, provider=provider, by=by)
     except psycopg.Error as exc:
         raise AccessError(f"Не удалось поменять ключ сервиса ({type(exc).__name__})") from exc
-    for name in blobs:
+    for name in values:
         _forget(name)
-    return {name: found for name in blobs if (found := status(name)) is not None}
+    return {name: found for name in values if (found := status(name)) is not None}
 
 
 def clear_many(names: tuple[str, ...]) -> bool:

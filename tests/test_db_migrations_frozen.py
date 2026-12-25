@@ -44,6 +44,24 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
 #: после этого не меняется никогда. Правка комментария к применённой миграции
 #: отпечаток не двигает намеренно: раскатка 17.09.2026 встала именно на ней.
 ОТПЕЧАТКИ: dict[str, str] = {
+    "0161_merged_usage_reads.sql": (
+        "sql1:322352bac11205ec3fdf7dee6451c5587d4cc3e5745dc4acd115cfc5c8c7790f"
+    ),
+    "0160_space_merge.sql": (
+        "sql1:bbd4e82b076d91945b71aeef92ecb94f5d52043c126f8cb7802b9e7001c1d937"
+    ),
+    "0159_calendar_notice_journal.sql": (
+        "sql1:b5b125b7eda1e605abf0e5edb2624d747fa4ec5a278dcb8b222f8f2c5d8b1cdd"
+    ),
+    "0157_model_usage_provider.sql": (
+        "sql1:8dfd4ba17cdf8048e096a122e29bf4491744af6673d4e6ed9318fec5fd7c1dc5"
+    ),
+    "0156_model_key_pilot_expiry.sql": (
+        "sql1:c82f67e92903497758228b931e6b67a5e9cfd26a1d63e4034eb5b16db9c8bdfe"
+    ),
+    "0155_space_model_keys.sql": (
+        "sql1:dcdf619abe7b377ca84112534be1c3538e4ed6af5379b35e75bb6ece88b9966e"
+    ),
     "0139_technical_confirmation_edits.sql": (
         "sql1:90fe08b493b48df9c256fda9de9e3b685973198e0421fba42d04fbf740ae80af"
     ),

@@ -1,0 +1,12 @@
+<p>{{ t('calendar.track.help') }}</p>
+<p>{{ t('calendar.track.next') }}</p>
+<div class="jwrap"><table class="stable">
+  <thead><tr><th>{{ t('journal.col.person') }}</th><th>{{ t('calendar.track.title') }}</th><th>{{ t('journal.col.action') }}</th><th>{{ t('journal.col.time') }}</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.person }}</td>
+    <td>{{ t('calendar.track.' ~ r.grant_state) }}{% if r.grant_reason %}<small>{{ r.grant_reason }}</small>{% endif %}{% if r.grant_at %}<br><time data-calendar-time datetime="{{ r.grant_at.isoformat() }}">{{ r.grant_at.isoformat() }}</time>{% endif %}</td>
+    <td>{{ t('calendar.track.' ~ (r.stage or 'unknown')) }}</td>
+    <td>{% if r.stage_at %}<time data-calendar-time datetime="{{ r.stage_at.isoformat() }}">{{ r.stage_at.isoformat() }}</time>{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+<script src="{{ url_for('static', filename='calendar-tracking.js') }}" data-swap-safe defer></script>

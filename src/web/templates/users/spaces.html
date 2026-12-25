@@ -6,12 +6,30 @@
 {% block head %}
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-split.css') }}">
   <script src="{{ url_for('static', filename='split.js') }}" data-swap-safe defer></script>
+  <script src="{{ url_for('static', filename='space-model-dates.js') }}" data-swap-safe defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-users.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='decimus-administration.css') }}">
 {% endblock %}
 {% block page_heading %}<header class="page-heading"><h1 class="shead__title">{{ t('users.tab.spaces') }}</h1></header>{% endblock %}
 {% block body %}
 <div class="sadmin">{{ admin_nav() }}<section class="sadmin__main partner-people">
+  {% if request.args.get('merged') or request.args.get('merged_from') %}<p role="status">{{ t('merge.completed') }}</p>{% endif %}
+  {% if manages_spaces %}<p><a class="sbtn" href="{{ admin_url('people') }}">{{ t('spaces.all_people') }}</a></p>{% endif %}
+  {% if space_model_problems %}
+  <details class="sbox">
+    <summary class="sbar">{{ t('space_key.overview') }}</summary>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('users.spaces.col.space') }}</th><th>{{ t('space_key.title') }}</th><th>{{ t('space_key.funding') }}</th><th>{{ t('space_key.usage') }}</th><th>{{ t('space_key.hq_cap') }}</th></tr></thead>
+      <tbody>{% for row in space_model_problems %}<tr>
+        <td><a href="{{ link(space_code=row.tenant) }}#space-model-key">{{ row.tenant }}</a></td>
+        <td>{{ t('space_key.probe.' ~ row.key_state) if row.own else t('space_key.none') }}</td>
+        <td>{{ t('space_key.expired', date=row.policy.hq_until) if row.policy.expired else (t('space_key.pilot_until', date=row.policy.hq_until) if row.policy.active_hq and row.policy.hq_until else (t('space_key.hq') if row.policy.active_hq else t('space_key.pilot_off'))) }}{% if row.policy.ending_soon %}<br>{{ t('space_key.ending', date=row.policy.hq_until) }}{% endif %}</td>
+        <td>{% if row.cost is not none %}<span data-model-currency="{{ row.cost }}">{{ row.cost }} USD</span>{% else %}—{% endif %} · {{ t('space_key.cost_estimate') }}</td>
+        <td>{% if row.policy.active_hq and not row.own and row.cap is not none %}<span data-model-currency="{{ row.cap }}">{{ row.cap }} USD</span>{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
   {% if not partner_spaces_known %}<div class="note note--warn">{{ t('users.spaces.unknown') }}</div>
   {% elif partner_spaces %}
     <div class="partner-people__toolbar">
@@ -26,6 +44,11 @@
   {% if show.flash %}<div class="note {{ 'note--ok' if show.flash.ok else 'note--warn' }}" role="status">{{ t(show.flash.key, **show.flash.params) }}</div>{% endif %}
   {% if space_add %}{{ space_card(space_pick, true, manages_spaces, show, link, country_options) }}
   {% elif space_pick %}
+  <p>{% for country in space_pick.countries %}{{ country_title(country) }} ({{ country }}){% if not loop.last %}, {% endif %}{% endfor %} <small>{{ space_pick.code }}</small></p>
+  {% if scope_kind == 'super' and space_pick.code not in ('HQ', 'TEST') %}
+    <details class="sfold"><summary>{{ t('spaces.menu') }}</summary><a class="sbtn" href="{{ link(merge='1') }}">{{ t('merge.open') }}</a></details>
+  {% endif %}
+  {% if merge_form %}{% include 'users/_merge.html' %}{% endif %}
   <div class="partner-people__layout">
     <section class="sbox partner-people__members" aria-labelledby="members-title">
       <header class="sbar"><h2 id="members-title">{{ t('users.space.people', n=people|length) }}</h2></header>
@@ -76,8 +99,7 @@
     </section>
   </div>
   {% if manages_spaces %}<details class="sfold partner-people__settings"><summary>{{ t('users.space.settings') }}</summary>
-    <p>{{ t('users.spaces.col.countries') }}: {% for country in space_pick.countries %}{{ country_title(country) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-    <form method="post" action="{{ action('spaces/countries') }}" class="sform sform--row"><input type="hidden" name="code" value="{{ space_pick.code }}"><label><span class="sform__label">{{ t('users.spaces.countries.add') }}</span>{{ country_select(country_options) }}</label><button class="sbtn">{{ t('users.spaces.countries.submit') }}</button></form>
+    {% for country in space_pick.countries %}<a class="sbtn" href="{{ admin_url('countries', country=country) }}">{{ country_title(country) }}</a>{% endfor %}
   </details>{% endif %}
   {{ partner_settings(space_pick, manages_spaces, space_readiness) }}
   {% endif %}

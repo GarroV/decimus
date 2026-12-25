@@ -266,7 +266,7 @@ def match_texts(
     asking = [j for j in jobs if j.request is not None]
     try:
         # Пачка уходит разом: потолок расхода сверяется один раз, с оценкой стоимости пачки (D759).
-        ensure_within_cap(reserve=ESTIMATED_CALL_USD * len(asking))
+        ensure_within_cap(reserve=ESTIMATED_CALL_USD * len(asking), key_owner=cfg.key_owner)
     except ModelLimitReached:
         asking = []
         for job in jobs:

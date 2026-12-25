@@ -46,7 +46,7 @@
 
   <div class="sbox jbox">
     <div class="sbar sbar--registry jbar">
-      {{ period_picker(period, period_title, period_prev, period_next, period_quick, period_action, period_hidden) }}
+      {% if view != 'calendar' %}{{ period_picker(period, period_title, period_prev, period_next, period_quick, period_action, period_hidden) }}{% endif %}
       {% if not own %}
         <form class="jbar__person" method="get" action="{{ base }}">
           <input type="hidden" name="tab" value="journal">
@@ -63,12 +63,15 @@
         <nav class="jviews" aria-label="{{ t('journal.tab') }}">
           <a class="jviews__item{% if view == 'logins' %} is-current{% endif %}" href="{{ view_url('logins') }}"{% if view == 'logins' %} aria-current="page"{% endif %}>{{ t('journal.view.logins') }}</a>
           <a class="jviews__item{% if view == 'actions' %} is-current{% endif %}" href="{{ view_url('actions') }}"{% if view == 'actions' %} aria-current="page"{% endif %}>{{ t('journal.view.actions') }}</a>
+          <a class="jviews__item{% if view == 'calendar' %} is-current{% endif %}" href="{{ view_url('calendar') }}">{{ t('calendar.track.title') }}</a>
         </nav>
       {% endif %}
     </div>
 
     {% if failed %}
       <div class="sempty"><p class="sempty__title">{{ t('journal.failed.title') }}</p><p class="sempty__text">{{ t('journal.failed.text') }}</p></div>
+    {% elif view == 'calendar' %}
+      {% include 'journal/_calendar.html' %}
     {% else %}
       <p class="jcount">{{ t('journal.count', count=rows|length) }}</p>
       {% if capped %}<p class="jcount jcount--warn">{{ t('journal.capped', count=limit) }}</p>{% endif %}

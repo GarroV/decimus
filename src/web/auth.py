@@ -844,6 +844,9 @@ def install(app: Flask, conf: Settings) -> None:
         if google is None:
             return redirect(url_for("settings_page"))
         account = current_account()
+        from .calendar_tracking import record
+
+        record("oauth_started", token=token_of_request())
         метка = new_state()
         ответ = redirect(
             calendar_connect.consent_url(
@@ -976,18 +979,31 @@ def install(app: Flask, conf: Settings) -> None:
             return redirect(url_for("login"))
         if not calendar_connect.may_connect(account.tenant):
             return google_link.back_to_settings("calendar_hq")
+        from .calendar_tracking import record
+
         if request.args.get("error"):
+            record("denied", token=token)
             return google_link.back_to_settings("calendar_denied")
         код = request.args.get("code") or ""
         if not код:
+            record("error", token=token)
             return google_link.back_to_settings("calendar_failed")
         try:
             выдано = calendar_connect.exchange(_google_here(реквизиты), code=код)
         except calendar_connect.CalendarConsentError as сбой:
+            record("error", token=token)
             current_app.logger.warning("календарь: обмен кода не удался (%s)", сбой.code)
             return google_link.back_to_settings("calendar_failed")
         итог = calendar_connect.finish(
             user_id=account.id, account_email=account.email, state=метка, consent=выдано
+        )
+        record(
+            "connected"
+            if итог == "calendar_on"
+            else итог
+            if итог in {"calendar_scope", "calendar_account", "calendar_failed", "calendar_db"}
+            else "error",
+            token=token,
         )
         return google_link.back_to_settings(итог)
 
