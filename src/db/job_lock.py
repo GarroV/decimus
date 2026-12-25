@@ -42,6 +42,7 @@ HEALTH_ALERTS_LOCK_KEY = 641_0001
 DODOIS_METRICS_LOCK_KEY = 671_0001
 #: Сводка событий срока отчёта с календарями (#1590): два прохода создали бы событие дважды.
 CALENDAR_LOADER_LOCK_KEY = 1590_0001
+REVIEW_DEADLINE_LOCK_KEY = 2472_0001
 
 
 @contextmanager

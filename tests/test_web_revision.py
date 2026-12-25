@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -55,7 +55,7 @@ def _проверка(*, ждёт: bool = True) -> InspectionDetail:
         pct=99.5,
         grade="A",
         findings_count=1,
-        pushed_at="2026-09-25T10:00:00+00:00",
+        pushed_at=datetime.now(UTC).isoformat(),
         on_review=ждёт,
     )
     запись = FindingRow(
@@ -209,11 +209,10 @@ def test_неверное_исправление_отклоняется_до_д�
     assert "посчитано" not in стенд and "записано" not in стенд
 
 
-def test_у_принятой_правка_закрыта(стенд: dict[str, Any]) -> None:
+def test_у_принятой_правка_доступна_72_часа(стенд: dict[str, Any]) -> None:
     стенд["проверка"] = _проверка(ждёт=False)
-    with pytest.raises(ReviseError, match="уже принята"):
-        _исправить()
-    assert "посчитано" not in стенд
+    _исправить()
+    assert "посчитано" in стенд
 
 
 def test_чужая_запись_не_правится(стенд: dict[str, Any]) -> None:
@@ -326,11 +325,10 @@ def test_кадр_прикладывается_к_новой_записи_пос
     assert добавление["кадр"]["finding"] == "new"
 
 
-def test_у_принятой_запись_не_добавляется(добавление: dict[str, Any]) -> None:
+def test_у_принятой_запись_добавляется_72_часа(добавление: dict[str, Any]) -> None:
     добавление["проверка"] = _проверка(ждёт=False)
-    with pytest.raises(ReviseError, match="уже принята"):
-        _добавить()
-    assert "добавлено" not in добавление
+    _добавить()
+    assert "добавлено" in добавление
 
 
 def test_несколько_кадров_нового_нарушения_ложатся_к_нему_по_очереди(

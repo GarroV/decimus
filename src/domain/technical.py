@@ -228,6 +228,7 @@ def _rows(
                 terminal=status in TERMINAL,
                 reason=str(answer.get("reason") or ""),
                 confirmed_at=answer.get("confirmed_at"),
+                recorded_at=answer.get("recorded_at") or answer.get("confirmed_at"),
                 confirmed_by=answer.get("confirmed_by"),
                 photos=photos,
                 finding_numbers=[int(n) for n in selected] if selected and valid_sources else [],
@@ -510,12 +511,22 @@ def confirm(
                 )
                 if current["status"] == "issue":
                     raise TechnicalRefused("issue")
+            first_recorded = dict(block.get("technical_first_recorded") or {})
+            previous = answers.get(key) or {}
+            first_recorded.setdefault(
+                key,
+                previous.get("recorded_at")
+                or previous.get("confirmed_at")
+                or utc_now().isoformat(),
+            )
+            block["technical_first_recorded"] = first_recorded
             answers[key] = {
                 "status": status,
                 "reason": reason.strip(),
                 "findings": selected,
                 "photos": direct_photos,
                 "confirmed_at": utc_now().isoformat(),
+                "recorded_at": first_recorded[key],
                 "confirmed_by": inspection.auditor or str(chat_id),
                 "item_codes": check["item_codes"],
                 "zone": zone,

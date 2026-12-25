@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('technical.photos.title') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='technical-edit.css') }}"><script src="{{ url_for('static', filename='technical-picker.js') }}" data-swap-safe defer></script>{% endblock %}
+{% block page_heading %}<header class="page-heading"><h1 class="ov-head__title">{{ t('technical.photos.title') }}</h1></header>{% endblock %}
+{% block body %}
+<section class="technical-photo-page">
+  <a href="{{ url_for('technical_screen', lang=lang, unit=request.args.get('unit')) }}">{{ t('technical.photos.back') }}</a>
+  <h2>{{ detail.inspection.unit_name }} · {{ point.get('title_' ~ lang) or point.get('title_en') or check_id }}</h2>
+  <p class="field-note">{{ t('technical.photos.window') }}</p>
+  {% if deadline %}<p>{{ t('technical.photos.deadline') }} <time data-local-datetime datetime="{{ deadline.isoformat() }}">{{ day(deadline.date()) }} · {{ deadline.strftime('%H:%M') }} UTC</time></p>{% endif %}
+  {% if request.args.get('saved') == '1' %}<p class="note note--ok" role="status">{{ t('technical.photos.saved') }}</p>{% endif %}
+  {% if may_edit and within_window %}
+  <form method="post" enctype="multipart/form-data" class="technical-photo-form">
+    <input type="hidden" name="version" value="{{ current.version }}">
+    <p>{{ t('technical.photos.keep') }}</p>
+    <div class="technical-photo-grid">{% for photo in current.photos %}<label>
+      <img src="{{ photo_url(inspection_id, photo) }}" alt="{{ t('technical.photos.photo') }}" width="128" height="96">
+      <span><input type="checkbox" name="keep" value="{{ photo.id }}" checked> {{ t('technical.photos.retain') }}</span>
+    </label>{% endfor %}</div>
+    <label><span class="field-label">{{ t('technical.photos.add') }}</span>
+      <input class="input" type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>
+    <p class="field-note">{{ t('technical.photos.limits') }}</p>
+    <label><input type="checkbox" name="confirmed" value="1" required> {{ t('technical.photos.confirm') }}</label>
+    <button class="btn btn--primary" type="submit">{{ t('technical.photos.save') }}</button>
+  </form>
+  {% else %}<p class="field-note">{{ t('technical.photos.closed') if may_edit else t('technical.photos.readonly') }}</p>
+  <div class="technical-photo-grid">{% for photo in current.photos %}<a href="{{ photo_url(inspection_id, photo) }}" target="_blank" rel="noopener"><img src="{{ photo_url(inspection_id, photo) }}" alt="{{ t('technical.photos.photo') }}" width="128" height="96"></a>{% endfor %}</div>
+  {% endif %}
+  <details class="technical-photo-history"><summary>{{ t('technical.photos.history') }}</summary>
+    <p class="field-note">{{ t('technical.photos.history_note') }}</p>
+    {% for version in versions %}<section><h3>{{ t('technical.photos.version', n=version.version) }} · {{ version.author }}</h3>
+      <time data-local-datetime datetime="{{ version.created_at.isoformat() }}">{{ day(version.created_at.date()) }} · {{ version.created_at.strftime('%H:%M') }} UTC</time>
+      <div class="technical-photo-grid">{% for photo in version.photos %}<a href="{{ photo_url(inspection_id, photo) }}" target="_blank" rel="noopener"><img src="{{ photo_url(inspection_id, photo) }}" alt="{{ t('technical.photos.photo') }}" width="128" height="96" loading="lazy"></a>{% endfor %}</div>
+    </section>{% endfor %}
+    <h3>{{ t('technical.photos.original') }}</h3>
+    <div class="technical-photo-grid">{% for photo in original %}<a href="{{ photo_url(inspection_id, photo) }}" target="_blank" rel="noopener"><img src="{{ photo_url(inspection_id, photo) }}" alt="{{ t('technical.photos.photo') }}" width="128" height="96" loading="lazy"></a>{% endfor %}</div>
+  </details>
+</section>
+{% endblock %}

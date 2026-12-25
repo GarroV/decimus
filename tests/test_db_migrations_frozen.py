@@ -65,6 +65,12 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0155_space_model_keys.sql": (
         "sql1:dcdf619abe7b377ca84112534be1c3538e4ed6af5379b35e75bb6ece88b9966e"
     ),
+    "0153_inspection_review_window.sql": (
+        "sql1:7006952e78f46341819d263a464ea32090a4866590448cb971447c9cb7e8eb01"
+    ),
+    "0152_technical_photo_edits.sql": (
+        "sql1:7e9a7a14c374460370ced3c9c171a858a667a33bb52a24a02180a384d37b3733"
+    ),
     "0139_technical_confirmation_edits.sql": (
         "sql1:90fe08b493b48df9c256fda9de9e3b685973198e0421fba42d04fbf740ae80af"
     ),

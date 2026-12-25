@@ -453,7 +453,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/templates -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/templates/` | 31 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _inspections_branch.html, _langpick.html, _login_lang.html, … (+23) |
+| `src/web/templates/` | 32 | _account_menu.html, _account_menu_connections.html, _compact.html, _info_tip.html, _inspection_timeline.html, _inspections_branch.html, _langpick.html, _login_lang.html, … (+24) |
 | `src/web/templates/actions/` | 11 | _columns.html, _list_plans.html, _list_rx.html, _panel_fragment.html, _panel_plan.html, _panel_rx.html, _plan_file.html, _plan_rows.html, … (+3) |
 | `src/web/templates/administration/` | 17 | _content_editor.html, _coverage.html, _health.html, _nav.html, _parts.html, _ratings_aggregators.html, aggregators.html, connections.html, … (+9) |
 | `src/web/templates/calendar/` | 2 | _trip.html, index.html |
@@ -480,7 +480,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 113 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, calendar-tracking.js, country.js, decimus-actions.css, decimus-administration.css, … (+105) |
+| `src/web/static/` | 115 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, calendar-tracking.js, country.js, decimus-actions.css, decimus-administration.css, … (+107) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -538,7 +538,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 <!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,accept,duplicates,photo_intake,bot_langs,bot_links,auditor_card,checklist_langs,directory,fingerprint,finish_modes,imports,imports_legacy,inspection_edits,inspection_notes,letters,mcp_access,move,push,pushed,queries,reach,retract,review_edit,revise,spaces,swarm_read,synonyms,translate_modes,trips,unit_limits,unit_profiles,unit_scores,units}.py -->
 | Файл | Что делает |
 |---|---|
-| `src/db/accept.py` | Подтверждение проверки на приёмке (D199) |
+| `src/db/accept.py` | Приёмка проверки вручную или по истечении 72 часов вычитки |
 | `src/db/auditor_card.py` | Имя проверяющего из карточки человека (D642) |
 | `src/db/bot_langs.py` | Язык бота, выбранный человеком (D303, #411): чтение и запись |
 | `src/db/bot_links.py` | Привязка бота к учётке через веб (D286): выпуск ссылки, погашение, привязка, отвязка |
@@ -563,8 +563,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/queries.py` | Чтение уже слитых проверок |
 | `src/db/reach.py` | Охват чтения: что видит пространство (волна 1, #340; D283, D284, D289) |
 | `src/db/retract.py` | T210, T233: снятие сданной проверки из истории |
-| `src/db/review_edit.py` | Правка проверки на приёмке сверх исправления записи: новая запись и кадры (D465) |
-| `src/db/revise.py` | Правка записи проверки на приёмке — вместе с пересчитанной оценкой (D200) |
+| `src/db/review_edit.py` | Добавление, удаление находок и изменение фото в общем окне редактирования |
+| `src/db/revise.py` | Правка пунктов своего пространства в течение 72 часов после завершения |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
 | `src/db/space_limits.py` | Лимиты пространства партнёра в базе (D759, `0141`): чтение, правка, расход за месяц |
 | `src/db/spaces.py` | Пространства и их страны — заводит команда проекта (D284, D287, волна 1 — #340) |
@@ -808,6 +808,8 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0148_quality_sources.sql` | Automatic collectors write agg.ratings and cannot overwrite these observations |
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
+| `0152_technical_photo_edits.sql` | (нет описания) |
+| `0153_inspection_review_window.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
 | `0155_space_model_keys.sql` | (нет описания) |
 | `0156_model_key_pilot_expiry.sql` | (нет описания) |
@@ -940,6 +942,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/repeats.py` | Вопрос о повторе: такой же пункт уже был нарушением в предыдущей проверке точки |
 | `src/bot/reply_words.py` | Короткие ответы словами, которые правят запись без разбора (D254, D255) |
 | `src/bot/report_lang.py` | Язык отчёта в конце проверки (D415): какие языки предложить этой пиццерии |
+| `src/bot/review_deadline.py` | Accept unreviewed field inspections after 72 hours, without sending messages |
 | `src/bot/roster.py` | Связки «юзернейм → Telegram ID», собранные по приглашениям до D286 (#230) |
 | `src/bot/run_guard.py` | Память бота о проверке и чужой старт: сверка личности проверки (D392) |
 | `src/bot/sealed.py` | Сданная проверка не правится (задача T201, решение владельца D080) |
@@ -1204,6 +1207,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/repeat_rule.py` | Правило «пункт уже был нарушением в прошлой проверке» (D191, D255) |
 | `src/domain/report_deadline.py` | Срок отправки отчёта партнёру и название события в календаре проверяющего (D740) |
 | `src/domain/report_langs.py` | Языки отчёта по странам (D415): перечень — данные, а не код |
+| `src/domain/review_window.py` | One immutable deadline for completed field inspection review and corrections |
 | `src/domain/revision.py` | Отпечаток состояния проверки: поймать правку между «увидел» и «запечатал» |
 | `src/domain/revisions.py` | Stable record identity shared by manual edits and human splits |
 | `src/domain/route.py` | Маршрут обхода: в каком порядке аудитор идёт по зонам и по пунктам внутри них |
@@ -1217,6 +1221,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/split.py` | Human-confirmed split, staged through the existing engine and committed once |
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |
+| `src/domain/technical_photos.py` | Photo correction window, independent of upload and persistence adapters |
 | `src/domain/technical_policy.py` | Reviewed completion policies shared by live and stored technical snapshots |
 | `src/domain/technical_requirement.py` | Operational completion gate; pinned checklist content and saved answers stay intact |
 | `src/domain/tenants.py` | Код тенанта управляющей компании и перевод старого кода (D234, #439) |

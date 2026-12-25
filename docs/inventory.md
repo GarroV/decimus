@@ -17,7 +17,7 @@
 ## Маршруты веба
 
 <!-- map:begin routes -->
-**Админка (`src/web/app.py: create_app`)** — 270 маршрутов
+**Админка (`src/web/app.py: create_app`)** — 273 маршрутов
 
 | Путь | Методы | Endpoint | Файл |
 |---|---|---|---|
@@ -161,6 +161,9 @@
 | `/inspections/<inspection_id>/retract` | POST | `do_retract` | `src/web/app.py` |
 | `/inspections/<inspection_id>/suggest` | POST | `do_suggest` | `src/web/app.py` |
 | `/inspections/<inspection_id>/technical` | POST | `do_technical_confirm` | `src/web/app.py` |
+| `/inspections/<inspection_id>/technical-photos/<check_id>/<zone>` | GET | `technical_photo_editor` | `src/web/technical_photos.py` |
+| `/inspections/<inspection_id>/technical-photos/<check_id>/<zone>` | POST | `technical_photo_save` | `src/web/technical_photos.py` |
+| `/inspections/<inspection_id>/technical-photos/files/<photo_id>` | GET | `technical_photo_file` | `src/web/technical_photos.py` |
 | `/inspections/<inspection_id>/work` | POST | `inspection_work_add` | `src/web/inspection_followup.py` |
 | `/inspections/<inspection_id>/work/<entry_id>/file` | GET | `inspection_work_file` | `src/web/inspection_followup.py` |
 | `/inspections/<inspection_id>/work/<entry_id>/preview` | GET | `inspection_work_preview` | `src/web/inspection_followup.py` |
@@ -755,6 +758,8 @@
 | `0148_quality_sources.sql` | `agg.manual_ratings`, `maps.providers` |
 | `0150_product_updates.sql` | — |
 | `0151_technical_photos.sql` | — |
+| `0152_technical_photo_edits.sql` | `technical_photo_edits` |
+| `0153_inspection_review_window.sql` | `inspection_revision_originals` |
 | `0154_ratings_clusters_six.sql` | — |
 | `0155_space_model_keys.sql` | `model_key_access` |
 | `0156_model_key_pilot_expiry.sql` | — |
