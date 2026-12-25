@@ -681,7 +681,7 @@ def test_контроль_видит_только_людей_контролин�
     for чужое in ("petr", "boss", "nino", "petr@dodobrands.io", "boss@dodobrands.io"):
         assert чужое not in страница, чужое
     assert 'action="/users/role' not in страница
-    assert 'href="/administration?tab=people&amp;add=1"' in страница
+    assert 'tab=people&amp;add=1"' in страница  # ссылка несёт и язык (?lang=…)
     assert 'action="/users/freeze' in страница
     новый = контроль.get("/administration?tab=people&add=1").get_data(as_text=True)
     форма = новый.split('action="/users/add')[1].split("</form>")[0]

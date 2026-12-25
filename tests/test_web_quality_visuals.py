@@ -35,10 +35,11 @@ def test_variant_keeps_scope_period_and_detail_access(ук: FlaskClient, variant
         assert "variant=cluster&amp;cluster=" in visible
         assert "variant=overview" in visible
     elif variant in {"overview", "metrics"}:
-        assert 'class="qa-method-visible"' in visible
-        assert 'data-metric="rko"' in visible and 'data-metric="aggs"' in visible
-        assert "Pizzeria total =" in visible
-        assert "Average included customer experience weights" in visible
+        # Разбор страны (92cbe8ee): выбор блока и источника над таблицей, методика —
+        # свёрнутым блоком «How it is calculated» под ней.
+        assert 'data-quality-choice="rko"' in visible and 'data-quality-choice="aggs"' in visible
+        assert 'class="qa-method-visible"' in html and "Pizzeria total =" in html
+        assert "Average included customer experience weights" in html
     else:
         assert "variant=overview" in visible
         assert "50/25/25" in visible

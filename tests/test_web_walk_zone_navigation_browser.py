@@ -109,6 +109,9 @@ def test_first_search_response_preserves_only_an_explicit_physical_context(
       W.sheet.open({mode:'violation',hint:'dining'});
       if(explicit)W.testSubmit.setZone('dining','pick');
       W.urls.suggest='/qa-suggest';
+      // Поиск моделью идёт, только когда модель доступна (W.modelAvailable); иначе —
+      // словарный поиск по другому адресу. Здесь проверяется ответ модели.
+      W.state.data.model_service={available:true};
     }""",
         explicit,
     )

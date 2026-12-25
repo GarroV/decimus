@@ -246,7 +246,7 @@ def test_все_разделы_левой_панели_открываются_п
     for путь in (
         "/inspections",
         "/calendar",
-        "/osb",
+        # ОСБ из левой панели убрано (sections.py, menu=False) — экран по прямой ссылке.
         "/country",
         "/training",
         "/quality",
@@ -284,8 +284,9 @@ def test_скрипты_экранов_работают_после_приход�
     page.wait_for_function("document.querySelector('[data-letter-editor]').dataset.ready === '1'")
     assert page.evaluate("document.querySelector('[data-letter-plain]').hidden")
 
-    # «Действия» и ОСБ: панель правки строки открывается без якоря (`actions.js`).
-    _перейти(page, "/osb")
+    # «Действия»: панель правки строки открывается без якоря (`actions.js`); ОСБ на том же
+    # скрипте, но из левой панели убрано.
+    _перейти(page, "/actions")
     page.click("[data-row-open]")
     assert page.evaluate("document.querySelector('[data-row-panel]').classList.contains('is-open')")
     assert page.evaluate("!location.hash")
@@ -418,11 +419,13 @@ def test_вкладки_администрирования_идут_подмен
     page.goto(f"{ХОСТ}{ОСНОВА}?lang=ru")
     page.evaluate("window.__same_document = 1")
     _перейти(page, "/administration")
-    вкладки = page.locator("main a[href*='tab=']")
-    assert вкладки.count() >= 2, "на экране нет вкладок"
-    for номер in (1, 0):
-        цель = вкладки.nth(номер).get_attribute("href") or ""
-        вкладки.nth(номер).click()
+    assert page.locator("main a[href*='tab=']").count() >= 2, "на экране нет вкладок"
+    # Вкладки, которые собираются без базы: «Люди» влиты в «Пространства и доступы», а
+    # «Страны» без базы отвечают 503, и подмена честно уступает обычной загрузке.
+    for имя in ("aggregators", "spaces"):
+        вкладка = page.locator(f"main a[href*='tab={имя}']").first
+        цель = вкладка.get_attribute("href") or ""
+        вкладка.click()
         page.wait_for_function(
             "h => location.href.endsWith(h) || location.search === h.slice(h.indexOf('?'))",
             arg=цель,
