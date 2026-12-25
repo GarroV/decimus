@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -44,12 +45,13 @@ from .client import (
     Opener,
     access_token,
     create_event,
+    day_events,
     delete_event,
-    event_body,
     get_event,
     keys_from_env,
     update_event,
 )
+from .slots import SlotError, SlotPolicy, choose_slot, timed_body
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +64,9 @@ STALE_DAYS = 1
 #: Сколько вызовов Google за проход: остальное — следующим. Один проход не должен висеть часами.
 MAX_CALLS_PER_PASS = 60
 BUDGET_EXHAUSTED = "call_budget_exhausted"
+#: Доля прохода на одного человека: чтобы календарь с вечными конфликтами слотов
+#: не выжигал общий бюджет и остальные люди не ждали его каждые 5 минут.
+MAX_CALLS_PER_USER = 20
 
 
 @dataclass
@@ -159,8 +164,12 @@ def run_pass(
     keys: ClientKeys | None = None,
     link_for: LinkFor = lambda _id: None,
     opener: Opener = urllib.request.urlopen,
+    inspection_id: str | None = None,
+    refresh_slot: bool = False,
 ) -> PassResult:
     """Один проход. Без клиента Google в окружении — пропуск (законная настройка стенда)."""
+    if refresh_slot and inspection_id is None:
+        raise ValueError("refresh_slot requires one inspection_id")
     результат = PassResult()
     ключи = keys or keys_from_env()
     if ключи is None:
@@ -169,7 +178,7 @@ def run_pass(
     budget = _Budget(opener)
     токены = _Tokens(ключи, budget)
 
-    for сирота in calendar_store.orphans():
+    for сирота in [] if inspection_id is not None else calendar_store.orphans():
         if budget.exhausted:
             return результат
         токен = токены.get(сирота.user_id)
@@ -193,51 +202,114 @@ def run_pass(
         результат.deleted += 1
 
     порог = today - timedelta(days=calendar_store.WORK_WINDOW_DAYS)
+    потрачено: dict[str, int] = {}
+    #: Занятость дня читается раз на (человек, дата) за проход; созданный слот
+    #: дописывается сюда же, чтобы следующая проверка того же дня его видела.
+    занятость: dict[tuple[str, date], tuple[str, list[dict[str, Any]]]] = {}
     for кандидат in calendar_store.candidates(since=порог, dead=DEAD_CODES):
+        if inspection_id is not None and кандидат.inspection_id != inspection_id:
+            continue
         срок = report_due_date(кандидат.inspection_date)
         название = event_title(кандидат.unit, кандидат.inspection_date, кандидат.ui_lang)
-        if кандидат.event_id and кандидат.event_due == срок and кандидат.event_title == название:
+        if (
+            not refresh_slot
+            and кандидат.event_id
+            and кандидат.event_due == срок
+            and кандидат.event_title == название
+        ):
             continue
         if not кандидат.event_id and срок < today - timedelta(days=STALE_DAYS):
             continue
         if budget.exhausted:
             break
-        токен = токены.get(кандидат.user_id)
-        if токен is None:
-            if budget.exhausted:
-                break
-            if кандидат.user_id not in результат.skipped_users:
-                результат.skipped_users.append(кандидат.user_id)
+        if потрачено.get(кандидат.user_id, 0) >= MAX_CALLS_PER_USER:
             continue
-        тело = event_body(
-            title=название,
-            description=_description(link_for(кандидат.inspection_id), кандидат.ui_lang),
-            due=срок,
-        )
+        до = budget.used
         try:
-            номер, создано = _push(
-                токен,
-                кандидат.event_id,
-                тело,
-                budget,
-                user_id=кандидат.user_id,
-                inspection_id=кандидат.inspection_id,
+            шаг = _candidate(
+                кандидат, срок, название, токены, budget, занятость, link_for, результат
             )
-        except CalendarError as сбой:
-            if сбой.code == BUDGET_EXHAUSTED:
-                break
+        except DbError:
+            # Отказ базы — общий для всех: проход встаёт, как и раньше.
+            raise
+        except Exception:
+            # Неожиданный сбой одной проверки не останавливает проход для остальных.
+            logger.exception("календарь: сбой проверки %s", кандидат.inspection_id)
             результат.failed += 1
-            _fail(кандидат.user_id, сбой.code, inspection_id=кандидат.inspection_id, mark=True)
-            continue
-        calendar_store.remember_event(
-            кандидат.inspection_id, кандидат.user_id, event_id=номер, due=срок, title=название
-        )
-        calendar_store.clear_problem(кандидат.user_id)
-        if создано:
-            результат.created += 1
-        else:
-            результат.updated += 1
+            шаг = "next"
+        finally:
+            потрачено[кандидат.user_id] = потрачено.get(кандидат.user_id, 0) + budget.used - до
+        if шаг == "stop":
+            break
     return результат
+
+
+def _candidate(
+    кандидат: Any,
+    срок: date,
+    название: str,
+    токены: _Tokens,
+    budget: _Budget,
+    занятость: dict[tuple[str, date], tuple[str, list[dict[str, Any]]]],
+    link_for: LinkFor,
+    результат: PassResult,
+) -> str:
+    """One candidate: "stop" ends the pass (budget), "next" moves on."""
+    токен = токены.get(кандидат.user_id)
+    if токен is None:
+        if budget.exhausted:
+            return "stop"
+        if кандидат.user_id not in результат.skipped_users:
+            результат.skipped_users.append(кандидат.user_id)
+        return "next"
+    try:
+        try:
+            policy = SlotPolicy(
+                start_hour=int(os.environ.get("CALENDAR_WORK_START_HOUR", "8")),
+                end_hour=int(os.environ.get("CALENDAR_WORK_END_HOUR", "17")),
+                preferred_hour=int(os.environ.get("CALENDAR_PREFERRED_HOUR", "9")),
+            )
+            ключ_дня = (кандидат.user_id, срок)
+            if ключ_дня not in занятость:
+                занятость[ключ_дня] = day_events(токен, срок, opener=budget)
+            timezone, events = занятость[ключ_дня]
+            start, end = choose_slot(
+                срок, timezone, events, own_id=кандидат.event_id, policy=policy
+            )
+            тело = timed_body(
+                title=название,
+                description=_description(link_for(кандидат.inspection_id), кандидат.ui_lang),
+                start=start,
+                end=end,
+                timezone=timezone,
+            )
+        except (SlotError, ValueError, OverflowError) as exc:
+            code = str(exc) if isinstance(exc, SlotError) else "calendar_slot_config"
+            raise CalendarError(code) from exc
+        номер, создано = _push(
+            токен,
+            кандидат.event_id,
+            тело,
+            budget,
+            user_id=кандидат.user_id,
+            inspection_id=кандидат.inspection_id,
+        )
+    except CalendarError as сбой:
+        if сбой.code == BUDGET_EXHAUSTED:
+            return "stop"
+        результат.failed += 1
+        _fail(кандидат.user_id, сбой.code, inspection_id=кандидат.inspection_id, mark=False)
+        return "next"
+    events.append({"id": номер, "start": тело["start"], "end": тело["end"]})
+    calendar_store.remember_event(
+        кандидат.inspection_id, кандидат.user_id, event_id=номер, due=срок, title=название
+    )
+    calendar_store.clear_problem(кандидат.user_id)
+    if создано:
+        результат.created += 1
+    else:
+        результат.updated += 1
+    return "next"
 
 
 def _event_identity(user_id: str, inspection_id: str, predecessor: str = "") -> str:

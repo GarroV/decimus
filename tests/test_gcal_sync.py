@@ -67,6 +67,10 @@ class Google:
             if self.сбой_токена:
                 raise self.сбой_токена
             return Ответ({"access_token": "короткий"})
+        if метод == "GET" and адрес.path.endswith("/events"):
+            if self.сбой_событий:
+                raise self.сбой_событий
+            return Ответ({"timeZone": "Europe/Belgrade", "items": list(self.календарь.values())})
         assert urllib.parse.parse_qs(адрес.query) == (
             {} if метод == "GET" else {"sendUpdates": ["none"]}
         )
@@ -197,7 +201,7 @@ def test_завершённая_проверка_получает_событие
 
     assert итог.created == 1
     событие = next(iter(google.календарь.values()))
-    assert событие["start"] == {"date": "2026-11-11"}, "пятница → среда"
+    assert событие["start"]["dateTime"] == "2026-11-11T09:00:00+01:00", "пятница → среда"
     assert событие["summary"] == "Отправить отчёт по проверке — Белград-1 (06.11)"
     assert событие["description"] == "Проверка в Decimus: https://d.test/i1"
     assert "attendees" not in событие
@@ -238,7 +242,7 @@ def test_перенос_даты_сдвигает_то_же_событие(ба�
     итог = _проход(google)
 
     assert итог.updated == 1 and len(google.календарь) == 1
-    assert google.календарь[база.стоит["i1"][0]]["start"] == {"date": "2026-11-09"}
+    assert google.календарь[база.стоит["i1"][0]]["start"]["dateTime"] == "2026-11-09T09:00:00+01:00"
     assert база.стоит["i1"][0] == original, "номер события не меняется"
 
 
@@ -299,7 +303,7 @@ def test_сбой_google_не_поднимается_и_виден_в_журна
 
     assert итог.failed == 1 and итог.created == 0
     assert база.журнал == [("http_500", "i1")]
-    assert база.проблемы == {ЛЮДИ: "http_500"}, "человеку на экране видно «переподключите»"
+    assert база.проблемы == {}, "временная ошибка чтения не отзывает согласие"
     assert "i1" not in база.стоит
 
 
@@ -484,3 +488,84 @@ def test_physical_request_budget_includes_tombstone_recovery(база, google, m
     assert result.failed == 0
     assert not база.проблемы and not база.журнал
     assert not result.skipped_users
+
+
+def test_full_day_conflict_retries_without_write(база, google, monkeypatch):
+    база.добавить("i1", date(2026, 11, 6))
+    monkeypatch.setattr(
+        sync,
+        "day_events",
+        lambda *a, **kw: (
+            "Europe/Paris",
+            [{"start": {"date": "2026-11-11"}, "end": {"date": "2026-11-12"}}],
+        ),
+    )
+    assert _проход(google).failed == 1
+    assert not google.календарь and not база.стоит and not база.проблемы
+    assert база.журнал == [("calendar_slot_conflict", "i1")]
+    monkeypatch.setattr(sync, "day_events", lambda *a, **kw: ("Europe/Paris", []))
+    assert _проход(google).created == 1
+
+
+def test_targeted_conversion_ignores_self_and_other_candidates(база, google):
+    база.добавить("i1", date(2026, 11, 6))
+    assert _проход(google).created == 1
+    number = база.стоит["i1"][0]
+    база.добавить("i2", date(2026, 11, 6))
+    result = sync.run_pass(
+        today=СЕГОДНЯ, keys=КЛЮЧИ, opener=google, inspection_id="i1", refresh_slot=True
+    )
+    assert result.updated == 1 and result.created == 0
+    assert len(google.календарь) == 1 and база.стоит["i1"][0] == number
+    assert google.календарь[number]["start"]["dateTime"].endswith("09:00:00+01:00")
+    result = sync.run_pass(today=СЕГОДНЯ, keys=КЛЮЧИ, opener=google, inspection_id="i1")
+    assert result == sync.PassResult()
+
+
+def test_same_day_reads_busy_once_and_sees_the_slot_just_taken(база: База, google: Google) -> None:
+    """Two reports due the same day: one busy read per pass, and no double booking."""
+    база.добавить("i1", date(2026, 11, 6))
+    база.добавить("i2", date(2026, 11, 6))
+
+    итог = _проход(google)
+
+    assert итог.created == 2
+    starts = sorted(google.календарь[база.стоит[i][0]]["start"]["dateTime"] for i in ("i1", "i2"))
+    assert starts == ["2026-11-11T08:00:00+01:00", "2026-11-11T09:00:00+01:00"]
+    assert sum(1 for m, p in google.вызовы if m == "GET" and p.endswith("/events")) == 2
+
+
+def test_unexpected_failure_of_one_report_does_not_stop_the_pass(
+    база: База, google: Google, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    база.добавить("i1", date(2026, 11, 5))
+    база.добавить("i2", date(2026, 11, 6))
+    real = sync.choose_slot
+    calls = 0
+
+    def flaky(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("synthetic")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(sync, "choose_slot", flaky)
+    итог = _проход(google)
+
+    assert (итог.failed, итог.created) == (1, 1)
+    assert "i2" in база.стоит and "i1" not in база.стоит
+
+
+def test_one_person_cannot_spend_the_whole_pass(
+    база: База, google: Google, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Per-person share: after the cap the rest of that person's reports wait for the next pass."""
+    monkeypatch.setattr(sync, "MAX_CALLS_PER_USER", 4)
+    for день in (2, 3, 4, 5, 6):
+        база.добавить(f"i{день}", date(2026, 11, день))
+
+    итог = _проход(google)
+
+    assert итог.created < 5 and итог.failed == 0
+    assert len(google.вызовы) <= 4 + 3, "cap plus at most one candidate already in flight"
