@@ -226,6 +226,10 @@ def snapshot(tenant: str) -> KeyVersion | None:
         )
     except psycopg.Error as exc:
         raise AccessError(f"Проверка ключа недоступна ({type(exc).__name__})") from None
+    except secret_crypto.SecretCryptoError:
+        # Собственный ключ не расшифровался — это отказ ключа пространства, а не повод
+        # платить ключом УК и не сбой настройки сервиса целиком.
+        raise AccessError("Ключ пространства не открылся") from None
 
 
 def note_failure(tenant: str, key: str, state: str) -> None:
