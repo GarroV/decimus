@@ -1,6 +1,32 @@
 """RU/EN labels and refusals for versioned important checkpoints in methodology."""
 
 TEXTS = {
+    "methodology.important.version_title": {
+        "ru": "Настройки версии чек-листа",
+        "en": "Checklist edition settings",
+    },
+    "methodology.important.project_title": {
+        "ru": "Обязательность в проекте",
+        "en": "Project completion requirement",
+    },
+    "methodology.important.project_hint": {
+        "ru": (
+            "Действует сразу для текущих и новых проверок. Список важных пунктов, "
+            "ответы и фото сохраняются. Новая версия чек-листа не требуется."
+        ),
+        "en": (
+            "Applies immediately to current and new inspections. Important checks, answers "
+            "and photos are retained. No new checklist edition is needed."
+        ),
+    },
+    "methodology.important.project_on": {
+        "ru": "Требовать заполнения важных пунктов",
+        "en": "Require important-check completion",
+    },
+    "methodology.important.project_off": {
+        "ru": "Не блокировать завершение",
+        "en": "Allow skipping important checks",
+    },
     "methodology.important.title": {"ru": "Важные пункты", "en": "Important checks"},
     "methodology.important.hint": {
         "ru": "Выберите пункты, которые нужно отдельно подтвердить во время обхода.",

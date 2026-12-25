@@ -95,7 +95,7 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,technical_settings,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
@@ -126,6 +126,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
 | `src/web/space_merge_screen.py` | One superadmin workflow; no automatic action on opening a page |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
+| `src/web/technical_settings.py` | HQ operational switch, independent of the edition's important-check configuration |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
 | `src/web/unit_profile_edit.py` | Edit existing pizzeria fields from the country card: contacts, name and synonyms (#2065) |
@@ -812,6 +813,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0155_space_model_keys.sql` | (нет описания) |
 | `0156_model_key_pilot_expiry.sql` | (нет описания) |
 | `0157_model_usage_provider.sql` | (нет описания) |
+| `0158_technical_requirement_setting.sql` | (нет описания) |
 | `0159_calendar_notice_journal.sql` | (нет описания) |
 | `0160_space_merge.sql` | (нет описания) |
 | `0161_merged_usage_reads.sql` | (нет описания) |
@@ -1217,6 +1219,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |
 | `src/domain/technical_policy.py` | Reviewed completion policies shared by live and stored technical snapshots |
+| `src/domain/technical_requirement.py` | Operational completion gate; pinned checklist content and saved answers stay intact |
 | `src/domain/tenants.py` | Код тенанта управляющей компании и перевод старого кода (D234, #439) |
 | `src/domain/timing.py` | Server visit timestamps; elapsed time is derived once from the primary pair |
 | `src/domain/training_metrics.py` | Метрики экрана «Обучение» — определения в одном месте (D574, D575, #906; docs/20-training.md) |

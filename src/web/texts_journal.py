@@ -145,6 +145,10 @@ _WEB: dict[str, tuple[str, str]] = {
     "methodology_bot": ("Доступ бота к чек-листу", "Bot access to checklist"),
     "methodology_disable": ("Пункт методики отключён", "Methodology item disabled"),
     "methodology_important": ("Изменены важные проверки", "Important checks changed"),
+    "important_requirement_setting": (
+        "Изменена обязательность технического состояния при завершении",
+        "Technical condition requirement at completion changed",
+    ),
     "methodology_technical": (
         "Изменено техническое состояние пункта методики",
         "Methodology item technical condition changed",

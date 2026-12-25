@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from flask import Flask
 
-from . import assets, security_headers, walk
+from . import assets, security_headers, technical_settings, walk
 from .config import Settings, load_settings
 from .walk_auth import WalkSettings
 
@@ -33,6 +33,7 @@ def create_walk_app(
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     assets.install(app)
+    technical_settings.install_scope(app)
     walk.install(app, ui_lang=conf.ui_lang, settings=walk_settings)
     security_headers.install(app, hsts=conf.hsts, demo=conf.demo)
     return app

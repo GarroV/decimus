@@ -3,6 +3,23 @@
   <a class="mx-icon" href="{{ href(panel='') }}" data-mx-close aria-label="{{ t('methodology.panel.close') }}">{{ icon('x') }}</a>
 </header>
 <div class="mx-drawer__body">
+{% if may('service.settings') %}
+  {% set requirement = important_requirement() %}
+  <section class="mx-block">
+    <h3 class="mx-block__title">{{ t('methodology.important.project_title') }}</h3>
+    <p class="field-note">{{ t('methodology.important.project_hint') }}</p>
+    {% if not requirement.known %}<p role="alert">{{ t('home.setting.unavailable') }}</p>{% endif %}
+    {% if request.args.get('requirement_saved') == '1' %}<p role="status">{{ t('plans.setting.saved') }}</p>{% endif %}
+    <form method="post" action="{{ url_for('important_requirement_setting') }}">
+      <select class="input" id="important-project-requirement" name="enabled" aria-label="{{ t('methodology.important.project_title') }}"{% if demo_mode or not requirement.known %} disabled{% endif %}>
+        <option value="0"{% if not requirement.enabled %} selected{% endif %}>{{ t('methodology.important.project_off') }}</option>
+        <option value="1"{% if requirement.enabled %} selected{% endif %}>{{ t('methodology.important.project_on') }}</option>
+      </select>
+      <button class="btn btn--sm" type="submit"{% if demo_mode or not requirement.known %} disabled{% endif %}>{{ t('plans.setting.save') }}</button>
+    </form>
+  </section>
+{% endif %}
+  <h3 class="mx-block__title">{{ t('methodology.important.version_title') }}</h3>
   <p class="field-note">{{ t('methodology.important.hint') }}</p>
   <form method="post" action="{{ action('methodology_important') }}" data-mx-form>
     <input type="hidden" name="expected_version" value="{{ composition.version }}">
