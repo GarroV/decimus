@@ -53,6 +53,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0159_calendar_notice_journal.sql": (
         "sql1:b5b125b7eda1e605abf0e5edb2624d747fa4ec5a278dcb8b222f8f2c5d8b1cdd"
     ),
+    "0158_technical_requirement_setting.sql": (
+        "sql1:c9987dd0d2b85a248d6994a77a9deebd3f998e08c1efad5c883f58814ca0cfbd"
+    ),
     "0157_model_usage_provider.sql": (
         "sql1:8dfd4ba17cdf8048e096a122e29bf4491744af6673d4e6ed9318fec5fd7c1dc5"
     ),
