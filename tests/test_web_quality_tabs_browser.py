@@ -39,7 +39,10 @@ def test_prepared_tabs_do_not_wait_for_another_page_request(
             if address.path.startswith("/static/"):
                 request.fulfill(path=str(STATIC / address.path.removeprefix("/static/")))
             else:
-                requests.append(address.path + "?" + address.query)
+                # История показателя разбор страны подгружает сам (quality-detail.js,
+                # 92cbe8ee) — это не повтор данных страницы, считаем только её запросы.
+                if address.path != "/quality/history":
+                    requests.append(address.path + "?" + address.query)
                 response = client.get(address.path + "?" + address.query)
                 request.fulfill(
                     status=response.status_code,
