@@ -48,6 +48,7 @@ from . import (
     learning_loader,
     maps_loader,
     photo_backfill,
+    review_deadline,
     sheet_loader,
     upload_sweeper,
 )
@@ -437,6 +438,7 @@ async def start_polling() -> None:
     # Событие срока отчёта в календаре проверяющего — сводка раз в 5 минут (D740, #1590).
     calendar_deadline = asyncio.create_task(calendar_loader.run_forever())
     account_deletions = asyncio.create_task(account_cleanup.run_forever())
+    review_expiry = asyncio.create_task(review_deadline.run_forever())
     try:
         await run_polling(dispatcher, bot)
     finally:
@@ -452,6 +454,7 @@ async def start_polling() -> None:
         dodois_metrics.cancel()
         calendar_deadline.cancel()
         account_deletions.cancel()
+        review_expiry.cancel()
         await bot.session.close()
 
 

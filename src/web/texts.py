@@ -56,6 +56,7 @@ from .texts_quality_clusters import QUALITY_CLUSTER_TEXTS
 from .texts_ratings import RATINGS_TEXTS
 from .texts_refusals import REFUSAL_TEXTS
 from .texts_registry import REGISTRY_TEXTS
+from .texts_review_window import REVIEW_WINDOW_TEXTS
 from .texts_second_factor import SECOND_FACTOR_TEXTS
 from .texts_service_keys import SERVICE_KEYS_TEXTS
 from .texts_settings import SETTINGS_TEXTS
@@ -555,16 +556,6 @@ TEXTS: dict[str, dict[str, str]] = {
         ),
     },
     "accept.title": {"ru": "Принять", "en": "Accept"},
-    "accept.hint": {
-        "ru": (
-            "После подтверждения проверка входит в историю сети, а её записи больше не "
-            "правятся. Вернуть на приёмку нельзя."
-        ),
-        "en": (
-            "Once accepted, the inspection joins the network history and its records can no "
-            "longer be edited. It cannot be sent back for review."
-        ),
-    },
     "accept.submit": {"ru": "Принять", "en": "Accept"},
     "accept.done": {"ru": "Проверка принята.", "en": "The inspection is accepted."},
     "accept.failed": {
@@ -2096,3 +2087,4 @@ TEXTS.update(CONSTRUCTOR_TEXTS)
 TEXTS.update(SPACE_MERGE_TEXTS)
 TEXTS.update(SPACE_MODEL_KEY_TEXTS)
 TEXTS.update(CALENDAR_TRACKING_TEXTS)
+TEXTS.update(REVIEW_WINDOW_TEXTS)

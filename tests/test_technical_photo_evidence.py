@@ -139,3 +139,25 @@ def test_sealed_snapshot_and_history_keep_photo_evidence(technical_env):
     matrix = history_matrix([{"snapshot": restored.technical_snapshot}], lang="ru")
     assert matrix["rows"][0]["cells"][0]["photos"] == [ref]
     assert restored.findings == []
+
+
+def test_reconfirmation_and_pending_reset_preserve_the_first_record(technical_env, monkeypatch):
+    from datetime import UTC, datetime, timedelta
+
+    from src.domain import timing
+
+    run = begin(technical_env)
+    ref = upload()
+    register_photo(88, run.run_id, ref)
+    initial = datetime(2026, 12, 16, 9, tzinfo=UTC)
+    monkeypatch.setattr(timing, "utc_now", lambda: initial)
+    acknowledge(run, "recorded", photos=[ref])
+    first = snapshot(88)["checks"][0]["recorded_at"]
+    monkeypatch.setattr(timing, "utc_now", lambda: initial + timedelta(days=2))
+    acknowledge(run, "recorded", photos=[ref])
+    second = snapshot(88)["checks"][0]
+    assert second["recorded_at"] == first == initial.isoformat()
+    assert second["confirmed_at"] != first
+    acknowledge(run, "pending")
+    acknowledge(run, "recorded", photos=[ref])
+    assert snapshot(88)["checks"][0]["recorded_at"] == first

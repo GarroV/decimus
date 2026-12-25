@@ -913,3 +913,9 @@ _explicit_hq_model_scope
 start_scope
 close_scope
 _.technical_requirement_token
+
+# Flask registers the technical photo editor routes by decorator in
+# technical_photos.install and invokes them by route.
+technical_photo_editor
+technical_photo_save
+technical_photo_file

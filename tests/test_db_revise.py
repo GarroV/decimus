@@ -104,18 +104,17 @@ def test_правка_меняет_запись_и_оценку_вместе(с�
     assert после.counts == {"D1": 0, "D2": 1, "D3": 0}
 
 
-def test_у_принятой_правка_закрыта(сеть: None, db_env: str) -> None:
+def test_у_принятой_правка_доступна_72_часа(сеть: None, db_env: str) -> None:
     # Arrange
     ident, запись = _ждущая(602)
     accept_pushed(ident, dsn=db_env)
 
-    # Act / Assert
-    with pytest.raises(ReviseError, match="уже принята"):
-        revise_finding(
-            ident, запись, tenant="HQ", revision=ИСПРАВЛЕНИЕ, editor=ПРАВИТ, score_of=_по(ПЕРЕСЧЁТ)
-        )
+    revise_finding(
+        ident, запись, tenant="HQ", revision=ИСПРАВЛЕНИЕ, editor=ПРАВИТ, score_of=_по(ПЕРЕСЧЁТ)
+    )
     после = get_inspection(ident, reach=УК)
-    assert после is not None and после.findings[0].zone == "hot_kitchen"
+    assert после is not None and после.findings[0].zone == "dining"
+    assert not после.inspection.on_review
 
 
 def test_занятая_пара_пункт_зона_отклоняется(сеть: None) -> None:
@@ -357,9 +356,16 @@ def test_правка_принятой_закрыта_и_следа_не_ост�
     # Arrange
     ident, запись = _ждущая(613)
     accept_pushed(ident, dsn=db_env)
+    with psycopg.connect(pg_dsn) as admin:
+        admin.execute("alter table inspections disable trigger inspections_revision_head")
+        admin.execute(
+            "update inspections set revision_deadline_at=now()-interval '1 second' where id=%s",
+            (ident,),
+        )
+        admin.execute("alter table inspections enable trigger inspections_revision_head")
 
     # Act / Assert — гейт приёмки на месте, журнал пуст.
-    with pytest.raises(ReviseError, match="уже принята"):
+    with pytest.raises(ReviseError, match="Срок редактирования"):
         revise_finding(
             ident, запись, tenant="HQ", revision=ИСПРАВЛЕНИЕ, editor=ПРАВИТ, score_of=_по(ПЕРЕСЧЁТ)
         )
