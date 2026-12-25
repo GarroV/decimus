@@ -520,3 +520,52 @@ def test_targeted_conversion_ignores_self_and_other_candidates(база, google)
     assert google.календарь[number]["start"]["dateTime"].endswith("09:00:00+01:00")
     result = sync.run_pass(today=СЕГОДНЯ, keys=КЛЮЧИ, opener=google, inspection_id="i1")
     assert result == sync.PassResult()
+
+
+def test_same_day_reads_busy_once_and_sees_the_slot_just_taken(база: База, google: Google) -> None:
+    """Two reports due the same day: one busy read per pass, and no double booking."""
+    база.добавить("i1", date(2026, 11, 6))
+    база.добавить("i2", date(2026, 11, 6))
+
+    итог = _проход(google)
+
+    assert итог.created == 2
+    starts = sorted(google.календарь[база.стоит[i][0]]["start"]["dateTime"] for i in ("i1", "i2"))
+    assert starts == ["2026-11-11T08:00:00+01:00", "2026-11-11T09:00:00+01:00"]
+    assert sum(1 for m, p in google.вызовы if m == "GET" and p.endswith("/events")) == 2
+
+
+def test_unexpected_failure_of_one_report_does_not_stop_the_pass(
+    база: База, google: Google, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    база.добавить("i1", date(2026, 11, 5))
+    база.добавить("i2", date(2026, 11, 6))
+    real = sync.choose_slot
+    calls = 0
+
+    def flaky(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise RuntimeError("synthetic")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(sync, "choose_slot", flaky)
+    итог = _проход(google)
+
+    assert (итог.failed, итог.created) == (1, 1)
+    assert "i2" in база.стоит and "i1" not in база.стоит
+
+
+def test_one_person_cannot_spend_the_whole_pass(
+    база: База, google: Google, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Per-person share: after the cap the rest of that person's reports wait for the next pass."""
+    monkeypatch.setattr(sync, "MAX_CALLS_PER_USER", 4)
+    for день in (2, 3, 4, 5, 6):
+        база.добавить(f"i{день}", date(2026, 11, день))
+
+    итог = _проход(google)
+
+    assert итог.created < 5 and итог.failed == 0
+    assert len(google.вызовы) <= 4 + 3, "cap plus at most one candidate already in flight"

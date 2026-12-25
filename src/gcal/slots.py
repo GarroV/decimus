@@ -80,7 +80,8 @@ def choose_slot(
                 and all(stop <= a or candidate >= b for a, b in busy)
             ):
                 return candidate.astimezone(zone), stop.astimezone(zone)
-    except (KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
+        # OverflowError: year-1/9999 instants from the calendar overflow on UTC conversion.
         raise SlotError("calendar_busy_invalid") from exc
     raise SlotError("calendar_slot_conflict")
 
@@ -88,9 +89,13 @@ def choose_slot(
 def timed_body(
     *, title: str, description: str, start: datetime, end: datetime, timezone: str
 ) -> dict[str, Any]:
-    zone = ZoneInfo(timezone)
-    reminder = datetime.combine(start.astimezone(zone).date() - timedelta(days=1), time(9), zone)
-    minutes = int((start.astimezone(UTC) - reminder.astimezone(UTC)).total_seconds() // 60)
+    try:
+        zone = ZoneInfo(timezone)
+        day = start.astimezone(zone).date() - timedelta(days=1)
+        reminder = datetime.combine(day, time(9), zone)
+        minutes = int((start.astimezone(UTC) - reminder.astimezone(UTC)).total_seconds() // 60)
+    except (KeyError, ValueError, OverflowError) as exc:
+        raise SlotError("calendar_reminder_invalid") from exc
     if not 0 <= minutes <= 40320:
         raise SlotError("calendar_reminder_invalid")
     return {

@@ -59,3 +59,16 @@ def test_previous_day_nine_including_dst(day, zone, expected):
     reminder = (start.astimezone(UTC) - timedelta(minutes=minutes)).astimezone(start.tzinfo)
     assert reminder.date() == day - timedelta(days=1) and reminder.hour == 9
     assert datetime.fromisoformat(body["start"]["dateTime"]) == start
+
+
+def test_out_of_range_calendar_dates_are_invalid_not_a_crash():
+    """Year-1 or year-9999 instants overflow on conversion; that is bad input, not a pass crash."""
+    edge = busy("0001-01-01T00:00:00+05:00", "0001-01-01T01:00:00+05:00")
+    with pytest.raises(SlotError, match="invalid"):
+        choose_slot(DUE, ZONE, [edge])
+    with pytest.raises(SlotError, match="invalid"):
+        choose_slot(
+            DUE,
+            "Asia/Tokyo",
+            [{"start": {"date": "0001-01-01"}, "end": {"date": "0001-01-02"}}],
+        )
