@@ -56,6 +56,7 @@ from .texts_quality_clusters import QUALITY_CLUSTER_TEXTS
 from .texts_ratings import RATINGS_TEXTS
 from .texts_refusals import REFUSAL_TEXTS
 from .texts_registry import REGISTRY_TEXTS
+from .texts_review_window import REVIEW_WINDOW_TEXTS
 from .texts_second_factor import SECOND_FACTOR_TEXTS
 from .texts_service_keys import SERVICE_KEYS_TEXTS
 from .texts_settings import SETTINGS_TEXTS
@@ -555,19 +556,6 @@ TEXTS: dict[str, dict[str, str]] = {
         ),
     },
     "accept.title": {"ru": "Принять", "en": "Accept"},
-    "accept.hint": {
-        "ru": (
-            "После подтверждения проверка входит в историю сети. Правки доступны 72 часа "
-            "после завершения проверки. Без подтверждения она войдёт в историю автоматически "
-            "по истечении этого срока."
-        ),
-        "en": (
-            "Once accepted, the inspection joins the network history. Corrections remain available "
-            "for 72 hours after completion. Without manual acceptance it joins "
-            "the history automatically "
-            "at that deadline."
-        ),
-    },
     "accept.submit": {"ru": "Принять", "en": "Accept"},
     "accept.done": {"ru": "Проверка принята.", "en": "The inspection is accepted."},
     "accept.failed": {
@@ -704,21 +692,6 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "The photo was not changed: {reason}",
     },
     # --- правка прямо в записях и «Добавить нарушение» на вычитке (D535) ------
-    "proofread.edit_action": {"ru": "Изменить", "en": "Edit"},
-    "review_window.hint": {
-        "ru": (
-            "Правки доступны 72 часа после завершения проверки. "
-            "Приёмка и правки этот срок не продлевают."
-        ),
-        "en": (
-            "Corrections are available for 72 hours after completion. "
-            "Acceptance and edits do not extend this window."
-        ),
-    },
-    "review_window.expired": {
-        "ru": "Срок редактирования проверки истёк (72 часа после завершения).",
-        "en": "The editing window has closed (72 hours after completion).",
-    },
     "proofread.edit": {"ru": "Изменить запись {n}", "en": "Edit record {n}"},
     "proofread.save": {"ru": "Сохранить", "en": "Save"},
     "proofread.open_all": {"ru": "Открыть все фото", "en": "Expand all photos"},
@@ -2114,3 +2087,4 @@ TEXTS.update(CONSTRUCTOR_TEXTS)
 TEXTS.update(SPACE_MERGE_TEXTS)
 TEXTS.update(SPACE_MODEL_KEY_TEXTS)
 TEXTS.update(CALENDAR_TRACKING_TEXTS)
+TEXTS.update(REVIEW_WINDOW_TEXTS)
