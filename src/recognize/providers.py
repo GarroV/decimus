@@ -1,5 +1,6 @@
 """Public catalog and capabilities of the explicitly selected space connection."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 
@@ -38,14 +39,15 @@ PROVIDERS = {
 
 
 def verify(provider: str, key: str) -> None:
+    check: Callable[[str], None]
     if provider == "deepseek":
-        from .deepseek_client import verify_key
+        from .deepseek_client import verify_key as check
     elif provider == "anthropic":
-        from .anthropic_client import verify_key
+        from .anthropic_client import verify_key as check
     elif provider == "openai":
-        from .client import verify_key
+        from .client import verify_key as check
     else:
         from .errors import ModelUnavailable
 
         raise ModelUnavailable("Unknown space provider")
-    verify_key(key)
+    check(key)

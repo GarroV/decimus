@@ -54,7 +54,8 @@ def choose(page, index):
 def test_no_key_search_uses_dictionary_and_manual_class_without_model(browser_page, matches):
     page = browser_page
     load(page)
-    page.evaluate("""matches => {
+    page.evaluate(
+        """matches => {
       const W=DecimusWalk, post=W.post;
       W.sheet.close(true);
       W.state.data.model_service={available:false,label:'Space key required'};
@@ -69,12 +70,16 @@ def test_no_key_search_uses_dictionary_and_manual_class_without_model(browser_pa
         return post(url,body,...args);
       };
       W.sheet.open({hint:'zone_a'});
-    }""", matches)
+    }""",
+        matches,
+    )
     assert page.locator(".walk-mark--find").is_enabled()
     page.locator(".walk-mark--find").click()
     page.wait_for_function("dictionaryCalls.length===1")
     assert page.evaluate("dictionaryCalls[0]") == {
-        "zone_hint": "zone_a", "words": "Synthetic observation", "frames": 1,
+        "zone_hint": "zone_a",
+        "words": "Synthetic observation",
+        "frames": 1,
     }
     if matches:
         manual_hint = page.get_by_text("walk.sheet.class_review.choose_item_manual", exact=True)
@@ -87,7 +92,9 @@ def test_no_key_search_uses_dictionary_and_manual_class_without_model(browser_pa
         page.get_by_role("button", name="Save", exact=True).click()
         page.wait_for_function("ops.length===1")
         assert page.evaluate("[ops[0].code,ops[0].level,ops[0].photos]") == [
-            "SYN01", "D1", ["synthetic-ref"],
+            "SYN01",
+            "D1",
+            ["synthetic-ref"],
         ]
     else:
         assert page.locator(".walk-found__card").count() == 0

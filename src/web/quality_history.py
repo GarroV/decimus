@@ -1,6 +1,7 @@
 """Помесячная динамика метрик качества: отложенное чтение в охвате пользователя."""
 
 from datetime import date
+from typing import Any
 
 from flask import Response, jsonify
 
@@ -21,7 +22,7 @@ METRICS = {
 }
 
 
-def load(reach: Reach, code: str, end: date, audit: bool) -> list[dict]:
+def load(reach: Reach, code: str, end: date, audit: bool) -> list[dict[str, Any]]:
     """Six calendar months; missing and carried observations stay distinguishable.
 
     Same calculations and access as the main screen. No new collector, persisted cache,

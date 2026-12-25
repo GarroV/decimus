@@ -53,7 +53,7 @@ def _valid(value: Any, schema: dict[str, Any]) -> bool:
         return False
     if "anyOf" in schema:
         return any(_valid(value, branch) for branch in schema["anyOf"])
-    types = {
+    types: dict[str, type | tuple[type, ...]] = {
         "object": dict,
         "array": list,
         "string": str,

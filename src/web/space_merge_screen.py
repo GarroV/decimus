@@ -10,7 +10,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from src.db import space_merge
 from src.db.errors import DbError
-from src.domain.space_merge import policy_from
+from src.domain.space_merge import Preview, policy_from
 
 from . import access_policy, administration, auth, guard, reauth
 from .origin import refuse_foreign_origin
@@ -70,7 +70,7 @@ def install(app: Flask, secret_key: str) -> None:
         secret_key, salt="space-merge-csrf", signer_kwargs={"digest_method": hashlib.sha256}
     )
 
-    def show(plan: dict[str, Any] | None = None, *, failed: bool = False, status: int = 200) -> Any:
+    def show(plan: Preview | None = None, *, failed: bool = False, status: int = 200) -> Any:
         return render_template(
             "users/merge.html",
             **administration.nav("spaces"),

@@ -1,8 +1,9 @@
 """Observed calendar-consent stages: issued response, explicit POST, OAuth outcome."""
 
 import logging
+from typing import Any
 
-from flask import abort, g, redirect, request, url_for
+from flask import Flask, Response, abort, g, redirect, request, url_for
 
 from src.db import calendar_notice, calendar_store
 from src.db.errors import DbError
@@ -44,9 +45,9 @@ def missing() -> bool:
     return absent
 
 
-def install(app) -> None:
+def install(app: Flask) -> None:
     @app.after_request
-    def issued(response):
+    def issued(response: Response) -> Response:
         if (
             getattr(g, "calendar_notice_issued", False)
             and request.method == "GET"
@@ -57,7 +58,7 @@ def install(app) -> None:
         return response
 
     @app.post("/settings/calendar-notice", endpoint="calendar_notice_settings")
-    def settings():
+    def settings() -> Any:
         refuse_foreign_origin()
         person = auth.current_account()
         if (

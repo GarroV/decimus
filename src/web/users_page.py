@@ -257,7 +257,7 @@ def _render_partner_people(
     users_url: str,
     screen: str,
     lang: str,
-) -> tuple[str, int]:
+) -> tuple[Any, int]:
     """A selected partner space and its people, without a drawer or a second list."""
     key = canonical_tenant(show.space or request.args.get("space_code", ""))
     picked = next((s for s in spaces if s.code == key), None)
