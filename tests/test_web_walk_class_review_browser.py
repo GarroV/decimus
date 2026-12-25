@@ -200,23 +200,32 @@ def test_class_failure_keeps_selected_item_words_and_photo_through_retry_and_sav
     page.get_by_role("button", name="Save", exact=True).click()
     page.wait_for_function("ops.length === 1")
     assert page.evaluate("[ops[0].code, ops[0].level, ops[0].photos]") == [
-        "SYN01", "D1", ["synthetic-ref"]
+        "SYN01",
+        "D1",
+        ["synthetic-ref"],
     ]
 
 
 @pytest.mark.parametrize(("width", "height"), [(320, 568), (390, 844), (500, 650)])
-def test_class_error_actions_and_last_field_are_reachable_above_footer(
-    browser_page, width, height
-):
+def test_class_error_actions_and_last_field_are_reachable_above_footer(browser_page, width, height):
     page = browser_page
     page.set_viewport_size({"width": width, "height": height})
     load(page)
-    for name in ("dodo-ds.css", "decimus-domain.css", "walk.css", "walk-record.css",
-                 "walk-menu.css", "walk-app.css", "walk-ux.css"):
+    for name in (
+        "dodo-ds.css",
+        "decimus-domain.css",
+        "walk.css",
+        "walk-record.css",
+        "walk-menu.css",
+        "walk-app.css",
+        "walk-ux.css",
+    ):
         page.add_style_tag(path=str(STATIC / name))
     load_product_font(page)
-    page.evaluate("texts=>Object.assign(DecimusWalk.state.data.texts,texts)",
-                  {key: entry["en"] for key, entry in WALK_TEXTS.items()})
+    page.evaluate(
+        "texts=>Object.assign(DecimusWalk.state.data.texts,texts)",
+        {key: entry["en"] for key, entry in WALK_TEXTS.items()},
+    )
     choose(page, 0)
     resolve(page, status="unavailable", level=None, code="invalid")
     page.locator(".walk-sheet__body").evaluate("node=>node.scrollTop=node.scrollHeight")
