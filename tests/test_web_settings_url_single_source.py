@@ -12,7 +12,9 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "src" / "web"
 #: Единственный источник и отдельное приложение обхода со своим контекстом.
-ALLOWED = {"app.py", "walk_settings.py"}
+#: `model_availability.py` — поле вложенного объекта `model.settings_url` (ссылка на
+#: ключ модели пространства), а не перекрытие общего `settings_url` шаблона.
+ALLOWED = {"app.py", "walk_settings.py", "model_availability.py"}
 ASSIGN = re.compile(r"""(["']settings_url["']\s*:|\bsettings_url\s*=)""")
 
 

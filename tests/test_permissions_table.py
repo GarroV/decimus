@@ -99,7 +99,9 @@ from src.web.sections import OWN_SECTIONS, SECTIONS
 ОЖИДАНИЕ: dict[tuple[str, str], set[str]] = {
     # Главный админ = админ + ключи API (D440).
     (SIDE_HQ, "superadmin"): АДМИН_УК
-    | {"api.manage", "keys.manage", "prescription.manage", "view.administration"},
+    | {"api.manage", "keys.manage", "prescription.manage", "view.administration"}
+    # Ключ модели пространства (docs/44-space-model-keys.md): главный админ УК.
+    | {"space.model_key.manage"},
     (SIDE_HQ, "admin"): АДМИН_УК | {"view.administration"},
     # Бизнес-девелопер: всё в работе, без главного чек-листа, прода, стран, людей,
     # ключей и загрузок рейтингов (D440); загрузка проверок через Claude — открыта
@@ -127,6 +129,8 @@ from src.web.sections import OWN_SECTIONS, SECTIONS
     # Админ партнёра: сотрудник + люди, свои чек-листы, вычитка свежих (D346, D367).
     (SIDE_PARTNER, "admin"): СОТРУДНИК_ПАРТНЁРА
     | {
+        # Собственный ключ модели своего пространства (docs/44-space-model-keys.md).
+        "space.model_key.manage",
         "inspection.remediation.review",
         "inspection.accept",
         "inspection.revise",

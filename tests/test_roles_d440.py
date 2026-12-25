@@ -28,7 +28,7 @@ from web_harness import СВОЙ, войти, охват_без_базы, под
 from werkzeug.routing import IntegerConverter
 
 from src.bot.access import space_from
-from src.db import bot_links
+from src.db import bot_links, space_creation
 from src.db.bot_links import Binding, Standing
 from src.domain.tenants import may_manage_ratings
 from src.mcp.catalogue import (
@@ -113,14 +113,15 @@ def _двери(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
         зовы["add"].append((tenant, role))
         return accounts.Added(login=login, role=role, password="одноразовый-пароль-24-знака")
 
-    def завести(code: str, *, name: str, countries: tuple[str, ...]) -> Any:
-        зовы["space"].append(code)
-        return partner_spaces.SpaceRow(code=code, name=name, countries=countries, people=0)
+    def завести(country: str) -> Any:
+        """Пространство заводится по одной стране (space_creation.create)."""
+        зовы["space"].append(country)
+        return partner_spaces.SpaceRow(code=country, name="", countries=(country,), people=0)
 
     monkeypatch.setattr(accounts, "everyone", lambda *, tenant: ())
     monkeypatch.setattr(accounts, "spaces", lambda: ("GE", "HQ"))
     monkeypatch.setattr(accounts, "add", добавить)
-    monkeypatch.setattr(partner_spaces, "create_partner_space", завести)
+    monkeypatch.setattr(space_creation, "create", завести)
     monkeypatch.setattr(
         partner_spaces,
         "overview",
@@ -462,6 +463,8 @@ def test_гость_не_пишет_ни_одним_адресом(
                         "/administration/connections",
                         "/administration/dodois",
                         "/administration/feedback/chat",
+                        # Ключ модели пространства: guard.action(hidden=True) — тоже 404.
+                        "/users/spaces/model-key",
                     )
                 )
                 else 403

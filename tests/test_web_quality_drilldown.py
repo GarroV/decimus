@@ -75,7 +75,9 @@ def test_comparison_header_toggles_and_preserves_country_dates_and_language(
         html = ук.get(href).get_data(as_text=True)
 
 
-@pytest.mark.parametrize(("lang", "title"), [("ru", "Схема расчёта"), ("en", "Calculation flow")])
+@pytest.mark.parametrize(
+    ("lang", "title"), [("ru", "Как считается"), ("en", "How it is calculated")]
+)
 def test_metrics_include_an_expandable_calculation_guide(
     ук: FlaskClient, lang: str, title: str
 ) -> None:
@@ -83,12 +85,11 @@ def test_metrics_include_an_expandable_calculation_guide(
         as_text=True
     )
     guide = re.search(
-        r'<details class="qa-method qa-calculation-guide">(.*?)</details>', html, re.S
+        r'<details class="qa-method" id="quality-method">(.*?)</details>', html, re.S
     ).group(1)
     assert title in guide
-    assert guide.count("<li>") == 4
-    assert "1a4elmj_SnrVrpCho2A0gV882cWPPVKDNGmFBvL0RMGo" in guide
-    assert "50%" in guide and "25%" in guide
+    assert 'class="qa-formula"' in guide and "0 → 0%" in guide
+    assert "20%" in guide
 
 
 def test_audit_links_use_the_snapshot_and_keep_the_selected_country(monkeypatch):
@@ -129,9 +130,10 @@ def test_country_only_loads_its_sources_and_has_expandable_metrics(
     monkeypatch.setattr(quality_data, "load_period", load)
     html = ук.get(f"/quality?country=PL&month=2026-09&variant={variant}").get_data(as_text=True)
     assert scopes and all(scope == ("PL",) for scope in scopes)
-    assert (
-        html.split("<div hidden data-quality-view-store", 1)[0].count("data-quality-metric=") == 7
-    )
+    # Показатели страны — выбор блока и источника ЛКО (92cbe8ee): 3 блока и 4 источника,
+    # у каждого своя панель в шаблонах.
+    visible = html.split("<div hidden data-quality-view-store", 1)[0]
+    assert visible.count("data-quality-panel-template=") == 7
     assert "qa-others" not in html
 
 
@@ -142,10 +144,11 @@ def test_metrics_tab_keeps_methodology_and_all_source_indicators_visible(ук: F
     visible = html.split("<div hidden data-quality-view-store", 1)[0]
     assert "qa-proposal--metrics" in visible
     assert "Metrics and methodology" in visible
-    assert 'class="qa-method-visible"' in visible
-    assert "Pizzeria total =" in visible
-    assert visible.count("data-quality-metric=") == 7
-    assert all(f'data-metric="{key}"' in visible for key in ("rko", "kr", "maps", "aggs"))
+    # Методика — свёрнутым блоком под страницей (92cbe8ee), источники — панелями выбора.
+    assert 'class="qa-method-visible"' in html
+    assert "Pizzeria total =" in html
+    assert visible.count("data-quality-panel-template=") == 7
+    assert all(f'data-quality-choice="{key}"' in visible for key in ("rko", "kr", "maps", "aggs"))
 
 
 def test_history_has_six_months_and_denies_foreign_country(ук: FlaskClient) -> None:

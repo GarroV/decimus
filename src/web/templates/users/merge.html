@@ -2,9 +2,9 @@
 {% from 'administration/_nav.html' import admin_nav with context %}
 {% block title %}{{ t('merge.preview') }}{% endblock %}
 {% block head %}<script src="{{ url_for('static', filename='space-model-dates.js') }}" data-swap-safe defer></script>{% endblock %}
+{% block page_heading %}<header class="page-heading"><h1 class="shead__title">{{ t('merge.preview') }}</h1></header>{% endblock %}
 {% block body %}
 <div class="sadmin">{{ admin_nav() }}<main class="sadmin__main">
-<h1>{{ t('merge.preview') }}</h1>
 {% if merge_failed %}<p role="alert">{{ t('merge.failed') }}</p>{% endif %}
 {% if plan %}
 <h2>{{ plan.source }} → {{ plan.target }}</h2><p>{{ t('merge.effect') }}</p>

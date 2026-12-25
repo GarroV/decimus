@@ -17,7 +17,7 @@ import pytest
 from flask.testing import FlaskClient
 from web_harness import СВОЙ, войти, подменить_двери, собрать
 
-from src.db import bot_links, space_limits
+from src.db import bot_links, model_key, service_keys, space_limits
 from src.domain.space_limits import DEFAULTS, Limits, spend_level
 from src.web import accounts, partner_spaces, space_limits_view
 from src.web.space_limits_view import LimitView
@@ -61,6 +61,10 @@ def записи(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, A
     )
     monkeypatch.setattr(bot_links, "live_bindings", dict)
     monkeypatch.setattr(space_limits_view, "build", lambda code, **_k: _вид("18.4"))
+    # Расход и предупреждения показываются, пока пространство работает на ключе УК
+    # (собственного ключа нет, доступ к ключу УК открыт) — так и подменяем.
+    monkeypatch.setattr(service_keys, "status", lambda name: None)
+    monkeypatch.setattr(model_key, "access", lambda tenant: model_key.Access(hq_allowed=True))
     return сохранено
 
 
@@ -77,6 +81,11 @@ def уК(monkeypatch: pytest.MonkeyPatch, записи: Any) -> Iterator[FlaskCl
 
 
 @pytest.fixture
+def главный(monkeypatch: pytest.MonkeyPatch, записи: Any) -> Iterator[FlaskClient]:
+    yield from _стенд(monkeypatch, tenant="HQ", role="superadmin")
+
+
+@pytest.fixture
 def партнёр(monkeypatch: pytest.MonkeyPatch, записи: Any) -> Iterator[FlaskClient]:
     yield from _стенд(monkeypatch, tenant="GE", role="admin")
 
@@ -84,16 +93,24 @@ def партнёр(monkeypatch: pytest.MonkeyPatch, записи: Any) -> Iterat
 КАРТОЧКА = "/administration?tab=spaces&space_code=GE&lang=ru"
 
 
-def test_админ_ук_видит_форму_и_расход_словами(уК: FlaskClient) -> None:
+def test_админ_ук_видит_форму_лимитов(уК: FlaskClient) -> None:
     страница = уК.get(КАРТОЧКА).get_data(as_text=True)
 
     assert 'action="/users/spaces/limits' in страница
-    assert "18,40 $ из 50 $ в этом месяце" in страница
     assert 'name="inspections"' in страница and 'name="spend"' in страница
 
 
-def test_английский_экран_с_точкой_и_долларом_впереди(уК: FlaskClient) -> None:
-    страница = уК.get(КАРТОЧКА.replace("lang=ru", "lang=en")).get_data(as_text=True)
+def test_главный_админ_видит_форму_и_расход_словами(главный: FlaskClient) -> None:
+    # Расход на ключе УК видит тот, кто ключом пространства управляет: главный админ и
+    # админ самого пространства (право space.model_key.manage), админ УК — только форму.
+    страница = главный.get(КАРТОЧКА).get_data(as_text=True)
+
+    assert 'action="/users/spaces/limits' in страница
+    assert "18,40 $ из 50 $ в этом месяце" in страница
+
+
+def test_английский_экран_с_точкой_и_долларом_впереди(главный: FlaskClient) -> None:
+    страница = главный.get(КАРТОЧКА.replace("lang=ru", "lang=en")).get_data(as_text=True)
 
     assert "$18.40 of $50 this month" in страница
 
@@ -179,7 +196,8 @@ def test_потолок_достигнут_админ_партнёра_чита�
 
     страница = партнёр.get("/administration?tab=people&lang=ru").get_data(as_text=True)
 
-    assert "Месячный лимит расхода пространства исчерпан" in страница
+    # Вкладка людей у админа партнёра — та же карточка пространства, отказ — её словами.
+    assert "Месячный потолок достигнут" in страница
 
 
 def test_база_молчит_экран_говорит_а_не_рисует_нули(
