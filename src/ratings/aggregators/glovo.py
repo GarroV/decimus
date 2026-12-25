@@ -9,15 +9,21 @@
 `GET api.glovoapp.com/v3/stores/{id}` с координатами пиццерии в заголовках
 отдаёт её точку — `addressId`, адрес и оценку: `ratingInfo.ratingValue`
 (доля положительных, 0..1) и точное `ratingInfo.ratingCount`. Ключ точки у
-нас — `addressId`. Если на те же координаты Glovo вдруг отдал другую точку —
+нас — `addressId`. При GLOVO_CHROME запрос идёт в публичной браузерной
+сессии (glovo_browser.py), с отдельной локацией для каждой пиццерии.
+Если на те же координаты Glovo вдруг отдал другую точку —
 привязка устарела, это сбой точки, а не новая оценка.
 """
 
 from __future__ import annotations
 
+import os
+import re
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from typing import Protocol
 
 from src.db.agg_store import PointRow
 
@@ -26,7 +32,25 @@ from .base import AggregatorError, Found, Http, dig, number, votes_of
 KEY = "glovo"
 GAP_SEC = 2.0
 SCALE = 100
-STORE = "https://api.glovoapp.com/v3/stores/{store_id}"
+# Matches the public website: a temporarily closed branch still has a rating.
+STORE = "https://api.glovoapp.com/v3/stores/{store_id}?includeClosed=true&includeDisabled=false"
+
+
+class StoreClient(Protocol):
+    def get(self, url: str, headers: Mapping[str, str] | None = None) -> object: ...
+
+
+@contextmanager
+def client() -> Iterator[StoreClient]:
+    """Configured CFT visitor session; plain HTTP remains for environments without CFT."""
+    executable = os.environ.get("GLOVO_CHROME", "").strip()
+    if executable:
+        from .glovo_browser import open_client
+
+        with open_client(executable, GAP_SEC) as browser:
+            yield browser
+    else:
+        yield Http(GAP_SEC)
 
 
 def headers(extra: Mapping[str, object]) -> dict[str, str]:
@@ -72,8 +96,21 @@ def parse(payload: object, point: PointRow) -> Found:
     )
 
 
-def refresh(http: Http, point: PointRow) -> Found:
+def refresh(http: StoreClient, point: PointRow) -> Found:
     store_id = point.extra.get("store_id")
     if store_id is None:
         raise AggregatorError(f"У точки Glovo {point.point_key} нет store_id в справочнике")
-    return parse(http.get(STORE.format(store_id=store_id), headers(point.extra)), point)
+    url, location = STORE.format(store_id=store_id), headers(point.extra)
+    try:
+        payload = http.get(url, location)
+    except AggregatorError as exc:
+        # Both are public delivery selections, not alternate identities. A
+        # forbidden/rate-limited request must never trigger another selection.
+        if not re.search(r"\bHTTP 404\b", str(exc)):
+            raise
+    else:
+        if str(dig(payload, "addressId")) == point.point_key:
+            return parse(payload, point)
+    # includeClosed may choose a neighboring branch. The original selection is
+    # useful only if it returns precisely the stored addressId.
+    return parse(http.get(url.split("?", 1)[0], location), point)

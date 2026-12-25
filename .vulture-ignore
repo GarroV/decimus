@@ -919,3 +919,7 @@ _.technical_requirement_token
 technical_photo_editor
 technical_photo_save
 technical_photo_file
+
+# unittest.mock reads side_effect when the mock is called; tests assign it
+# as an attribute (test_glovo_browser.py, test_yandex_*.py).
+_.side_effect
