@@ -82,10 +82,9 @@ select
     (select count(*) from findings f where f.inspection_id = i.id) as findings_count,
     -- Город: записанный в проверке, а пустой — город пиццерии из справочника
     -- кодом (#460): мастер бота города больше не спрашивает (D233).
-    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at,
-    i.auditor, u.country as unit_country,
-    coalesce(nullif(i.city, ''), u.city, '') as city, i.partner, i.contact,
-    i.retracted_at, i.retraction_reason,
+    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at, i.auditor,
+    u.country as unit_country, coalesce(nullif(i.city, ''), u.city, '') as city,
+    i.partner, i.contact, i.retracted_at, i.retraction_reason,
     -- Разбор строки — по именам колонок (#338): у каждого выражения имя.
     i.checklist_code,
     -- Этап приёмки (D199, 0034).
@@ -120,10 +119,9 @@ select
     (select count(*) from findings f where f.inspection_id = i.id) as findings_count,
     -- Город: записанный в проверке, а пустой — город пиццерии из справочника
     -- кодом (#460): мастер бота города больше не спрашивает (D233).
-    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at,
-    i.auditor, u.country as unit_country,
-    coalesce(nullif(i.city, ''), u.city, '') as city, i.partner, i.contact,
-    i.retracted_at, i.retraction_reason,
+    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at, i.auditor,
+    u.country as unit_country, coalesce(nullif(i.city, ''), u.city, '') as city,
+    i.partner, i.contact, i.retracted_at, i.retraction_reason,
     -- Разбор строки — по именам колонок (#338): у каждого выражения имя.
     i.checklist_code,
     -- Этап приёмки (D199, 0034).
@@ -168,10 +166,9 @@ select
     (select count(*) from findings f where f.inspection_id = i.id) as findings_count,
     -- Город: записанный в проверке, а пустой — город пиццерии из справочника
     -- кодом (#460): мастер бота города больше не спрашивает (D233).
-    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at,
-    i.auditor, u.country as unit_country,
-    coalesce(nullif(i.city, ''), u.city, '') as city, i.partner, i.contact,
-    i.retracted_at, i.retraction_reason,
+    i.pushed_at, i.started_at, i.finished_at, i.revision_deadline_at, i.auditor,
+    u.country as unit_country, coalesce(nullif(i.city, ''), u.city, '') as city,
+    i.partner, i.contact, i.retracted_at, i.retraction_reason,
     -- Разбор строки — по именам колонок (#338): у каждого выражения имя.
     i.checklist_code,
     i.status, i.accepted_at, i.accepted_by,
