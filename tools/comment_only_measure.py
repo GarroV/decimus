@@ -96,6 +96,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.domain.errors import DomainError  # noqa: E402
+from src.domain.model_usage import usage_scope  # noqa: E402
 from src.recognize import classify as classify_module  # noqa: E402
 from src.recognize.classify import classify  # noqa: E402
 from src.recognize.config import NO_CHAT  # noqa: E402
@@ -304,6 +305,9 @@ class CaseOutcome:
     b: LegOutcome
 
 
+# Платный замер — явно за счёт УК; на задаче пула, потому что контекст
+# пространства в поток пула сам не переходит (как bench_run.py).
+@usage_scope(tenant="HQ")
 def run_case(record: Record, hint: Hint) -> CaseOutcome:
     """Оба плеча одной записи — ПОДРЯД и в одной задаче, не в двух параллельных.
 
