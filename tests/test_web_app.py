@@ -575,9 +575,10 @@ def test_язык_интерфейса_это_параметр_а_не_конс�
 
 def test_непонятный_язык_в_адресе_страницу_не_роняет(стенд: FlaskClient) -> None:
     # Ввод снаружи приводится к допустимому на границе, а не роняет экран.
+    # Неподдержанный язык уходит в запасной английский (ui_lang.request_lang).
     ответ = стенд.get("/inspections?lang=de")
     assert ответ.status_code == 200
-    assert "Проверки" in ответ.get_data(as_text=True)
+    assert "Inspections" in ответ.get_data(as_text=True)
 
 
 def test_ненайденная_проверка_отвечает_404_с_объяснением(стенд: FlaskClient) -> None:
