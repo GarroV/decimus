@@ -1,4 +1,4 @@
-import { inMiniApp, requestHeaders, requestPath } from "../shared/miniHost";
+import { inMiniApp, miniPrefix, requestHeaders, requestPath } from "../shared/miniHost";
 // Единственный модуль, который ходит в API стенда `/api/<method>/…`.
 // Каждый ответ проверяется схемой Zod; всё, что не прошло, — ApiError.
 import type { z } from "zod";
@@ -33,6 +33,7 @@ export class ApiError extends Error {
 
 /** Идентичность черновика: по ней сервер отличает свою вкладку от чужой (409). */
 export type Identity = { run_id: string; revision: number; digest: string };
+export type VisitNoteInput = {text: string; number?: number | null; expected?: string | null};
 
 export type ServerRun = {
   runId: string;
@@ -115,6 +116,23 @@ export const standApi = {
 
   saveDraft: (method: Method, identity: Identity, state: SessionState) =>
     send(base(method) + "/draft", draftAckSchema, json({ ...identity, state })),
+
+  async saveNote(method: Method, identity: Identity, input: VisitNoteInput): Promise<StartedRun> {
+    const reply=await send(base(method) + "/notes", startResponseSchema, json({...identity, ...input}));
+    return {runId:reply.run_id,revision:reply.revision,digest:reply.digest,state:reply.draft};
+  },
+
+  async transcribe(audio: Blob, signal: AbortSignal): Promise<string> {
+    const url = miniPrefix.replace(/\/visual$/, "") + "/transcribe";
+    const response = await fetch(url, {method:"POST", headers:requestHeaders({"Content-Type":audio.type}),
+      body:audio, signal, credentials:"omit"});
+    const raw:unknown = await response.json().catch(()=>null);
+    if (!response.ok || !raw || typeof raw !== "object" || !("text" in raw) || typeof raw.text !== "string") {
+      const failure=errorBodySchema.safeParse(raw);
+      throw new ApiError(failure.success ? failure.data.message ?? failure.data.error ?? "" : "", response.status);
+    }
+    return raw.text;
+  },
 
   async calculate(method: Method, identity: Identity, finish: boolean): Promise<CalculatedRun> {
     const reply = await send(

@@ -11,6 +11,7 @@ export const paths = {
   },
   review: (method: Method) => `/${method}/review`,
   report: (method: Method) => `/${method}/report`,
+  capture: (method: Method, context?: string) => `/${method}/capture${context ? "?context=" + encodeURIComponent(context) : ""}`,
   edit: (method: Method) => `/${method}/edit`,
   photo: (method: Method, recordId: string, photoId: string) =>
     `/${method}/photo/${encodeURIComponent(recordId)}/${encodeURIComponent(photoId)}`,

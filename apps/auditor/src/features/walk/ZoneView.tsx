@@ -40,7 +40,7 @@ export function ZoneView({ zone }: { zone: string }) {
           wide
           data-testid="add-record"
           onClick={() => {
-            nav.openEditor({});
+            nav.openCapture();
           }}
         >
           {t("walk.add")}

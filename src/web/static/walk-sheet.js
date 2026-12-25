@@ -424,6 +424,32 @@
 
   /* ── кадры ────────────────────────────────────────────────────────── */
 
+  function currentPhotoPicker() {
+    var choices = (W.state.data.current_photos || []).filter(function (p) {
+      return !f.photos.some(function (existing) { return existing.ref === p.ref; });
+    }).sort(function (a, b) { return Number(b.zone === f.zone) - Number(a.zone === f.zone); });
+    if (!choices.length) return null;
+    var box = el("details", "walk-form__note"), limit = 12;
+    box.appendChild(el("summary", "", tx("walk.sheet.current_photos")));
+    box.appendChild(el("p", "walk-form__hint", tx("walk.sheet.current_photos_hint")));
+    var list = el("div", "walk-row"); box.appendChild(list);
+    function more() {
+      list.textContent = "";
+      choices.slice(0, limit).forEach(function (photo) {
+        var pick = W.button("walk-btn walk-btn--small", null, function () {
+          if (!f || f.run_id !== W.state.data.run_id || f.photos.some(function (p) { return p.ref === photo.ref; })) return;
+          f.photos.push({id: ++seq, state: "done", fresh: true, own: true, ref: photo.ref, run_id: f.run_id, mode: f.mode});
+          classSelectionChanged(); changed(); redraw("photos", "item", "level", "footer");
+        });
+        pick.appendChild(W.photo.thumb({ref: photo.ref, own: true}));
+        pick.appendChild(el("span", "", photo.text || tx(photo.source === "technical" ? "walk.sheet.technical_photo" : "walk.sheet.info_photo"))); list.appendChild(pick);
+      });
+      if (choices.length > limit) list.appendChild(W.button("walk-btn walk-btn--small", tx("walk.sheet.more_photos"), function () { limit += 12; more(); }));
+    }
+    box.addEventListener("toggle", function () { if (box.open && !list.children.length) more(); });
+    return box;
+  }
+
   function addFiles(files) {
     // Кадр новой записи при обрыве связи переживёт закрытие формы: он привязан к черновику.
     var key = !f.n || hasEditDraft() ? draftKey() : null;
@@ -1738,6 +1764,8 @@
         onRetry: function (p) { send(p, p.file); redraw("photos", "item", "footer"); },
         onRemove: removePhoto,
       }));
+      var existing = currentPhotoPicker();
+      if (existing) box.appendChild(existing);
       return box;
     },
 

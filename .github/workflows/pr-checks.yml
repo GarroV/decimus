@@ -81,6 +81,19 @@ jobs:
             playwright install --with-deps chromium webkit
           fi
 
+      # Браузерный контракт рабочего UI (test_auditor_capture_browser) идёт по
+      # собранному бандлу — сборка та же, что в Dockerfile.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/auditor/package-lock.json
+
+      - name: Сборка рабочего UI
+        run: |
+          npm ci --ignore-scripts --prefix apps/auditor
+          npm run build --prefix apps/auditor -- --base=/tg/walk/visual/app/ --outDir=dist-mini
+
       - name: Формат
         run: ruff format --check .
 

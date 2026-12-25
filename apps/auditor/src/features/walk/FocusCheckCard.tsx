@@ -61,7 +61,7 @@ export function FocusCheckCard({check}: {check: FocusCheck}) {
     if (inMiniApp) {
       void nativeAction("analyze-focus:" + encodeURIComponent(check.id) + ":" + encodeURIComponent(check.zone))
         .catch((reason: unknown) => { setError(reason instanceof Error ? reason.message : t("error.generic")); });
-    } else if (issuePoint) nav.openEditor({context: issuePoint.id});
+    } else if (issuePoint) nav.openCapture(issuePoint.id);
   };
   return <article className="border-b border-line p-s6 last:border-b-0" data-focus-check={focusKey(check)}>
     <div className="flex flex-wrap items-center justify-between gap-s3">
