@@ -133,6 +133,25 @@ def _exercise_existing_action_plan_capabilities(monkeypatch: pytest.MonkeyPatch)
         monkeypatch.setenv("ACTION_PLANS_ENABLED", "1")
 
 
+#: Модули, которые вызывают распознавание напрямую как вызов модели за счёт УК.
+#: С пространствами (миграции 0155–0161) вызов без пространства отклоняется
+#: (`ModelScopeMissing`), а в продукте пространство ставит веб/бот/MCP до вызова.
+#: Отказ без пространства проверяют отдельные тесты — у них этой обёртки нет.
+_HQ_SCOPED_MODULES = ("test_recognize_", "test_mcp_import_match")
+
+
+@pytest.fixture(autouse=True)
+def _explicit_hq_model_scope(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Прямые вызовы распознавания в тестах идут явно за счёт УК (tenant HQ)."""
+    if not request.module.__name__.startswith(_HQ_SCOPED_MODULES):
+        yield
+        return
+    from src.domain.model_usage import usage_scope
+
+    with usage_scope(tenant="HQ"):
+        yield
+
+
 CHECKLIST_DIR_VAR = "CHECKLIST_DIR"
 
 
