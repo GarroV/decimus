@@ -116,7 +116,7 @@ def install(app: Flask, conf: Settings) -> None:
 
     @app.after_request
     def _journal_action(response: Response) -> Response:
-        if request.endpoint is None:
+        if request.endpoint is None or request.endpoint == "calendar_notice_settings":
             return response
         shown = current_account()
         peeking = shown is not None and shown.is_peeking

@@ -129,8 +129,8 @@ class Tab:
 
 #: Вкладки в порядке показа. Следом встают «Рейтинги».
 TABS: tuple[Tab, ...] = (
-    Tab(TAB_PEOPLE, _sees_people),
     Tab(TAB_SPACES, _sees_spaces),
+    Tab(TAB_PEOPLE, lambda account: _sees_people(account) and not _sees_spaces(account)),
     Tab(TAB_COUNTRIES, _sees_countries),
     # Настройки рейтингов: те же роли, что вели «Загрузки» (D654).
     Tab(TAB_RATINGS, _sees_ratings),
@@ -179,18 +179,26 @@ def nav(current: str) -> dict[str, object]:
     """Что нужно шаблону для столбца вкладок."""
     account = auth.current_account()
     tabs = tabs_for(account)
+    active = TAB_SPACES if current == TAB_PEOPLE and _sees_spaces(account) else current
     now = next((tab for tab in tabs if tab.key == current), None)
     return {
         "admin_heading": now.title_key_for(account) if now else f"administration.tab.{current}",
         "admin_tabs": tabs,
-        "admin_tab": current,
+        "admin_tab": active,
         "admin_url": url,
         "admin_title": lambda tab: tab.title_key_for(account),
     }
 
 
 def install(app: Flask, conf: Settings) -> None:
+    app.config["SPACE_MANAGEMENT_UI_LANG"] = conf.ui_lang
     """Страница раздела. Вкладки ставят свои маршруты действий сами."""
+    from . import space_model_keys
+
+    space_model_keys.install(app)
+    from . import space_merge_screen
+
+    space_merge_screen.install(app, conf.secret_key)
     from . import (
         aggregators_admin,
         connections_screen,
@@ -239,6 +247,11 @@ def install(app: Flask, conf: Settings) -> None:
         if not tabs:
             abort(404)
         key = request.args.get("tab") or tabs[0].key
+        if key == TAB_PEOPLE and _sees_people(auth.current_account()):
+            scope = _scope(auth.current_account())
+            if scope is not None and scope.kind == access_policy.PARTNER_ADMIN:
+                return spaces()
+            return people()
         if key not in {tab.key for tab in tabs}:
             abort(404)
         return shows[key]()

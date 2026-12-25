@@ -154,7 +154,6 @@ def test_старый_адрес_вкладки_перенаправляет(г�
 #: Вкладки роли в порядке столбца. Пусто — раздела у роли нет.
 ВКЛАДКИ = {
     ("HQ", "superadmin"): [
-        "people",
         "spaces",
         "countries",
         "ratings",
@@ -170,7 +169,6 @@ def test_старый_адрес_вкладки_перенаправляет(г�
         "dodois",
     ],
     ("HQ", "admin"): [
-        "people",
         "spaces",
         "countries",
         "ratings",
@@ -182,7 +180,7 @@ def test_старый_адрес_вкладки_перенаправляет(г�
         "usage",
     ],
     ("HQ", "control"): ["people", "ratings", "aggregators"],
-    ("GE", "admin"): ["people", "spaces"],
+    ("GE", "admin"): ["spaces", "usage"],
     ("HQ", "developer"): [],
     ("HQ", "guest"): [],
     ("HQ", "osb"): [],
@@ -248,13 +246,13 @@ def test_вкладки_без_подзаголовков_групп(
         assert "sadmin__group" not in страница
         assert "Журнал и расход" not in страница
         # Что во вкладке, говорит её название, а не подпись над ней.
-        assert ">Люди и доступ</span>" in страница
+        assert ">Пространства и доступы</span>" in страница
 
 
 @pytest.mark.parametrize(
     ("старый", "новый"),
     [
-        ("/users", "/administration?tab=people"),
+        ("/users", "/administration?tab=spaces"),
         ("/users?person=me", "/administration?tab=people&person=me"),
         ("/users?q=petr&off=1&lang=en", "/administration?tab=people&q=petr&off=1&lang=en"),
         ("/users?q=%D0%B0%26b", "/administration?tab=people&q=%D0%B0%26b"),
@@ -321,7 +319,7 @@ def test_журнал_чужой_роли_404_база_не_спрошена(
         assert client.get(f"{РАЗДЕЛ}?tab=journal").status_code == 404
 
 
-@pytest.mark.parametrize(("tenant", "role"), [("HQ", "control"), ("GE", "admin")])
+@pytest.mark.parametrize(("tenant", "role"), [("HQ", "control")])
 def test_расход_чужой_роли_404(monkeypatch: pytest.MonkeyPatch, tenant: str, role: str) -> None:
     for client in _стенд(monkeypatch, tenant=tenant, role=role):
         assert client.get(f"{РАЗДЕЛ}?tab=usage").status_code == 404

@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from .errors import WebTextError
 from .texts_administration import ADMINISTRATION_TEXTS
 from .texts_batch_letter import BATCH_LETTER_TEXTS
+from .texts_calendar_tracking import TEXTS as CALENDAR_TRACKING_TEXTS
 from .texts_card_hints import CARD_HINT_TEXTS
 from .texts_connections import CONNECTIONS_TEXTS
 from .texts_constructor import TEXTS as CONSTRUCTOR_TEXTS
@@ -58,6 +59,8 @@ from .texts_registry import REGISTRY_TEXTS
 from .texts_second_factor import SECOND_FACTOR_TEXTS
 from .texts_service_keys import SERVICE_KEYS_TEXTS
 from .texts_settings import SETTINGS_TEXTS
+from .texts_space_merge import TEXTS as SPACE_MERGE_TEXTS
+from .texts_space_model_keys import TEXTS as SPACE_MODEL_KEY_TEXTS
 from .texts_technical import TECHNICAL_TEXTS
 from .texts_training import TRAINING_TEXTS
 from .texts_trips import TRIP_TEXTS
@@ -2086,11 +2089,10 @@ TEXTS.update(TECHNICAL_TEXTS)
 TEXTS.update(WORK_TEXTS)
 TEXTS.update(NOTE_TEXTS)
 TEXTS.update(REPAIR_TEXTS)
-
 TEXTS.update(CONTACT_TEXTS)
-
 TEXTS.update(BATCH_LETTER_TEXTS)
-
 TEXTS.update(METHODOLOGY_TECHNICAL_TEXTS)
-
 TEXTS.update(CONSTRUCTOR_TEXTS)
+TEXTS.update(SPACE_MERGE_TEXTS)
+TEXTS.update(SPACE_MODEL_KEY_TEXTS)
+TEXTS.update(CALENDAR_TRACKING_TEXTS)

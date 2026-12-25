@@ -140,7 +140,7 @@ _LIST_USERS_SQL = """
      order by u.tenant_code, u.login
 """
 
-_LIST_SPACES_SQL = "select code from tenants order by code"
+_LIST_SPACES_SQL = "select code from tenants where merged_into is null order by code"
 
 #: `roles` — охват правящего по роли ЦЕЛИ (#585): условие в самом запросе, а не
 #: только в маршруте. Цель, ставшая админом между чтением перечня и записью,

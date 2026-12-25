@@ -50,6 +50,7 @@
 {%- endmacro %}
 
 {% block body %}
+{% if calendar_reminder %}<aside class="note note--warn" data-calendar-reminder><p>{{ t('calendar.track.notice') }}</p><form method="post" action="{{ url_for('calendar_notice_settings',lang=lang) }}"><button class="btn btn--sm" type="submit">{{ t('calendar.track.open') }}</button></form></aside>{% endif %}
 
 
   {# Период — наверху и на весь экран (interface-logic п. 3, 7): в блоке «Фильтры»

@@ -34,7 +34,7 @@ from .web_access import _connected, _managing
 SPACE_CODE = re.compile(r"^[A-Z][A-Z0-9_-]{1,31}$")
 COUNTRY_CODE = re.compile(r"^[A-Z]{2}$")
 
-_SELECT_SPACE_SQL = "select 1 from tenants where code = %s"
+_SELECT_SPACE_SQL = "select 1 from tenants where code = %s and merged_into is null"
 _INSERT_SPACE_SQL = "insert into tenants (code, name) values (%s, %s)"
 _LIST_SPACES_SQL = """
     select t.code, t.name,
@@ -42,7 +42,7 @@ _LIST_SPACES_SQL = """
                        from space_countries c where c.tenant_code = t.code), '{}'),
            (select count(*) from web_users u
              where u.tenant_code = t.code and u.disabled_at is null)
-      from tenants t order by t.code
+      from tenants t where t.merged_into is null order by t.code
 """
 _OWNER_OF_COUNTRY_SQL = "select tenant_code from space_countries where country = %s"
 _BIND_COUNTRY_SQL = "insert into space_countries (country, tenant_code) values (%s, %s)"
@@ -74,6 +74,19 @@ def space_exists(code: str) -> bool:
     with _connected("проверить пространство") as conn, conn.cursor() as cur:
         cur.execute(_SELECT_SPACE_SQL, (canonical_tenant(code),))
         return cur.fetchone() is not None
+
+
+def merged_target(code: str) -> str | None:
+    """Historical space address; callers must check access to the destination."""
+    with _connected("resolve consolidated space") as conn:
+        row = conn.execute(
+            "with recursive chain(code,merged_into) as ("
+            "select code,merged_into from tenants where code=%s union all "
+            "select t.code,t.merged_into from tenants t join chain c on t.code=c.merged_into) "
+            "select code from chain where merged_into is null and code<>%s",
+            (code, code),
+        ).fetchone()
+        return None if row is None else str(row[0])
 
 
 def create_space(code: str, *, name: str) -> SpaceRow:

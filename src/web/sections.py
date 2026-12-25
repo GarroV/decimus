@@ -85,8 +85,9 @@ SECTIONS: tuple[Section, ...] = (
     Section(key="actions", path="/actions", built=True, icon="check"),
     # «ОСБ» (D599): очередь предписаний сети — согласование, черновик в почту, закрытие.
     # Раздел только УК; кнопки на нём есть у ОСБ и главного админа (`prescription.manage`),
-    # админ видит страницу без действий.
-    Section(key="osb", path="/osb", built=True, hq_only=True, icon="flag"),
+    # админ видит страницу без действий. Пункт скрыт до готовности функционала;
+    # menu=True вернёт его в desktop/mobile меню, не меняя маршрут и права.
+    Section(key="osb", path="/osb", built=True, hq_only=True, icon="flag", menu=False),
     # ── Статистика (D499) ──
     # «Пиццерии» (D371, D508, D512; раньше «Страна»): пункт меню — у УК и у
     # партнёра, у партнёра — в пределах своих стран (охват, `auth.current_reach`).

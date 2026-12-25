@@ -266,3 +266,22 @@ ONBOARDING_TEXTS: dict[str, dict[str, str]] = {
     "readiness.unknown": {"ru": "не прочиталось", "en": "could not be read"},
     "readiness.ready": {"ru": "Пространство готово.", "en": "The space is ready."},
 }
+
+ONBOARDING_TEXTS.update(
+    _step(
+        "model_key",
+        (
+            "Подключите OpenAI",
+            (
+                "Добавьте ключ вашего счёта OpenAI в настройках пространства, "
+                "чтобы использовать распознавание и переводы."
+            ),
+            "Настроить ключ",
+        ),
+        (
+            "Connect OpenAI",
+            "Add your OpenAI account key in the space settings to use recognition and translation.",
+            "Set up key",
+        ),
+    )
+)

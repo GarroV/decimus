@@ -26,7 +26,7 @@ from urllib.parse import urlencode
 from flask import Flask, abort, render_template, request
 from flask import Response as FlaskResponse
 
-from src.db import journals
+from src.db import calendar_notice, journals
 from src.db.errors import DbError
 
 from . import access_policy, administration, auth, registry_period, registry_view, ui_lang
@@ -84,7 +84,8 @@ def action_label(code: str, lang: str) -> str:
 
 
 def _filters(*, own: bool) -> Filters:
-    view = VIEW_ACTIONS if request.args.get("view") == VIEW_ACTIONS and not own else VIEW_LOGINS
+    selected = request.args.get("view")
+    view = selected if not own and selected in {VIEW_ACTIONS, "calendar"} else VIEW_LOGINS
     person = None if own else _uuid_or_none(request.args.get("person"))
     return Filters(view, person, registry_period.read(request.args, today=date.today()))
 
@@ -140,7 +141,12 @@ def _render(*, own: bool, conf: Settings) -> FlaskResponse | tuple[str, int]:
     rows: list[dict[str, Any]] = []
     people: tuple[tuple[str, str, str | None], ...] = ()
     try:
-        if filters.view == VIEW_ACTIONS:
+        if filters.view == "calendar":
+            rows = calendar_notice.statuses(token)
+            people = tuple((str(r["person_id"]), r["person"], None) for r in rows)
+            if filters.person:
+                rows = [r for r in rows if str(r["person_id"]) == filters.person]
+        elif filters.view == VIEW_ACTIONS:
             rows = _action_rows(
                 journals.read_actions(
                     token, person=filters.person, start=начало, end=конец, limit=LIMIT
@@ -153,7 +159,7 @@ def _render(*, own: bool, conf: Settings) -> FlaskResponse | tuple[str, int]:
                     token, person=filters.person, start=начало, end=конец, limit=LIMIT
                 )
             )
-        if not own:
+        if not own and filters.view != "calendar":
             people = journals.journal_people(token)
     except DbError as exc:
         note_target_mismatch(exc)

@@ -81,6 +81,7 @@ _BACK_PREFIXES = (
     "/administration?tab=connections",
     "/administration?tab=keys",
     "/administration?tab=dodois",
+    "/administration?tab=spaces",
 )
 
 

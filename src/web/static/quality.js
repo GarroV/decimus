@@ -72,7 +72,8 @@
     var known = months.some(function (m) { return m.values[key] !== null && m.values[key] !== undefined; });
     if (!known) box.appendChild(element("p", root.dataset.qualityEmpty, "qa-muted"));
     var chart = element("div", undefined, "qa-history-bars");
-    chart.setAttribute("aria-hidden", "true");
+    chart.setAttribute("role", "img");
+    chart.setAttribute("aria-label", months.map(function (m) { return date.format(new Date(m.month + "T00:00:00Z")) + ": " + (m.values[key] == null ? "—" : number.format(m.values[key])); }).join("; "));
     var table = element("table", undefined, "qa-history-table");
     var caption = element("caption", root.dataset.qualityValue);
     table.appendChild(caption);
@@ -100,8 +101,11 @@
       body.appendChild(tr);
     });
     if (known) box.appendChild(chart);
-    table.appendChild(body); box.appendChild(table);
+    table.appendChild(body);
+    var disclosure = element("details"), summary = element("summary", root.dataset.qualityTable);
+    disclosure.appendChild(summary); disclosure.appendChild(table); box.appendChild(disclosure);
   }
+  window.decimusQualityHistoryDraw = draw;
   function load(details) {
     var root = document.querySelector("[data-quality-history]");
     var box = details.querySelector("[data-quality-chart]");

@@ -289,19 +289,15 @@ def test_country_page_shows_total_weights_and_how_it_is_computed(ук: FlaskClie
     html = ук.get("/quality?country=PL&month=2026-09").get_data(as_text=True)
 
     assert "Рейтинг, из 5" in html and "Вес (20%)" in html and ">Веса<" not in html
-    assert (
-        "простое среднее готовых рейтингов пиццерий" in html
-    )  # итог страны — по строке страны (D722)
-    assert "Как считается итог" in html
-    # Пороги веса РКО и вес карт — из констант, словами.
-    assert "нет проверок — 0%" in html and "меньше 2 — 10%" in html
-    assert "меньше 5 — 30%" in html and "5 и больше — 50%" in html
-    assert "Вес карт — 20%" in html and "делится на 20" in html
-    # Веса пиццерии в процентах целыми: у Warsaw-1 есть карты, КР и агрегаторы.
+    # Как считается — свёрнутый блок методики страны (92cbe8ee): итог страны по строкам
+    # пиццерий (D722), пороги веса РКО и вес карт — из констант.
+    assert 'id="quality-method"' in html and "Как считается" in html
+    assert "простое среднее готовых итогов пиццерий" in html
+    assert "0 → 0%" in html and "Карты — 20%" in html
     assert "20%" in html and "ЛКО" in html  # колонка стран слева: «Итог … · РКО … · РС …»
     en = ук.get("/quality?country=PL&month=2026-09&lang=en").get_data(as_text=True)
-    assert "How the total is computed" in en and "Rating, of 5" in en
-    assert "simple mean of calculated pizzeria ratings" in en and "Weight (20%)" in en
+    assert "How it is calculated" in en and "Rating, of 5" in en
+    assert "equal-weight mean of available pizzeria totals" in en and "Weight (20%)" in en
 
 
 def test_total_column_sorts(ук: FlaskClient) -> None:

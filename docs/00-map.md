@@ -95,7 +95,7 @@ Flask-приложение управляющей компании и партн
 `app.py` собирает приложение и ещё держит часть экранов; остальные экраны
 подключаются своими `install(app, conf)`.
 
-<!-- map:begin files src/web/{methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
+<!-- map:begin files src/web/{space_merge_screen,methodology_config,actor_labels,space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,__main__,app,assets,config,dates,db_refusal,errors,icons,sections,server_limits,view,webauthn_rp,aggregators_admin,aggregators_actions,mailing_documents,mailings_content,prescription_notice,navigation,ratings_clients,unit_profile_edit}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/__main__.py` | Точка входа веб-админки: `python -m src.web` |
@@ -124,6 +124,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/sections.py` | Разделы веб-админки и признак «построен / не построен» (D138) |
 | `src/web/server_limits.py` | Явные пределы сервера `waitress` и предел одновременных медленных запросов |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_merge_screen.py` | One superadmin workflow; no automatic action on opening a page |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/unit_links.py` | Ссылки на экран пиццерии и страны из «Качества» и «Рейтингов» (#1603) |
@@ -137,7 +138,7 @@ Flask-приложение управляющей компании и партн
 Страница = модуль с маршрутами (`install` или `_register_*` в `app.py`) + шаблон в
 `src/web/templates/<раздел>/` + тексты в `texts_<раздел>.py`.
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_clusters,quality_history,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,plan_archive,action_plans,plan_roundtrip,plan_rows,plan_sheet,actions_columns,actions_screen,osb,calendar_screen,calendar_view,country,country_filter,country_page,country_settings,country_contacts_actions,countries_screen,mailings_screen,mailings_template,mailing_copy,country_summary,country_units,edition,geo_names,google_mail,grade_explain,connect_reminder,home_board,item_labels,home_page,home_settings,home_ratings,home_ratings_block,inspection_titles,inspections,letter_draft,batch_letter,methodology,methodology_view,overview,plan_template,prescriptions,proofread,ratings,ratings_scope,ratings_matrix,ratings_overview,ratings_trends,ratings_calendar,ratings_freshness,ratings_line,ratings_risk,ratings_sheet,ratings_nav,ratings_platforms,ratings_words,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,registry_period,registry_view,registry_chart,safe_link,review,revision,to_inspect,unit_add,unit_card,training_page,training_roles_view,quality_page,quality_detail,quality_clusters,quality_history,quality_visuals,quality_evidence,quality_inputs,quality_cells}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/action_plans.py` | Экшн-планы в вебе: вкладка «Экшн-планы» раздела «Действия» (волна 2, D263–D274, D526) |
@@ -194,6 +195,7 @@ Flask-приложение управляющей компании и партн
 | `src/web/proofread.py` | «Добавить нарушение» на вычитке: подбор пункта по словам и кадрам (D535) |
 | `src/web/quality_cells.py` | Ячейки таблицы «Качества»: текст значения, движение к прошлому месяцу, подсветка |
 | `src/web/quality_clusters.py` | Представления «Кластеры» и «Разбор кластера» страницы качества (D817) |
+| `src/web/quality_detail.py` | Country indicator selection and presentation; calculations remain in quality_data |
 | `src/web/quality_evidence.py` | Пояснение качества: исходные метрики, охват, история и параметры действующего расчёта |
 | `src/web/quality_history.py` | Помесячная динамика метрик качества: отложенное чтение в охвате пользователя |
 | `src/web/quality_inputs.py` | Ручные месячные оценки на странице «Качество», с правом управления рейтингами |
@@ -236,7 +238,7 @@ Flask-приложение управляющей компании и партн
 «Подключения» (состояние подключений, D638) и «Ключи и API» (ключи сервисов и ключи API, D650), подключение
 Claude входом через сайт (OAuth).
 
-<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
+<!-- map:begin files src/web/{space_limits_view,onboarding_tour,onboarding_screen,onboarding_facts,onboarding,feedback_telegram,feedback,unit_links,trip_dates,technical_condition,calendar_tracking,model_availability,space_model_keys,access_policy,calendar_connect,photo_upload,dodois_connect,dodois_screen,account_menu,accounts,auth,notifications,product_updates,connections_form,demo_entry,landing,connections_screen,google_auth,google_link,google_profile,guard,journal,journal_screen,login_alert,oauth,service_keys_screen,origin,administration,admin_health,partner_spaces,people,profile,passkey_login,peek,proxy,remote,security_headers,reauth,prove_return,second_step,security_screen,settings_screen,ui_lang,usage_screen,usage_view,users_claude,users_mcp,users_page,users_screen,users_deletion_screen,users_view}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/web/access_policy.py` | Кто кого ведёт на экране «Пользователи» (#585, D362, D364) — одно правило на экран |
@@ -246,6 +248,7 @@ Claude входом через сайт (OAuth).
 | `src/web/administration.py` | Раздел «Администрирование» (D639, #1251): все настройки сервиса, вкладки по роли |
 | `src/web/auth.py` | Вход в админку: форма, сессия в подписанной куке, выход (T323, D155) |
 | `src/web/calendar_connect.py` | Подключить и отключить Google Календарь из «Настроек» (D740, D741, #1590) |
+| `src/web/calendar_tracking.py` | Observed calendar-consent stages: issued response, explicit POST, OAuth outcome |
 | `src/web/connections_form.py` | Разбор формы «Подключить сервис» и правки сервиса (D425) |
 | `src/web/connections_screen.py` | Вкладки «Подключения» и «Ключи и API» раздела «Администрирование» (D638, D639, D650) |
 | `src/web/demo_entry.py` | Вход в открытое демо (D524): выбор роли и сессия без пароля — только на стенде демо |
@@ -261,6 +264,7 @@ Claude входом через сайт (OAuth).
 | `src/web/journal_screen.py` | Экраны журналов (D462): «Журнал» главного админа и «Журнал входов» человека |
 | `src/web/landing.py` | Посадочная страница продукта (D524): что такое Decimus, «Войти» и «Открыть демо» |
 | `src/web/login_alert.py` | Сообщение владельцу о каждом входе главного админа в админку (D720) |
+| `src/web/model_availability.py` | Подсказка о ключе и ссылка на настройки без значения секрета |
 | `src/web/notifications.py` | Колокольчик и красные точки: уведомления в приложении (#1129, D604, D614) |
 | `src/web/oauth.py` | Сервер авторизации OAuth для подключения нейросетей к MCP (D417, D695) |
 | `src/web/onboarding.py` | «Начало работы» партнёра (D756, D759 п.6): какие шаги у роли и что из них сделано |
@@ -285,6 +289,7 @@ Claude входом через сайт (OAuth).
 | `src/web/service_keys_screen.py` | Блок «Наши ключи к внешним сервисам» на «Ключах и API»: проверить, заменить, удалить (D576) |
 | `src/web/settings_screen.py` | Экран «Настройки» (`/settings`): настройки своего профиля — всё подключение в одном месте |
 | `src/web/space_limits_view.py` | Лимиты пространства для экрана «Пространства» (D759 п.5, #1670) |
+| `src/web/space_model_keys.py` | Ключ OpenAI пространства: собственный счёт партнёра и явный допуск к ключу УК |
 | `src/web/technical_condition.py` | Отдельный просмотр холодильников и технической истории пиццерии в её охвате |
 | `src/web/trip_dates.py` | Даты новой поездки: посещения определяют период, отдельный диапазон необязателен |
 | `src/web/ui_lang.py` | Язык сайта: из профиля учётки, `?lang=` — разовый перекрёсток (D447) |
@@ -332,6 +337,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_app.py` | Тексты мини-аппа как приложения аудитора (D373): главная и настройки |
 | `src/web/texts_batch.py` | Тексты пакетного ввода нарушений в обходе: несколько кадров со словами |
 | `src/web/texts_batch_letter.py` | Тексты общего письма по нескольким проверкам (D739): кнопка, выбор, окно, отказы правила |
+| `src/web/texts_calendar_tracking.py` | Observed Google Calendar connection stages, RU/EN with English fallback |
 | `src/web/texts_card_hints.py` | Подсказки к статусам и кнопкам карточки проверки (#2173, отзыв 22.10.2026) |
 | `src/web/texts_clients.py` | Клиентские оценки: язык интерфейса не меняет источник и вес данных |
 | `src/web/texts_connections.py` | Тексты вкладки «Подключения» экрана «Пользователи» (D425, #568) |
@@ -364,6 +370,7 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_prescriptions.py` | Тексты предписаний (волна 3): раздел УК, раздел партнёра, блок экрана страны |
 | `src/web/texts_quality.py` | Тексты экрана «Качество»: фильтры, таблицы, блоки, пояснение, пустые состояния |
 | `src/web/texts_quality_clusters.py` | Тексты главной страницы качества «Кластеры» и разбора кластера (D817) |
+| `src/web/texts_quality_detail.py` | Country detail navigation and honest data availability labels |
 | `src/web/texts_quality_explain.py` | Пояснения метрик и методики страницы качества; язык интерфейса — параметр |
 | `src/web/texts_ratings.py` | Тексты раздела «Рейтинги» и подраздела «Загрузки» (спека 2026-10-08) |
 | `src/web/texts_ratings_sections.py` | Тексты разделов «Рейтингов» (D660): подменю, шапка раздела, плитки, «Агрегаторы» |
@@ -372,6 +379,8 @@ Claude входом через сайт (OAuth).
 | `src/web/texts_second_factor.py` | Тексты второй ступени входа (D463): «Подтвердите вход» и «Вход и защита» |
 | `src/web/texts_service_keys.py` | Тексты блока «Наши ключи к внешним сервисам» на вкладке «Ключи и API» (D491, D576) |
 | `src/web/texts_settings.py` | Тексты экрана «Настройки» (D447): подключения, Google, пароль |
+| `src/web/texts_space_merge.py` | Space-management strings in every supported UI language |
+| `src/web/texts_space_model_keys.py` | Ключи моделей и плательщик пространства: RU/EN, без значений секретов |
 | `src/web/texts_split.py` | Human split and its source history; shared by the walk and history card |
 | `src/web/texts_technical.py` | Technical condition report and comparison labels, RU/EN |
 | `src/web/texts_technical_errors.py` | Server refusals for explicit technical checkpoint confirmations |
@@ -451,26 +460,26 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/demo/` | 3 | app.html, locked.html, pick.html |
 | `src/web/templates/dodois/` | 2 | connect.html, revoked.html |
 | `src/web/templates/inspections/` | 18 | _card_body.html, _card_parts.html, _chart.html, _letter_form.html, _panel.html, _panel_fragment.html, _registry_list.html, _repairs.html, … (+10) |
-| `src/web/templates/journal/` | 1 | page.html |
+| `src/web/templates/journal/` | 2 | _calendar.html, page.html |
 | `src/web/templates/mailings/` | 2 | document.html, plan_letter.html |
 | `src/web/templates/methodology/` | 9 | _configuration.html, _fields.html, _important.html, _technical.html, apply.html, broken.html, checklists.html, index.html, … (+1) |
 | `src/web/templates/oauth/` | 2 | consent.html, refused.html |
 | `src/web/templates/overview/` | 2 | _start.html, index.html |
 | `src/web/templates/peek/` | 2 | _switch.html, readonly.html |
 | `src/web/templates/prescriptions/` | 1 | not_found.html |
-| `src/web/templates/quality/` | 11 | _cluster.html, _cluster_parts.html, _clusters.html, _comparison.html, _evidence.html, _manual.html, _metrics.html, _overview.html, … (+3) |
+| `src/web/templates/quality/` | 13 | _cluster.html, _cluster_parts.html, _clusters.html, _comparison.html, _country_detail.html, _evidence.html, _history_table.html, _manual.html, … (+5) |
 | `src/web/templates/ratings/` | 17 | _country_picker.html, _macros.html, _period.html, _period_tiles.html, _s_agg.html, _s_clients.html, _s_compare.html, _s_maps.html, … (+9) |
 | `src/web/templates/settings/` | 5 | _ai.html, confirm.html, continue.html, index.html, security.html |
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 9 | _card.html, _connections.html, _key_refusal.html, _service_key_panel.html, _service_keys.html, _spaces.html, forbidden.html, index.html, … (+1) |
+| `src/web/templates/users/` | 12 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, … (+4) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
 | Каталог | Файлов | Какие |
 |---|---|---|
-| `src/web/static/` | 110 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, country.js, decimus-actions.css, decimus-administration.css, decimus-country.css, … (+102) |
+| `src/web/static/` | 113 | SOURCE.md, actions.js, apple-touch-icon.png, bell.js, calendar-tracking.js, country.js, decimus-actions.css, decimus-administration.css, … (+105) |
 | `src/web/static/fonts/` | 13 | golos-text-cyrillic-ext.woff2, golos-text-cyrillic.woff2, golos-text-latin-ext.woff2, golos-text-latin.woff2, ibm-plex-mono-cyrillic-400.woff2, ibm-plex-mono-cyrillic-500.woff2, ibm-plex-mono-cyrillic-600.woff2, ibm-plex-mono-latin-400.woff2, … (+5) |
 | `src/web/static/landing/` | 15 | actions-en.webp, actions-ru.webp, match-en.webp, match-ru.webp, network-en.webp, network-ru.webp, pizzerias-en.webp, pizzerias-ru.webp, … (+7) |
 | `src/web/static/vendor/driver/` | 4 | LICENSE, SOURCE.md, driver.css, driver.js |
@@ -485,11 +494,12 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
 | `src/db/batch_letters.py` | D739 (#1579): общее письмо партнёру по нескольким проверкам, зафиксированное человеком |
+| `src/db/calendar_notice.py` | Safe deduplicated calendar-consent stages in the existing action journal |
 | `src/db/calendar_store.py` | Доступ человека к Google Календарю и события срока отчёта в базе (D740, D741, #1590) |
 | `src/db/checksum.py` | Отпечаток миграции: что в нём участвует, а что нет (#258) |
 | `src/db/config.py` | Окружение блока: где Postgres |
@@ -509,9 +519,11 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/request_memo.py` | Память одного HTTP-запроса для чтений, которые страница просит из разных блоков |
 | `src/db/service_settings.py` | Manual service settings; no backlog processing or notifications on toggle |
 | `src/db/space.py` | Пространство, от имени которого идёт обращение к базе (аудит 12.10, F-037, F-005) |
+| `src/db/space_creation.py` | Country-driven, race-safe creation; names are presentation, codes are identity |
 | `src/db/space_freeze.py` | Заморозка всего пространства партнёра одной кнопкой (D759, миграция `0140`) |
 | `src/db/space_guard.py` | Пространство записи обязано быть заведено — опечатка в коде это отказ (#481) |
 | `src/db/space_limits.py` | Лимиты пространства партнёра в базе (D759, `0141`): чтение, правка, расход за месяц |
+| `src/db/space_merge.py` | Explicit PostgreSQL/vault effect adapter |
 | `src/db/stamp.py` | Видимый штамп на кадре проверки: когда, где, кто снял и откуда кадр (D619, D621, D625) |
 | `src/db/storage.py` | Хранилище кадров за S3-совместимым интерфейсом (D004, D054) |
 | `src/db/storage_reconcile.py` | Сверка хранилища файлов с таблицами: экшн-планы и ответы на предписания (#496) |
@@ -597,7 +609,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/mailing_templates.py` | Шаблоны писем УК с историей версий (0104, D550, D608, #977, #1130) |
 | `src/db/maps_reviews_store.py` | Оценки на картах поштучно (схема `maps`, миграция 0127): запись, ход загрузки, чтение |
 | `src/db/maps_store.py` | Оценки на картах в базе (схема `maps`, миграция 0044): запись снимка и чтение |
-| `src/db/model_key.py` | Ключ модели из базы (D491): тонкая обёртка над общим хранилищем `service_keys` (D576) |
+| `src/db/model_key.py` | Выбор ключа OpenAI и явного допуска пространства к оплате УК |
 | `src/db/model_usage.py` | Расход модели (D537, `0078`): запись вызова и чтение сводки для экрана |
 | `src/db/notifications.py` | Уведомления в приложении (#1129, D604, D614): запись событий и чтение своих |
 | `src/db/oauth_store.py` | Хранилище OAuth: клиенты, коды, подключения и токены (D417, миграция `0054`) |
@@ -796,6 +808,12 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0150_product_updates.sql` | simultaneous first-page requests |
 | `0151_technical_photos.sql` | (нет описания) |
 | `0154_ratings_clusters_six.sql` | Шесть кластеров стран вместо четырёх (D817), как на главной странице качества: MENA, Турция, Беларусь, Европа (прежний CEE без Беларуси, с Молдовой), Новые страны… |
+| `0155_space_model_keys.sql` | (нет описания) |
+| `0156_model_key_pilot_expiry.sql` | (нет описания) |
+| `0157_model_usage_provider.sql` | (нет описания) |
+| `0159_calendar_notice_journal.sql` | (нет описания) |
+| `0160_space_merge.sql` | (нет описания) |
+| `0161_merged_usage_reads.sql` | (нет описания) |
 | `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
 <!-- map:end -->
 
@@ -1013,6 +1031,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/health/coverage_texts.py` | Тексты оповещений о дырах в данных рейтингов (D704, D706): ru — для владельца, en — запасной |
 | `src/health/probes.py` | Проверка ключа у провайдера до записи (D576): один дешёвый вызов с введённым значением |
 | `src/health/rows.py` | Строки состояния подключений: реестр + факты из базы → цвет каждой (D638, D641) |
+| `src/health/space_model_keys.py` | Проверки ключей пространств: только состояние, без сообщений людям |
 <!-- map:end -->
 
 ## src/notify — отправка в канал FURCA
@@ -1192,6 +1211,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/service_keys.py` | Реестр ключей внешних сервисов, которые главный админ ставит на экране (D576, #906) |
 | `src/domain/shape.py` | Оценочная форма издания: чем считали, а не что написано (T349, #337) |
 | `src/domain/space_limits.py` | Лимиты пространства партнёра (D755, D759 п.5): правило без базы и сети |
+| `src/domain/space_merge.py` | Pure input and plan contracts for consolidation; effects live in db.space_merge |
 | `src/domain/split.py` | Human-confirmed split, staged through the existing engine and committed once |
 | `src/domain/state.py` | Состояние проверки: чтение, старт и собственные поля блока |
 | `src/domain/technical.py` | Explicit technical checkpoints over the same findings as the ordinary walk |
@@ -1222,10 +1242,13 @@ Telegram, ни HTTP, ни SQL.
 <!-- map:begin files src/recognize/*.py -->
 | Файл | Что делает |
 |---|---|
+| `src/recognize/anthropic_client.py` | Native Anthropic Messages boundary; no OpenAI endpoint or credential fallback |
+| `src/recognize/availability.py` | Доступность ИИ для интерфейса: только метаданные, без чтения значения ключа |
 | `src/recognize/classify.py` | T031: разбор комментария аудитора в предложения записей |
 | `src/recognize/client.py` | T031: единственное место, где блок разговаривает с провайдером модели |
 | `src/recognize/config.py` | Настройки разбора |
 | `src/recognize/cues.py` | Словарь синонимов (D523; в коде — «карта», файл `photo-cues.md`): слова → какие пункты показать |
+| `src/recognize/deepseek_client.py` | Fixed official Chat Completions boundary; text-only V4 Pro, no fallback |
 | `src/recognize/errors.py` | Отказы блока `recognize` |
 | `src/recognize/fastpath.py` | T113 (D063): быстрый путь — пункт без вызова модели, когда слова однозначны |
 | `src/recognize/guard.py` | Границы на свободный текст ответа модели (F-131) |
@@ -1240,6 +1263,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/prompt.py` | T031/T032: текст запроса к модели — правила фиксации и перечень кандидатов |
 | `src/recognize/provenance.py` | Photo evidence indices from untrusted model/client data; no ownership decisions |
 | `src/recognize/provider_errors.py` | Allowlisted provider error metadata for operational diagnostics |
+| `src/recognize/providers.py` | Public catalog and capabilities of the explicitly selected space connection |
 | `src/recognize/revise.py` | Правка записи ответом словами (#454, решения D294, D295) |
 | `src/recognize/rules_check.py` | T032: страховка после модели — код-уровневая проверка формулировки |
 | `src/recognize/schema.py` | T031: схема ответа модели |
@@ -1346,6 +1370,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/porcha_second_factor.py` | Порча второй ступени входа (D463): каждая сломанная защита обязана уронить свой тест |
 | `tools/porcha_walk.py` | Порча защит мини-аппа обхода (D312): каждая сломанная защита обязана уронить свой тест |
 | `tools/pre-push-guard.sh` | Сторож пуша: не пускает наружу значения из приватного списка |
+| `tools/prepare_partner_release.py` | Prepare source overlays against exact running images; never build or deploy |
 | `tools/preview_methodology_snapshot.py` | Prepare a complete preview edition from the canonical methodology file registry |
 | `tools/process_hint_measure.py` | T166 (D077): сколько раз признак «<описание>, это <процесс>» срабатывает зря |
 | `tools/regress_check.py` | Регрессионный якорь: цифры на боевых данных не должны меняться |

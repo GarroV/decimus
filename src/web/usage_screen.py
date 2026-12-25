@@ -5,9 +5,9 @@
 стрелки ← →, по умолчанию текущий месяц). Сверху итоги с изменением к прошлому периоду, ниже срезы:
 по дням, по видам вызова, по людям, самые дорогие проверки.
 
-**Видят главный админ и админ УК** (`access_policy`: охват `SUPER` и `HQ_ADMIN`); прочим
-404 — снаружи экрана нет. Заслон дублирует база: `model_usage_read` отдаёт пустое всем,
-кроме этих двух ролей, поэтому ошибка здесь не откроет чужого расхода. Деньги — оценка
+Главный администратор и администратор УК видят общий расход. Администратор
+партнёра видит только своё пространство. Заслон дублирует `model_usage_read`,
+проверяющая настоящую сессию; переданный фильтр не расширяет её охват. Деньги — оценка
 по `recognize/model_prices.json`, подпись «оценка» стоит у каждой суммы.
 """
 
@@ -43,7 +43,7 @@ from .users_view import TAB_USAGE
 _log = logging.getLogger(__name__)
 
 #: Кто видит расход: охваты главного админа и админа УК.
-VIEWER_KINDS = frozenset({access_policy.SUPER, access_policy.HQ_ADMIN})
+VIEWER_KINDS = frozenset({access_policy.SUPER, access_policy.HQ_ADMIN, access_policy.PARTNER_ADMIN})
 
 
 def may_see(role: str | None, tenant: str | None) -> bool:
@@ -65,7 +65,10 @@ def _bounds(period: registry_period.Period) -> tuple[datetime | None, datetime |
 
 def _read(token: str, period: registry_period.Period) -> tuple[model_usage.UsageRow, ...]:
     начало, конец = _bounds(period)
-    return model_usage.read(token, start=начало, end=конец)
+    tenant = auth.current_tenant()
+    return model_usage.read(
+        token, start=начало, end=конец, tenant=None if tenant == "HQ" else tenant
+    )
 
 
 def _render(conf: Settings) -> tuple[str, int]:
@@ -111,6 +114,7 @@ def _render(conf: Settings) -> tuple[str, int]:
             has_previous=before is not None,
             days=days,
             kinds=usage_view.by_kind(now_rows),
+            key_owners=usage_view.by_key_owner(now_rows),
             known_kinds=KINDS,
             people=people,
             inspections=usage_view.by_inspection(now_rows),

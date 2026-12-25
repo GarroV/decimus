@@ -1,0 +1,58 @@
+{% macro panel(p) %}
+<div id="metric-{{ p.key }}" data-quality-panel="{{ p.key }}" data-quality-parent="{{ p.parent }}">
+  <h3 id="quality-indicator-title">{% if p.key != p.parent %}{{ t('quality.visual.lko') }} → {% endif %}{{ p.title }}</h3>
+  <p><strong>{{ p.score }} / 5</strong>{% if p.delta.kind %} · {{ t('quality.explain.previous', delta=p.delta.text) }}{% endif %}</p>
+  <p class="qa-muted">{{ t('quality.explain.coverage', n=p.coverage, total=focus.units) }}{% if p.used is defined %} · {{ t('quality.explain.used', n=p.used, total=focus.units) }}{% endif %}</p>
+  <p class="qa-muted">{{ t('quality.detail.date') }}</p>
+  {% if p.history_n %}<p>{{ t('quality.explain.history', n=p.history_n, span=p.history_span) }}</p>{% endif %}
+  {% if p.parent == 'lko' %}
+  <a data-quality-choice="lko" href="{{ detail.panels[0].href }}">{{ t('quality.detail.all_lko') }}</a>
+  <p class="qa-muted">{{ t('quality.detail.source_weight') }}</p>
+  <ul class="qa-composition">
+  {% for m in detail.panels if m.used is defined %}
+    <li><a data-quality-choice="{{ m.key }}" href="{{ m.href }}"{% if m.key == p.key %} aria-current="true"{% endif %}>{{ m.title }}</a>
+      <strong>{{ m.score }} / 5</strong> <span>{{ m.weight }}</span>
+      <small>{{ m.origin }} · {{ t('quality.explain.coverage', n=m.coverage, total=focus.units) }} · {{ t('quality.explain.used', n=m.used, total=focus.units) }}{% if m.delta.kind %} · {{ m.delta.text }}{% endif %}</small>
+      {% if m.history_n %}<small>{{ t('quality.explain.history', n=m.history_n, span=m.history_span) }}</small>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  <p class="qa-muted">{{ t('quality.explain.weights_note') }}</p>
+  <p class="qa-muted">{{ t('quality.explain.lko_weight', weight=focus.explain.lko_weight) }}{% if focus.partial %} {{ t('quality.explain.lko_normalized') }}{% endif %}</p>
+  {% if focus.explain.data_note %}<p class="qa-warn">{{ focus.explain.data_note }}</p>{% endif %}
+  {% endif %}
+  {% if p.raw %}<details><summary>{{ t('quality.col.score') }}</summary>{{ t('quality.explain.normalized', raw=p.raw, score=p.score) }}</details>{% endif %}
+  {% if p.key == 'maps' and view and view.maps %}
+  <table class="qa-history-table"><caption>{{ p.title }}</caption>
+    <thead><tr><th scope="col">{{ t('quality.col.provider') }}</th><th scope="col">{{ t('quality.col.score') }}</th><th scope="col">{{ t('quality.col.units_n') }}</th><th scope="col">{{ t('quality.col.reviews') }}</th></tr></thead>
+    <tbody>{% for m in view.maps %}<tr><th scope="row">{{ m.name }}</th><td>{{ m.score }}</td><td>{{ m.units }}</td><td>{{ m.reviews }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if p.key == 'audit' %}
+    <p>{{ t('quality.explain.audit_below', n=focus.explain.audit_below100, total=focus.units) }}</p>
+    <p>{{ t('quality.explain.audit_fixed', n=focus.explain.audit_corrected) }}</p>
+  {% endif %}
+  <p class="qa-muted">{{ detail.horizon }}</p>
+  <div class="qa-history" data-quality-chart aria-live="polite">
+  {% if p.key == detail.selected and detail_history is not none %}
+    {% include 'quality/_history_table.html' %}
+  {% elif p.key == detail.selected and detail_history_failed %}<p role="status">{{ t('quality.history.failed') }}</p>{% endif %}
+  </div>
+  <a data-quality-load href="{{ p.history_href }}">{{ t('quality.detail.load') }}</a>
+</div>
+{% endmacro %}
+{% if detail %}
+<p class="qa-muted">{{ t('quality.detail.block_weight') }}</p>
+<nav class="qa-indicators" aria-label="{{ t('quality.detail.block_weight') }}">
+{% for b in detail.panels if b.key == b.parent %}
+  <a class="qa-indicator qa-signal--{{ b.tone }}" data-quality-choice="{{ b.key }}" href="{{ b.href }}"{% if b.key == (detail.panels|selectattr('key', 'equalto', detail.selected)|first).parent %} aria-current="true"{% endif %}>
+    <span>{{ b.title }} · {{ b.weight }}</span><strong>{{ b.score }} / 5</strong>
+    <small>{{ t('quality.visual.state.' ~ b.tone) }}{% if b.delta.kind %} · {{ b.delta.text }}{% endif %}</small>
+  </a>
+{% endfor %}
+</nav>
+<section class="qa-indicator-detail" data-quality-detail role="region" aria-labelledby="quality-indicator-title">
+{% for p in detail.panels if p.key == detail.selected %}{{ panel(p) }}{% endfor %}
+</section>
+{% for p in detail.panels %}<template data-quality-panel-template="{{ p.key }}">{{ panel(p) }}</template>{% endfor %}
+{% endif %}

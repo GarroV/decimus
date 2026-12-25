@@ -68,6 +68,7 @@ LOCKED_ENDPOINTS = frozenset(
         "settings_claude_token_revoke",
         "settings_sign_out_everywhere",
         "service_key_save",
+        "space_model_key",  # Provider credentials and HQ funding never change in the public demo.
         # Общая настройка живого workflow не меняется посетителем демо.
         "action_plan_setting",
         "home_setting",
@@ -94,6 +95,8 @@ LOCKED_ENDPOINTS = frozenset(
         # Календарь проверяющего (D740): доступ к чужому Google в демо не подключается.
         "settings_calendar_on",
         "settings_calendar_off",
+        # Переход из уведомления о календаре пишет этап согласия в журнал (calendar_tracking).
+        "calendar_notice_settings",
         "reauth_confirm",
         "reauth_confirm_password",
         "reauth_confirm_google",
@@ -102,6 +105,9 @@ LOCKED_ENDPOINTS = frozenset(
         "add_user",
         "add_space",
         "space_countries",
+        # Объединение пространств необратимо для всех посетителей до сброса.
+        "space_merge_preview",
+        "space_merge_confirm",
         # Лимиты партнёра (D759): общий для всех посетителей демо потолок расхода и проверок.
         "space_limits_save",
         # Языки отчёта страны общие для всех пространств и задают отчёт настоящего бота.

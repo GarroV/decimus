@@ -47,7 +47,9 @@ def _строки() -> tuple[UsageRow, ...]:
 def _заглушка(monkeypatch: pytest.MonkeyPatch) -> list[tuple[object, ...]]:
     спросили: list[tuple[object, ...]] = []
 
-    def _read(token: str, *, start: object = None, end: object = None) -> tuple[UsageRow, ...]:
+    def _read(
+        token: str, *, start: object = None, end: object = None, tenant: str | None = None
+    ) -> tuple[UsageRow, ...]:
         спросили.append((token, start, end))
         return _строки() if len(спросили) == 1 else ()
 
@@ -110,7 +112,6 @@ def test_столбик_дня_несёт_подсказку_с_датой_то�
         ("control", "HQ"),
         ("guest", "HQ"),
         ("developer", "HQ"),
-        ("admin", "rs"),
         ("auditor", "rs"),
     ],
 )
@@ -171,3 +172,16 @@ def test_английский_интерфейс(monkeypatch: pytest.MonkeyPatch
 
     assert "Model usage" in страница and "Recognising a record" in страница
     assert "estimate" in страница
+
+
+def test_partner_admin_reads_only_own_space(monkeypatch):
+    client = _вошедший(monkeypatch, role="admin", tenant="RS")
+    seen = []
+
+    def read(token, *, start=None, end=None, tenant=None):
+        seen.append(tenant)
+        return ()
+
+    monkeypatch.setattr(model_usage, "read", read)
+    assert client.get("/administration?tab=usage").status_code == 200
+    assert seen == ["RS", "RS"]

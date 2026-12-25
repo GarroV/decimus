@@ -3,6 +3,7 @@
 <section class="qa-proposal qa-proposal--{{ variant }}" aria-label="{{ t('quality.visual.variant.' ~ variant) }}"
   {% if variant in ['overview', 'metrics'] %}
      data-quality-history="{{ history_href }}"
+     data-quality-table="{{ t('quality.detail.table') }}"
      data-quality-loading="{{ t('quality.history.loading') }}"
      data-quality-failed="{{ t('quality.history.failed') }}"
      data-quality-empty="{{ t('quality.history.empty') }}"

@@ -892,3 +892,18 @@ preview_api
 
 # Flask registers this POST handler in inspection_notes.install and invokes it by route.
 inspection_notes_save
+
+# Jinja reads these fields: users/merge.html (plan.unit_usage),
+# users/_model_key.html (mk.may_fund), users/spaces.html (row.key_state).
+_.unit_usage
+_.may_fund
+_.key_state
+
+# Flask registers these POST handlers by decorator in space_merge_screen.install
+# and space_model_keys.install and invokes them by route.
+space_merge_preview
+space_merge_confirm
+space_model_key
+
+# pytest applies autouse fixtures by itself; nothing calls them by name.
+_explicit_hq_model_scope
