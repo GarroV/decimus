@@ -35,6 +35,7 @@ export type Snapshot = {
 };
 
 export type StandApi = {
+  saveNote?: (method: Method, identity: Identity, input: import("../api/stand").VisitNoteInput) => Promise<import("../api/stand").StartedRun>;
   state: (method: Method) => Promise<ServerSnapshot>;
   start: (
     method: Method,
@@ -58,6 +59,7 @@ export type KeyValueStorage = {
 export type PhotoUploadError = "limit" | "size" | { message: string };
 
 export type Controller = {
+  saveNote: (input: import("../api/stand").VisitNoteInput) => Promise<void>;
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => Snapshot;
   update: (change: (state: SessionState) => SessionState) => void;
@@ -314,6 +316,21 @@ export function createController(deps: Deps): Controller {
     flush,
     start,
     calculate,
+
+    async saveNote(input) {
+      await flush();
+      if (!server || !api.saveNote || snapshot.conflict || snapshot.state.run?.saved) throw new Error("note-unavailable");
+      set({busy:true});
+      try {
+        const ack=await api.saveNote(method,identity(),input);
+        server={runId:ack.runId,revision:ack.revision,digest:ack.digest};
+        writeLocal(ack.state);
+        set({state:ack.state,failure:null});
+      } catch(error) {
+        set({failure:messageOf(error),conflict:error instanceof ApiError && error.status===409});
+        throw error;
+      } finally { set({busy:false}); }
+    },
 
     async prepareLegacy(input) {
       if (!snapshot.state.run) await start(input);

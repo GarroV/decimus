@@ -20,6 +20,26 @@ from .texts_technical_errors import TECHNICAL_ERROR_TEXTS
 from .texts_technical_ui import TECHNICAL_UI_TEXTS
 
 WALK_TEXTS: dict[str, dict[str, str]] = {
+    "walk.sheet.technical_photo": {
+        "ru": "Фото технического состояния",
+        "en": "Technical condition photo",
+    },
+    "walk.sheet.info_photo": {"ru": "Фото сведений проверки", "en": "Inspection details photo"},
+    "walk.sheet.current_photos": {
+        "ru": "Уже снятые фото этой проверки",
+        "en": "Photos already taken during this inspection",
+    },
+    "walk.sheet.current_photos_hint": {
+        "ru": (
+            "Выберите актуальный кадр этого замечания. Старые фото не используются; "
+            "выбор подтверждает соответствие кадра записи."
+        ),
+        "en": (
+            "Choose a current photo of this issue. Earlier inspection photos are excluded; "
+            "selecting confirms that the photo shows this finding."
+        ),
+    },
+    "walk.sheet.more_photos": {"ru": "Показать ещё фото", "en": "Show more photos"},
     **TECHNICAL_ERROR_TEXTS,
     "walk.sheet.search_tag.dirty": {"ru": "Грязно", "en": "Dirty"},
     "walk.sheet.search_tag.expired": {"ru": "Просрочка", "en": "Expired"},
