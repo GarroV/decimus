@@ -63,7 +63,7 @@ pytest -q tests/test_auditor_capture_browser.py
 
 ## Стенд, эксплуатация и откат
 
-- Адрес: `https://muspelheim.tail48dfee.ts.net:9497/`, только tailnet.
+- Адрес: `https://<muspelheim в tailnet>:9497/`, только tailnet.
 - Собственная папка: `C:\projects\decimus-react-capture-1221`, контейнер `decimus-react-capture-1221`, label `decimus.task=2482`.
 - HTTP внутри контейнера 8268; Docker публикует только `127.0.0.1:18326`; Tailscale Serve HTTPS 9497.
 - Runtime образа: `sha256:7a2b19da7e3cde233a32cad91907d2b9e4e422a45fb9a3f0a496276a16240199`. Исходники/собранный UI смонтированы read-only; синтетическое состояние — отдельный `state` в своей папке.

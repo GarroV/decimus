@@ -35,7 +35,9 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Набор без базы на main шёл 18 минут из 20; со сведёнными в main ветками
+    # прода (backlog#2495) он упирался в потолок на 98 %. Запас — до 30.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
@@ -78,6 +80,19 @@ jobs:
           else
             playwright install --with-deps chromium webkit
           fi
+
+      # Браузерный контракт рабочего UI (test_auditor_capture_browser) идёт по
+      # собранному бандлу — сборка та же, что в Dockerfile.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/auditor/package-lock.json
+
+      - name: Сборка рабочего UI
+        run: |
+          npm ci --ignore-scripts --prefix apps/auditor
+          npm run build --prefix apps/auditor -- --base=/tg/walk/visual/app/ --outDir=dist-mini
 
       - name: Формат
         run: ruff format --check .

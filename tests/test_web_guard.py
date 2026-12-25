@@ -236,6 +236,7 @@ def test_маршрут_с_действием_только_УК_партнёру
         "service_key_save", "space_countries", "space_limits_save", "unit_profile_save",
         "unit_rename", "unit_alias_add",
         "freeze_space", "unfreeze_space", "partner_event_seen", "quality_manual_save",
+        "important_requirement_setting",
     }
 )  # fmt: skip
 
