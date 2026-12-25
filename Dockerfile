@@ -76,6 +76,13 @@ RUN find /app/src /app/engine /app/tools /app/checklist-blank -type d -exec chmo
 # увеличивают образ.
 RUN pip install --no-cache-dir --no-cache --require-hashes -r requirements.txt -r requirements-build.txt
 
+# Glovo selects a restaurant by delivery coordinates in its ordinary public
+# visitor session. CFT is fixed and checksum-verified, without login or a proxy.
+RUN python -m playwright install-deps chromium \
+    && python tools/install_chrome.py \
+    && rm -rf /var/lib/apt/lists/*
+ENV GLOVO_CHROME=/opt/chrome-for-testing/chrome-linux64/chrome
+
 # Сам проект — editable, а не обычная установка: обычный `pip install .`
 # копирует пакет в site-packages, и `Path(__file__).resolve().parents[2]` из
 # site-packages промахивается мимо `engine/` — движок физически лежит в /app, а

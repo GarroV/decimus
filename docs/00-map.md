@@ -1131,6 +1131,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/ratings/aggregators/chowdeck.py` | Chowdeck (Нигерия): оценка известной точки по id заведения |
 | `src/ratings/aggregators/collect.py` | Сбор оценок во всех агрегаторах: обход, привязка к пиццериям, страж, запись |
 | `src/ratings/aggregators/glovo.py` | Glovo: оценка известной точки по id магазина и координатам доставки |
+| `src/ratings/aggregators/glovo_browser.py` | Public Glovo visitor session, with an explicit delivery location per request |
 | `src/ratings/aggregators/glovo_link.py` | Glovo: новые точки находятся сами или привязываются по ссылке (D424, #648) |
 | `src/ratings/aggregators/migros.py` | Migros Yemek (Турция): оценка известной точки по адресу её страницы |
 | `src/ratings/aggregators/migros_link.py` | Привязка пиццерии к Migros Yemek по ссылке на страницу магазина (#717) |
@@ -1354,6 +1355,7 @@ Telegram, ни HTTP, ни SQL.
 | `tools/image_preflight.py` | Check copied source readability and application imports under the runtime UID |
 | `tools/import_checklist_bundle.py` | Validate and install a separate checklist bundle without changing the production default |
 | `tools/inspection_release_smoke.py` | Живой смоук перед выездами: демо-вход и экраны, публичные двери прода |
+| `tools/install_chrome.py` | Install the pinned Linux Chrome for Testing used by the Glovo reader |
 | `tools/landing_shots.py` | Снимки живых экранов для посадочной страницы (D545) — одной командой |
 | `tools/loadcheck.py` | Замер потолка нагрузки: сколько одновременных проверок продукт держит |
 | `tools/loadcheck_live.py` | Живой замер: настоящие вызовы модели, настоящие кадры (T101, решение D062) |
