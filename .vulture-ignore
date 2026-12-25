@@ -907,3 +907,9 @@ space_model_key
 
 # pytest applies autouse fixtures by itself; nothing calls them by name.
 _explicit_hq_model_scope
+
+# Flask calls request hooks registered by decorator in technical_settings.install_scope;
+# the token lives on flask.g and is read back by name via g.pop() on teardown.
+start_scope
+close_scope
+_.technical_requirement_token
