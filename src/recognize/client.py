@@ -356,7 +356,35 @@ def _ask_model_once(
     return ModelAnswer(payload=payload, usage=usage)
 
 
-def ask_model(*, settings: RecognizeSettings, **arguments: Any) -> ModelAnswer:
+def ask_model(
+    *,
+    kind: str,
+    instructions: str,
+    question: str,
+    schema: dict[str, Any],
+    photo: bytes | None,
+    settings: RecognizeSettings,
+    model: str | None = None,
+    photos: Sequence[bytes] = (),
+    cached_prefix: str = "",
+) -> ModelAnswer:
+    """Typed buffered inference boundary; provider failover never replays domain writes."""
     from .failover import run
 
-    return cast(ModelAnswer, run(_ask_model_once, settings, arguments))
+    return cast(
+        ModelAnswer,
+        run(
+            _ask_model_once,
+            settings,
+            {
+                "kind": kind,
+                "instructions": instructions,
+                "question": question,
+                "schema": schema,
+                "photo": photo,
+                "model": model,
+                "photos": photos,
+                "cached_prefix": cached_prefix,
+            },
+        ),
+    )
