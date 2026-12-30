@@ -1,0 +1,17 @@
+<p class="ssec__note">{{ t('connections.order') }}</p>
+{% for connection in mk.connections %}
+<details class="ssec">
+  <summary>{{ connection.label }} · {{ connection.provider }} · {{ connection.masked }} · {{ t('connections.state.' ~ connection.state) }}{% if not connection.enabled %} · {{ t('connections.disabled') }}{% endif %}</summary>
+  {% with c=connection %}{% include 'users/_model_connection_form.html' %}{% endwith %}
+  <form method="post" action="{{ users_url }}/spaces/model-key/connection-check?lang={{ lang }}">
+    <input type="hidden" name="code" value="{{ mk.tenant }}"><input type="hidden" name="connection_id" value="{{ connection.id }}">
+    <button class="sbtn" type="submit">{{ t('space_key.check') }}</button>
+  </form>
+  {{ confirm('connection-remove-' ~ connection.id, t('space_key.remove'), t('space_key.remove_confirm'), t('space_key.remove'), users_url ~ '/spaces/model-key/connection-delete?lang=' ~ lang, [('code',mk.tenant),('connection_id',connection.id)]) }}
+</details>
+{% endfor %}
+<details><summary>{{ t('connections.add') }}</summary>
+{% with c=none %}{% include 'users/_model_connection_form.html' %}{% endwith %}
+</details>
+<p class="ssec__note">{{ t('connections.models_ok') }}</p>
+<p class="ssec__note">{{ t('space_key.confirm_note') }} <a href="{{ url_for('security_page') }}">{{ t('space_key.security') }}</a></p>

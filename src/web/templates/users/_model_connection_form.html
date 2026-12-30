@@ -1,0 +1,11 @@
+<form method="post" action="{{ users_url }}/spaces/model-key/connection-save?lang={{ lang }}" class="sform" data-no-swap>
+  <input type="hidden" name="code" value="{{ mk.tenant }}">
+  {% if c %}<input type="hidden" name="connection_id" value="{{ c.id }}">{% endif %}
+  <label><span class="sform__label">{{ t('connections.label') }}</span><input class="sinput" name="label" maxlength="80" required value="{{ c.label if c else '' }}" placeholder="OpenAI #1"></label>
+  <label><span class="sform__label">{{ t('space_key.provider') }}</span><select class="sinput" name="provider">{% for provider in mk.providers %}<option value="{{ provider.code }}"{% if c and c.provider == provider.code %} selected{% endif %}>{{ provider.name }}</option>{% endfor %}</select></label>
+  <label><span class="sform__label">{{ t('connections.priority') }}</span><input class="sinput" type="number" name="priority" min="0" max="10000" required value="{{ c.priority if c else 100 }}"></label>
+  <label class="srole"><input type="checkbox" name="enabled" value="1"{% if not c or c.enabled %} checked{% endif %}><span>{{ t('connections.enabled') }}</span></label>
+  <label><span class="sform__label">{{ t('space_key.input') }}</span><input class="sinput" type="password" name="secret_api_key" maxlength="400" autocomplete="new-password" spellcheck="false"{% if not c %} required{% endif %}></label>
+  <p class="ssec__note">{{ t('connections.replace') }}</p>
+  <button class="sbtn sbtn--primary" type="submit">{{ t('connections.save') }}</button>
+</form>

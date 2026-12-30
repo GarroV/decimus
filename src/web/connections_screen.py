@@ -464,6 +464,9 @@ def _key_action(
         return _key_answer(tab, _with_service(flash, service.code), code)
     if refused is not None:
         return refused
+    if service.code == "openai":
+        # One editor owns connection identity, opt-out and credential replacement.
+        return redirect("/administration?tab=spaces&space_code=HQ")
     flash, code = do(service, автор)
     if flash.ok:
         web_throttle.note_service_key_ok(tenant=_stand(), login=автор)

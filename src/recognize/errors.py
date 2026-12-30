@@ -28,9 +28,15 @@ class ModelUnavailable(RecognizeError):
     (`manual_candidates`).
     """
 
+    retry_connection = False
+    status_code: int | None = None
+    code: str | None = None
+
 
 class ModelKeyRejected(RecognizeError):
     """Провайдер не принял ключ модели (проверка на экране «Подключения», D491)."""
+
+    retry_connection = False
 
 
 class TranscriptionFailed(RecognizeError):

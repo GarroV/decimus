@@ -563,6 +563,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
     "0162_oauth_purge_client_retention.sql": (
         "sql1:62da04f4cb950890e9459c3d5667e61f804f5e8c1d167a629c1583b2d649b104"
     ),
+    "0163_model_connections.sql": (
+        "sql1:3f413b01994ee4d51920a4b1cc35bb69b7812bd6e95b8367f8efd4ee21a65b1a"
+    ),
 }
 
 

@@ -98,7 +98,14 @@ def _reencode(audio: bytes, ffmpeg: str) -> bytes:
         return data
 
 
-def _note(model: str, usage: object | None, *, ok: bool, key_owner: str = "hq") -> None:
+def _note(
+    model: str,
+    usage: object | None,
+    *,
+    ok: bool,
+    key_owner: str = "hq",
+    connection_id: str | None = None,
+) -> None:
     """Учесть расшифровку (D537): токены, если провайдер их отдал, иначе секунды звука."""
     seconds = getattr(usage, "seconds", None)
     call = build_call(
@@ -109,6 +116,7 @@ def _note(model: str, usage: object | None, *, ok: bool, key_owner: str = "hq") 
         output_tokens=getattr(usage, "output_tokens", None),
         audio_seconds=float(seconds) if isinstance(seconds, int | float) else None,
         key_owner=key_owner,
+        connection_id=connection_id,
     )
     model_usage.record(call)
     note_call(call)
@@ -153,7 +161,7 @@ def transcribe(
             "Не разобрано, попросите написать текстом"
         )
 
-    client = OpenAI(api_key=cfg.api_key, timeout=cfg.timeout)
+    client = OpenAI(api_key=cfg.api_key, timeout=cfg.timeout, max_retries=0)
     # Хранение голоса у OpenAI кодом не отключить (F-112): у `audio.transcriptions`
     # в SDK 2.9.0 нет параметра `store`, как у Responses (`client.py`), и
     # выдуманный параметр вернёт 400. Срок хранения задают настройки организации
@@ -165,7 +173,13 @@ def transcribe(
             language=lang or omit,
         )
     except OpenAIError as exc:
-        _note(cfg.transcribe_model, None, ok=False, key_owner=cfg.key_owner)
+        _note(
+            cfg.transcribe_model,
+            None,
+            ok=False,
+            key_owner=cfg.key_owner,
+            connection_id=cfg.connection_id,
+        )
         if cfg.key_owner == "space":
             state = "rejected" if getattr(exc, "status_code", None) in {401, 403} else "unavailable"
             model_key.note_failure(model_tenant(), cfg.api_key, state)
@@ -180,7 +194,11 @@ def transcribe(
 
     text = result.text.strip()
     _note(
-        cfg.transcribe_model, getattr(result, "usage", None), ok=bool(text), key_owner=cfg.key_owner
+        cfg.transcribe_model,
+        getattr(result, "usage", None),
+        ok=bool(text),
+        key_owner=cfg.key_owner,
+        connection_id=cfg.connection_id,
     )
     if not text:
         raise TranscriptionFailed(

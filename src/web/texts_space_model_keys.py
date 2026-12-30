@@ -1,6 +1,35 @@
 """Ключи моделей и плательщик пространства: RU/EN, без значений секретов."""
 
 TEXTS = {
+    "connections.save": {"ru": "Сохранить подключение", "en": "Save connection"},
+    "connections.disabled": {"ru": "Выключено", "en": "Disabled"},
+    "connections.add": {"ru": "Добавить подключение", "en": "Add connection"},
+    "connections.label": {"ru": "Название", "en": "Label"},
+    "connections.priority": {"ru": "Порядок (меньше — раньше)", "en": "Order (lowest first)"},
+    "connections.enabled": {"ru": "Включено", "en": "Enabled"},
+    "connections.order": {
+        "ru": "Ключи вызываются по порядку. Укажите OpenAI №1, №2, №3, затем Anthropic. "
+        "Общий бюджет проекта может быть одинаковым у нескольких ключей. "
+        "Голос требует OpenAI; Anthropic не заменяет расшифровку или эмбеддинги.",
+        "en": "Keys are tried in order. Place OpenAI #1, #2, #3 before Anthropic. "
+        "Several keys may share a project budget. "
+        "Voice requires OpenAI; Anthropic does not replace transcription or embeddings.",
+    },
+    "connections.replace": {
+        "ru": "Пустое поле сохраняет прежний ключ. Новый ключ заменяет только это подключение.",
+        "en": "Leave blank to retain the key. A new key replaces only this connection.",
+    },
+    "connections.models_ok": {
+        "ru": "Проверка списка моделей подтверждает доступ к API, но не генерацию и не баланс.",
+        "en": "A models-list check confirms API access, not generation or available credit.",
+    },
+    "connections.state.unchecked": {"ru": "Не проверено", "en": "Unchecked"},
+    "connections.state.models_ok": {"ru": "API доступен", "en": "API accessible"},
+    "connections.state.generation_ok": {"ru": "Генерация успешна", "en": "Generation succeeded"},
+    "connections.state.auth": {"ru": "Ключ отклонён", "en": "Key rejected"},
+    "connections.state.quota": {"ru": "Квота исчерпана", "en": "Quota exhausted"},
+    "connections.state.rate": {"ru": "Ограничение частоты", "en": "Rate limited"},
+    "connections.state.network": {"ru": "Связь недоступна", "en": "Connection unavailable"},
     "space_key.overview": {"ru": "Ключи и пилоты пространств", "en": "Space keys and pilots"},
     "space_key.pilot_until": {"ru": "Пилот до {date}", "en": "Pilot through {date}"},
     "space_key.pilot_off": {"ru": "Пилот выключен", "en": "Pilot disabled"},

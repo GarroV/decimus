@@ -6,11 +6,16 @@ from types import SimpleNamespace
 import pytest
 from openai import OpenAIError
 
-from src.db import model_key, service_keys
+from src.db import model_connections, model_key, service_keys
 from src.db.errors import AccessError
 from src.domain.model_usage import KINDS, usage_scope
 from src.recognize import client, config, spend_cap, transcribe
 from src.recognize.errors import ModelScopeMissing, SpaceModelUnavailable
+
+
+@pytest.fixture(autouse=True)
+def legacy_connections(monkeypatch):
+    monkeypatch.setattr(model_connections, 'rows', lambda tenant: None)
 
 
 def test_explicit_hq_access_and_own_key_priority(monkeypatch):

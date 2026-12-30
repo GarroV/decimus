@@ -178,11 +178,12 @@ def test_главный_админ_видит_все_сервисы_и_поля_
     assert "Ключи сервисов" in html
     for название in ("OpenAI", "Pointer", "iSpring"):  # плитка у каждого сервиса
         assert название in html
-    assert html.count('type="password"') == 1  # поля — только у открытого в панели
+    assert html.count('type="password"') == 0  # OpenAI uses the independent connection editor.
+    assert "space_code=HQ" in html
     ispring = главный.get(f"{ВКЛАДКА}&key=ispring").get_data(as_text=True)
     assert ispring.count('type="password"') == 2
     assert "Client ID" in ispring and "Client secret" in ispring
-    assert 'autocomplete="new-password"' in html and 'autocomplete="off"' in html
+    assert 'autocomplete="new-password"' in ispring and 'autocomplete="off"' in ispring
     assert "Не задан" in html
 
 
@@ -256,8 +257,9 @@ def test_чужое_значение_адреса_возврата_не_прин
         headers=ЗАГОЛОВКИ,
     )
     html = ответ.get_data(as_text=True)
-    assert ответ.status_code == 200 and 'id="service-keys"' in html
-    assert 'id="dodois-app-keys"' not in html and "evil.example" not in html
+    assert ответ.status_code == 302
+    assert ответ.location == "/administration?tab=spaces&space_code=HQ"
+    assert "evil.example" not in html
 
 
 def test_блок_на_английском(monkeypatch: pytest.MonkeyPatch, склад: Склад) -> None:
@@ -265,7 +267,7 @@ def test_блок_на_английском(monkeypatch: pytest.MonkeyPatch, с�
     with собрать(tenant="HQ", ui_lang="en").test_client() as клиент:
         войти(клиент)
         html = клиент.get(ВКЛАДКА).get_data(as_text=True)
-    assert "Service keys" in html and "Replace" in html and "Ключи сервисов" not in html
+    assert "Service keys" in html and "Model key" in html and "Ключи сервисов" not in html
 
 
 def test_запись_видна_как_последние_четыре_и_кто_поставил(
@@ -408,6 +410,11 @@ def test_сохранение_проверяет_шифрует_и_показы�
 ) -> None:
     with caplog.at_level(logging.DEBUG):
         ответ = _отправить(главный, сервис, "save")
+    if сервис == "openai":
+        assert ответ.status_code == 302
+        assert ответ.location == "/administration?tab=spaces&space_code=HQ"
+        assert склад.зовы == []
+        return
     html = ответ.get_data(as_text=True)
     assert ответ.status_code == 200 and "Проверено у провайдера и сохранено" in html
     assert [и for и, _ in склад.зовы] == ["verify", "save"], "сначала проверка, потом запись"

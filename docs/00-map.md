@@ -824,6 +824,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0160_space_merge.sql` | (нет описания) |
 | `0161_merged_usage_reads.sql` | (нет описания) |
 | `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
+| `0163_model_connections.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1265,6 +1266,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/cues.py` | Словарь синонимов (D523; в коде — «карта», файл `photo-cues.md`): слова → какие пункты показать |
 | `src/recognize/deepseek_client.py` | Fixed official Chat Completions boundary; text-only V4 Pro, no fallback |
 | `src/recognize/errors.py` | Отказы блока `recognize` |
+| `src/recognize/failover.py` | Bounded failover for buffered structured inference only; never tools, writes or streams |
 | `src/recognize/fastpath.py` | T113 (D063): быстрый путь — пункт без вызова модели, когда слова однозначны |
 | `src/recognize/guard.py` | Границы на свободный текст ответа модели (F-131) |
 | `src/recognize/hint.py` | Мгновенная подсказка: 2–3 пункта по карте слов, без модели (#1267, D646 п |
