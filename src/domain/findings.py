@@ -342,6 +342,7 @@ def edit_finding(
     request_id: str | None = None,
     class_context: dict[str, Any] | None = None,
     context_words: str | None = None,
+    resolution_context: dict[str, Any] | None = None,
     **fields: str,
 ) -> Finding:
     """Поправить запись: `code`, `level`, `zone`, `text`, `comment`, `repeat`.
@@ -399,6 +400,17 @@ def edit_finding(
         signature = digest(
             {"base": signature, "class_context": class_context, "context_words": context_words}
         )
+    if resolution_context is not None:
+        if (
+            set(resolution_context) != {"client_id", "checklist_version", "words"}
+            or request_id is None
+            or source_revision is None
+            or not all(isinstance(value, str) for value in resolution_context.values())
+            or not 1 <= len(resolution_context["client_id"]) <= 100
+            or len(resolution_context["words"]) > MAX_LEVEL_WORDS
+        ):
+            raise ValidationError("Invalid human conflict resolution context")
+        signature = digest({"base": signature, "resolution_context": resolution_context})
     path = state_file(chat_id, settings)
     with (
         (
@@ -412,6 +424,10 @@ def edit_finding(
         inspection = _inspection(chat_id, raw, path)
         if expected_run_id is not None and inspection.run_id != expected_run_id:
             raise EditConflict("Сменился запуск проверки; старый результат не принят")
+        if resolution_context is not None and (
+            resolution_context["checklist_version"] != inspection.checklist_version
+        ):
+            raise EditConflict("Pinned conflict methodology version changed")
         source = inspection.finding(n)
         if request_id is not None:
             for event in inspection.finding_history:
@@ -513,6 +529,8 @@ def edit_finding(
                 event["measurement_scope_hash"] = measurement.context["scope_hash"]
             if request_id is not None:
                 event.update(request_id=request_id, signature=signature)
+            if resolution_context is not None:
+                event["human_resolution"] = resolution_context
             block["finding_history"] = [*inspection.finding_history, event]
             _write_atomic(path, result)
             return after

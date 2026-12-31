@@ -34,9 +34,16 @@ export const classResultSchema = z.object({
 });
 export type ClassResult = z.infer<typeof classResultSchema>;
 export const canonicalRecordSchema = z.looseObject({
+  revision:z.string().optional(),
   n: z.number(), code: z.string(), zone: z.string(), level: z.string(), text: z.string(),
   words: z.string(), repeat: z.boolean(), photos: z.array(z.looseObject({ ref: z.string() })),
 });
+export type CanonicalRecord=z.infer<typeof canonicalRecordSchema>;
+export type ResolveFinding=Omit<AddFinding,"op"|"request_id"> & {
+  op:"resolve";n:number;request_id:string;source_revision:string;confirmed:true;
+  new_refs:string[];remove_photos:string[];
+  resolution_context:{client_id:string;checklist_version:string;words:string};
+};
 export const currentPhotoSchema = z.object({ref:z.string(),source:z.string(),code:z.string(),zone:z.string(),text:z.string()});
 export type CurrentPhoto = z.infer<typeof currentPhotoSchema>;
 export const captureDataSchema = z.object({

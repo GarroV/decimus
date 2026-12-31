@@ -415,6 +415,11 @@ def _edit(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
     if repeat is None and (current.repeat or "level" in fields) and level not in REPEAT_LEVELS:
         repeat = False
     kwargs: dict[str, Any] = {}
+    if body.get("op") == "resolve":
+        context = body.get("resolution_context")
+        if body.get("confirmed") is not True or not isinstance(context, dict):
+            raise WalkRefused("walk.err.bad_request")
+        kwargs["resolution_context"] = context
     if "reading_c" in body:
         kwargs["reading_c"] = reading_of(body)
     for key in ("source_revision", "request_id"):
@@ -509,7 +514,7 @@ def _finding_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> N
         _split_op(chat_id, inspection, body)
     elif op == "add":
         _add(chat_id, inspection, body)
-    elif op == "edit":
+    elif op in ("edit", "resolve"):
         _edit(chat_id, inspection, body)
     elif op == "drop":
         drop_finding(chat_id, _number(body))

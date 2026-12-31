@@ -27,7 +27,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const [error,setError]=useState<string|null>(null);
   const [saved,setSaved]=useState(false);
   const [queue,setQueue]=useState<PendingCapture[]>([]);
-  const [delivery,setDelivery]=useState<"pending"|"accepted"|"conflict"|null>(null);
+  const [delivery,setDelivery]=useState<PendingCapture["status"]|null>(null);
   const publish=(next:CaptureDraft)=>{current.current=next;setDraft(next);};
   const retain=async(next:CaptureDraft)=>{
     if(!storage.current)throw new Error("storage");
@@ -208,6 +208,31 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       const next=freshCapture(runId,d.edition,contextId);await retain(next);publish(next);setSaved(false);setDelivery(null);setSuggestion(null);
     },"storage");
   }
+  async function resolveConflict(clientId:string,choice:"keep_server"|"keep_local"|"retry") {
+    await task(async()=>{
+      const store=storage.current;if(!store)return;
+      const entry=(await store.pending()).find(item=>item.draft.clientId===clientId);
+      if(entry?.status!=="conflict")return;
+      const snapshots=[...(entry.conflicts??[])];const snapshot=snapshots.at(-1);
+      if(choice!=="retry"&&(!snapshot||!snapshot.record.revision))throw new Error("changed");
+      if(snapshot&&choice!=="retry") {
+        const photos=[];
+        for(const photo of snapshot.record.photos) {
+          const blob=snapshot.photos.find(p=>p.ref===photo.ref)?.blob??await api.photo(photo.ref,new AbortController().signal);
+          photos.push({ref:photo.ref,blob});
+        }
+        snapshots[snapshots.length-1]={...snapshot,photos};
+      }
+      const next:PendingCapture={...entry,conflicts:snapshots,
+        status:choice==="keep_server"?"superseded":"pending",
+        ...(choice!=="retry"?{resolution:choice}:{}),
+        ...(choice==="keep_local"&&snapshot?{replacement:{record:snapshot.record,requestId:crypto.randomUUID().replaceAll("-","")}}:{}),
+      };
+      await store.acknowledge(next);setQueue(await store.pending());
+      if(current.current?.clientId===clientId)setDelivery(next.status);
+      if(choice!=="keep_server")void syncQueue();
+    },"save");
+  }
   function appendWords(text:string) {
     const d=current.current;if(d)patch({words:[d.words.trim(),text].filter(Boolean).join("\n"),clarifications:[]});
   }
@@ -215,5 +240,5 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     voiceActive.current=value;
     if(!value)queueMicrotask(()=>{if(active())void uploadPending();});
   }
-  return {draft,data,busy,error,saved,delivery,syncQueue,syncBusy,queue,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
+  return {draft,data,busy,error,saved,delivery,syncQueue,syncBusy,queue,resolveConflict,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
 }

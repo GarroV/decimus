@@ -1,4 +1,14 @@
 export const captureRu = {
+  "capture.resolutionHistory":"Обе редакции и решение",
+  "capture.localRevision":"На этом устройстве",
+  "capture.serverRevision":"На сервере",
+  "capture.resolveHint":"Обе редакции сохранятся. Замена возможна только для показанной версии сервера.",
+  "capture.keepServer":"Оставить серверную запись",
+  "capture.keepLocal":"Заменить моей редакцией",
+  "capture.replaceConfirm":"Заменить показанную серверную запись вашей редакцией? Обе редакции и фотографии сохранятся.",
+  "capture.keptServer":"Оставлена серверная запись. Локальная редакция сохранена для просмотра.",
+  "capture.retryConflict":"Проверить запуск и версию повторно",
+
   "capture.pendingFinish":"Сначала отправьте записи с устройства и разрешите конфликты. Официальный итог пока недоступен.",
   "capture.search":"Поиск по пунктам и словарю",
   "capture.queue":"Записи на устройстве: {n}",
@@ -82,6 +92,16 @@ export const captureRu = {
   "capture.need.uncertain":"Сначала проверьте результат предыдущего сохранения.",
 } as const;
 export const captureEn:Record<keyof typeof captureRu,string> = {
+  "capture.resolutionHistory":"Both revisions and resolution",
+  "capture.localRevision":"On this device",
+  "capture.serverRevision":"On the server",
+  "capture.resolveHint":"Both revisions are retained. Replacement applies only to the server revision shown here.",
+  "capture.keepServer":"Keep server finding",
+  "capture.keepLocal":"Replace with my revision",
+  "capture.replaceConfirm":"Replace the server finding shown here with your revision? Both revisions and photos will be retained.",
+  "capture.keptServer":"Server finding kept. The local revision remains available for review.",
+  "capture.retryConflict":"Recheck run and version",
+
   "capture.pendingFinish":"Send the findings saved on this device and resolve conflicts before the official result.",
   "capture.search":"Search items and dictionary",
   "capture.queue":"Findings on this device: {n}",

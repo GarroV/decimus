@@ -1,8 +1,11 @@
 /** A separate, versioned draft. Never reads, overwrites or clears legacy drafts/queues. */
 import { captureDraftSchema } from "./draftSchema";
 import type { CaptureDraft } from "./model";
-import type { Suggestion } from "./contracts";
-export type PendingCapture={draft:CaptureDraft;status:"pending"|"accepted"|"conflict";number?:number;
+import type { Suggestion, CanonicalRecord } from "./contracts";
+export type ConflictSnapshot={record:CanonicalRecord;photos:{ref:string;blob:Blob}[]};
+export type PendingCapture={draft:CaptureDraft;status:"pending"|"accepted"|"conflict"|"superseded";number?:number;
+  conflicts?:ConflictSnapshot[];replacement?:{record:CanonicalRecord;requestId:string};
+  resolution?:"keep_server"|"keep_local";reason?:"record"|"version"|"run"|"sealed"|"validation";
   ai?:{status:"pending"|"checked"|"no_support";suggestion?:Suggestion}};
 const DB="decimus-react-capture-v1";
 function open():Promise<IDBDatabase> {
@@ -68,7 +71,7 @@ export async function captureStorage(runId:string) {
 export type CaptureStorage=Awaited<ReturnType<typeof captureStorage>>;
 export async function hasUnsentCaptures(runId:string):Promise<boolean> {
   const store=await captureStorage(runId);
-  try {return (await store.pending()).some(entry=>entry.status!=="accepted");}
+  try {return (await store.pending()).some(entry=>entry.status==="pending"||entry.status==="conflict");}
   finally {store.close();}
 }
 

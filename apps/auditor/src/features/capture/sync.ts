@@ -2,6 +2,7 @@
 import { ApiError } from "../../api/stand";
 import type { Point } from "../../domain/schemas";
 import type { CaptureApi } from "./api";
+import type { CaptureData } from "./contracts";
 import { findingInput, receipt, validSuggestion } from "./model";
 import { captureStorage, type CaptureStorage, type PendingCapture } from "./storage";
 
@@ -37,8 +38,10 @@ async function deliver(store:CaptureStorage,api:CaptureApi,points:readonly Point
   for(const entry of await store.pending()) {
     if(entry.status!=="pending"||signal.aborted)continue;
     let d=entry.draft;
+    let canonical:CaptureData|null=null;
     try {
       const data=await api.data(signal);
+      canonical=data;
       if(data.run_id!==d.runId||data.checklist_version!==d.edition||data.sealed)throw new ApiError("changed",409);
       for(const photo of d.photos) {
         if(photo.ref)continue;
@@ -46,23 +49,34 @@ async function deliver(store:CaptureStorage,api:CaptureApi,points:readonly Point
         d={...d,photos:d.photos.map(p=>p.id===photo.id?{...p,ref}:p),
           selectedRefs:d.selectedRefs.map(id=>id===photo.id?ref:id)};
         // Persist every upload ack; uploads themselves are content-addressed.
-        await store.acknowledge({draft:d,status:"pending"});
+        await store.acknowledge({...entry,draft:d,status:"pending"});
       }
       const point=points.find(p=>p.id===d.pointId);
       if(!point)throw new ApiError("changed",409);
       const input=findingInput(d,point);
       // Do not infer success from matching prose: the server commits request_id atomically.
-      const result=await api.add(input);
-      const number=receipt(result,input);
+      const replacement=entry.replacement;
+      const result=replacement?await api.resolve({...input,op:"resolve",n:replacement.record.n,
+        request_id:replacement.requestId,source_revision:replacement.record.revision??"",confirmed:true,
+        new_refs:input.photos.filter(ref=>!replacement.record.photos.some(p=>p.ref===ref)),
+        remove_photos:replacement.record.photos.filter(p=>!input.photos.includes(p.ref)).map(p=>p.ref),
+        resolution_context:{client_id:d.clientId,checklist_version:d.edition,words:input.words},
+      }):await api.add(input);
+      const number=replacement?result.zones.flatMap(z=>z.recorded).find(r=>r.n===replacement.record.n&&r.text===input.text&&r.level===input.level)?.n??null:receipt(result,input);
       if(number===null)throw new Error("uncertain");
-      const accepted:PendingCapture={draft:d,status:"accepted",number,
+      const accepted:PendingCapture={...entry,draft:d,status:"accepted",number,
         ...(data.model_service?.available===false?{ai:{status:"no_support"}}:{})};
       await store.acknowledge(accepted);
       // Optional assistance starts after durable save and does not delay core/UI.
       void review(api,accepted,signal,points).catch(()=>undefined);
     } catch(error) {
       if(error instanceof ApiError&&[409,422].includes(error.status)) {
-        await store.acknowledge({draft:d,status:"conflict"});
+        try {canonical=await api.data(signal);}catch { /* retain last readable revision */ }
+        const point=points.find(p=>p.id===d.pointId);
+        const remote=canonical?.zones.flatMap(z=>z.recorded).find(r=>r.code===point?.code&&r.zone===point.zone);
+        const reason=canonical?.run_id!==d.runId?"run":canonical.checklist_version!==d.edition?"version":canonical.sealed?"sealed":remote?"record":"validation";
+        await store.acknowledge({...entry,draft:d,status:"conflict",reason,
+          conflicts:remote?[...(entry.conflicts??[]),{record:remote,photos:[]}]:entry.conflicts});
         continue;
       }
       // Auth expiry, network and timeout retain the intent for the next foreground attempt.

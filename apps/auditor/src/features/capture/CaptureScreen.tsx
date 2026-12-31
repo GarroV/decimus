@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { CapturePhoto } from "./model";
 import { saveProblem } from "./model";
 import { CurrentPhotos } from "./CurrentPhotos";
+import { ConflictCard, ConflictArchive } from "./ConflictCard";
 import { useCapture } from "./useCapture";
 import { useSession } from "../../session/SessionProvider";
 import { useI18n, type Key } from "../../i18n";
@@ -53,7 +54,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
     <div className="flex items-center justify-between gap-s3"><H1>{t("capture.title")}</H1><Button small disabled={c.busy||voiceBusy} onClick={back}>{t("capture.back")}</Button></div>
     {errorKey?<Note tone="error" role="alert">{t(errorKey)}</Note>:null}
     {!d?<p>{t("capture.loading")}</p>:<>
-      {c.saved?<Note tone={c.delivery==="conflict"?"error":"ok"} role="status">{t(c.delivery==="accepted"?"capture.saved":c.delivery==="conflict"?"capture.conflict":"capture.localSaved")}</Note>:null}
+      {c.saved?<Note tone={c.delivery==="conflict"?"error":"ok"} role="status">{t(c.delivery==="accepted"?"capture.saved":c.delivery==="superseded"?"capture.keptServer":c.delivery==="conflict"?"capture.conflict":"capture.localSaved")}</Note>:null}
       {c.saved&&c.delivery==="pending"?<Button small disabled={c.syncBusy} onClick={()=>{void c.syncQueue();}}>{t("capture.sync")}</Button>:null}
       <p className="text-meta text-ink-2">{t("capture.hint")}</p>
       {!available?<Note>{model.label||t("capture.aiNone")} {model.help}</Note>:null}
@@ -124,7 +125,9 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
       <p className="text-meta text-ink-2">{t("capture.draftHint")}</p>
       {c.queue.length?<details><summary>{t("capture.queue",{n:nf.format(c.queue.length)})}</summary>
         {c.queue.map(entry=><Card key={entry.draft.clientId} className="my-s3 p-s3">
-          <p>{entry.draft.text}</p><p className="text-meta">{t(entry.status==="accepted"?"capture.saved":entry.status==="conflict"?"capture.conflict":"capture.localSaved")}</p>
+          <p>{entry.draft.text}</p><p className="text-meta">{t(entry.status==="accepted"?"capture.saved":entry.status==="superseded"?"capture.keptServer":entry.status==="conflict"?"capture.conflict":"capture.localSaved")}</p>
+          {entry.status==="conflict"?<ConflictCard entry={entry} busy={c.busy||c.syncBusy} resolve={c.resolveConflict}/>:null}
+          <ConflictArchive entry={entry}/>
           <p className="text-meta">{t(entry.ai?.status==="checked"?"capture.aiChecked":entry.ai?.status==="pending"?"capture.aiPending":"capture.aiNone")}</p>
         </Card>)}
       </details>:null}

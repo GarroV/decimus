@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Method } from "../../domain/schemas";
 import { inMiniApp, miniPrefix, requestHeaders, privateFile } from "../../shared/miniHost";
 import { ApiError } from "../../api/stand";
-import { captureDataSchema, classResultSchema, suggestionSchema, type AddFinding, type ClassInput } from "./contracts";
+import { captureDataSchema, classResultSchema, suggestionSchema, type AddFinding, type ClassInput, type ResolveFinding } from "./contracts";
 
 export function captureApi(method: Method) {
   const base = inMiniApp ? miniPrefix.replace(/\/visual$/, "") : `/legacy/${method}/tg/walk`;
@@ -26,6 +26,7 @@ export function captureApi(method: Method) {
       send("/suggest",suggestionSchema,{run_id:runId,words,photos,zone_hint:zone},signal),
     level: (input:ClassInput,signal:AbortSignal)=>send("/level",classResultSchema,input,signal),
     add: (input:AddFinding)=>send("/finding",captureDataSchema,input),
+    resolve:(input:ResolveFinding)=>send("/finding",captureDataSchema,input),
     async upload(runId:string,blob:Blob,signal:AbortSignal):Promise<string> {
       const response=await fetch(base+"/photo",{method:"POST",body:blob,signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
         credentials:inMiniApp?"omit":"same-origin",headers:requestHeaders({"Content-Type":"image/jpeg","X-Walk-Run-Id":runId})});
