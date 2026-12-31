@@ -10,7 +10,7 @@
 - `src/domain/oversight.py`: immutable `Actor`, `Source`, `Snapshot`,
   `FindingEffect`, `DictionaryEffect`; чистые `current`, `parse_output`, `decision`.
 - `src/db/oversight.py`: `PostgresStore(dsn).edit(tenant, run_id)` — атомарный
-  JSON aggregate под row lock; экспорт `DDL` — проверенный SQL-контракт.
+  JSON aggregate под row lock; схема — `src/db/migrations/0164_walk_oversight.sql`.
 - `src/web/walk_oversight.py`: `Ports`, `Oversight`, `existing_inference`,
   `install(app, conf, ui_lang, identify, respond, *, ports=None)`.
   `respond` оставлен для совместимости подключения; ответы этого endpoint — JSON.
@@ -127,7 +127,7 @@ malformed_output, deadline, overloaded, policy_unavailable.
 ## DB/RLS и миграция интегратора
 
 Интеграционная миграция — `0164_walk_oversight.sql`; 0163 не изменяется.
-Канонический SQL — `src/db/oversight.py:DDL`:
+Канонический SQL — `src/db/migrations/0164_walk_oversight.sql`:
 `oversight_runs(tenant_code text NOT NULL, run_id text NOT NULL, payload jsonb
 NOT NULL, PRIMARY KEY(tenant_code,run_id))`. Default payload содержит objects
 sources/operations/proposals. Exact-tenant FORCE RLS проверяет

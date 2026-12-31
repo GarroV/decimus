@@ -13,12 +13,16 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--base", required=True)
 parser.add_argument("--chrome", required=True)
 parser.add_argument("--out", type=Path, required=True)
+parser.add_argument("--resume-pending", action="store_true")
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 sdk = urlopen(args.base + "/fixture-sdk.js").read().decode()  # noqa: S310 — task stand
 photo = io.BytesIO()
 Image.new("RGB", (100, 80), (80, 120, 140)).save(photo, "JPEG")
 with sync_playwright() as p:
+    control = p.request.new_context()
+    assert control.post(args.base + "/fixture-control", data={"ai_mode": "hang"}).ok
+    control.dispose()
     # SW lifecycle has its own receipt; bypass it here to test this exact candidate shell.
     context = p.chromium.launch_persistent_context(
         str(args.out / "hanging-profile"),
@@ -41,20 +45,21 @@ with sync_playwright() as p:
 
     context.request.post(args.base + "/fixture-control", data={"ai_mode": "hang"})
     try:
-        page.locator('input[type="file"]').nth(1).set_input_files(
-            {"name": "hanging.jpg", "mimeType": "image/jpeg", "buffer": photo.getvalue()}
-        )
-        page.locator("#capture-facts").fill("Written human facts while optional AI waits")
-        point = page.locator("#capture-point option").evaluate_all(
-            "rows=>rows.find(r=>r.textContent.includes('CLN05')&&r.value.includes('hot_kitchen')).value"
-        )
-        page.locator("#capture-point").select_option(point)
-        page.locator("#capture-text").fill("Human finding preserved while model is stalled")
-        group = page.get_by_role("group", name="Which photos support this finding?")
-        group.get_by_role("checkbox").nth(0).check()
-        group.get_by_role("checkbox").nth(1).check()
-        page.get_by_role("button", name="D1", exact=True).click()
-        page.get_by_role("button", name="Save finding", exact=True).click()
+        if not args.resume_pending:
+            page.locator('input[type="file"]').nth(1).set_input_files(
+                {"name": "hanging.jpg", "mimeType": "image/jpeg", "buffer": photo.getvalue()}
+            )
+            page.locator("#capture-facts").fill("Written human facts while optional AI waits")
+            point = page.locator("#capture-point option").evaluate_all(
+                "rows=>rows.find(r=>r.textContent.includes('CLN05')&&r.value.includes('hot_kitchen')).value"
+            )
+            page.locator("#capture-point").select_option(point)
+            page.locator("#capture-text").fill("Human finding preserved while model is stalled")
+            group = page.get_by_role("group", name="Which photos support this finding?")
+            group.get_by_role("checkbox").nth(0).check()
+            group.get_by_role("checkbox").nth(1).check()
+            page.get_by_role("button", name="D1", exact=True).click()
+            page.get_by_role("button", name="Save finding", exact=True).click()
         expect(
             page.get_by_role("status").filter(has_text="Finding saved to the current inspection.")
         ).to_be_visible(timeout=30000)
@@ -84,15 +89,15 @@ with sync_playwright() as p:
                 "CLN05 · D1 · Human finding preserved while model is stalled", exact=True
             )
         ).to_be_visible()
+        page.screenshot(path=str(args.out / "hanging-review-390.png"), full_page=True)
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        page.screenshot(path=str(args.out / "hanging-review-1440.png"), full_page=True)
         page.get_by_role("checkbox").check()
         page.on("dialog", lambda dialog: dialog.accept())
+        context.request.post(args.base + "/fixture-control", data={"arm_finalize": True})
         page.get_by_role("button", name="Confirm and build report", exact=True).click()
-        page.wait_for_function(
-            "async()=>{const p=await (await fetch('/fixture-proof')).json();"
-            "return p.finished&&!p.building}",
-            timeout=60000,
-            polling=1000,
-        )
+        completed = context.request.get(args.base + "/fixture-await-report", timeout=50000).json()
+        assert completed["ready"]
         proof = context.request.get(args.base + "/fixture-proof").json()
         assert (
             proof["ai_active"] == 1

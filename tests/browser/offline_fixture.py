@@ -77,6 +77,21 @@ from src.db.space import acting_space
 from src.recognize.errors import SpaceModelUnavailable
 from src.web import walk_oversight_host
 
+REPORT_FINISHED = threading.Event()
+_original_free = walk_finish._free
+
+
+def observed_free(chat_id):
+    try:
+        _original_free(chat_id)
+    finally:
+        if chat_id == WHO:
+            REPORT_FINISHED.set()
+
+
+walk_finish._free = observed_free
+
+
 CONTROL = {
     "expired": False,
     "lose_ack": False,
@@ -171,7 +186,6 @@ def root():
     )
 
 
-@app.get("/tg/walk/visual/app/service-worker.js")
 def synthetic_shell():
     from pathlib import Path
 
@@ -180,6 +194,11 @@ def synthetic_shell():
     response = Response(source, mimetype="application/javascript")
     response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+app.add_url_rule(
+    "/tg/walk/visual/app/service-worker.js", view_func=synthetic_shell, methods=["GET"]
+)
 
 
 @app.get("/fixture-health")
@@ -205,6 +224,8 @@ def control():
             if k in ("expired", "lose_ack", "ai_mode", "shell_revision")
         }
     )
+    if request.get_json().get("arm_finalize"):
+        REPORT_FINISHED.clear()
     if request.get_json().get("release"):
         RELEASE.set()
     return {"ok": True}
@@ -232,7 +253,6 @@ app.before_request(synthetic_expiry)
 app.after_request(synthetic_lost_ack)
 
 
-@app.post("/fixture-next")
 def next_run():
     from src.domain.handover import holding_notes, reset_notes
 
@@ -248,6 +268,16 @@ def next_run():
         tenant="HQ",
     )
     return {"run": state.run_id}
+
+
+app.add_url_rule("/fixture-next", view_func=next_run, methods=["POST"])
+
+
+def await_report():
+    return {"ready": REPORT_FINISHED.wait(45), "run": get_state(WHO).run_id}
+
+
+app.add_url_rule("/fixture-await-report", view_func=await_report, methods=["GET"])
 
 
 @app.get("/fixture-proof")

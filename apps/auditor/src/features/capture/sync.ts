@@ -6,15 +6,18 @@ import type { CaptureData } from "./contracts";
 import { findingInput, receipt } from "./model";
 import { type CaptureStorage, type PendingCapture } from "./storage";
 
-const inFlight=new Map<string,Promise<void>>();
+const inFlight=new Map<string,{promise:Promise<void>;again:boolean}>();
 export function syncCaptures(store:CaptureStorage,api:CaptureApi,points:readonly Point[],signal:AbortSignal):Promise<void> {
-  const running=inFlight.get(store.runId);if(running)return running;
-  const perform=()=>deliver(store,api,points,signal);
+  const running=inFlight.get(store.runId);if(running){running.again=true;return running.promise;}
+  const state={again:false,promise:Promise.resolve()};
+  const requestedAgain=()=>state.again;
+  const perform=async()=>{
+    do {state.again=false;await deliver(store,api,points,signal);}while(requestedAgain()&&!signal.aborted);
+  };
   const locks=typeof navigator==="undefined"?undefined:(navigator as {locks?:LockManager}).locks;
-  const pending=(locks?
-    locks.request("decimus-capture:"+store.runId,perform):perform())
+  state.promise=(locks?locks.request("decimus-capture:"+store.runId,perform):perform())
     .finally(()=>{inFlight.delete(store.runId);});
-  inFlight.set(store.runId,pending);return pending;
+  inFlight.set(store.runId,state);return state.promise;
 }
 async function deliver(store:CaptureStorage,api:CaptureApi,points:readonly Point[],signal:AbortSignal) {
   for(const entry of await store.pending()) {

@@ -49,10 +49,12 @@ for job in queue:
     job()
 
 
-@app.get("/")
-@app.get("/<path:path>")
 def static_file(path="index.html"):
     return send_from_directory(Path("/fixture/dist"), path)
+
+
+app.add_url_rule("/", view_func=static_file, defaults={"path": "index.html"})
+app.add_url_rule("/<path:path>", endpoint="fixture_static_path", view_func=static_file)
 
 
 if __name__ == "__main__":

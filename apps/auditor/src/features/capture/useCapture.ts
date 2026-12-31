@@ -19,6 +19,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const uploadRequest=useRef<AbortController|null>(null),uploading=useRef(false);
   const working=useRef(false);
   const syncing=useRef(false);
+  const syncAgain=useRef(false);
   const [syncBusy,setSyncBusy]=useState(false);
   const voiceActive=useRef(false);
   const active=()=>alive.current;
@@ -185,7 +186,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     },"uncertain");
   }
   async function syncQueue() {
-    const store=storage.current;if(!store||!navigator.onLine||syncing.current)return;
+    const store=storage.current;if(!store||!navigator.onLine)return;
+    if(syncing.current){syncAgain.current=true;return;}
     syncing.current=true;if(active())setSyncBusy(true);
     try {
       await syncCaptures(store,api,points,new AbortController().signal);
@@ -199,7 +201,10 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         canonical.identity?.actorId===d.scope?.actorId&&canonical.identity?.tenantId===d.scope?.tenantId)setData(canonical);
       if(active())await changed();
     } catch { /* Durable outbox remains pending until the next foreground retry. */ }
-    finally {syncing.current=false;if(active())setSyncBusy(false);}
+    finally {
+      syncing.current=false;if(active())setSyncBusy(false);
+      if(syncAgain.current&&active()){syncAgain.current=false;void syncQueue();}
+    }
   }
   async function save() {
     await task(async()=>{

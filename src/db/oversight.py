@@ -1,6 +1,6 @@
 """One tenant/run JSON aggregate, serialized with a PostgreSQL row lock.
 
-DDL is an unnumbered contract: integration owns migration/role grants.
+Schema and grants: migrations/0164_walk_oversight.sql.
 """
 
 from __future__ import annotations
@@ -12,19 +12,6 @@ from psycopg.types.json import Jsonb
 
 from src.db.pool import connection
 from src.db.space import acting_space
-
-DDL = """
-CREATE TABLE oversight_runs (
- tenant_code text NOT NULL, run_id text NOT NULL,
- payload jsonb NOT NULL DEFAULT '{"sources":{},"operations":{},"proposals":{}}',
- PRIMARY KEY (tenant_code, run_id)
-);
-ALTER TABLE oversight_runs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE oversight_runs FORCE ROW LEVEL SECURITY;
-CREATE POLICY oversight_tenant ON oversight_runs
- USING (tenant_code = current_setting('decimus.space', true))
- WITH CHECK (tenant_code = current_setting('decimus.space', true));
-"""
 
 
 class PostgresStore:
