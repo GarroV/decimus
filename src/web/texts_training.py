@@ -179,7 +179,10 @@ TRAINING_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Страны — с низшей оценкой сверху",
         "en": "Countries — lowest score first",
     },
-    "training.block.units": {"ru": "Пиццерии — с низшей оценкой сверху", "en": "Pizzerias — lowest score first"},
+    "training.block.units": {
+        "ru": "Пиццерии — с низшей оценкой сверху",
+        "en": "Pizzerias — lowest score first",
+    },
     "training.block.courses": {"ru": "Курсы", "en": "Courses"},
     "training.block.courses_hint": {
         "ru": "по числу назначений",

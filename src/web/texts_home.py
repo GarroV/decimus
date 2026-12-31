@@ -151,8 +151,7 @@ HOME_TEXTS: dict[str, dict[str, str]] = {
     },
     "home.rb.aggs_later": {
         "ru": "Агрегаторы — последние собранные оценки: за этот период их ещё не собирали.",
-        "en": "Aggregators show the latest collected ratings: "
-        "none were collected for this period.",
+        "en": "Aggregators show the latest collected ratings: none were collected for this period.",
     },
     "home.rb.none": {
         "ru": "Для выбранной страны рейтингов нет.",

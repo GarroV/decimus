@@ -75,8 +75,7 @@ _SCREEN: dict[str, dict[str, str]] = {
             "РС выходит дважды в месяц, РКО — раз в неделю: их цвет считается от конца периода."
         ),
         "en": (
-            "Standards come twice a month, CER weekly: "
-            "their colour counts from the period end."
+            "Standards come twice a month, CER weekly: their colour counts from the period end."
         ),
     },
     "ratings.manage": {"ru": "Настройки рейтингов", "en": "Ratings settings"},

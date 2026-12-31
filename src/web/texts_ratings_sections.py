@@ -232,7 +232,9 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
             "Рейтинг клиентского опыта (РКО) — оценки по фото-проверке заказов. "
             "Выходит раз в неделю."
         ),
-        "en": "The customer experience rating (CER) scores orders by photo check. Published weekly.",
+        "en": (
+            "The customer experience rating (CER) scores orders by photo check. Published weekly."
+        ),
     },
     "ratings.help.maps": {
         "ru": (
