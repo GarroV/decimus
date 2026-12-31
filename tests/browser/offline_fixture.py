@@ -146,19 +146,21 @@ def control():
     return {"ok": True}
 
 
-@app.before_request
 def synthetic_expiry():
     if request.path == "/tg/walk/data" and CONTROL["expired"]:
         return {"error": "expired"}, 401
 
 
-@app.after_request
 def synthetic_lost_ack(response):
     if request.path == "/tg/walk/finding" and response.status_code == 200 and CONTROL["lose_ack"]:
         CONTROL["lose_ack"] = False
         CONTROL["lost"] += 1
         return Response('{"error":"synthetic_lost_ack"}', status=503, mimetype="application/json")
     return response
+
+
+app.before_request(synthetic_expiry)
+app.after_request(synthetic_lost_ack)
 
 
 @app.get("/fixture-proof")
