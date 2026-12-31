@@ -29,12 +29,13 @@ SW кеширует только собранный static shell: HTML, JS, CSS,
 
 ## Хранение и отправка
 
-`decimus-react-capture-v1`, версия IndexedDB 2:
+`decimus-react-capture-v1`, версия IndexedDB 3:
 
 | Store | Ключ | Содержимое |
 |---|---|---|
 | `drafts` | `runId` | Текущий ввод, clientId, выбор пункта/класса, локальные ID фото и Blob |
 | `outbox` | `runId:clientId` | Неизменяемая подтверждённая запись с Blob, статусом доставки и AI review |
+| `walks` | `runId` | Scoped intent целого обхода, frozen inputs, цикл и история разрешения конфликтов |
 
 `decimus-prepared-v1/prepared` хранит подготовленный контекст по случайному ID.
 Текст, привязка фото и задание на отправку фиксируются одной транзакцией IndexedDB
@@ -65,18 +66,20 @@ Background Sync не требуется. Фото загружаются пре�
 Поиск не назначает класс автоматически. Расчёт и официальный PDF остаются у
 существующего серверного engine; локальной копии формул нет.
 
-Необязательный AI review запускается после подтверждения отдельной записи сервером
-и идёт независимо от дальнейшего ввода. Используется прежний signed suggest endpoint
-с серверным provider resolver. Ответ проверяется схемой и кодами каталога,
-сохраняется рядом с исходным clientId и не меняет новый ввод либо утверждённый класс.
-При недоступности модели остаётся метка no_support, повторного цикла запросов нет.
-Эта реализация не публикует новые глобальные синонимы или нормативные изменения.
+Необязательный AI review ставится в ограниченную серверную очередь после durable
+save и идёт независимо от дальнейшего ввода и завершения. Signed oversight API
+использует прежний provider resolver. Ответ проверяется схемой, кодами каталога
+и исходной ревизией; изменение формулировки требует явного решения человека.
+При недоступности модели виден no_support. Словарная публикация отдельно требует
+admin confirmation и base-version CAS; нормативные правила этим путём не меняются.
 
 ## Эксплуатация и диагностика
 
 Сборка: `cd apps/auditor && npm ci && npm run build -- --base=/tg/walk/visual/app/ --outDir=dist-mini`.
 Новых секретов и серверных переменных нет. Статические файлы раздаются существующим
-gateway. Миграция SQL не требуется; IDB 1→2 добавляет outbox, прежние drafts сохраняются.
+gateway. Перед включением oversight применить штатную SQL-миграцию 0164 под владельцем
+БД; приложение работает под прежней ограниченной ролью. IDB 1→2 добавляет outbox,
+2→3 — walks; прежние drafts и Blob сохраняются.
 Карту кода обновлять `make map VENV=<путь к venv/bin>`.
 
 | Симптом | Действие |
@@ -92,7 +95,7 @@ gateway. Миграция SQL не требуется; IDB 1→2 добавля�
 предыдущий bundle, не удалять IDB и state; старые клиенты не отправляют новую очередь.
 Перед повторным включением восстановить совместимый bundle и проверить pinned version.
 
-## Проверки и незакрытая приёмка
+## Проверки и remote fixture
 
 Адресный HTTP-тест: `tests/test_walk_offline_idempotency.py` — повтор после lost ack,
 переиспользование ID с другими фактами, чужой run и неизвестная версия.
@@ -120,8 +123,7 @@ fixture проверяет hostname и имя базы перед подключ
 offline, фото/текст/пункт/ручной класс, второй restart с восстановлением Blob,
 auth expiry, потерянный ответ после commit, повтор → одна запись/одно фото,
 ошибка квоты без потери текста открытой формы. Отдельные signed HTTP тесты проверяют
-конфликт ID и mismatch run/version. Эти результаты не доказывают перечисленные ниже
-незакрытые части приёмки.
+конфликт ID и mismatch run/version. Новые seams имеют отдельные результаты ниже.
 
 ## Полный обход и совместимость клиентов
 
@@ -200,9 +202,52 @@ RLS и функции вместе со штатной PostgreSQL схемой. 
 [AI oversight](operations/2026-12-31-ai-oversight-contract.md),
 [prepared lifecycle](operations/2026-12-31-prepared-lifecycle.md).
 
-Runtime evidence первого этапа выше остаётся действительной для capture/outbox.
-Новые seams conflict/completion/lifecycle/AI проверяются отдельно; готовность полного
-сценария фиксируется только по его фактическим outputs, не по сборке или helper tests.
-Голосовое восстановление остаётся отдельной зависимостью `c2641358`, не включённой
-этим пакетом и не дублируемой в нём. Реальные iOS Safari/Telegram cold start — UNKNOWN.
-Не выдавать desktop Chrome с mobile viewport за проверку iPhone.
+## Интеграционная приёмка и границы выпуска
+
+Remote fixture использует настоящую PostgreSQL под `dodo_audit_app`, синтетический
+tenant/подписанный Telegram initData, bounded fake provider и synthetic transport.
+Ни модель, ни Telegram-получатели в этих прогонах не реальные. Новые сценарии:
+
+- `offline_review_smoke.py`: actual app keep/replace conflict, сохранение двух Blob
+  и редакций, human AI apply, moderated dictionary publication, logout/restore.
+  Итог: две локальные записи (superseded/accepted), два Blob, одна каноническая
+  формулировка после человеческого применения; публикация сохранена в PG.
+- `offline_shell_update_smoke.py`: pending запрещает live activation; после закрытия
+  всех клиентов новый offline процесс восстанавливает то же издание, две записи и
+  два Blob; foreground refresh получает подтверждённый серверный текст.
+- `offline_completion_smoke.py`: local close → acknowledgement → pinned engine
+  99.5%, A → native review/finalize → один PDF (20502 bytes), без ключа модели.
+- `offline_hanging_finalize_smoke.py`: save и native finalize завершаются при
+  `ai_active=1`; одна запись, одно фото, один synthetic PDF (20314 bytes).
+  Повтор finish возвращает completed без второго документа. Окончание native job
+  подтверждается реальным событием освобождения finish job, не таймером браузера.
+- `offline_database_proof.py`: app-role без superuser/BYPASSRLS, одна publication
+  receipt, base-version CAS conflict, admin guard и exact-tenant RLS.
+
+JSON outputs и representative 390/1440 screenshots хранятся во внутреннем evidence
+каталоге задачи. Новый unit `capture/sync.test.ts` воспроизводит запись во время
+уже идущего пустого drain: coalesced повтор доставляет её с тем же request ID.
+Ранее пройденные cold-start/auth-expiry/lost-ack/quota проверки не заменялись.
+Mandatory CI и security audit остаются самостоятельными release gates.
+При принятии acknowledged whole-walk state сбрасывается старый индикатор pending
+save; это отдельно проверяет `session/controller.test.ts`, чтобы принятый обход
+не продолжал показывать «Сохраняем» и не блокировал refresh обязательных пунктов.
+
+Release checkpoint 31.12.2026, 12:16 UTC: обязательный dependency audit не пройден.
+Диагноз и проверка upstream сохранены во внутренней evidence задачи; порог и
+зависимости этим пакетом не обходятся. До зелёных обязательных gates и review
+выпуск не выполнен.
+
+Bot voice recovery — отдельная source-зависимость `c2641358` ветки
+`GarroV/decimus-bot-no-ai-1231`; этот пакет её не включает и не дублирует.
+Для bot-пути photo+voice → отказ STT → написанный комментарий сначала требуется
+отдельно включить этот commit через штатный review/release. Он сохраняет run-bound
+`voice-input-<run-hash>.json` в существующем state и `.ogg` в настроенном `FRAMES_DIR`
+до STT; использует существующий 7-дневный volume/cleanup, новых томов не требует.
+Без `FRAMES_DIR` остаётся Telegram ref, гарантии автономных voice bytes нет.
+Откат требует сохранить `.ogg` cleanup до истечения retention; подробный контракт
+находится в `docs/operations/2026-12-31-bot-voice-recovery.md` того пакета.
+Зависимости no-AI PR1890 и multikey PR1891 этим PR не поглощаются.
+
+Production этим пакетом не изменён. Реальный provider и iOS Safari/Telegram cold
+start — UNKNOWN: Chrome for Testing с viewport 390 не является проверкой iPhone.

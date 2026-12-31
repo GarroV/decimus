@@ -55,7 +55,10 @@ source provenance, base_version, status, cas, reviewer и audit. Нормати�
    actor, tenant, роль и доступ к этому run/record. Он читает текущую ревизию и
    pinned версию из core storage. Контекст удерживает **тот же coordinated run
    lock**, что сохранение, смена ревизии и finalize: проверка текущести и запись
-   oversight должны быть защищены от concurrent core mutation. Не использовать
+   oversight должны быть защищены от concurrent core mutation. Host сначала кратко
+   проверяет scope, отпускает core lock, получает bounded PG connection/row lock,
+   затем под core guard заново проверяет snapshot. Ожидание БД и inference не
+   удерживают core lock; порядок locks при apply сохраняется. Не использовать
    только отдельный oversight mutex. Не доверять body.source/body.tenant/body.role.
    Snapshot.catalogue содержит только разрешённые обычные пункты, а
    catalogue_context — их тексты/критерии закреплённой версии из доверенного
@@ -64,9 +67,10 @@ source provenance, base_version, status, cas, reviewer и audit. Нормати�
 3. `policy(actor, snapshot)` разрешает внешнюю отправку по существующей tenant
    policy; без порта или разрешения нет inference. `snapshot.supported=False`
    используется для источников без AI поддержки.
-4. Только после успешного durable core save вызвать `service.after_save` с
-   actor handle/run/record. Функция фиксирует pending до submit и ловит свои
-   отказы; её boolean не должен отменять core save или завершение. Очередь должна
+4. Только после успешного durable core save поставить вызов `service.after_save` с
+   actor handle/run/record в bounded host queue: даже ожидание optional metadata БД
+   не должно задерживать HTTP save. Функция фиксирует pending до inference submit и
+   ловит свои отказы; её boolean не отменяет core save или завершение. Очередь должна
    быть действительно асинхронной. Не вызывать только при завершении/перечитывании.
 5. `submit(job)` — существующий ограниченный executor/effect adapter: bounded
    queue/concurrency, отказ false при перегрузке, не новый cron или поток на
