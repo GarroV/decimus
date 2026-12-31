@@ -176,10 +176,10 @@ TRAINING_TEXTS: dict[str, dict[str, str]] = {
     "training.dur.min": {"ru": "{n} мин", "en": "{n} min"},
     "training.dur.hour": {"ru": "{h} ч {m} мин", "en": "{h} h {m} min"},
     "training.block.countries": {
-        "ru": "Страны — хуже всего сверху",
-        "en": "Countries — worst first",
+        "ru": "Страны — с низшей оценкой сверху",
+        "en": "Countries — lowest score first",
     },
-    "training.block.units": {"ru": "Пиццерии — хуже всего сверху", "en": "Pizzerias — worst first"},
+    "training.block.units": {"ru": "Пиццерии — с низшей оценкой сверху", "en": "Pizzerias — lowest score first"},
     "training.block.courses": {"ru": "Курсы", "en": "Courses"},
     "training.block.courses_hint": {
         "ru": "по числу назначений",

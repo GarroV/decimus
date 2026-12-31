@@ -181,7 +181,7 @@ TEXTS: dict[str, dict[str, str]] = {
     "overview.period.y1": {"ru": "год", "en": "a year"},
     "overview.breakdown.grades": {"ru": "Буквы", "en": "Grades"},
     "overview.sort": {"ru": "Сортировка", "en": "Sort"},
-    "overview.sort.score": {"ru": "худшие сверху", "en": "worst first"},
+    "overview.sort.score": {"ru": "с низшей оценкой сверху", "en": "lowest score first"},
     "overview.sort.delta": {"ru": "по движению", "en": "by movement"},
     "overview.sort.date": {"ru": "по дате проверки", "en": "by inspection date"},
     "overview.sort.unit": {"ru": "по названию", "en": "by name"},

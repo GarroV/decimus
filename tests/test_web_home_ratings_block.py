@@ -331,7 +331,7 @@ def test_страница_без_данных_ставит_прочерки_и_�
 
     страница = стенд.get("/overview?lang=en").get_data(as_text=True)
 
-    assert ">RS<" in страница and ">CX<" in страница and "Other countries" in страница
+    assert ">RS<" in страница and ">CER<" in страница and "Other countries" in страница
 
 
 def test_страница_называет_отказ_рейтингов(

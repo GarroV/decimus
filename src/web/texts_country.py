@@ -71,7 +71,7 @@ COUNTRY_TEXTS: dict[str, dict[str, str]] = {
     "country.dev.note": {
         "ru": "РС, РКО и оценки на картах по группе стран не складываются из средних: "
         "они — на экране каждой страны.",
-        "en": "RS, CX and map ratings are not summed from country averages: "
+        "en": "RS, CER and map ratings are not summed from country averages: "
         "see them on each country's screen.",
     },
     "country.facts.developer": {"ru": "Девелопер: {name}", "en": "Developer: {name}"},
@@ -96,7 +96,7 @@ COUNTRY_TEXTS: dict[str, dict[str, str]] = {
     },
     "country.tile.rko.hint": {
         "ru": "Среднее РКО по пиццериям страны (как на «Рейтингах»)",
-        "en": "Average CX across the country's pizzerias (as on Ratings)",
+        "en": "Average CER across the country's pizzerias (as on Ratings)",
     },
     "country.none.period": {
         "ru": "За период проверок не было.",
@@ -135,7 +135,7 @@ COUNTRY_TEXTS: dict[str, dict[str, str]] = {
     },
     "country.units.ratings_failed": {
         "ru": "Оценки РС / РКО не прочитались.",
-        "en": "RS / CX ratings could not be read.",
+        "en": "RS / CER ratings could not be read.",
     },
     "country.units.maps_failed": {
         "ru": "Оценки на картах не прочитались.",
