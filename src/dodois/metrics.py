@@ -366,17 +366,33 @@ def due_kinds(country: str, now: datetime) -> list[str]:
     return due
 
 
-def run_pass(*, now: datetime | None = None, sleep: Sleep = time.sleep) -> list[Outcome]:
-    """Один заход бота: у каждой страны с действующим входом собрать то, что пора."""
-    moment = now or datetime.now(UTC)
+def _collect_phase(
+    logins_now: list[Login], moment: datetime, sleep: Sleep, *, heavy: bool
+) -> list[Outcome]:
     outcomes: list[Outcome] = []
-    for login in logins.list_logins():
-        if login.state == rules.EXPIRED:
-            continue
+    for login in logins_now:
         try:
-            kinds = due_kinds(login.country, moment)
+            kinds = [
+                kind
+                for kind in due_kinds(login.country, moment)
+                if (kind == parse.KIND_AGGREGATORS) is heavy
+            ]
             if kinds:
                 outcomes.extend(collect_country(login, kinds, today=moment.date(), sleep=sleep))
         except Exception:
             logger.exception("Dodo IS %s: сбор данных для «Качества» упал", login.country)
     return outcomes
+
+
+def run_pass(*, now: datetime | None = None, sleep: Sleep = time.sleep) -> list[Outcome]:
+    """Один заход бота: у каждой страны с действующим входом собрать то, что пора.
+
+    Сначала лёгкие виды всех стран, агрегаторы последними: их годовая выгрузка идёт десятки минут
+    и не должна держать первые данные стран, подключённых после неё (#2321).
+    """
+    moment = now or datetime.now(UTC)
+    active = [login for login in logins.list_logins() if login.state != rules.EXPIRED]
+    return [
+        *_collect_phase(active, moment, sleep, heavy=False),
+        *_collect_phase(active, moment, sleep, heavy=True),
+    ]

@@ -263,6 +263,35 @@ def test_страна_с_истёкшим_входом_пропускается(
     assert мир.запросы == []
 
 
+def test_тяжёлый_вид_всех_стран_идёт_после_лёгких_видов_каждой(
+    monkeypatch: pytest.MonkeyPatch, мир: Мир
+) -> None:
+    """Годовая выгрузка агрегаторов одной страны не держит первые данные остальных (#2321)."""
+
+    def вход(country: str) -> rules.Login:
+        return rules.Login(**{**_вход().__dict__, "country": country})
+
+    monkeypatch.setattr(logins, "list_logins", lambda: (вход("TR"), вход("CY")))
+    порядок: list[tuple[str, tuple[str, ...]]] = []
+
+    def собрать(login: rules.Login, kinds: list[str], **_: Any) -> list[metrics.Outcome]:
+        порядок.append((login.country, tuple(kinds)))
+        return [metrics.Outcome(login.country, kind, True, 1) for kind in kinds]
+
+    monkeypatch.setattr(metrics, "collect_country", собрать)
+
+    исходы = metrics.run_pass(now=СЕЙЧАС, sleep=_без_сна)
+
+    лёгкие = (parse.KIND_SALES, parse.KIND_KR, parse.KIND_RATINGS)
+    assert порядок == [
+        ("TR", лёгкие),
+        ("CY", лёгкие),
+        ("TR", (parse.KIND_AGGREGATORS,)),
+        ("CY", (parse.KIND_AGGREGATORS,)),
+    ]
+    assert len(исходы) == 8
+
+
 def test_нет_ключей_входа_это_неудача_без_хождения_в_сеть(
     monkeypatch: pytest.MonkeyPatch, мир: Мир
 ) -> None:
