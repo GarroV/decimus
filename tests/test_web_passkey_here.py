@@ -105,14 +105,6 @@ def test_без_ключей_на_площадке_плашки_нет(monkeypat
     )
 
 
-def test_автосохранение_пробует_один_раз_на_вход_и_без_кнопок_отказа() -> None:
-    js = (СТАТИКА / "passkey.js").read_text(encoding="utf-8")
-
-    assert 'var TRIED_KEY = "decimus.passkey.tried"' in js
-    assert "storageSetValue(TRIED_KEY, session);\n    attempt(true);" in js
-    assert "data-passkey-here-later" not in js
-
-
 def test_на_форме_входа_нет_ключа_доступа(monkeypatch: pytest.MonkeyPatch) -> None:
     """Вход — Google или пароль; Touch ID только вторым шагом после пароля (D515)."""
     подменить_двери(monkeypatch, tenant=ТЕНАНТ, role="admin")

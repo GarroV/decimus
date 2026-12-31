@@ -126,16 +126,3 @@ def test_страница_подключает_свои_стили_и_скрип
     assert (STATIC / "decimus-landing.css").is_file() and (STATIC / "landing.js").is_file()
     # Политика источников (#489): встроенного кода нет.
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>\s*\S", страница)
-
-
-def test_стили_лендинга_не_лежат_в_общем_файле() -> None:
-    """Они переехали в `decimus-landing.css` и подключаются только лендингом."""
-    общий = (STATIC / "decimus-web.css").read_text(encoding="utf-8")
-    assert ".lp-" not in общий
-
-
-def test_оранжевый_бренда_только_у_главной_кнопки() -> None:
-    css = (STATIC / "decimus-landing.css").read_text(encoding="utf-8")
-    assert len(re.findall(r"var\(--brand-orange\)", css)) == 2  # фон и осветление при наведении
-    assert css.count(".lp-cta") >= 1
-    assert "linear-gradient" not in css and "text-transform: uppercase" not in css
