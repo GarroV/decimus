@@ -20,23 +20,24 @@ function Photo({photo,children}:{photo:CapturePhoto;children:ReactNode}) {
   return <div className="min-w-0 rounded-lg border border-line p-s3"><img src={url} alt="" className="h-24 w-full rounded object-cover"/>{children}</div>;
 }
 export function CaptureScreen() {
-  const {state,index,method,ctrl}=useSession();const nav=useNav();
+  const {state,index,method,ctrl,preparedCapture,completion}=useSession();const nav=useNav();
   const location=useLocation();const context=new URLSearchParams(location.search).get("context")??"";
   const changed=useCallback(async()=>{await ctrl.refreshOnFocus();},[ctrl]);
   const runId=state.run?.id??"";
-  return <CaptureForm key={runId} runId={runId} contextId={context} method={method} points={index.items} changed={changed} back={nav.back}/>;
+  return <CaptureForm key={runId} runId={runId} contextId={context} method={method} points={index.items} changed={changed} back={nav.back} boot={preparedCapture} readOnly={!!completion.context&&completion.context.phase!=="open"}/>;
 }
 type CaptureFormProps = {
   runId:string;contextId:string;method:Parameters<typeof useCapture>[0];points:Parameters<typeof useCapture>[3];changed:()=>Promise<void>;back:()=>void;
+  boot?:Parameters<typeof useCapture>[5];readOnly:boolean;
 };
-function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormProps) {
-  const {t,lang}=useI18n();const c=useCapture(method,runId,contextId,points,changed);
+function CaptureForm({runId,contextId,method,points,changed,back,boot,readOnly}:CaptureFormProps) {
+  const {t,lang}=useI18n();const c=useCapture(method,runId,contextId,points,changed,boot);
   const {draft:d,data}=c;const camera=useRef<HTMLInputElement>(null);const gallery=useRef<HTMLInputElement>(null);
   const [voiceBusy,setVoiceBusy]=useState(false);const [manual,setManual]=useState(true);const [answer,setAnswer]=useState("");
   const [query,setQuery]=useState("");
   const point=points.find(p=>p.id===d?.pointId);const problem=d?saveProblem(d,point):null;
   const model=data?.model_service;const available=model?.available!==false;
-  const frozen=c.busy||voiceBusy||!!d?.uncertain||c.saved;
+  const frozen=readOnly||c.busy||voiceBusy||!!d?.uncertain||c.saved;
   const photosReady=!!d?.photos.length&&d.photos.every(p=>!!p.ref);
   const nf=new Intl.NumberFormat(lang);
   const readyPhotos=d?.photos.map(p=>({...p,ref:p.ref??p.id}))??[];
@@ -44,7 +45,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
   const addAnswer=()=>{const question=d?.classResult?.need_fact;if(d&&question&&answer.trim()){c.patch({clarifications:[...d.clarifications,{question,answer:answer.trim()}]});setAnswer("");}};
   const errorKey=c.error?`capture.error.${c.error}` as Key:null;
   const pickedFiles=(input:HTMLInputElement)=>{const files=Array.from(input.files??[]);input.value="";if(files.length)void c.addPhotos(files);};
-  const footer=d?<>
+  const footer=d&&!readOnly?<>
     {d.uncertain?<Button wide variant="primary" disabled={c.busy} onClick={()=>{void c.reconcile();}}>{t("capture.reconcile")}</Button>:
       c.saved?<Button wide variant="primary" disabled={c.busy} onClick={()=>{void c.reset();}}>{t("capture.next")}</Button>:
       <Button wide variant="primary" disabled={frozen||!!problem} onClick={()=>{void c.save();}}>{t(c.busy?"capture.working":"capture.save")}</Button>}
@@ -58,7 +59,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
       {c.saved&&c.delivery==="pending"?<Button small disabled={c.syncBusy} onClick={()=>{void c.syncQueue();}}>{t("capture.sync")}</Button>:null}
       <p className="text-meta text-ink-2">{t("capture.hint")}</p>
       {!available?<Note>{model.label||t("capture.aiNone")} {model.help}</Note>:null}
-      <fieldset disabled={c.busy||!!d.uncertain||c.saved} className="min-w-0 space-y-s4 border-0 p-0 m-0">
+      <fieldset disabled={readOnly||c.busy||!!d.uncertain||c.saved} className="min-w-0 space-y-s4 border-0 p-0 m-0">
         <div className="grid grid-cols-2 gap-s3">
           <Button disabled={voiceBusy} onClick={()=>{camera.current?.click();}}>{t("capture.camera")}</Button>
           <Button disabled={voiceBusy} onClick={()=>{gallery.current?.click();}}>{t("capture.gallery")}</Button>
@@ -75,7 +76,7 @@ function CaptureForm({runId,contextId,method,points,changed,back}:CaptureFormPro
         <Label htmlFor="capture-facts">{t("capture.facts")}</Label>
         <textarea id="capture-facts" className="input min-h-24 w-full" maxLength={4000} value={d.words} placeholder={t("capture.factsPlaceholder")} onChange={e=>{c.patch({words:e.target.value,clarifications:[]});}}/>
         </fieldset>
-      <VoiceInput disabled={c.busy||!!d.uncertain||c.saved||!available||model?.voice===false} onBusy={value=>{c.recording(value);setVoiceBusy(value);}} onText={c.appendWords}/>
+      <VoiceInput disabled={readOnly||c.busy||!!d.uncertain||c.saved||!available||model?.voice===false} onBusy={value=>{c.recording(value);setVoiceBusy(value);}} onText={c.appendWords}/>
       <fieldset disabled={frozen} className="min-w-0 space-y-s4 border-0 p-0 m-0">
         <Button wide disabled={!available||!photosReady||voiceBusy||(model?.photo===false&&!d.words.trim())} onClick={()=>{void c.suggest();}}>{t("capture.analyze")}</Button>
         {c.suggestion?<Card className="p-s4 space-y-s3">

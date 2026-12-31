@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   use,
@@ -9,10 +9,16 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { offlineId, prepared, type Prepared } from "./offline";
+import { offlineId, prepared, restorePrepared, type Prepared } from "./offline";
+import { activePreparedIdentity, preparedContract, preparedSession, rememberPreparedIdentity, forgetPreparedIdentity } from "./preparedHost";
+import { PreparedLifecycle } from "./PreparedLifecycle";
+import { miniActorId } from "../shared/miniHost";
 import { captureApi } from "../features/capture/api";
-import { captureStorage, hasUnsentCaptures } from "../features/capture/storage";
+import { captureStorage, hasUnsentCaptures, captureExclusive, capturePendingSummary } from "../features/capture/storage";
 import { syncCaptures } from "../features/capture/sync";
+import { useWalkCompletion } from "../features/completion/useWalkCompletion";
+import { ensureWalkContext, synchronizeWalk } from "../features/completion/effects";
+import type { CaptureData } from "../features/capture/contracts";
 import { routerBase } from "../shared/miniHost";
 import { scopedStorage, registerLegacyLeave, returnToMiniApp } from "../shared/miniHost";
 import { standApi } from "../api/stand";
@@ -30,6 +36,10 @@ type Session = Snapshot & ReturnType<typeof useFocus> & {
   ctrl: Controller;
   notice: string | null;
   captureBlocked:boolean;
+  completion:ReturnType<typeof useWalkCompletion>;
+  preparedCapture:CaptureData|null;
+  preparedControls:ReactNode;
+  preparation:ReactNode;
   notify: (message: string | null) => void;
 };
 
@@ -43,25 +53,41 @@ export function useSession(): Session {
 
 /** Загружает каталог и серверную копию, затем поднимает контроллер проверки. */
 export function SessionProvider(props:{method:Method;children:ReactNode}) {
+  const {t}=useI18n();const [locked,setLocked]=useState(false);
   const id=offlineId();
-  return id?<PreparedSession {...props} id={id}/>:<OnlineSession {...props}/>;
+  if(locked)return <main className="p-s6"><Note>{t("preparedLifecycle.locked")}</Note></main>;
+  const logout=()=>{setLocked(true);};
+  return id?<PreparedSession {...props} id={id} onLocalLogout={logout}/>:<OnlineSession {...props} onLocalLogout={logout}/>;
 }
-function PreparedSession({method,children,id}:{method:Method;children:ReactNode;id:string}) {
+function PreparedSession({method,children,id,onLocalLogout}:{method:Method;children:ReactNode;id:string;onLocalLogout:()=>void}) {
   const {t}=useI18n();
-  const query=useQuery({queryKey:["prepared",id],queryFn:()=>prepared(id),networkMode:"always",staleTime:Infinity});
-  if(!query.data)return <p role="status">{t(query.isError||query.isSuccess?"capture.error.load":"capture.loading")}</p>;
-  return <Loaded method={method} catalogue={query.data.catalogue} server={query.data.server}>{children}</Loaded>;
+  const [attempt,setAttempt]=useState(0);
+  const identity=activePreparedIdentity();
+  const query=useQuery({queryKey:["prepared",id,identity?.actorId,identity?.tenantId,attempt],queryFn:()=>preparedSession(id),networkMode:"always",staleTime:Infinity,gcTime:0});
+  async function verify() {
+    try {
+      const current=await captureApi(method).data();if(!current.identity)throw new Error("identity");
+      const restored=await restorePrepared(id,current.identity,preparedContract(current.checklist_version),current.run_id);
+      if(!restored)throw new Error("identity");
+      rememberPreparedIdentity(current.identity);setAttempt(value=>value+1);
+    }catch {setAttempt(value=>value+1);}
+  }
+  if(!query.data)return <main className="p-s6"><p role="status">{t(query.isError?"preparedLifecycle.locked":"capture.loading")}</p>
+    {query.isError?<Button small onClick={()=>{void verify();}}>{t("preparedLifecycle.verify")}</Button>:null}</main>;
+  return <Loaded method={method} catalogue={query.data.catalogue} server={query.data.server} capture={query.data.capture} onLocalLogout={onLocalLogout}>{children}</Loaded>;
 }
-function OnlineSession({ method, children }: { method: Method; children: ReactNode }) {
+function OnlineSession({ method, children,onLocalLogout }: { method: Method; children: ReactNode;onLocalLogout:()=>void }) {
   const { t,lang } = useI18n();
+  const [bootstrap]=useState(()=>crypto.randomUUID());
+  const actor=miniActorId();
   const catalogue = useQuery({
-    queryKey: ["catalogue", method, lang],
+    queryKey: ["catalogue", method, lang,actor,bootstrap],
     queryFn: () => standApi.catalogue(method, lang),
     staleTime: Infinity,
   });
   // gcTime 0: возвращение на экран всегда читает серверную копию заново
   const server = useQuery({
-    queryKey: ["server-state", method],
+    queryKey: ["server-state", method,actor,bootstrap],
     queryFn: () => standApi.state(method),
     staleTime: Infinity,
     gcTime: 0,
@@ -94,7 +120,7 @@ function OnlineSession({ method, children }: { method: Method; children: ReactNo
     );
   }
   return (
-    <Loaded method={method} catalogue={catalogue.data} server={server.data}>
+    <Loaded method={method} catalogue={catalogue.data} server={server.data} onLocalLogout={onLocalLogout}>
       {children}
     </Loaded>
   );
@@ -105,13 +131,18 @@ function Loaded({
   catalogue,
   server,
   children,
+  capture,
+  onLocalLogout,
 }: {
   method: Method;
   catalogue: Parameters<typeof indexCatalogue>[0];
   server: Awaited<ReturnType<typeof standApi.state>>;
   children: ReactNode;
+  capture?:CaptureData;
+  onLocalLogout:()=>void;
 }) {
   const { t, lang } = useI18n();
+  const queries=useQueryClient();
   const index = useMemo(() => indexCatalogue(catalogue), [catalogue]);
   const [ctrl] = useState(() =>
     createController({
@@ -123,6 +154,7 @@ function Loaded({
     }),
   );
   const snapshot = useSyncExternalStore(ctrl.subscribe, ctrl.getSnapshot);
+  const completion=useWalkCompletion(method,lang,snapshot.state.run?.id,index,ctrl);
   const focus = useFocus(method, lang, ctrl, snapshot);
   const [notice, setNotice] = useState<string | null>(null);
   const [offlineUrl,setOfflineUrl]=useState<string|null>(null);
@@ -145,24 +177,31 @@ function Loaded({
     async function foreground() {
       if(!navigator.onLine||document.visibilityState!=="visible"||abort.signal.aborted)return;
       const store=await captureStorage(runId);
-      try {abort.signal.throwIfAborted();await syncCaptures(store,captureApi(method),index.items,abort.signal);}
+      try {abort.signal.throwIfAborted();await syncCaptures(store,captureApi(method),index.items,abort.signal);
+        await synchronizeWalk(store,captureApi(method),method,lang,index.items,abort.signal);}
       catch { /* Pending evidence survives auth expiry and network loss. */ }
       finally {store.close();}
     }
     const sync=()=>{void foreground().catch(()=>undefined);};
     sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",sync);
     return ()=>{abort.abort();window.removeEventListener("online",sync);document.removeEventListener("visibilitychange",sync);};
-  },[server.active,method,index]);
+  },[server.active,method,index,lang]);
   async function prepare() {
     try {
       const capture=await captureApi(method).data();
+      if(!capture.identity)throw new Error("identity");
+      rememberPreparedIdentity(capture.identity);
       if(!server.active||capture.run_id!==server.active.runId||capture.sealed)throw new Error("changed");
       if(!("serviceWorker" in navigator))throw new Error("storage");
       const registration=await navigator.serviceWorker.register(routerBase+"/service-worker.js",{scope:routerBase+"/"});
       await navigator.serviceWorker.ready;
       if(!registration.active)throw new Error("storage");
       const id=crypto.randomUUID();
-      const value:Prepared={version:1,catalogue,server:{...server,history:[]},capture,lang};
+      const store=await captureStorage(capture.run_id);
+      try {await ensureWalkContext(store,captureApi(method),method,lang,capture);}finally{store.close();}
+      const fresh=await standApi.state(method);
+      const value:Prepared={version:1,catalogue,server:{...fresh,history:[]},capture,lang,
+        lifecycle:{identity:capture.identity,contract:preparedContract(capture.checklist_version)}};
       await prepared(id,value);
       const url=new URL(routerBase+"/current/capture",location.origin);
       url.searchParams.set("offline",id);url.searchParams.set("lang",lang);
@@ -195,12 +234,22 @@ function Loaded({
     };
   }, [ctrl]);
 
+  const managedId=offlineId()??(offlineUrl?new URL(offlineUrl).searchParams.get("offline"):null);
+  const scope=completion.context?.identity??capture?.identity;
+  const controls=managedId&&scope&&snapshot.state.run?<PreparedLifecycle
+    runId={snapshot.state.run.id} preparedId={managedId} identity={scope}
+    contract={preparedContract(completion.context?.edition??capture?.checklist_version??"")}
+    t={key=>t(key)} pending={run=>capturePendingSummary(run,scope)}
+    exclusive={work=>captureExclusive(snapshot.state.run?.id??"",work)}
+    onLogout={()=>{forgetPreparedIdentity();onLocalLogout();queries.clear();}}
+    onChanged={()=>{void queries.invalidateQueries({queryKey:["prepared"]});}}
+  />:null;
+  const preparation=stateRunExists(snapshot)&&!offlineId()&&(!completion.context||completion.context.phase==="open")?
+    (offlineUrl?<a className="text-meta" href={offlineUrl}>{t("capture.prepared")}</a>:
+      <Button small onClick={()=>{void prepare();}}>{t("capture.prepare")}</Button>):null;
   return (
-    <Context value={{ ...snapshot, ...focus, method, index, ctrl, notice, notify, captureBlocked }}>
+    <Context value={{ ...snapshot, ...focus, method, index, ctrl, notice, notify, captureBlocked, completion, preparedCapture:capture??null,preparedControls:controls,preparation }}>
       {children}
-      {stateRunExists(snapshot)&&!offlineId()?<div className="mx-s8 my-s4 text-meta">
-        {offlineUrl?<a href={offlineUrl}>{t("capture.prepared")}</a>:<Button small onClick={()=>{void prepare();}}>{t("capture.prepare")}</Button>}
-      </div>:null}
     </Context>
   );
 }

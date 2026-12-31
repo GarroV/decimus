@@ -47,6 +47,10 @@ export type ResolveFinding=Omit<AddFinding,"op"|"request_id"> & {
 export const currentPhotoSchema = z.object({ref:z.string(),source:z.string(),code:z.string(),zone:z.string(),text:z.string()});
 export type CurrentPhoto = z.infer<typeof currentPhotoSchema>;
 export const captureDataSchema = z.object({
+  report_lang:z.string().optional(),
+  revision:z.string().optional(),
+  identity:z.object({actorId:z.string(),tenantId:z.string()}).optional(),
+  offline_clients:z.array(z.looseObject({client_id:z.string(),cycle:z.number(),status:z.string(),run_id:z.string(),checklist_version:z.string()})).optional(),
   current_photos:z.array(currentPhotoSchema).default([]),
   model_service:z.object({available:z.boolean(),voice:z.boolean().default(true),photo:z.boolean().default(true),label:z.string().default(""),help:z.string().default("")}).optional(),
   state: z.literal("active"), key: z.string(), run_id: z.string(), checklist_version: z.string(),

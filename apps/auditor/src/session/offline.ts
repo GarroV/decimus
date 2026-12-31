@@ -57,6 +57,23 @@ export async function preparedFor(id:string,identity:PreparedIdentity,contract:P
   const value=await prepared(id,undefined,identity);
   return value&&preparedAccess(value,identity,contract)==="ready"?value:null;
 }
+/** Caller supplies a fresh server-authorized run; no stored credential can unlock another run. */
+export async function restorePrepared(id:string,identity:PreparedIdentity,contract:PreparedContract,runId:string):Promise<boolean> {
+  const db=await database();
+  try{return await new Promise<boolean>((resolve,reject)=>{
+    const tx=db.transaction("prepared","readwrite"),store=tx.objectStore("prepared"),r=store.get(id);
+    let restored=false;
+    r.onsuccess=()=>{
+      const current=r.result as Prepared|undefined;
+      if(!current||current.capture.run_id!==runId||current.capture.checklist_version!==contract.rules)return;
+      if(current.lifecycle&&!sameIdentity(current.lifecycle.identity,identity))return;
+      if(current.lifecycle&&!compatiblePrepared(current.lifecycle.contract,contract))return;
+      store.put({...current,lifecycle:{identity,contract,locked:false}},id);restored=true;
+    };
+    tx.oncomplete=()=>{resolve(restored);};
+    tx.onabort=tx.onerror=()=>{reject(tx.error??new Error("storage"));};
+  });}finally{db.close();}
+}
 /** No capture store is ever deleted. Lock and clear are atomic against this snapshot. */
 export async function changePrepared(id:string,identity:PreparedIdentity,action:"logout"|"clear",
   read?:PendingSummaryPort,confirmed=false):Promise<LifecycleReason> {

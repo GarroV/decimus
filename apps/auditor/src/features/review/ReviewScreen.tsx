@@ -14,6 +14,7 @@ import { RecordCard } from "../walk/RecordCard";
 import { ReviewBox } from "./ReviewBox";
 import { FocusProgress } from "../walk/FocusProgress";
 import { hasUnsentCaptures } from "../capture/storage";
+import { CompletionScreen } from "../completion/CompletionScreen";
 
 const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
   unanswered: "footer.blockUnanswered",
@@ -24,10 +25,11 @@ const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
 /** Вычитка: пункт и класс каждого наблюдения подтверждает человек; затем расчёт и сохранение. */
 export function ReviewScreen() {
   const { t } = useI18n();
-  const { method, state, index, score, busy, ctrl, notify, focus, focusLoading, focusError, focusSaving, refreshFocus, captureBlocked } = useSession();
+  const { method, state, index, score, busy, ctrl, notify, focus, focusLoading, focusError, focusSaving, refreshFocus, captureBlocked,completion } = useSession();
   const nav = useNav();
   const navigate = useNavigate();
   const run = state.run;
+  if(completion.context)return <CompletionScreen/>;
   if (!run) return null;
 
   const pending = pendingPointIds(index, run, focus).length;

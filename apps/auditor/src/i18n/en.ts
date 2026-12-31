@@ -1,8 +1,12 @@
+import { preparedEn } from "../session/preparedTexts";
+import { completionEn } from "../features/completion/texts";
 import { captureEn } from "../features/capture/texts";
 import type { Dictionary } from "./ru";
 
 export const en: Dictionary = {
   ...captureEn,
+  ...preparedEn,
+  ...completionEn,
   "records.additional": "Additional entry",
   "walk.measurements": "Readings and non-scoring photos",
   "notes.title": "Inspection comment",

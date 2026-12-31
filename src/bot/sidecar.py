@@ -534,7 +534,12 @@ def mark_handed_over(
     собрался — признак снимается (`unmark_handed_over`), и проверка снова в работе.
     """
 
+    from src.domain.offline import assert_reconciled
+
+    assert_reconciled(chat_id)
+
     def seal(notes: Notes) -> Notes:
+        assert_reconciled(chat_id)
         if still_current is not None and not still_current():
             raise ChangedSinceReviewError(f"проверка чата {chat_id} изменилась до печати")
         return replace(notes, handed_over_findings=findings)

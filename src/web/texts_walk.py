@@ -333,6 +333,10 @@ WALK_TEXTS: dict[str, dict[str, str]] = {
         "ru": "Проверки нет — завершать нечего.",
         "en": "There is no inspection to finish.",
     },
+    "walk.finish.err.offline": {
+        "ru": "На устройстве остались несогласованные данные. Отправьте их и завершите локальный обход; официальный отчёт пока недоступен.",
+        "en": "A device still has unreconciled work. Sync it and complete the local walk before the official report.",
+    },
     "walk.finish.err.failed": {
         "ru": "Не получилось. Завершите проверку командой /finish в чате.",
         "en": "That did not work. Finish with the /finish command in the chat.",

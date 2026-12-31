@@ -8,6 +8,7 @@ const findingSchema=z.object({
   suggested:z.object({code:z.string(),zone:z.string().nullable(),level:z.string(),confidence:z.number(),via:z.string()}).optional(),
 });
 export const captureDraftSchema=z.object({
+  scope:z.object({actorId:z.string(),tenantId:z.string()}).optional(),
   clientId:z.string().default(()=>crypto.randomUUID()),
   runId:z.string(),edition:z.string(),words:z.string(),text:z.string(),pointId:z.string(),
   photos:z.array(z.object({id:z.string(),blob:z.instanceof(Blob),ref:z.string().nullable()})),

@@ -60,6 +60,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Заполнить технические параметры",
         "en": "Complete technical checks",
     },
+    "finish.offline_pending": {
+        "ru": "На устройстве остались несогласованные данные проверки. Отправьте их и завершите локальный обход в приложении. Все материалы сохранены.",
+        "en": "A device still has unreconciled inspection work. Sync it and complete the local walk in the app. All materials are retained.",
+    },
     "finish.technical_pending": {
         "ru": (
             "Не заполнены обязательные технические параметры. "

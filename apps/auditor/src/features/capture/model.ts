@@ -4,12 +4,13 @@ import type { AddFinding, CaptureCandidate, CaptureData, Clarification, ClassInp
 import type { Suggestion } from "./contracts";
 export function validSuggestion(suggestion:Suggestion,points:readonly Point[]):boolean {
   return [...suggestion.candidates,...suggestion.also_seen].every(candidate=>
-    points.some(point=>point.code===candidate.code&&point.levels.includes(candidate.level)&&
+    /^(D[0-3]|R)$/.test(candidate.level)&&points.some(point=>point.code===candidate.code&&
       (candidate.zone===null||point.zone===candidate.zone))&&
     candidate.resolution.options.every(zone=>points.some(point=>point.code===candidate.code&&point.zone===zone)));
 }
 export type CapturePhoto = {id:string; blob:Blob; ref:string|null};
 export type CaptureDraft = {
+  scope?:{actorId:string;tenantId:string};
   clientId:string;
   runId:string; edition:string; words:string; text:string; pointId:string; photos:CapturePhoto[];
   selectedRefs:string[]; assignmentConfirmed:boolean; reading:string; readingConfirmed:boolean;

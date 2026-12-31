@@ -400,6 +400,12 @@ def walk_payload(
     from src.domain.measurement_sets import public_sets
 
     payload["measurement_sets"] = public_sets(inspection)
+    from src.domain.offline import clients
+    from src.domain.revision import revision
+
+    payload["offline_clients"] = clients(chat_id)
+    payload["revision"] = revision(inspection)
+    payload["identity"] = {"actorId": str(chat_id), "tenantId": inspection.tenant}
     from .model_availability import for_walk
 
     payload["model_service"] = for_walk(inspection.tenant, chat_id, lang)

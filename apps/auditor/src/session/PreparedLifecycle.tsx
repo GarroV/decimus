@@ -12,8 +12,9 @@ export type PreparedLifecycleProps={
   runId:string;preparedId:string;identity:PreparedIdentity;contract:PreparedContract;
   onChanged:()=>void|Promise<void>;onLogout:()=>void|Promise<void>;
   t:(key:PreparedLifecycleKey)=>string;
-  /** Must include unsaved drafts/photos, conflicts and every non-accepted outbox entry. */
+  /** Must include unsaved drafts/photos, non-terminal outbox entries and whole-walk intents. */
   pending?:PendingSummaryPort;
+  exclusive?:(work:()=>Promise<void>)=>Promise<void>;
   update?:{contract:PreparedContract;apply:()=>void|Promise<void>};
 };
 
@@ -26,6 +27,7 @@ export function PreparedLifecycle(props:PreparedLifecycleProps) {
     if(running.current)return;
     running.current=true;setBusy(true);
     try {
+      const work=async()=>{
       let result:LifecycleReason;
       if(action==="update") {
         result=lifecycleDecision("update",await pendingSummary(props.runId,props.pending));
@@ -41,6 +43,8 @@ export function PreparedLifecycle(props:PreparedLifecycleProps) {
       }
       setState(result);
       if(result==="ready")await props.onChanged();
+      };
+      if(props.exclusive)await props.exclusive(work);else await work();
     } catch {setState("error");}
     finally {running.current=false;setBusy(false);}
   }

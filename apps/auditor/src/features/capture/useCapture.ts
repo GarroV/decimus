@@ -4,11 +4,11 @@ import type { Point, Method } from "../../domain/schemas";
 import { captureApi } from "./api";
 import { type CaptureData, type CaptureCandidate, type Suggestion } from "./contracts";
 import { captureStorage, compressCapture, type CaptureStorage, type PendingCapture } from "./storage";
-import { offlineId, prepared } from "../../session/offline";
+import { ensureWalkContext } from "../completion/effects";
 import { syncCaptures } from "./sync";
 import { freshCapture, validSuggestion, invalidate, classInput, validClass, chooseCandidate, saveProblem, findingInput, receipt, type CaptureDraft } from "./model";
 
-export function useCapture(method:Method,runId:string,contextId:string,points:readonly Point[],changed:()=>Promise<void>) {
+export function useCapture(method:Method,runId:string,contextId:string,points:readonly Point[],changed:()=>Promise<void>,boot?:CaptureData|null) {
   const api=useMemo(()=>captureApi(method),[method]);
   const [draft,setDraft]=useState<CaptureDraft|null>(null);
   const current=useRef<CaptureDraft|null>(null);
@@ -16,6 +16,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const alive=useRef(false);
   const generation=useRef(0);
   const request=useRef<AbortController|null>(null);
+  const uploadRequest=useRef<AbortController|null>(null),uploading=useRef(false);
   const working=useRef(false);
   const syncing=useRef(false);
   const [syncBusy,setSyncBusy]=useState(false);
@@ -51,15 +52,16 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     alive.current=true;const abort=new AbortController();let local:CaptureStorage|null=null;
     void (async()=>{
       try {
-        const id=offlineId();
-        const offline=id?await prepared(id):null;
-        const canonical=offline?.capture??await api.data(abort.signal);
+        const canonical=boot??await api.data(abort.signal);
         if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
-        local=await captureStorage(runId);const recovered=await local.load();
+        local=await captureStorage(runId);
+        await ensureWalkContext(local,api,method,document.documentElement.lang,canonical);
+        const recovered=await local.load();
         if(recovered&&recovered.edition!==canonical.checklist_version)throw new Error("changed");
         if(abort.signal.aborted){local.close();return;}
         storage.current=local;setData(canonical);
-        const restored=recovered??freshCapture(runId,canonical.checklist_version,contextId);
+        if(recovered?.scope&&(recovered.scope.actorId!==canonical.identity?.actorId||recovered.scope.tenantId!==canonical.identity.tenantId))throw new Error("changed");
+        const restored={...(recovered??freshCapture(runId,canonical.checklist_version,contextId)),scope:canonical.identity};
         publish(restored);
         restoreAcknowledgement(restored,canonical);
         const pending=await local.pending();setQueue(pending);
@@ -67,8 +69,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         if(queued){publish(queued.draft);setSaved(true);setDelivery(queued.status);}
       } catch(e) {if(!abort.signal.aborted&&active())setError(e instanceof Error&&e.message==="changed"?"changed":"load");}
     })();
-    return ()=>{alive.current=false;abort.abort();request.current?.abort();local?.close();storage.current=null;};
-  },[api,runId,contextId]);
+    return ()=>{alive.current=false;abort.abort();request.current?.abort();uploadRequest.current?.abort();local?.close();storage.current=null;};
+  },[api,runId,contextId,method,boot]);
   async function task(work:()=>Promise<void>,failure:string) {
     if(working.current||!active())return;
     working.current=true;setBusy(true);setError(null);
@@ -76,19 +78,21 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     finally{working.current=false;if(active())setBusy(false);}
   }
   async function uploadPending() {
-    if(voiceActive.current)return;
-    await task(async()=>{
+    if(voiceActive.current||uploading.current||!navigator.onLine)return;
+    uploading.current=true;
+    try {
       const initial=current.current;if(!initial)return;
       for(const photo of initial.photos.filter(p=>!p.ref)) {
-        const abort=new AbortController();request.current=abort;
+        const abort=new AbortController();uploadRequest.current=abort;
         const ref=await api.upload(runId,photo.blob,abort.signal);
         if(!active()||current.current?.runId!==runId)return;
         const next={...current.current,photos:current.current.photos.map(p=>p.id===photo.id?{...p,ref}:p),selectedRefs:current.current.selectedRefs.map(id=>id===photo.id?ref:id)};
         publish(next);await retain(next);
       }
-    },"upload");
+    }catch(reason){if(active()&&!(reason instanceof DOMException&&reason.name==="AbortError"))setError("upload");}
+    finally{uploading.current=false;}
   }
-  const retryPending=useEffectEvent(()=>{void syncQueue();});
+  const retryPending=useEffectEvent(()=>{void syncQueue();void uploadPending();});
   const initialized=draft!==null;
   useEffect(()=>{if(initialized)retryPending();},[initialized]);
   useEffect(()=>{
@@ -106,7 +110,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         publish(next);await retain(next);
       }
     },"upload");
-    // Upload is optional; local manual capture never waits for transport.
+    // Optional online upload follows durable storage and never locks the input form.
+    if(active())void uploadPending();
   }
   async function reusePhoto(ref:string) {
     await task(async()=>{
@@ -205,7 +210,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   async function reset() {
     await task(async()=>{
       const d=current.current;if(!d||d.uncertain)return;
-      const next=freshCapture(runId,d.edition,contextId);await retain(next);publish(next);setSaved(false);setDelivery(null);setSuggestion(null);
+      const next={...freshCapture(runId,d.edition,contextId),scope:d.scope};await retain(next);publish(next);setSaved(false);setDelivery(null);setSuggestion(null);
     },"storage");
   }
   async function resolveConflict(clientId:string,choice:"keep_server"|"keep_local"|"retry") {

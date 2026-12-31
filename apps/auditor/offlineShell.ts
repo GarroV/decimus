@@ -1,6 +1,7 @@
 /** Build-derived static-only shell. No API response or user data enters Cache API. */
 import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
+import { SHELL_PROTOCOL } from "./src/session/preparedContract";
 export function offlineShell():Plugin {
   let base="/app/";
   return {name:"decimus-offline-shell",enforce:"post",configResolved(config){base=config.base;},
@@ -11,7 +12,7 @@ export function offlineShell():Plugin {
       this.emitFile({type:"asset",fileName:"service-worker.js",source:`
 const CACHE=${JSON.stringify("decimus-shell-"+version)};
 const PATHS=${JSON.stringify(paths)};
-const CONTRACT={shell:1,snapshot:1};
+const CONTRACT=${JSON.stringify(SHELL_PROTOCOL)};
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{
  for(const path of PATHS){
   const response=await fetch(new Request(path,{credentials:'omit',cache:'reload'}));
