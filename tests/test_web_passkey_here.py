@@ -19,7 +19,6 @@ from src.web import auth, second_step
 
 ТЕНАНТ = HQ_TENANT
 МАРКЕР = "data-passkey-here"
-СТАТИКА = Path(__file__).resolve().parents[1] / "src" / "web" / "static"
 ШАБЛОНЫ = Path(__file__).resolve().parents[1] / "src" / "web" / "templates"
 
 
