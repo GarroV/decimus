@@ -44,7 +44,7 @@ _INSTRUCTIONS_EN = "\n".join(
         "network_summary, inspection_letter (partner letter).",
         "Never compute a score yourself: take the percentage, the grade and the zone "
         "breakdown from the get_inspection response.",
-        "SS and CX ratings (Dodo ratings, not our inspections): ratings_summary, "
+        "SS and CER ratings (Dodo ratings, not our inspections): ratings_summary, "
         "ratings_units, ratings_unit_periods; delivery-aggregator collection: "
         "aggregators_status.",
         "Correction plans: list_action_plans, get_action_plan. The management company "

@@ -91,7 +91,7 @@ HOME_TEXTS: dict[str, dict[str, str]] = {
     "home.board.ratings_stale.kind": {"ru": "Рейтинги", "en": "Ratings"},
     "home.board.ratings_stale.title": {
         "ru": "РС и РКО не загружались {count} дн.",
-        "en": "RS and CX not loaded for {count} days",
+        "en": "RS and CER not loaded for {count} days",
     },
     "home.board.ratings_stale.cta": {"ru": "Загрузить", "en": "Upload"},
     # ── Проверки за период ────────────────────────────
@@ -127,20 +127,20 @@ HOME_TEXTS: dict[str, dict[str, str]] = {
     },
     # ── Колонки рейтинга клиента в таблице пиццерий (D399) ──────────────
     "home.rs.short": {"ru": "РС", "en": "RS"},
-    "home.rko.short": {"ru": "РКО", "en": "CX"},
+    "home.rko.short": {"ru": "РКО", "en": "CER"},
     "home.ratings.open": {
         "ru": "Последняя оценка рейтинга — открыть страницу «Рейтинги»",
         "en": "Latest rating score — open the Ratings page",
     },
     "home.ratings.failed": {
         "ru": "Оценки рейтинга не загрузились: в колонках РС и РКО прочерки.",
-        "en": "Rating scores did not load: the RS and CX columns show dashes.",
+        "en": "Rating scores did not load: the RS and CER columns show dashes.",
     },
     # ── Блок «Рейтинги» (D418) ──────────────────────────────────────────
     "home.rb.title": {"ru": "Рейтинги", "en": "Ratings"},
     "home.rb.more": {"ru": "Все рейтинги", "en": "All ratings"},
     "home.rb.rs": {"ru": "РС", "en": "RS"},
-    "home.rb.rko": {"ru": "РКО", "en": "CX"},
+    "home.rb.rko": {"ru": "РКО", "en": "CER"},
     "home.rb.maps": {"ru": "Карты", "en": "Maps"},
     "home.rb.total": {"ru": "Итого", "en": "Total"},
     "home.rb.prev": {"ru": "Прокрутить влево", "en": "Scroll left"},
@@ -151,8 +151,7 @@ HOME_TEXTS: dict[str, dict[str, str]] = {
     },
     "home.rb.aggs_later": {
         "ru": "Агрегаторы — последние собранные оценки: за этот период их ещё не собирали.",
-        "en": "Delivery apps show the latest collected ratings: "
-        "none were collected for this period.",
+        "en": "Aggregators show the latest collected ratings: none were collected for this period.",
     },
     "home.rb.none": {
         "ru": "Для выбранной страны рейтингов нет.",

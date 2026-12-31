@@ -119,11 +119,11 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
     "ratings.sec.rs": {"ru": "Рейтинг стандартов (РС)", "en": "Standards rating (RS)"},
     "ratings.sec.rko": {
         "ru": "Рейтинг клиентского опыта (РКО)",
-        "en": "Customer experience rating (CX)",
+        "en": "Customer experience rating (CER)",
     },
     "ratings.sec.clients": {"ru": "Оценки клиентов", "en": "Customer ratings"},
     "ratings.sec.maps": {"ru": "Карты", "en": "Maps"},
-    "ratings.sec.agg": {"ru": "Агрегаторы", "en": "Delivery apps"},
+    "ratings.sec.agg": {"ru": "Агрегаторы", "en": "Aggregators"},
     "ratings.sec.risk": {"ru": "Пиццерии в зоне риска", "en": "Pizzerias at risk"},
     "ratings.sec.compare": {"ru": "Девелоперы и страны", "en": "Developers and countries"},
     "ratings.sec.fresh.rs": {
@@ -232,7 +232,9 @@ SECTION_TEXTS: dict[str, dict[str, str]] = {
             "Рейтинг клиентского опыта (РКО) — оценки по фото-проверке заказов. "
             "Выходит раз в неделю."
         ),
-        "en": "The customer experience rating (CX) scores orders by photo check. Published weekly.",
+        "en": (
+            "The customer experience rating (CER) scores orders by photo check. Published weekly."
+        ),
     },
     "ratings.help.maps": {
         "ru": (

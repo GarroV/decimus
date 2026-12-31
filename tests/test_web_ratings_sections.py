@@ -432,7 +432,7 @@ def test_таблица_свежести_зоны_риска_без_лишних
     full = rf.lines_of(строки, "ru", names)
 
     assert risk is not None and full is not None
-    assert [x.name for x in risk.lines] == ["РС", "РКО", "Площадки доставки (2)"]
+    assert [x.name for x in risk.lines] == ["РС", "РКО", "Агрегаторы (2)"]
     assert (risk.lines[-1].status, risk.lines[-1].arrived) == ("lag", "25.10 07:30")
     assert risk.worst == "lag"
     assert len(full.lines) == 6  # у остальных разделов таблица прежняя

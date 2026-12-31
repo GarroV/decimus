@@ -15,10 +15,10 @@ from .texts_ratings_sections import SECTION_TEXTS
 
 _SCREEN: dict[str, dict[str, str]] = {
     "section.ratings.title": {"ru": "Рейтинги", "en": "Ratings"},
-    "ratings.kicker": {"ru": "РС и РКО", "en": "Standards and customer experience"},
+    "ratings.kicker": {"ru": "РС и РКО", "en": "RS and CER"},
     "ratings.title": {"ru": "Рейтинги пиццерий IMF", "en": "IMF pizzeria ratings"},
-    "ratings.rs": {"ru": "РС", "en": "Standards"},
-    "ratings.rko": {"ru": "РКО", "en": "Customer exp."},
+    "ratings.rs": {"ru": "РС", "en": "RS"},
+    "ratings.rko": {"ru": "РКО", "en": "CER"},
     "ratings.group": {"ru": "Срез", "en": "Group by"},
     "ratings.group.developer": {"ru": "Бизнес-девелопер", "en": "Business developer"},
     "ratings.group.country": {"ru": "Страна", "en": "Country"},
@@ -58,10 +58,10 @@ _SCREEN: dict[str, dict[str, str]] = {
     "ratings.fresh.word.fresh": {"ru": "свежие", "en": "fresh"},
     "ratings.fresh.word.lag": {"ru": "задержка", "en": "delayed"},
     "ratings.fresh.word.stale": {"ru": "устарели", "en": "stale"},
-    "ratings.fresh.name.rs": {"ru": "РС", "en": "Standards"},
-    "ratings.fresh.name.rko": {"ru": "РКО", "en": "Customer exp."},
+    "ratings.fresh.name.rs": {"ru": "РС", "en": "RS"},
+    "ratings.fresh.name.rko": {"ru": "РКО", "en": "CER"},
     "ratings.fresh.name.sheet": {"ru": "Таблица контроля", "en": "Control spreadsheet"},
-    "ratings.fresh.name.agg_all": {"ru": "Площадки доставки ({n})", "en": "Delivery apps ({n})"},
+    "ratings.fresh.name.agg_all": {"ru": "Агрегаторы ({n})", "en": "Aggregators ({n})"},
     "ratings.fresh.name.maps": {"ru": "Карты (Google, Яндекс)", "en": "Maps (Google, Yandex)"},
     "ratings.fresh.scope.rs": {"ru": "за {span}", "en": "for {span}"},
     "ratings.fresh.scope.rko": {"ru": "неделя {span}", "en": "week {span}"},
@@ -75,8 +75,7 @@ _SCREEN: dict[str, dict[str, str]] = {
             "РС выходит дважды в месяц, РКО — раз в неделю: их цвет считается от конца периода."
         ),
         "en": (
-            "Standards come twice a month, customer exp. weekly: "
-            "their colour counts from the period end."
+            "Standards come twice a month, CER weekly: their colour counts from the period end."
         ),
     },
     "ratings.manage": {"ru": "Настройки рейтингов", "en": "Ratings settings"},
@@ -100,7 +99,7 @@ _SCREEN: dict[str, dict[str, str]] = {
     "ratings.compare.units": {"ru": "Пиццерий", "en": "Pizzerias"},
     "ratings.hard.source": {
         "ru": "Формулировки — как в Dodo IS. В РКО нарушения находят по фото заказа.",
-        "en": "Wording is as in Dodo IS. In CX, violations are found from the order photo.",
+        "en": "Wording is as in Dodo IS. In CER, violations are found from the order photo.",
     },
     "ratings.empty.rs_rko": {
         "ru": "За период нет данных РС и РКО.",
@@ -149,11 +148,11 @@ _SCREEN: dict[str, dict[str, str]] = {
     },
     "ratings.risk.hint.agg": {
         "ru": (
-            "Площадки доставки — оценка ниже порога площадки в каждом из последних {agg} снимков "
+            "Агрегаторы — оценка ниже порога площадки в каждом из последних {agg} снимков "
             "(Wolt — ниже {wolt} из 10, Glovo — ниже {glovo} %, остальные — ниже {share} % шкалы)."
         ),
         "en": (
-            "Delivery apps: rating below the app's threshold in each of the last {agg} snapshots "
+            "Aggregators: rating below the app's threshold in each of the last {agg} snapshots "
             "(Wolt below {wolt} of 10, Glovo below {glovo}%, others below {share}% of the scale)."
         ),
     },
