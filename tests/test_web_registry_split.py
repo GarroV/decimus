@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -150,21 +150,36 @@ def test_на_приёмке_давно_ждущие_первыми_и_с_чис
     стенд: FlaskClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """D466: очередь идёт от самой давней, у каждой строки — сколько она ждёт."""
+    # Экран считает «сегодня» в момент запроса; тест замораживает его, иначе прогон через
+    # полночь видит на день больше (GarroV/backlog#2496).
+    сегодня = date(2026, 6, 15)
+
+    class _Сегодня(date):
+        @classmethod
+        def today(cls) -> date:
+            return сегодня
+
+    monkeypatch.setattr("src.web.app.date", _Сегодня)
+
+    def отправлена(дней_назад: int) -> str:
+        # Полдень по местному времени: срок ожидания экран считает по местной дате.
+        день = datetime.combine(сегодня - timedelta(days=дней_назад), time(12)).astimezone()
+        return день.isoformat()
+
     свежая = шапка(
         id="aaaaaaaa-0000-0000-0000-000000000001",
         unit_name="Свежая-1",
         on_review=True,
-        inspection_date=СЕГОДНЯ - timedelta(days=1),
+        inspection_date=сегодня - timedelta(days=1),
         # Очередь и срок ожидания считаются от отправки, а не от даты визита.
-        pushed_at=f"{СЕГОДНЯ - timedelta(days=1)}T12:00:00+00:00",
+        pushed_at=отправлена(1),
     )
     давняя = шапка(
         id="bbbbbbbb-0000-0000-0000-000000000002",
         unit_name="Давняя-9",
         on_review=True,
-        inspection_date=СЕГОДНЯ - timedelta(days=12),
-        # Очередь и срок ожидания считаются от отправки, а не от даты визита.
-        pushed_at=f"{СЕГОДНЯ - timedelta(days=12)}T12:00:00+00:00",
+        inspection_date=сегодня - timedelta(days=12),
+        pushed_at=отправлена(12),
     )
     _ловушка(monkeypatch, review=(свежая, давняя))
 
