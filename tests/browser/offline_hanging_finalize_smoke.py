@@ -59,7 +59,8 @@ with sync_playwright() as p:
             page.get_by_role("status").filter(has_text="Finding saved to the current inspection.")
         ).to_be_visible(timeout=30000)
         page.wait_for_function(
-            "async()=>{const p=await (await fetch('/fixture-proof')).json();return p.ai_active===1}",
+            "async()=>{const p=await (await fetch('/fixture-proof')).json();"
+            "return p.ai_active===1}",
             timeout=15000,
             polling=250,
         )
@@ -87,7 +88,8 @@ with sync_playwright() as p:
         page.on("dialog", lambda dialog: dialog.accept())
         page.get_by_role("button", name="Confirm and build report", exact=True).click()
         page.wait_for_function(
-            "async()=>{const p=await (await fetch('/fixture-proof')).json();return p.finished&&!p.building}",
+            "async()=>{const p=await (await fetch('/fixture-proof')).json();"
+            "return p.finished&&!p.building}",
             timeout=60000,
             polling=1000,
         )
