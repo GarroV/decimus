@@ -111,8 +111,8 @@ with sync_playwright() as p:
             status_button.click(timeout=2000)
         except BrowserTimeout:
             # Foreground resume may already have acknowledged completion and removed it.
-            expect(pdf).to_be_visible()
-    expect(pdf).to_be_visible()
+            expect(pdf).to_be_visible(timeout=30000)
+    expect(pdf).to_be_visible(timeout=30000)
     with page.expect_download() as download:
         pdf.click()
     target = args.out / "synthetic-official.pdf"

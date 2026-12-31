@@ -38,6 +38,7 @@ export function completionProblem(context:WalkContext,state:SessionState,index:C
   if(draft&&!entries.some(entry=>entry.draft.clientId===draft.clientId)&&
     (draft.words.trim()||draft.text.trim()||draft.photos.length))return "unsaved";
   if(state.draft&&(state.draft.text.trim()||state.draft.photos.length))return "unsaved";
+  if(state.run.visit_note_draft?.trim())return "unsaved";
   if(entries.some(entry=>entry.status==="conflict"))return "conflict";
   if(entries.some(entry=>entry.draft.edition!==context.edition||
     saveProblem(entry.draft,index.byId.get(entry.draft.pointId))))return "rules";

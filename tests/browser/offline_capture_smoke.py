@@ -86,8 +86,10 @@ with (
     page.get_by_role("heading", name="Photo and comment").scroll_into_view_if_needed()
     page.screenshot(path=str(args.out / "offline-1440.png"), full_page=True)
     page.goto(offline_url.replace("/capture?", "/review?"))
-    expect(page.get_by_role("button",name="Complete local walk",exact=True)).to_be_enabled()
-    expect(page.get_by_text("Local completion freezes your confirmed facts",exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="Complete local walk", exact=True)).to_be_enabled()
+    expect(
+        page.get_by_text("Local completion freezes your confirmed facts", exact=False)
+    ).to_be_visible()
     page.goto(offline_url)
     expect(
         page.get_by_text("Saved on this device · waiting to send", exact=True).first

@@ -63,11 +63,17 @@ export async function captureStorage(runId:string) {
       // Blob, selected local IDs and intent commit together, before any transport.
       volatile.set(runId,draft);
       return track(captureExclusive(runId,()=>new Promise<void>((resolve,reject)=>{
-        const tx=db.transaction(["drafts","outbox"],"readwrite");
-        tx.objectStore("drafts").put(draft,runId);
-        tx.objectStore("outbox").put({draft,status:"pending"} satisfies PendingCapture,runId+":"+draft.clientId);
+        const tx=db.transaction(["drafts","outbox","walks"],"readwrite");
+        let changed=false;
+        const current=tx.objectStore("walks").get(runId);
+        current.onsuccess=()=>{
+          const walk=current.result as WalkContext|undefined;
+          if(!walk||walk.phase!=="open"||walk.edition!==draft.edition||walk.identity.actorId!==draft.scope?.actorId||walk.identity.tenantId!==draft.scope.tenantId){changed=true;tx.abort();return;}
+          tx.objectStore("drafts").put(draft,runId);
+          tx.objectStore("outbox").put({draft,status:"pending"} satisfies PendingCapture,runId+":"+draft.clientId);
+        };
         tx.oncomplete=()=>{if(volatile.get(runId)===draft)volatile.delete(runId);window.dispatchEvent(new Event("decimus:capture-delivery"));resolve();};
-        tx.onabort=tx.onerror=()=>{reject(tx.error??new Error("capture-storage"));};
+        tx.onabort=tx.onerror=()=>{reject(changed?new Error("changed"):tx.error??new Error("capture-storage"));};
       })));
     },
     async pending():Promise<PendingCapture[]> {

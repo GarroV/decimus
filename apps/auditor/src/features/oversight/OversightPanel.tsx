@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { reading, type Copy, type Reading, type Transport } from './contracts';
 
 type Props = Readonly<{
-  runId: string; recordId: string; checklistVersion: string; onChanged: () => void;
+  runId: string; recordId: string; checklistVersion: string; onChanged: () => void|Promise<void>;
   transport: Transport; copy: Copy; itemLabel: (code: string) => string;
   canReview: boolean; canAdmin: boolean;
 }>;
@@ -18,6 +18,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
   const [code, setCode] = useState('');
   const retry = useRef<{ fingerprint: string; id: string } | null>(null);
   const generation = useRef(0);
+  const [reviewAttempt,setReviewAttempt]=useState(0);
   const load = useCallback(async (signal?: AbortSignal) => {
     const next = reading(await transport({ run_id: runId, record_id: recordId, action: 'read' }, signal));
     if (next.source.run_id !== runId || next.source.record_id !== recordId
@@ -41,7 +42,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
     }
     void poll();
     return () => { generation.current += 1; controller.abort(); clearTimeout(timer); };
-  }, [load]);
+  }, [load,reviewAttempt]);
   async function act(fields: Record<string, unknown>) {
     if (!data || busy) return;
     const currentGeneration = generation.current;
@@ -56,7 +57,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
       if (currentGeneration !== generation.current) return;
       retry.current = null;
       await load();
-      onChanged();
+      await onChanged();
     } catch { if (currentGeneration === generation.current) setFailed(true); }
     finally { setBusy(false); }
   }
@@ -72,7 +73,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
       <p role="status">{copy.coverage[data.state.coverage]}</p>
       {data.state.coverage==='unavailable'&&canReview&&<button className={button} disabled={busy} onClick={()=>{
         setBusy(true);void transport({run_id:runId,record_id:recordId,action:'recover'})
-          .then(()=>load()).catch(()=>{setFailed(true);}).finally(()=>{setBusy(false);});
+          .then(()=>{setReviewAttempt(value=>value+1);}).catch(()=>{setFailed(true);}).finally(()=>{setBusy(false);});
       }}>{copy.recover}</button>}
       {data.state.suggestions.map((s, index) => <article key={`${data.source.revision}:${index}`} className="space-y-2 border-t py-2">
         <p className="font-medium">{itemLabel(s.code)}</p><p className="break-words">{s.wording}</p>

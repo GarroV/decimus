@@ -130,11 +130,10 @@ function CaptureForm({runId,contextId,method,points,changed,back,boot,readOnly}:
           <p>{data?.zones.flatMap(zone=>zone.recorded).find(record=>record.n===entry.number)?.text??entry.draft.text}</p><p className="text-meta">{t(entry.status==="accepted"?"capture.saved":entry.status==="superseded"?"capture.keptServer":entry.status==="conflict"?"capture.conflict":"capture.localSaved")}</p>
           {entry.status==="conflict"?<ConflictCard entry={entry} busy={c.busy||c.syncBusy} resolve={c.resolveConflict}/>:null}
           <ConflictArchive entry={entry}/>
-          {data&&entry.status==="accepted"&&entry.number!==undefined?<RecordOversight key={data.zones.flatMap(zone=>zone.recorded).find(record=>record.n===entry.number)?.revision??entry.number} method={method} data={data} number={entry.number} points={points} onChanged={()=>{void c.refresh();}}/>:null}
-          <p className="text-meta">{t(entry.ai?.status==="checked"?"capture.aiChecked":entry.ai?.status==="pending"?"capture.aiPending":"capture.aiNone")}</p>
+          {data&&entry.status==="accepted"&&entry.number!==undefined?<RecordOversight key={entry.number} method={method} data={data} number={entry.number} points={points} onChanged={c.refresh}/>:null}
         </Card>)}
       </details>:null}
-      <Button small disabled={frozen} onClick={()=>{if(c.saved||window.confirm(t("capture.resetConfirm")))void c.reset();}}>{t("capture.next")}</Button>
+      {!c.saved?<Button small disabled={frozen} onClick={()=>{if(window.confirm(t("capture.resetConfirm")))void c.reset();}}>{t("capture.next")}</Button>:null}
     </>}
   </Screen>;
 }

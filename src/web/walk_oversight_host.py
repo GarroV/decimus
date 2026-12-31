@@ -135,7 +135,7 @@ def guard(who: object, run: str, record: str) -> Iterator[tuple[Actor, Snapshot]
                 finding.text,
                 frozenset(item.code for item in items),
                 finalized=handed_over(chat),
-                supported=bool(finding.text.strip()),
+                supported=bool(finding.text.strip() and items),
                 catalogue_context=context,
                 language=state.speech_lang,
             )

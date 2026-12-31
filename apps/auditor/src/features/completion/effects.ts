@@ -42,7 +42,19 @@ export async function ensureWalkContext(store:CaptureStorage,api:CaptureApi,meth
 function refs(entries:readonly PendingCapture[],ids:readonly string[]):string[] {
   return ids.map(id=>entries.flatMap(entry=>entry.draft.photos).find(photo=>photo.id===id||photo.ref===id)?.ref??id);
 }
-export async function synchronizeWalk(store:CaptureStorage,api:CaptureApi,method:Method,lang:string,
+const synchronizing=new Map<string,Promise<WalkContext|null>>();
+export function walkExclusive<T>(runId:string,work:()=>Promise<T>):Promise<T> {
+  const locks=typeof navigator==="undefined"?undefined:(navigator as {locks?:LockManager}).locks;
+  return locks?locks.request("decimus-walk-operation:"+runId,work):work();
+}
+export function synchronizeWalk(store:CaptureStorage,api:CaptureApi,method:Method,lang:string,
+  points:readonly Point[],signal:AbortSignal):Promise<WalkContext|null> {
+  const current=synchronizing.get(store.runId);if(current)return current;
+  const pending=walkExclusive(store.runId,()=>reconcileWalk(store,api,method,lang,points,signal))
+    .finally(()=>{synchronizing.delete(store.runId);});
+  synchronizing.set(store.runId,pending);return pending;
+}
+async function reconcileWalk(store:CaptureStorage,api:CaptureApi,method:Method,lang:string,
   points:readonly Point[],signal:AbortSignal):Promise<WalkContext|null> {
   let context=await store.walk();
   if(!context||context.phase!=="closed_local"||!context.closedState)return context;
@@ -91,10 +103,20 @@ export async function synchronizeWalk(store:CaptureStorage,api:CaptureApi,method
     }
     const current=await api.data(signal);
     if(current.run_id!==context.runId||current.checklist_version!==context.edition||!current.revision)throw new ApiError("changed",409);
-    const keepServer=entries.filter(entry=>entry.status==="superseded").map(entry=>{
+    const keepServer=[];
+    for(const entry of entries.filter(row=>row.status==="superseded")) {
       const selected=entry.conflicts?.at(-1)?.record;
-      return {n:selected?.n,revision:selected?.revision};
-    });
+      // A later explicit replacement of this exact revision supersedes the old keep decision.
+      if(entries.some(row=>row.status==="accepted"&&row.replacement?.record.n===selected?.n&&
+        row.replacement?.record.revision===selected?.revision))continue;
+      const actual=current.zones.flatMap(zone=>zone.recorded).find(record=>record.n===selected?.n);
+      if(!actual||actual.revision!==selected?.revision) {
+        await store.acknowledge({...entry,status:"conflict",reason:"record",
+          conflicts:actual?[...(entry.conflicts??[]),{record:actual,photos:[]}]:entry.conflicts});
+        context={...context,phase:"conflict",problem:"entries"};await store.saveWalk(context);return context;
+      }
+      keepServer.push({n:actual.n,revision:actual.revision});
+    }
     await api.client({op:"offline_complete",run_id:context.runId,checklist_version:context.edition,
       client_id:context.clientId,cycle:context.cycle,completion_id:context.completionId,
       manifest:{revision:current.revision,request_ids:entries.filter(entry=>entry.status==="accepted")

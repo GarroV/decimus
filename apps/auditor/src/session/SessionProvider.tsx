@@ -179,14 +179,15 @@ function Loaded({
       if(!navigator.onLine||document.visibilityState!=="visible"||abort.signal.aborted)return;
       const store=await captureStorage(runId);
       try {abort.signal.throwIfAborted();await syncCaptures(store,captureApi(method),index.items,abort.signal);
-        await synchronizeWalk(store,captureApi(method),method,lang,index.items,abort.signal);}
+        const reconciled=await synchronizeWalk(store,captureApi(method),method,lang,index.items,abort.signal);
+        if(reconciled?.phase==="ready")await ctrl.resolveConflict("server");}
       catch { /* Pending evidence survives auth expiry and network loss. */ }
       finally {store.close();}
     }
     const sync=()=>{void foreground().catch(()=>undefined);};
     sync();window.addEventListener("online",sync);document.addEventListener("visibilitychange",sync);
     return ()=>{abort.abort();window.removeEventListener("online",sync);document.removeEventListener("visibilitychange",sync);};
-  },[server.active,method,index,lang]);
+  },[server.active,method,index,lang,ctrl]);
   async function prepare() {
     try {
       const capture=await captureApi(method).data();

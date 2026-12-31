@@ -7,7 +7,7 @@ import { reading, type Copy } from "./contracts";
 import { OversightPanel } from "./OversightPanel";
 
 export function RecordOversight({method,data,number,points,onChanged}:{method:Method;data:CaptureData;
-  number:number;points:readonly Point[];onChanged:()=>void}) {
+  number:number;points:readonly Point[];onChanged:()=>void|Promise<void>}) {
   const {t}=useI18n();
   const transport=useMemo(()=>captureApi(method).oversight,[method]);
   const itemLabel=useCallback((code:string)=>points.find(point=>point.code===code)?.title??code,[points]);

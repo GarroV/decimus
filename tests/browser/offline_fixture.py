@@ -63,7 +63,7 @@ walk_settings.translate_mode_of = lambda who: "button"
 from src.web import model_availability
 
 model_availability.for_walk = lambda *a, **k: {
-    "available": False,
+    "available": CONTROL["ai_mode"] != "no_key",
     "voice": False,
     "photo": False,
     "label": "",
@@ -77,25 +77,37 @@ from src.db.space import acting_space
 from src.recognize.errors import SpaceModelUnavailable
 from src.web import walk_oversight_host
 
-CONTROL = {"expired": False, "lose_ack": False, "lost": 0, "ai_mode": "no_key", "ai_calls": 0}
+CONTROL = {
+    "expired": False,
+    "lose_ack": False,
+    "lost": 0,
+    "ai_mode": "no_key",
+    "ai_calls": 0,
+    "ai_active": 0,
+    "shell_revision": 0,
+}
 RELEASE = threading.Event()
 
 
 def synthetic_infer(actor, snapshot, deadline):
     CONTROL["ai_calls"] += 1
-    mode = CONTROL["ai_mode"]
-    if mode == "hang":
-        RELEASE.clear()
-        if not RELEASE.wait(20):
-            raise SpaceModelUnavailable("Synthetic deadline")
-    if mode == "no_key":
-        raise SpaceModelUnavailable("Synthetic missing key")
-    return {
-        "coverage": "checked",
-        "suggestions": [
-            {"code": next(iter(snapshot.catalogue)), "wording": "Synthetic reviewed wording"}
-        ],
-    }
+    CONTROL["ai_active"] += 1
+    try:
+        mode = CONTROL["ai_mode"]
+        if mode == "hang":
+            RELEASE.clear()
+            if not RELEASE.wait(120):
+                raise SpaceModelUnavailable("Synthetic stalled provider")
+        if mode == "no_key":
+            raise SpaceModelUnavailable("Synthetic missing key")
+        return {
+            "coverage": "checked",
+            "suggestions": [
+                {"code": next(iter(snapshot.catalogue)), "wording": "Synthetic reviewed wording"}
+            ],
+        }
+    finally:
+        CONTROL["ai_active"] -= 1
 
 
 walk_oversight_host.infer = synthetic_infer
@@ -159,6 +171,17 @@ def root():
     )
 
 
+@app.get("/tg/walk/visual/app/service-worker.js")
+def synthetic_shell():
+    from pathlib import Path
+
+    source = Path("/app/apps/auditor/dist-mini/service-worker.js").read_text()
+    source += "\n// Synthetic update receipt: " + str(CONTROL["shell_revision"]) + "\n"
+    response = Response(source, mimetype="application/javascript")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/fixture-health")
 def health():
     return {"ok": True, "synthetic": True, "run": get_state(WHO).run_id}
@@ -176,7 +199,11 @@ app.after_request_funcs[None].insert(0, fixture_permissions)
 @app.post("/fixture-control")
 def control():
     CONTROL.update(
-        {k: v for k, v in request.get_json().items() if k in ("expired", "lose_ack", "ai_mode")}
+        {
+            k: v
+            for k, v in request.get_json().items()
+            if k in ("expired", "lose_ack", "ai_mode", "shell_revision")
+        }
     )
     if request.get_json().get("release"):
         RELEASE.set()
@@ -207,6 +234,10 @@ app.after_request(synthetic_lost_ack)
 
 @app.post("/fixture-next")
 def next_run():
+    from src.domain.handover import holding_notes, reset_notes
+
+    with holding_notes(WHO):
+        reset_notes(WHO)
     state = start_inspection(
         WHO,
         unit="Synthetic inspection",
@@ -230,6 +261,7 @@ def proof():
         "photos": sum(len(f.photos) for f in state.findings),
         "lost": CONTROL["lost"],
         "ai_calls": CONTROL["ai_calls"],
+        "ai_active": CONTROL["ai_active"],
         "sent": [item for item in SENT if item["run"] == state.run_id],
         "finished": state.finished_at is not None,
         "building": WHO in walk_finish._building,

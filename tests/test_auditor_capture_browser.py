@@ -202,7 +202,9 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         expect(pending).to_be_enabled()
         assert len(get_state(АУДИТОР).findings) == (1 if server_committed else 0)
         pending.click()
-        page.get_by_role("status").filter(has_text="Запись сохранена в текущей проверке.").wait_for()
+        page.get_by_role("status").filter(
+            has_text="Запись сохранена в текущей проверке."
+        ).wait_for()
         findings = get_state(АУДИТОР).findings
         assert len(findings) == 1 and findings[0].code == "CLN05" and findings[0].level == "D1"
         assert findings[0].words == expected_words

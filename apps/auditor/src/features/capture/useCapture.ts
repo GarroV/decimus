@@ -192,6 +192,11 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       const pending=await store.pending();if(active())setQueue(pending);
       const entry=pending.find(x=>x.draft.clientId===current.current?.clientId);
       if(active()&&entry){publish(entry.draft);setSaved(true);setDelivery(entry.status);}
+      // A prepared bootstrap can be old; foreground refresh is optional, never a cold-start prerequisite.
+      const canonical=await api.data();
+      const d=current.current;
+      if(active()&&d&&canonical.run_id===runId&&canonical.checklist_version===d.edition&&
+        canonical.identity?.actorId===d.scope?.actorId&&canonical.identity?.tenantId===d.scope?.tenantId)setData(canonical);
       if(active())await changed();
     } catch { /* Durable outbox remains pending until the next foreground retry. */ }
     finally {syncing.current=false;if(active())setSyncBusy(false);}
@@ -201,7 +206,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       const d=current.current;const point=points.find(p=>p.id===d?.pointId);
       if(!d||!point||saveProblem(d,point)||saved)return;
       if(!storage.current)throw new Error("storage");
-      try {await storage.current.enqueue(d);}catch {throw new Error("storage");}
+      try {await storage.current.enqueue(d);}catch(reason) {throw new Error(reason instanceof Error&&reason.message==="changed"?"changed":"storage",{cause:reason});}
       if(!active())return;
       setSaved(true);setDelivery("pending");setQueue(await storage.current.pending());
       void syncQueue();

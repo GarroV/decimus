@@ -84,6 +84,6 @@ export function CompletionScreen() {
       </Note>)}
       <label className="flex items-center gap-s3"><input type="checkbox" checked={skip} onChange={event=>{setSkip(event.target.checked);}}/>{t("completion.skipInfo")}</label>
     </Card>:null}
-    {!open&&context.phase!=="completed"?<Button small disabled={c.busy||!navigator.onLine} onClick={()=>{if(window.confirm(t("completion.reopenConfirm")))void c.reopen();}}>{t("completion.reopen")}</Button>:null}
+    {["closed_local","ready","conflict"].includes(context.phase)?<Button small disabled={c.busy||!navigator.onLine} onClick={()=>{if(window.confirm(t("completion.reopenConfirm")))void c.reopen();}}>{t("completion.reopen")}</Button>:null}
   </Screen>;
 }

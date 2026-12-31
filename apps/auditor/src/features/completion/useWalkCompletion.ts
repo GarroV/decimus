@@ -5,7 +5,7 @@ import type { Controller } from "../../session/controller";
 import { captureApi } from "../capture/api";
 import { captureStorage, compressCapture, type PendingCapture } from "../capture/storage";
 import { completionProblem, localFocus, type WalkContext, type CheckIntent } from "./model";
-import { synchronizeWalk } from "./effects";
+import { synchronizeWalk, walkExclusive } from "./effects";
 import { standApi, ApiError } from "../../api/stand";
 
 export function useWalkCompletion(method:Method,lang:string,runId:string|undefined,index:CatalogueIndex,ctrl:Controller) {
@@ -26,9 +26,19 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
     load();window.addEventListener("decimus:capture-delivery",load);
     return ()=>{alive.current=false;window.removeEventListener("decimus:capture-delivery",load);};
   },[runId]);
-  async function task(work:()=>Promise<void>) {
+  async function task(work:()=>Promise<void>,serialize=true) {
     if(lock.current)return false;lock.current=true;setBusy(true);setError(null);let succeeded=false;
-    try{await work();succeeded=true;return true;}catch(reason){
+    try{
+      const perform=async()=>{
+        if(context&&runId){const store=await captureStorage(runId);try{
+          const latest=await store.walk();
+          if(!latest||latest.phase!==context.phase||latest.cycle!==context.cycle||latest.completionId!==context.completionId)throw new Error("conflict");
+        }finally{store.close();}}
+        await work();
+      };
+      if(serialize&&runId)await walkExclusive(runId,perform);else await work();
+      succeeded=true;return true;
+    }catch(reason){
       const message=reason instanceof Error?reason.message:"storage";
       const known=["unsaved","conflict","rules","unanswered","unconfirmed","photos","storage"];
       const key=reason instanceof ApiError&&[401,403].includes(reason.status)?"auth":
@@ -67,16 +77,23 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
   const sync=()=>task(async()=>{
     if(!runId||!navigator.onLine)return;
     const store=await captureStorage(runId);
-    try{await synchronizeWalk(store,captureApi(method),method,lang,index.items,new AbortController().signal);}
+    let acknowledged:boolean;
+    try{acknowledged=(await synchronizeWalk(store,captureApi(method),method,lang,index.items,new AbortController().signal))?.phase==="ready";}
     finally{store.close();}
-    await ctrl.refreshOnFocus();
-  });
+    if(acknowledged)await ctrl.resolveConflict("server");else await ctrl.refreshOnFocus();
+  },false);
   const reopen=()=>task(async()=>{
     if(!context||!navigator.onLine)return;
     const api=captureApi(method);
-    const data=await api.client({op:"offline_prepare",client_id:context.clientId,run_id:context.runId,
-      checklist_version:context.edition,reopen:true,confirmed:true});
-    const lease=data.offline_clients?.find(client=>client.client_id===context.clientId);
+    let data=await api.data();
+    if(data.run_id!==context.runId||data.checklist_version!==context.edition||data.sealed)throw new Error("rules");
+    let lease=data.offline_clients?.find(client=>client.client_id===context.clientId);
+    if(!lease||lease.cycle!==context.cycle||!["open","closed"].includes(lease.status))throw new Error("conflict");
+    if(lease.status==="closed") {
+      data=await api.client({op:"offline_prepare",client_id:context.clientId,run_id:context.runId,
+        checklist_version:context.edition,reopen:true,confirmed:true});
+      lease=data.offline_clients?.find(client=>client.client_id===context.clientId);
+    }
     if(!lease)throw new Error("changed");
     const base=await standApi.state(method);
     await change({...context,phase:"open",cycle:lease.cycle,base,completionId:crypto.randomUUID(),closedState:undefined,
@@ -93,8 +110,18 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
       resolution:{keep,revision:context.remoteRevision,digest:context.remoteDigest},problem:undefined,
       history:[...(context.history??[]),{completionId:context.completionId,local:context.closedState,remote:context.remoteState}]});
   });
+  async function requireAcknowledged() {
+    if(!context)throw new Error("conflict");
+    const store=await captureStorage(context.runId);
+    try {
+      const [queue,draft]=await Promise.all([store.pending(),store.load()]);
+      if(queue.some(entry=>entry.status==="pending"||entry.status==="conflict"))throw new Error("conflict");
+      if(draft&&(draft.text.trim()||draft.words.trim()||draft.photos.length)&&!queue.some(entry=>entry.draft.clientId===draft.clientId))throw new Error("unsaved");
+    }finally{store.close();}
+  }
   const loadReview=(language?:string)=>task(async()=>{
     if(!context||context.phase!=="ready")return;
+    await requireAcknowledged();
     const api=captureApi(method);
     if(language??context.reportLang)await api.finishPrepare(context.runId,language??context.reportLang??lang);
     const result=await api.finishReview(context.runId);
@@ -106,6 +133,7 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
   });
   const submit=(skip:boolean)=>task(async()=>{
     if(!context?.review||context.phase!=="ready")return;
+    await requireAcknowledged();
     await change({...context,phase:"finalizing"});
     let result;
     try {result=await captureApi(method).finishSubmit(context.runId,context.review.revision,context.review.reportLang,skip);}

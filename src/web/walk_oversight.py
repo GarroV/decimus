@@ -246,6 +246,11 @@ class Oversight:
                     raise Refused("idempotency_conflict")
                 return cast(dict[str, Any], prior["response"])
             kind = body.get("kind")
+            if (
+                kind in {"finding_apply", "proposal_decision", "proposal_apply"}
+                and type(body.get("cas")) is not int
+            ):
+                raise Refused("bad_request", 400)
             if body.get("source") != asdict(snapshot.source):
                 # Core-file commit may survive an oversight DB rollback. Only the
                 # idempotent apply port can replay that receipt; other stale actions fail.

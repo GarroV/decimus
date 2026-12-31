@@ -29,6 +29,8 @@ describe("frozen local completion",()=>{
   it("blocks local completion for unsaved input and incompatible pinned classes",()=>{
     const d={...freshCapture("run","edition"),words:"Unfinished facts"};
     expect(completionProblem(context(),state(),index,[],d)).toBe("unsaved");
+    const note=state();runOf(note).visit_note_draft="Unconfirmed inspection note";
+    expect(completionProblem(context(),note,index,[],null)).toBe("unsaved");
     const bad={...d,pointId:"P_a",text:"Text",acceptedLevel:"D3"};
     expect(completionProblem(context(),state(),index,[{draft:bad,status:"pending"}],bad)).toBe("rules");
   });
