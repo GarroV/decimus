@@ -27,17 +27,17 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
     return ()=>{alive.current=false;window.removeEventListener("decimus:capture-delivery",load);};
   },[runId]);
   async function task(work:()=>Promise<void>) {
-    if(lock.current)return;lock.current=true;setBusy(true);setError(null);
-    try{await work();}catch(reason){
+    if(lock.current)return false;lock.current=true;setBusy(true);setError(null);let succeeded=false;
+    try{await work();succeeded=true;return true;}catch(reason){
       const message=reason instanceof Error?reason.message:"storage";
       const known=["unsaved","conflict","rules","unanswered","unconfirmed","photos","storage"];
       const key=reason instanceof ApiError&&[401,403].includes(reason.status)?"auth":
         reason instanceof ApiError&&reason.status===409?"conflict":
         reason instanceof ApiError&&reason.status===422?"unanswered":
         reason instanceof DOMException&&reason.name==="QuotaExceededError"?"storage":known.includes(message)?message:"server";
-      if(alive.current)setError(key);
+      if(alive.current)setError(key);return false;
     }
-    finally{lock.current=false;if(alive.current){setBusy(false);void read().catch(()=>{if(alive.current)setError("storage");});}}
+    finally{lock.current=false;if(alive.current){setBusy(false);if(succeeded)void read().catch(()=>{if(alive.current)setError("storage");});}}
   }
   async function change(next:WalkContext) {
     const store=await captureStorage(next.runId);
@@ -54,8 +54,7 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
     // Retain the selected photo in memory if durable storage fails; no saved success is shown.
     setContext(next);await change(next);
   });
-  const close=async()=>{let closed=false;await task(async()=>{
-    if(!context||context.phase!=="open")return;
+  const close=async()=>{if(!context||context.phase!=="open")return;const closed=await task(async()=>{
     const store=await captureStorage(context.runId);
     try {
       const [queue,draft]=await Promise.all([store.pending(),store.load()]);
@@ -63,7 +62,6 @@ export function useWalkCompletion(method:Method,lang:string,runId:string|undefin
       const problem=completionProblem(context,state,index,queue,draft);
       if(problem)throw new Error(problem);
       await change({...context,phase:"closed_local",closedState:structuredClone(state),completionId:crypto.randomUUID(),problem:undefined});
-      closed=true;
     }finally{store.close();}
   });if(closed&&navigator.onLine)void sync();};
   const sync=()=>task(async()=>{

@@ -406,6 +406,13 @@ def walk_payload(
     payload["offline_clients"] = clients(chat_id)
     payload["revision"] = revision(inspection)
     payload["identity"] = {"actorId": str(chat_id), "tenantId": inspection.tenant}
+    from .walk_oversight_host import actor_for
+
+    try:
+        reviewer = actor_for(chat_id)
+        payload["oversight"] = {"can_review": reviewer.reviewer, "can_admin": reviewer.admin}
+    except Exception:
+        payload["oversight"] = {"can_review": False, "can_admin": False}
     from .model_availability import for_walk
 
     payload["model_service"] = for_walk(inspection.tenant, chat_id, lang)
@@ -611,6 +618,16 @@ def install(app: Flask, *, ui_lang: str, settings: WalkSettings | None = None) -
         return respond(who, ui_lang)
 
     walk_preview_gateway.install(app, conf=conf, ui_lang=ui_lang, identify=identify, bot=bot)
+    from . import walk_oversight, walk_oversight_host
+
+    try:
+        oversight_ports = walk_oversight_host.ports()
+    except Exception:
+        # No configured DB still permits core/manual recording; review reports unavailable.
+        oversight_ports = None
+    app.extensions["walk_oversight"] = walk_oversight.install(
+        app, conf, ui_lang, identify, respond, ports=oversight_ports
+    )
     walk_write.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_technical.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)
     walk_settings.install(app, conf=conf, ui_lang=ui_lang, identify=identify, respond=respond)

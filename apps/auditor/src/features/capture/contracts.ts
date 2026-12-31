@@ -49,6 +49,7 @@ export type CurrentPhoto = z.infer<typeof currentPhotoSchema>;
 export const captureDataSchema = z.object({
   report_lang:z.string().optional(),
   revision:z.string().optional(),
+  oversight:z.object({can_review:z.boolean(),can_admin:z.boolean()}).optional(),
   identity:z.object({actorId:z.string(),tenantId:z.string()}).optional(),
   offline_clients:z.array(z.looseObject({client_id:z.string(),cycle:z.number(),status:z.string(),run_id:z.string(),checklist_version:z.string()})).optional(),
   current_photos:z.array(currentPhotoSchema).default([]),

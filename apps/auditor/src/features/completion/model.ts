@@ -71,7 +71,7 @@ export function completionProblem(context:WalkContext,state:SessionState,index:C
     });
     if(!matches)return "unconfirmed";
   }
-  const block=finishBlock({...state,run:{...state.run,answers,records:[...state.run.records,...extra]}},index,false);
+  const block=finishBlock({...state,run:{...state.run,answers,records:[...state.run.records,...extra]}},index,false,focus);
   return block==="busy"?"unconfirmed":block;
 }
 

@@ -20,8 +20,13 @@ self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(a
   await cache.put(path,response);
  }
 })));
-// No skipWaiting: an installed update must not replace the active excursion shell.
+// Installation never activates an update. Only the host pending guard may request it.
 self.addEventListener('message',event=>{
+ if(event.data?.type==='DECIMUS_SHELL_ACTIVATE'&&event.data.confirmed===true&&
+    event.source?.url?.startsWith(self.location.origin+${JSON.stringify(base)})&&
+    event.data.contract?.shell===CONTRACT.shell&&event.data.contract?.snapshot===CONTRACT.snapshot){
+  event.waitUntil(self.skipWaiting());return;
+ }
  if(event.data?.type==='DECIMUS_SHELL_STATUS')event.ports[0]?.postMessage({type:'DECIMUS_SHELL_STATUS',assets:CACHE,contract:CONTRACT});
 });
 self.addEventListener('fetch',event=>{

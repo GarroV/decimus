@@ -6,7 +6,7 @@ DDL is an unnumbered contract: integration owns migration/role grants.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Any, Iterator
 
 from psycopg.types.json import Jsonb
 
@@ -32,9 +32,11 @@ class PostgresStore:
         self.dsn = dsn
 
     @contextmanager
-    def edit(self, tenant: str, run_id: str) -> Iterator[dict]:
-        with acting_space(tenant), connection(self.dsn) as conn:
+    def edit(self, tenant: str, run_id: str) -> Iterator[dict[str, Any]]:
+        with acting_space(tenant), connection(self.dsn, timeout=0.5) as conn:
             with conn.transaction():
+                conn.execute("SET LOCAL statement_timeout = '1000ms'")
+                conn.execute("SET LOCAL lock_timeout = '250ms'")
                 conn.execute(
                     "INSERT INTO oversight_runs(tenant_code,run_id) VALUES (%s,%s) "
                     "ON CONFLICT DO NOTHING",

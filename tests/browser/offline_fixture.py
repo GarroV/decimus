@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import os
+import threading
 import time
 from datetime import UTC, datetime
 from urllib.parse import urlencode, urlsplit
@@ -29,7 +30,7 @@ if database.hostname != "decimus-offline-db-1231" or database.path != "/decimus_
 from src.db import bot_links
 from src.db.bot_links import NEVER_BOUND, Binding, Standing
 from src.domain import get_state, start_inspection
-from src.web import walk, walk_access, walk_settings
+from src.web import walk, walk_access, walk_finish, walk_settings
 from src.web.auditor import live
 from src.web.config import Settings
 from src.web.walk_app import create_walk_app
@@ -68,6 +69,39 @@ model_availability.for_walk = lambda *a, **k: {
     "label": "",
     "help": "",
 }
+from offline_transport import SENT
+from offline_transport import install as install_transport
+
+from src.db.directory import upsert_unit
+from src.db.space import acting_space
+from src.recognize.errors import SpaceModelUnavailable
+from src.web import walk_oversight_host
+
+CONTROL = {"expired": False, "lose_ack": False, "lost": 0, "ai_mode": "no_key", "ai_calls": 0}
+RELEASE = threading.Event()
+
+
+def synthetic_infer(actor, snapshot, deadline):
+    CONTROL["ai_calls"] += 1
+    mode = CONTROL["ai_mode"]
+    if mode == "hang":
+        RELEASE.clear()
+        if not RELEASE.wait(20):
+            raise SpaceModelUnavailable("Synthetic deadline")
+    if mode == "no_key":
+        raise SpaceModelUnavailable("Synthetic missing key")
+    return {
+        "coverage": "checked",
+        "suggestions": [
+            {"code": next(iter(snapshot.catalogue)), "wording": "Synthetic reviewed wording"}
+        ],
+    }
+
+
+walk_oversight_host.infer = synthetic_infer
+install_transport()
+with acting_space("HQ"):
+    upsert_unit("Synthetic inspection", code="OFFLINE-1231", tenant="HQ")
 if get_state(WHO) is None:
     start_inspection(
         WHO,
@@ -137,12 +171,15 @@ def fixture_permissions(response):
 
 
 app.after_request_funcs[None].insert(0, fixture_permissions)
-CONTROL = {"expired": False, "lose_ack": False, "lost": 0}
 
 
 @app.post("/fixture-control")
 def control():
-    CONTROL.update({k: v for k, v in request.get_json().items() if k in ("expired", "lose_ack")})
+    CONTROL.update(
+        {k: v for k, v in request.get_json().items() if k in ("expired", "lose_ack", "ai_mode")}
+    )
+    if request.get_json().get("release"):
+        RELEASE.set()
     return {"ok": True}
 
 
@@ -152,7 +189,12 @@ def synthetic_expiry():
 
 
 def synthetic_lost_ack(response):
-    if request.path == "/tg/walk/finding" and response.status_code == 200 and CONTROL["lose_ack"]:
+    if (
+        request.path == "/tg/walk/finding"
+        and response.status_code == 200
+        and CONTROL["lose_ack"]
+        and (request.get_json(silent=True) or {}).get("op") == "add"
+    ):
         CONTROL["lose_ack"] = False
         CONTROL["lost"] += 1
         return Response('{"error":"synthetic_lost_ack"}', status=503, mimetype="application/json")
@@ -161,6 +203,20 @@ def synthetic_lost_ack(response):
 
 app.before_request(synthetic_expiry)
 app.after_request(synthetic_lost_ack)
+
+
+@app.post("/fixture-next")
+def next_run():
+    state = start_inspection(
+        WHO,
+        unit="Synthetic inspection",
+        kind="planned",
+        report_lang="en",
+        ui_lang="en",
+        speech_lang="en",
+        tenant="HQ",
+    )
+    return {"run": state.run_id}
 
 
 @app.get("/fixture-proof")
@@ -173,6 +229,10 @@ def proof():
         "findings": len(state.findings),
         "photos": sum(len(f.photos) for f in state.findings),
         "lost": CONTROL["lost"],
+        "ai_calls": CONTROL["ai_calls"],
+        "sent": [item for item in SENT if item["run"] == state.run_id],
+        "finished": state.finished_at is not None,
+        "building": WHO in walk_finish._building,
     }
 
 

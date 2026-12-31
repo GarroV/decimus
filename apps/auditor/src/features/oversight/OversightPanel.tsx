@@ -13,6 +13,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
   const [data, setData] = useState<Reading | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lastAction,setLastAction]=useState<string|null>(null);
   const [candidate, setCandidate] = useState('');
   const [code, setCode] = useState('');
   const retry = useRef<{ fingerprint: string; id: string } | null>(null);
@@ -51,6 +52,7 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
     setBusy(true);
     try {
       await transport({ ...body, operation_id: id });
+      if(fields.kind==='finding_apply')setLastAction(copy.status.applied);
       if (currentGeneration !== generation.current) return;
       retry.current = null;
       await load();
@@ -65,8 +67,13 @@ function Panel({ runId, recordId, checklistVersion, onChanged,
       <button className={button} disabled={busy} onClick={() => void load().catch(() => { setFailed(true); })}>{copy.refresh}</button>
     </div>
     {failed && <p role="alert">{copy.error}</p>}
+    {lastAction&&<p role="status">{lastAction}</p>}
     {data && <>
       <p role="status">{copy.coverage[data.state.coverage]}</p>
+      {data.state.coverage==='unavailable'&&canReview&&<button className={button} disabled={busy} onClick={()=>{
+        setBusy(true);void transport({run_id:runId,record_id:recordId,action:'recover'})
+          .then(()=>load()).catch(()=>{setFailed(true);}).finally(()=>{setBusy(false);});
+      }}>{copy.recover}</button>}
       {data.state.suggestions.map((s, index) => <article key={`${data.source.revision}:${index}`} className="space-y-2 border-t py-2">
         <p className="font-medium">{itemLabel(s.code)}</p><p className="break-words">{s.wording}</p>
         <p>{copy.status[s.status]}</p>

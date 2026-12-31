@@ -11,6 +11,7 @@ import {
 } from "react";
 import { offlineId, prepared, restorePrepared, type Prepared } from "./offline";
 import { activePreparedIdentity, preparedContract, preparedSession, rememberPreparedIdentity, forgetPreparedIdentity } from "./preparedHost";
+import { useShellUpdate } from "./useShellUpdate";
 import { PreparedLifecycle } from "./PreparedLifecycle";
 import { miniActorId } from "../shared/miniHost";
 import { captureApi } from "../features/capture/api";
@@ -55,7 +56,7 @@ export function useSession(): Session {
 export function SessionProvider(props:{method:Method;children:ReactNode}) {
   const {t}=useI18n();const [locked,setLocked]=useState(false);
   const id=offlineId();
-  if(locked)return <main className="p-s6"><Note>{t("preparedLifecycle.locked")}</Note></main>;
+  if(locked)return <main className="p-s6"><Note>{t("preparedLifecycle.locked")}</Note><Button small onClick={()=>{setLocked(false);}}>{t("preparedLifecycle.verify")}</Button></main>;
   const logout=()=>{setLocked(true);};
   return id?<PreparedSession {...props} id={id} onLocalLogout={logout}/>:<OnlineSession {...props} onLocalLogout={logout}/>;
 }
@@ -236,13 +237,16 @@ function Loaded({
 
   const managedId=offlineId()??(offlineUrl?new URL(offlineUrl).searchParams.get("offline"):null);
   const scope=completion.context?.identity??capture?.identity;
+  const contract=scope?preparedContract(completion.context?.edition??capture?.checklist_version??""):undefined;
+  const update=useShellUpdate(contract);
   const controls=managedId&&scope&&snapshot.state.run?<PreparedLifecycle
     runId={snapshot.state.run.id} preparedId={managedId} identity={scope}
     contract={preparedContract(completion.context?.edition??capture?.checklist_version??"")}
-    t={key=>t(key)} pending={run=>capturePendingSummary(run,scope)}
+    update={update} t={key=>t(key)} pending={run=>capturePendingSummary(run,scope)}
     exclusive={work=>captureExclusive(snapshot.state.run?.id??"",work)}
     onLogout={()=>{forgetPreparedIdentity();onLocalLogout();queries.clear();}}
-    onChanged={()=>{void queries.invalidateQueries({queryKey:["prepared"]});}}
+    onChanged={action=>{if(action==="clear"){const url=new URL(location.href);url.searchParams.delete("offline");location.replace(url.href);}
+      else void queries.invalidateQueries({queryKey:["prepared"]});}}
   />:null;
   const preparation=stateRunExists(snapshot)&&!offlineId()&&(!completion.context||completion.context.phase==="open")?
     (offlineUrl?<a className="text-meta" href={offlineUrl}>{t("capture.prepared")}</a>:

@@ -1,7 +1,7 @@
 /** Integration payload for the host dictionaries; language selection stays in its registry. */
 import type { Copy } from './contracts';
 export const en: Copy = {
-  title: 'AI review', refresh: 'Refresh', accept: 'Accept', reject: 'Reject', apply: 'Apply confirmed change',
+  title: 'AI review', refresh: 'Refresh', recover: 'Request additional review', accept: 'Accept', reject: 'Reject', apply: 'Apply confirmed change',
   candidate: 'Dictionary candidate', code: 'Item code', propose: 'Propose synonym',
   error: 'AI review is unavailable. Manual recording and completion remain available.', stale: 'Observation changed. Refresh the review.',
   coverage: { no_support: 'AI does not support this source.', partial: 'Text reviewed partially.',
@@ -10,7 +10,7 @@ export const en: Copy = {
     rejected: 'Rejected', applied: 'Applied', published: 'Published as a new dictionary version' },
 };
 export const ru: Copy = {
-  title: 'Проверка ИИ', refresh: 'Обновить', accept: 'Принять', reject: 'Отклонить', apply: 'Применить подтверждённую правку',
+  title: 'Проверка ИИ', refresh: 'Обновить', recover: 'Запросить дополнительную проверку', accept: 'Принять', reject: 'Отклонить', apply: 'Применить подтверждённую правку',
   candidate: 'Кандидат в словарь', code: 'Код пункта', propose: 'Предложить синоним',
   error: 'Проверка ИИ недоступна. Ручная запись и завершение доступны.', stale: 'Наблюдение изменилось. Обновите проверку.',
   coverage: { no_support: 'ИИ не поддерживает этот источник.', partial: 'Текст проверен частично.',

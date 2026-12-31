@@ -343,6 +343,7 @@ def edit_finding(
     class_context: dict[str, Any] | None = None,
     context_words: str | None = None,
     resolution_context: dict[str, Any] | None = None,
+    state_lock_held: bool = False,
     **fields: str,
 ) -> Finding:
     """Поправить запись: `code`, `level`, `zone`, `text`, `comment`, `repeat`.
@@ -418,7 +419,7 @@ def edit_finding(
             if expected_run_id is not None and source_settings is None
             else nullcontext()
         ),
-        state_lock(path),
+        nullcontext() if state_lock_held else state_lock(path),
     ):
         raw = _read_raw(path)
         inspection = _inspection(chat_id, raw, path)

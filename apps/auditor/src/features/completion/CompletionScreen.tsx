@@ -1,3 +1,4 @@
+import { WalkCoverage } from "../oversight/RecordOversight";
 import { useRef, useState } from "react";
 import { useI18n, type Key } from "../../i18n";
 import { useSession } from "../../session/SessionProvider";
@@ -14,7 +15,7 @@ export function CompletionScreen() {
   const [skip,setSkip]=useState(false);const gallery=useRef<HTMLInputElement>(null);
   const context=c.context;if(!context)return null;
   const open=context.phase==="open",nf=new Intl.NumberFormat(lang);
-  const photos=[...(context.photos??[]).map(photo=>({id:photo.id})),
+  const photos=[...context.focus.checks.flatMap(check=>check.photos.flatMap(photo=>photo.ref?[{id:photo.ref}]:[])),...(context.photos??[]).map(photo=>({id:photo.id})),
     ...c.entries.flatMap(entry=>entry.draft.photos.map(photo=>({id:photo.ref??photo.id})))];
   const unique=[...new Map(photos.map(photo=>[photo.id,photo])).values()];
   const review=c.review;
@@ -71,6 +72,7 @@ export function CompletionScreen() {
     </Note>:null}
     {context.phase==="ready"&&review?<Card className="p-s4 space-y-s3">
       <h2 className="font-bold">{t("completion.authoritative")}</h2>
+      <WalkCoverage method={method} data={review.data}/>
       <p>{review.summary.pct===null?t("completion.scoreUnknown"):new Intl.NumberFormat(lang,{style:"percent",maximumFractionDigits:2}).format(review.summary.pct/100)} · {review.summary.grade}</p>
       <p className="text-meta">{t("completion.manualLanguage")}</p>
       <label>{t("completion.reportLanguage")}<select className="input w-full" value={context.reportLang} disabled={c.busy} onChange={event=>{void c.loadReview(event.target.value);}}>

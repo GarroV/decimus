@@ -3,26 +3,8 @@ import { ApiError } from "../../api/stand";
 import type { Point } from "../../domain/schemas";
 import type { CaptureApi } from "./api";
 import type { CaptureData } from "./contracts";
-import { findingInput, receipt, validSuggestion } from "./model";
-import { captureStorage, type CaptureStorage, type PendingCapture } from "./storage";
-
-async function review(api:CaptureApi,entry:PendingCapture,signal:AbortSignal,points:readonly Point[]) {
-  if(entry.ai)return;
-  const store=await captureStorage(entry.draft.runId);
-  try {
-    const pending={...entry,ai:{status:"pending" as const}};
-    await store.acknowledge(pending);
-    try {
-      const suggestion=await api.suggest(entry.draft.runId,entry.draft.words,
-        entry.draft.selectedRefs,"",signal);
-      if(!validSuggestion(suggestion,points))throw new Error("invalid-catalogue-code");
-      // Advisory belongs to the submitted revision, never to the current editor.
-      await store.acknowledge({...entry,ai:{status:suggestion.via==="model"?"checked":"no_support",suggestion}});
-    } catch {
-      await store.acknowledge({...entry,ai:{status:"no_support"}});
-    }
-  } finally {store.close();}
-}
+import { findingInput, receipt } from "./model";
+import { type CaptureStorage, type PendingCapture } from "./storage";
 
 const inFlight=new Map<string,Promise<void>>();
 export function syncCaptures(store:CaptureStorage,api:CaptureApi,points:readonly Point[],signal:AbortSignal):Promise<void> {
@@ -67,8 +49,7 @@ async function deliver(store:CaptureStorage,api:CaptureApi,points:readonly Point
       const accepted:PendingCapture={...entry,draft:d,status:"accepted",number,
         ...(data.model_service?.available===false?{ai:{status:"no_support"}}:{})};
       await store.acknowledge(accepted);
-      // Optional assistance starts after durable save and does not delay core/UI.
-      void review(api,accepted,signal,points).catch(()=>undefined);
+      // Server after-save starts revision-bound parallel review; one provider path.
     } catch(error) {
       if(error instanceof ApiError&&[409,422].includes(error.status)) {
         try {canonical=await api.data(signal);}catch { /* retain last readable revision */ }

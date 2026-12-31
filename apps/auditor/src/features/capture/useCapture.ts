@@ -245,5 +245,6 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     voiceActive.current=value;
     if(!value)queueMicrotask(()=>{if(active())void uploadPending();});
   }
-  return {draft,data,busy,error,saved,delivery,syncQueue,syncBusy,queue,resolveConflict,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
+  const refresh=async()=>{const current=await api.data();if(current.run_id!==runId)throw new Error("changed");setData(current);await changed();};
+  return {draft,data,busy,error,refresh,saved,delivery,syncQueue,syncBusy,queue,resolveConflict,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
 }

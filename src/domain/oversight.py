@@ -45,6 +45,7 @@ class Snapshot:
     finalized: bool = False
     supported: bool = True
     catalogue_context: str = ""
+    language: str = "en"
 
 
 @dataclass(frozen=True)
@@ -64,6 +65,7 @@ class DictionaryEffect:
     base_version: str
     actor: Actor
     operation_id: str
+    language: str = "en"
 
 
 def require_actor(actor: Actor, tenant: str, *, admin: bool = False) -> None:
@@ -113,7 +115,7 @@ def decision(
     source: Source,
     operation_id: str,
     finalized: bool,
-) -> tuple[dict, FindingEffect | None]:
+) -> tuple[dict[str, Any], FindingEffect | None]:
     require_actor(actor, source.tenant)
     if entry["cas"] != cas or entry["status"] != "pending":
         raise Refused("decision_conflict")

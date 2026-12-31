@@ -81,9 +81,10 @@ export async function synchronizeWalk(store:CaptureStorage,api:CaptureApi,method
       const photos=refs(entries,intent.photoIds).map(id=>context?.photos?.find(photo=>photo.id===id)?.ref??id);
       const check=focus.checks.find(row=>row.id===intent.check_id&&row.zone===intent.zone);
       if(!check)throw new ApiError("changed",409);
-      const numbers=intent.status==="ok"?[]:entries.filter(entry=>entry.status==="accepted"&&
-        check.item_codes.includes(points.find(p=>p.id===entry.draft.pointId)?.code??""))
-        .flatMap(entry=>entry.number===undefined?[]:[entry.number]);
+      const numbers=intent.status==="ok"?[]:(merged.state.run?.records??[]).filter(record=>{
+        const point=points.find(p=>p.id===(record.analysis?.item??record.context));
+        return !!point&&check.item_codes.includes(point.code)&&check.zones.includes(point.zone);
+      }).flatMap(record=>record.server_n===undefined?[]:[record.server_n]);
       if(check.status===intent.status&&photos.every(ref=>check.photos.some(photo=>photo.ref===ref)))continue;
       focus=await standApi.saveFocus(method,lang,{run_id:context.runId,revision:focus.revision},
         {check_id:intent.check_id,zone:intent.zone,status:intent.status,photos,finding_numbers:numbers});

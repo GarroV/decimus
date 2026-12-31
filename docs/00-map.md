@@ -428,6 +428,8 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_log_view.py` | Журнал обхода на карточке проверки (D710): шаги человеческими словами |
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
+| `src/web/walk_oversight.py` | Optional oversight HTTP/effect adapter; no core storage or report writes |
+| `src/web/walk_oversight_host.py` | Product ports: trusted pinned snapshots, short core locks and bounded parallel effects |
 | `src/web/walk_preview.py` | Authenticated mini-app access and embedded launch of the new auditor UI |
 | `src/web/walk_preview_gateway.py` | Serve the working UI locally and adapt its requests to the shared inspection domain |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
@@ -824,6 +826,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0160_space_merge.sql` | (нет описания) |
 | `0161_merged_usage_reads.sql` | (нет описания) |
 | `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
+| `0164_walk_oversight.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1199,6 +1202,8 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/measurement_sets.py` | Human-confirmed product measurements grouped by explicit line and physical zone |
 | `src/domain/model_usage.py` | Расход модели (D537, `0078`): виды вызова и кто за ним стоит |
 | `src/domain/models.py` | Типы предметной области, которыми блок разговаривает с остальными |
+| `src/domain/offline.py` | Run-bound prepared clients and durable completion manifests over the shared engine state |
+| `src/domain/oversight.py` | Pure oversight contracts |
 | `src/domain/peek.py` | Переключатель пространств главного админа: куда можно заглянуть и кому (D726) |
 | `src/domain/performance.py` | Окна операционной аналитики и точные сравнения без сети и базы |
 | `src/domain/performance_feed.py` | JSON операционных метрик: точные окна, отсутствующие данные и native LFL |

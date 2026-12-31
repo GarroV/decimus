@@ -1,8 +1,8 @@
 # Изолированный модуль AI oversight для Decimus160
 
-Модуль подготовлен отдельно от приложения. Он хранит результат проверки текста,
+Модуль подключён к приложению через `walk_oversight_host.py` (интеграция160). Он хранит результат проверки текста,
 предложения и человеческие решения, но не меняет findings, оценку или официальный
-отчёт самостоятельно. Для установки нужны перечисленные ниже адаптеры интегратора.
+отчёт самостоятельно. Адаптеры интегратора и жизненный цикл описаны также в `../46-offline-capture.md`.
 Новый HTTP endpoint без адаптеров отвечает `503 {error: unavailable}`.
 
 ## API и состояния
@@ -126,7 +126,7 @@ malformed_output, deadline, overloaded, policy_unavailable.
 
 ## DB/RLS и миграция интегратора
 
-Номер миграции и применение принадлежат lead; pending0163 не изменяется.
+Интеграционная миграция — `0164_walk_oversight.sql`; 0163 не изменяется.
 Канонический SQL — `src/db/oversight.py:DDL`:
 `oversight_runs(tenant_code text NOT NULL, run_id text NOT NULL, payload jsonb
 NOT NULL, PRIMARY KEY(tenant_code,run_id))`. Default payload содержит objects

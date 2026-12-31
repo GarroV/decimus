@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { CapturePhoto } from "./model";
 import { saveProblem } from "./model";
 import { CurrentPhotos } from "./CurrentPhotos";
+import { RecordOversight } from "../oversight/RecordOversight";
 import { ConflictCard, ConflictArchive } from "./ConflictCard";
 import { useCapture } from "./useCapture";
 import { useSession } from "../../session/SessionProvider";
@@ -126,9 +127,10 @@ function CaptureForm({runId,contextId,method,points,changed,back,boot,readOnly}:
       <p className="text-meta text-ink-2">{t("capture.draftHint")}</p>
       {c.queue.length?<details><summary>{t("capture.queue",{n:nf.format(c.queue.length)})}</summary>
         {c.queue.map(entry=><Card key={entry.draft.clientId} className="my-s3 p-s3">
-          <p>{entry.draft.text}</p><p className="text-meta">{t(entry.status==="accepted"?"capture.saved":entry.status==="superseded"?"capture.keptServer":entry.status==="conflict"?"capture.conflict":"capture.localSaved")}</p>
+          <p>{data?.zones.flatMap(zone=>zone.recorded).find(record=>record.n===entry.number)?.text??entry.draft.text}</p><p className="text-meta">{t(entry.status==="accepted"?"capture.saved":entry.status==="superseded"?"capture.keptServer":entry.status==="conflict"?"capture.conflict":"capture.localSaved")}</p>
           {entry.status==="conflict"?<ConflictCard entry={entry} busy={c.busy||c.syncBusy} resolve={c.resolveConflict}/>:null}
           <ConflictArchive entry={entry}/>
+          {data&&entry.status==="accepted"&&entry.number!==undefined?<RecordOversight key={data.zones.flatMap(zone=>zone.recorded).find(record=>record.n===entry.number)?.revision??entry.number} method={method} data={data} number={entry.number} points={points} onChanged={()=>{void c.refresh();}}/>:null}
           <p className="text-meta">{t(entry.ai?.status==="checked"?"capture.aiChecked":entry.ai?.status==="pending"?"capture.aiPending":"capture.aiNone")}</p>
         </Card>)}
       </details>:null}

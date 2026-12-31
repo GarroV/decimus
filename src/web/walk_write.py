@@ -723,6 +723,14 @@ def install(
             # пути и подробности в журнал, аудитору — общее «не вышло».
             logger.exception("Обход: запись чата %s не удалась", log_id(who))
             return refused(said("walk.err.server", lang), 500)
+        service = app.extensions.get("walk_oversight")
+        if service is not None and op is _finding_op:
+            from .walk_oversight_host import after_core_save
+
+            try:
+                after_core_save(service, who, body)
+            except Exception:
+                logger.warning("Optional oversight scheduling unavailable")
         with measure("render"):
             return respond(who, ui_lang)
 

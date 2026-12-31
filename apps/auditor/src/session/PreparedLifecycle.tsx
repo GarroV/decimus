@@ -10,7 +10,7 @@ export type PreparedLifecycleKey="preparedLifecycle.clear"|"preparedLifecycle.lo
   "preparedLifecycle.unknown"|"preparedLifecycle.missing"|"preparedLifecycle.error";
 export type PreparedLifecycleProps={
   runId:string;preparedId:string;identity:PreparedIdentity;contract:PreparedContract;
-  onChanged:()=>void|Promise<void>;onLogout:()=>void|Promise<void>;
+  onChanged:(action?:"clear"|"logout"|"update")=>void|Promise<void>;onLogout:()=>void|Promise<void>;
   t:(key:PreparedLifecycleKey)=>string;
   /** Must include unsaved drafts/photos, non-terminal outbox entries and whole-walk intents. */
   pending?:PendingSummaryPort;
@@ -42,7 +42,7 @@ export function PreparedLifecycle(props:PreparedLifecycleProps) {
         }
       }
       setState(result);
-      if(result==="ready")await props.onChanged();
+      if(result==="ready")await props.onChanged(action);
       };
       if(props.exclusive)await props.exclusive(work);else await work();
     } catch {setState("error");}

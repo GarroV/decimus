@@ -21,6 +21,7 @@ export function captureApi(method: Method) {
     async photo(ref:string,signal:AbortSignal) {
       return (await privateFile("/api/current/photo/"+encodeURIComponent(ref),signal)).blob();
     },
+    oversight:(body:Readonly<Record<string,unknown>>,signal?:AbortSignal)=>send("/oversight",z.unknown(),body,signal),
     data: (signal?:AbortSignal)=>send("/data",captureDataSchema,{},signal),
     suggest: (runId:string,words:string,photos:string[],zone:string,signal:AbortSignal)=>
       send("/suggest",suggestionSchema,{run_id:runId,words,photos,zone_hint:zone},signal),

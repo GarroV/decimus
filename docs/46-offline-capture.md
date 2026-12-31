@@ -123,15 +123,78 @@ auth expiry, потерянный ответ после commit, повтор →
 конфликт ID и mismatch run/version. Эти результаты не доказывают перечисленные ниже
 незакрытые части приёмки.
 
-React-экран завершения блокирует официальный итог, пока в outbox этой проверки есть
-pending/conflict, и перечитывает очередь перед действием. Это не серверный запрет
-завершения через другой клиент, ещё не получивший сведения о локальных материалах.
+## Полный обход и совместимость клиентов
 
-Это интеграционный этап, не объявление полной готовности согласованного offline flow.
-Остаются: локальное завершение всего обхода,
-приёмка official finalize/PDF после очереди, UI принятия позднего AI review и серверный ai_coverage,
-серверная координация завершения с другими клиентами, модерация словарных candidates,
-расширенный lifecycle prepared-копий (logout/явная очистка), совместимость версии
-app-shell с snapshot. Голосовое восстановление остаётся отдельной зависимостью
-`c2641358`, не включённой этим пакетом. Реальные iOS Safari/Telegram cold start — UNKNOWN.
+Основной экран — React capture/review по прежним маршрутам. IDB v3 сохраняет stores
+`drafts`, `outbox`, `walks`; миграция добавляет `walks`, не удаляет прежние материалы.
+Walk intent содержит actor/tenant, run, закреплённое издание, стабильный client ID,
+цикл, базовую серверную редакцию, ответы обязательных пунктов, Blob и frozen inputs.
+Локальное завершение проверяет подтверждение пункта/класса и обязательные ответы.
+Численная оценка не выдумывается offline: канонический `engine/audit.py score`
+считает её после доставки. До этого UI явно показывает локальный итог без PDF.
+
+`offline_prepare`, `offline_complete`, `offline_abandon` используют существующий
+подписанный `/tg/walk/finding`. Сервер хранит run-bound leases и manifests в state.
+Complete подтверждает точные receipts, pinned version и ревизию; повтор с тем же ID
+и другими материалами отвергается. Open lease блокирует **все** shared finalizers:
+legacy, bot, completion snapshot и PDF. Потерянное устройство можно явно исключить
+с подтверждением и историей; его данные не удаляются. Reopen создаёт новый цикл.
+
+Синхронизация целого обхода сначала подтверждает outbox, затем выполняет трёхстороннее
+слияние frozen/base/current через существующий draft CAS. Новые серверные записи
+сохраняются; одновременная правка требует выбора человека с сохранением обеих копий.
+Решение связано с показанной серверной ревизией. Конфликты отдельных findings имеют
+снимки обеих редакций и Blob; keep server не выдаётся за принятие локальной записи,
+replace требует human confirmation и актуальный finding revision. Материалы остаются
+на устройстве после accepted/superseded и не удаляются как побочный эффект lifecycle.
+
+После acknowledgement работает прежний native `finish_review` → `finish_submit` →
+`finish_status`: обзор движка, язык, явный skip необязательных сведений и подтверждение.
+Prepared run не запускает перевод после человеческой вычитки; отсутствие/зависание
+модели не задерживает сборку. PDF выдаётся из долговечного completion snapshot.
+
+## Подготовленные данные и версия оболочки
+
+Scoped snapshot хранится отдельно от Cache API: actor/tenant, pinned catalogue/rules,
+совместимый shell/snapshot protocol. Logout блокирует snapshot, забывает активный
+локальный scope и снимает private UI/query cache; несданные материалы остаются.
+Повторное открытие требует свежего серверного входа того же actor/tenant/run.
+Clear удаляет только prepared snapshot при доказанном отсутствии незавершённой работы.
+Неизвестная schema/store/status или ошибка чтения дают unknown, а не empty.
+Общая сериализация capture writers исключает проверку пустоты между двумя записями.
+
+Новая SW автоматически не активируется. Host обнаруживает waiting shell и предлагает
+совместимое обновление только после проверки pending work. Сам worker принимает
+activation только по явному запросу из app scope с совместимым protocol. Старые caches
+не удаляются обновлением, rules начатого выезда не заменяются. Storage best effort:
+квота, очистка пользователем и eviction не позволяют обещать абсолютную сохранность.
+
+## Parallel AI и словарные предложения
+
+После durable server save ограниченная очередь ставит metadata и inference отдельно
+от HTTP acknowledgement. На браузере ключей нет; штатный resolver проверяет текущие
+ключи, tenant funding, revocation и cap. Общий model gate ограничивает параллелизм;
+oversight metadata/inference не держат core locks во время модели. После ответа —
+повторная авторизация и CAS по revision/pinned edition/material identity. Зависший
+или устаревший ответ не меняет запись. UI возле сохранённой записи показывает coverage,
+human accept и отдельное применение подтверждённой формулировки. Этот этап проверяет
+текст выбранного пункта; осмотр, фото и аудио не объявляются проверенными моделью.
+
+Миграция `0164_walk_oversight.sql` добавляет tenant-bound FORCE RLS aggregates и
+publication receipts. Номер 0163 не занят этим пакетом. Словарный candidate содержит
+source provenance, язык, base version, CAS и reviewer; публикация требует admin,
+отдельного подтверждения и атомарного base-version CAS. Она добавляет manual synonym
+в существующую phrase_aliases без переписывания методологии, классов и штрафов.
+Узкая SECURITY DEFINER функция берёт только transaction-held dictionary lock;
+новых UPDATE/DELETE прав на словарь приложение не получает. Backup включает таблицы,
+RLS и функции вместе со штатной PostgreSQL схемой. Ошибка optional DB — unavailable,
+сохранение/ручное завершение продолжаются. Контракты портов и безопасные ошибки:
+[AI oversight](operations/2026-12-31-ai-oversight-contract.md),
+[prepared lifecycle](operations/2026-12-31-prepared-lifecycle.md).
+
+Runtime evidence первого этапа выше остаётся действительной для capture/outbox.
+Новые seams conflict/completion/lifecycle/AI проверяются отдельно; готовность полного
+сценария фиксируется только по его фактическим outputs, не по сборке или helper tests.
+Голосовое восстановление остаётся отдельной зависимостью `c2641358`, не включённой
+этим пакетом и не дублируемой в нём. Реальные iOS Safari/Telegram cold start — UNKNOWN.
 Не выдавать desktop Chrome с mobile viewport за проверку iPhone.
