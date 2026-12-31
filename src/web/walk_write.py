@@ -364,14 +364,14 @@ def _add(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
         words=words,
         suggested=suggested,
         reading_c=reading_of(body),
-        **(
-            {
-                "expected_run_id": body.get("run_id"),
-                "request_id": _code(body, "request_id", re.compile(r"^[A-Za-z0-9_-]{1,100}$")),
-                "expected_checklist_version": _text(body, "checklist_version", required=True),
-            }
+        expected_run_id=body.get("run_id") if "request_id" in body else None,
+        request_id=(
+            _code(body, "request_id", re.compile(r"^[A-Za-z0-9_-]{1,100}$"))
             if "request_id" in body
-            else {}
+            else None
+        ),
+        expected_checklist_version=(
+            _text(body, "checklist_version", required=True) if "request_id" in body else None
         ),
         **({"class_context": body["class_context"]} if "class_context" in body else {}),
     )
