@@ -10,6 +10,7 @@ import pytest
 from conftest import requires_db
 
 psycopg = pytest.importorskip("psycopg")
+from psycopg import Cursor  # noqa: E402
 
 pytestmark = requires_db
 
@@ -17,7 +18,7 @@ SHA = "a" * 64
 UNIT = "aa000000000000000000000000000001"
 
 
-def _журнал(cur: psycopg.Cursor, *, outcome: str = "loaded", sha: str = SHA) -> int:
+def _журнал(cur: Cursor, *, outcome: str = "loaded", sha: str = SHA) -> int:
     cur.execute(
         "insert into ratings.imports (actor, channel, format, sha256, outcome, note) "
         "values ('test', 'web', 'rs-checkups', %s, %s, %s) returning id",

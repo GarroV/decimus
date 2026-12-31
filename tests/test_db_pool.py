@@ -13,7 +13,7 @@ import pytest
 from conftest import requires_db
 
 psycopg = pytest.importorskip("psycopg")
-from psycopg import sql  # noqa: E402
+from psycopg import Connection, sql  # noqa: E402
 
 from src.db import pool  # noqa: E402
 
@@ -38,7 +38,7 @@ def one_connection(db_env: str, monkeypatch: pytest.MonkeyPatch) -> str:
     return db_env
 
 
-def _pid(conn: psycopg.Connection) -> int:
+def _pid(conn: Connection) -> int:
     return conn.info.backend_pid
 
 

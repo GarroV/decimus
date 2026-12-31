@@ -104,7 +104,7 @@ def _черновик(**поля: Any) -> str:
     return rxw.create_draft(rx.Draft(**{**основа, **поля}), actor="hq-lead")
 
 
-def _положено(журнал: list[str]) -> rx.PutDraft:
+def _положено(журнал: list[str]) -> rxw.PutDraft:
     def положить(предписание: rx.Prescription) -> None:
         журнал.append(предписание.id)
 

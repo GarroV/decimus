@@ -69,7 +69,7 @@ fmt:  ## проверка формата (`ruff format --check`)
 lint:  ## линт (`ruff check`)
 	$(VENV)/ruff check .
 
-types:  ## типы (`mypy`, строгий режим)
+types:  ## типы (`mypy`): src и scripts строго, tests мягче — снятые коды перечислены в pyproject.toml
 	$(VENV)/mypy
 
 # Строка подключения для тестов блока db. Роль ОБЯЗАНА иметь право CREATEDB:

@@ -22,6 +22,7 @@ import pytest
 from conftest import requires_db
 
 psycopg = pytest.importorskip("psycopg")
+from psycopg import Cursor  # noqa: E402
 
 from src.db import queries  # noqa: E402 — после importorskip намеренно
 from src.db.reach import own_reach  # noqa: E402
@@ -54,7 +55,7 @@ from generate_series(0, %(сколько)s - 1) g
 """
 
 
-def _точка(cur: psycopg.Cursor, *, name: str, country: str, city: str) -> str:
+def _точка(cur: Cursor, *, name: str, country: str, city: str) -> str:
     cur.execute(_ТОЧКА_SQL, {"name": name, "country": country, "city": city})
     row = cur.fetchone()
     assert row is not None
@@ -62,7 +63,7 @@ def _точка(cur: psycopg.Cursor, *, name: str, country: str, city: str) -> s
 
 
 def _проверки(
-    cur: psycopg.Cursor,
+    cur: Cursor,
     *,
     unit: str,
     начало: date,
