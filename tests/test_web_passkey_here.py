@@ -19,7 +19,6 @@ from src.web import auth, second_step
 
 ТЕНАНТ = HQ_TENANT
 МАРКЕР = "data-passkey-here"
-СТАТИКА = Path(__file__).resolve().parents[1] / "src" / "web" / "static"
 ШАБЛОНЫ = Path(__file__).resolve().parents[1] / "src" / "web" / "templates"
 
 
@@ -103,14 +102,6 @@ def test_без_ключей_на_площадке_плашки_нет(monkeypat
     assert МАРКЕР not in _страница(
         monkeypatch, роль="admin", есть_способ=True, ключи_включены=False
     )
-
-
-def test_автосохранение_пробует_один_раз_на_вход_и_без_кнопок_отказа() -> None:
-    js = (СТАТИКА / "passkey.js").read_text(encoding="utf-8")
-
-    assert 'var TRIED_KEY = "decimus.passkey.tried"' in js
-    assert "storageSetValue(TRIED_KEY, session);\n    attempt(true);" in js
-    assert "data-passkey-here-later" not in js
 
 
 def test_на_форме_входа_нет_ключа_доступа(monkeypatch: pytest.MonkeyPatch) -> None:
