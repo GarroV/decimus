@@ -201,13 +201,10 @@ def test_черновик_без_реквизитов_google_сохраняет_
 
 
 def test_адресаты_объединяются_без_повторов(monkeypatch: pytest.MonkeyPatch) -> None:
-    from dataclasses import replace
-
     a = _п(1, contact="a@x.com, B@x.com")
     b = _п(2, contact="b@x.com; c@x.com")
     monkeypatch.setattr(web.auth, "current_reach", lambda: None)
     assert web._addresses([a, b]) == "a@x.com, B@x.com, c@x.com"
-    assert replace  # импорт нужен только для ясности набора
 
 
 def test_строка_карточки_ссылается_на_письмо(

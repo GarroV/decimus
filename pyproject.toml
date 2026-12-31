@@ -197,8 +197,45 @@ python_version = "3.12"
 strict = true
 # scripts/ включён осознанно: сторожа гейта проверяют строго, как продуктовый
 # код, — молчащий сторож дороже молчащей функции (D129, #267).
-files = ["src", "scripts"]
+files = ["src", "scripts", "tests"]
+# Тесты лежат без __init__.py и импортируют друг друга по короткому имени
+# (`pythonpath = ["tests"]`), без этой опции mypy видит модуль дважды.
+explicit_package_bases = true
 exclude = ["engine", "\\.venv"]
+
+# Тесты проверяются мягче продукта (#1668): строгие запреты на нетипизированный код
+# сняты, а массовые классы ошибок отключены по списку ниже. Новая ошибка любого
+# другого класса краснеет сразу. Список снятых кодов и причины — прямо ниже (одно место, без копии в доке);
+# снимать по одному, по мере правки тестов (GarroV/backlog, задача на постепенное снятие).
+[[tool.mypy.overrides]]
+module = ["tests.*", "tools.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+disallow_any_generics = false
+warn_return_any = false
+warn_unused_ignores = false
+disable_error_code = [
+    "import-not-found",  # тесты импортируют друг друга по короткому имени (pythonpath = tests)
+    "import-untyped",
+    "union-attr",
+    "arg-type",
+    "index",
+    "attr-defined",
+    "func-returns-value",
+    "operator",
+    "misc",  # класс-наследник от Any, свойства только для чтения у подменённых объектов
+    "var-annotated",
+    "call-overload",
+    "list-item",
+    "dict-item",
+    "type-var",
+    "has-type",
+    "comparison-overlap",  # Decimal против int и подобное: равенство верно в рантайме
+    "assignment",
+    "return-value",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -11,11 +11,12 @@ from pathlib import Path
 import pytest
 from mcp_checklist_harness import build_edition
 
+from src.mcp.checklist import Store
 from src.web import methodology as method
 
 
 @pytest.fixture
-def хранилище(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> method.Store:
+def хранилище(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Store:
     методика = tmp_path / "живая-методика"
     build_edition(методика, name="imf", day="2026-09-01")
     monkeypatch.setenv(method.STORE_VAR, str(tmp_path / "хранилище"))
@@ -25,7 +26,7 @@ def хранилище(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> metho
     return store
 
 
-def test_колонка_в_работе_раньше_черновиков_снятые_в_конце(хранилище: method.Store) -> None:
+def test_колонка_в_работе_раньше_черновиков_снятые_в_конце(хранилище: Store) -> None:
     # Arrange — в проде bizdev; черновик «rnd» и снятый «old».
     method.checklists_overview(хранилище, tenant="HQ")
     for код, имя in (("rnd", "Аудит РНД"), ("old", "Старый")):
@@ -52,7 +53,7 @@ def test_колонка_в_работе_раньше_черновиков_сня
     assert строки[0].edition_day, "у чек-листа в работе нет даты версии"
 
 
-def test_битый_чек_лист_не_роняет_колонку(хранилище: method.Store) -> None:
+def test_битый_чек_лист_не_роняет_колонку(хранилище: Store) -> None:
     """Испорченные ставки одного чек-листа — «—» в его строке, а не 500 всего экрана."""
     method.checklists_overview(хранилище, tenant="HQ")
     method.create_checklist(
