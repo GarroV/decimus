@@ -31,5 +31,5 @@ export function pointsInZone(index: CatalogueIndex, zone: string): readonly Poin
 export function matchesQuery(point: Point, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  return [point.code, point.title, point.process].some((v) => v.toLowerCase().includes(needle));
+  return [point.code, point.title, point.process, ...(point.synonyms??[])].some((v) => v.toLowerCase().includes(needle));
 }

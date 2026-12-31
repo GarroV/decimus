@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classInput, chooseCandidate, findingInput, freshCapture, invalidate, parseReading, receipt, saveProblem, validClass } from "./model";
+import { classInput, chooseCandidate, findingInput, freshCapture, invalidate, parseReading, receipt, saveProblem, validClass, validSuggestion } from "./model";
 import { classResultSchema, type CaptureCandidate, type CaptureData } from "./contracts";
 import type { Point } from "../../domain/schemas";
 const point:Point={id:"P1__a",code:"P1",zone:"a",title:"First",process:"Process",process_code:"P",levels:["D1","D2"],criteria:"Full criterion",criteria_hash:"criterion-sha",guidance:"",required:false};
@@ -12,6 +12,12 @@ function ready(input=classInput(draft(),point,"selection-a")) {
     facts_from:{words:!!input.words.trim(),confirmed_reading:input.reading_c!==null,photos:input.photos.length}});
 }
 describe("capture confirmation and factual binding",()=>{
+ it("rejects model suggestions outside the pinned catalogue",()=>{
+   const result={via:"model",candidates:[candidate],also_seen:[],photos_omitted:0};
+   expect(validSuggestion({...result,candidates:[{...candidate,resolution:{...candidate.resolution,options:["a"]}}]},[point])).toBe(true);
+   expect(validSuggestion({...result,candidates:[{...candidate,code:"UNKNOWN"}]},[point])).toBe(false);
+   expect(validSuggestion(result,[point])).toBe(false);
+ });
  it("does not treat coarse search class or model reading as confirmed",()=>{
    const selected=chooseCandidate(draft(),candidate,point,"model");
    expect(selected.acceptedLevel).toBeNull();expect(selected.readingConfirmed).toBe(false);

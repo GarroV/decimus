@@ -131,6 +131,8 @@ def add_finding(
     reading_c: float | None = None,
     class_context: dict[str, Any] | None = None,
     expected_run_id: str | None = None,
+    request_id: str | None = None,
+    expected_checklist_version: str | None = None,
 ) -> Finding:
     """Зафиксировать запись.
 
@@ -223,7 +225,29 @@ def add_finding(
         invalidate_new(path, after.code, after.zone)
         return after
 
-    if class_context is None and expected_run_id is None:
+    if request_id is not None and (
+        not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", request_id) or expected_run_id is None
+    ):
+        raise ValidationError("Invalid finding request identity")
+    fingerprint = digest(
+        {
+            "code": code,
+            "level": level,
+            "zone": zone,
+            "text": text,
+            "comment": comment,
+            "source": source,
+            "words": words,
+            "photos": frames,
+            "repeat": repeat,
+            "reading_c": reading_c,
+            "class_context": class_context,
+            "suggested": asdict(suggested) if suggested is not None else None,
+            "zone_by_person": zone_by_person,
+            "version": expected_checklist_version,
+        }
+    )
+    if class_context is None and expected_run_id is None and request_id is None:
         return perform(settings)
     path = state_file(chat_id, settings)
     with while_open(chat_id) if expected_run_id is not None else nullcontext(), state_lock(path):
@@ -231,6 +255,19 @@ def add_finding(
         inspection = _inspection(chat_id, raw, path)
         if expected_run_id is not None and inspection.run_id != expected_run_id:
             raise EditConflict("Сменился запуск проверки; старый результат не принят")
+        if expected_checklist_version is not None and (
+            inspection.checklist_version != expected_checklist_version
+        ):
+            raise EditConflict("Pinned methodology version changed")
+        receipts = dict((raw.get(DOMAIN_KEY) or {}).get("finding_requests") or {})
+        if request_id in receipts:
+            previous = receipts[request_id]
+            if previous["fingerprint"] != fingerprint:
+                raise EditConflict("Finding request ID reused with different facts")
+            finding = inspection.finding(previous["n"])
+            if finding is None:
+                raise EditConflict("Acknowledged finding has since been removed")
+            return finding
         chain = (
             None
             if class_context is None
@@ -270,6 +307,11 @@ def add_finding(
                 event["measurement_scope_hash"] = measurement.context["scope_hash"]
             if class_context is not None:
                 block["finding_history"] = [*inspection.finding_history, event]
+            if request_id is not None:
+                block["finding_requests"] = {
+                    **receipts,
+                    request_id: {"fingerprint": fingerprint, "n": after.n},
+                }
             result[DOMAIN_KEY] = block
             _write_atomic(path, result)
             return after

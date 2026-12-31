@@ -9,7 +9,7 @@ export function captureApi(method: Method) {
   const base = inMiniApp ? miniPrefix.replace(/\/visual$/, "") : `/legacy/${method}/tg/walk`;
   async function send<T>(path: string, schema: z.ZodType<T>, body: unknown, signal?: AbortSignal): Promise<T> {
     const response = await fetch(base + path, {method:"POST", credentials:inMiniApp?"omit":"same-origin",
-      headers:requestHeaders({"Content-Type":"application/json","X-Stand-Request":"1"}), body:JSON.stringify(body), signal});
+      headers:requestHeaders({"Content-Type":"application/json","X-Stand-Request":"1"}), body:JSON.stringify(body), signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
     const raw:unknown = await response.json().catch(()=>null);
     if (!response.ok) {
       const failure=z.object({message:z.string().optional()}).safeParse(raw);
@@ -27,7 +27,7 @@ export function captureApi(method: Method) {
     level: (input:ClassInput,signal:AbortSignal)=>send("/level",classResultSchema,input,signal),
     add: (input:AddFinding)=>send("/finding",captureDataSchema,input),
     async upload(runId:string,blob:Blob,signal:AbortSignal):Promise<string> {
-      const response=await fetch(base+"/photo",{method:"POST",body:blob,signal,
+      const response=await fetch(base+"/photo",{method:"POST",body:blob,signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
         credentials:inMiniApp?"omit":"same-origin",headers:requestHeaders({"Content-Type":"image/jpeg","X-Walk-Run-Id":runId})});
       const raw:unknown=await response.json().catch(()=>null);
       if(!response.ok)throw new ApiError(z.object({message:z.string()}).safeParse(raw).data?.message??"",response.status);

@@ -1,8 +1,16 @@
 /** Pure capture rules. Coarse candidates never become an accepted class. */
 import type { Point } from "../../domain/schemas";
 import type { AddFinding, CaptureCandidate, CaptureData, Clarification, ClassInput, ClassResult } from "./contracts";
+import type { Suggestion } from "./contracts";
+export function validSuggestion(suggestion:Suggestion,points:readonly Point[]):boolean {
+  return [...suggestion.candidates,...suggestion.also_seen].every(candidate=>
+    points.some(point=>point.code===candidate.code&&point.levels.includes(candidate.level)&&
+      (candidate.zone===null||point.zone===candidate.zone))&&
+    candidate.resolution.options.every(zone=>points.some(point=>point.code===candidate.code&&point.zone===zone)));
+}
 export type CapturePhoto = {id:string; blob:Blob; ref:string|null};
 export type CaptureDraft = {
+  clientId:string;
   runId:string; edition:string; words:string; text:string; pointId:string; photos:CapturePhoto[];
   selectedRefs:string[]; assignmentConfirmed:boolean; reading:string; readingConfirmed:boolean;
   readingSource:"human"|"model"; clarifications:Clarification[]; repeat:boolean;
@@ -10,7 +18,7 @@ export type CaptureDraft = {
   classResult:ClassResult|null; savedNumbers:number[]; uncertain:AddFinding|null;
 };
 export function freshCapture(runId:string,edition:string,pointId=""):CaptureDraft {
-  return {runId,edition,words:"",text:"",pointId,photos:[],selectedRefs:[],assignmentConfirmed:false,
+  return {clientId:crypto.randomUUID(),runId,edition,words:"",text:"",pointId,photos:[],selectedRefs:[],assignmentConfirmed:false,
     reading:"",readingConfirmed:false,readingSource:"human",clarifications:[],repeat:false,
     candidate:null,via:"manual",acceptedLevel:null,classResult:null,savedNumbers:[],uncertain:null};
 }
@@ -52,8 +60,8 @@ export function chooseCandidate(d:CaptureDraft,c:CaptureCandidate,point:Point,vi
 export function saveProblem(d:CaptureDraft,point:Point|undefined):"point"|"photo"|"assignment"|"text"|"level"|"reading"|"uncertain"|null {
   if(d.uncertain)return "uncertain";
   if(!point)return "point";
-  if(!d.photos.length||d.photos.some(p=>!p.ref))return "photo";
-  if(d.photos.length&&(!d.assignmentConfirmed||!d.selectedRefs.length))return "assignment";
+  if(!d.photos.length)return "photo";
+  if(d.photos.length&&(!d.assignmentConfirmed||!d.selectedRefs.length||d.selectedRefs.some(ref=>!d.photos.some(p=>(p.ref??p.id)===ref))))return "assignment";
   if(!d.text.trim())return "text";
   if(d.reading.trim()&&(!d.readingConfirmed||parseReading(d.reading)===null))return "reading";
   if(!d.acceptedLevel||!point.levels.includes(d.acceptedLevel))return "level";
@@ -63,7 +71,7 @@ export function findingInput(d:CaptureDraft,point:Point):AddFinding {
   const level=d.acceptedLevel;
   if(!level||!point.levels.includes(level))throw new Error("unconfirmed-class");
   const facts=[d.words.trim(),...d.clarifications.map(c=>c.answer)].filter(Boolean).join("\n");
-  return {op:"add",run_id:d.runId,code:point.code,zone:point.zone,level,
+  return {op:"add",request_id:d.clientId,checklist_version:d.edition,run_id:d.runId,code:point.code,zone:point.zone,level,
     text:d.text.trim(),words:facts,comment:"",repeat:d.repeat&&["D1","D2"].includes(level),
     photos:[...d.selectedRefs],reading_c:d.readingConfirmed?parseReading(d.reading):null,
     ...(d.clarifications.length?{class_context:{run_id:d.runId,checklist_version:d.edition,code:point.code,

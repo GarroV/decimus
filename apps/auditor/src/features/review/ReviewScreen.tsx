@@ -13,6 +13,7 @@ import { ScoreCard } from "../report/ScoreCard";
 import { RecordCard } from "../walk/RecordCard";
 import { ReviewBox } from "./ReviewBox";
 import { FocusProgress } from "../walk/FocusProgress";
+import { hasUnsentCaptures } from "../capture/storage";
 
 const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
   unanswered: "footer.blockUnanswered",
@@ -23,7 +24,7 @@ const BLOCK_KEY: Record<NonNullable<ReturnType<typeof finishBlock>>, Key> = {
 /** Вычитка: пункт и класс каждого наблюдения подтверждает человек; затем расчёт и сохранение. */
 export function ReviewScreen() {
   const { t } = useI18n();
-  const { method, state, index, score, busy, ctrl, notify, focus, focusLoading, focusError, focusSaving, refreshFocus } = useSession();
+  const { method, state, index, score, busy, ctrl, notify, focus, focusLoading, focusError, focusSaving, refreshFocus, captureBlocked } = useSession();
   const nav = useNav();
   const navigate = useNavigate();
   const run = state.run;
@@ -41,6 +42,7 @@ export function ReviewScreen() {
   };
   const finish = async () => {
     try {
+      if(await hasUnsentCaptures(run.id)){notify(t("capture.pendingFinish"));return;}
       await ctrl.flush();
       const latest = await refreshFocus();
       if (focusNeedsAnswer(latest)) { notify(t("focus.blockFinish")); return; }
@@ -56,10 +58,10 @@ export function ReviewScreen() {
           <Button small variant="ghost" onClick={nav.backToWalk} data-testid="back-walk">
             {t("footer.backToWalk")}
           </Button>
-          <Button variant="primary" wide disabled={block !== null || focusBlocked} onClick={() => { void finish(); }} data-testid="finish">
+          <Button variant="primary" wide disabled={block !== null || focusBlocked || captureBlocked} onClick={() => { void finish(); }} data-testid="finish">
             {t(busy ? "footer.finishing" : "footer.finish")}
           </Button>
-          <FooterHint>{block ? t(BLOCK_KEY[block]) : focusBlocked ? t("focus.blockFinish") : t("footer.finishReady")}</FooterHint>
+          <FooterHint>{captureBlocked?t("capture.pendingFinish"):block ? t(BLOCK_KEY[block]) : focusBlocked ? t("focus.blockFinish") : t("footer.finishReady")}</FooterHint>
         </>
       }
     >

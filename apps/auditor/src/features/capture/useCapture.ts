@@ -3,8 +3,10 @@ import { ApiError } from "../../api/stand";
 import type { Point, Method } from "../../domain/schemas";
 import { captureApi } from "./api";
 import { type CaptureData, type CaptureCandidate, type Suggestion } from "./contracts";
-import { captureStorage, compressCapture, type CaptureStorage } from "./storage";
-import { freshCapture, invalidate, classInput, validClass, chooseCandidate, saveProblem, findingInput, receipt, type CaptureDraft } from "./model";
+import { captureStorage, compressCapture, type CaptureStorage, type PendingCapture } from "./storage";
+import { offlineId, prepared } from "../../session/offline";
+import { syncCaptures } from "./sync";
+import { freshCapture, validSuggestion, invalidate, classInput, validClass, chooseCandidate, saveProblem, findingInput, receipt, type CaptureDraft } from "./model";
 
 export function useCapture(method:Method,runId:string,contextId:string,points:readonly Point[],changed:()=>Promise<void>) {
   const api=useMemo(()=>captureApi(method),[method]);
@@ -15,6 +17,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const generation=useRef(0);
   const request=useRef<AbortController|null>(null);
   const working=useRef(false);
+  const syncing=useRef(false);
+  const [syncBusy,setSyncBusy]=useState(false);
   const voiceActive=useRef(false);
   const active=()=>alive.current;
   const [busy,setBusy]=useState(false);
@@ -22,6 +26,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const [suggestion,setSuggestion]=useState<Suggestion|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [saved,setSaved]=useState(false);
+  const [queue,setQueue]=useState<PendingCapture[]>([]);
+  const [delivery,setDelivery]=useState<"pending"|"accepted"|"conflict"|null>(null);
   const publish=(next:CaptureDraft)=>{current.current=next;setDraft(next);};
   const retain=async(next:CaptureDraft)=>{
     if(!storage.current)throw new Error("storage");
@@ -45,7 +51,9 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     alive.current=true;const abort=new AbortController();let local:CaptureStorage|null=null;
     void (async()=>{
       try {
-        const canonical=await api.data(abort.signal);
+        const id=offlineId();
+        const offline=id?await prepared(id):null;
+        const canonical=offline?.capture??await api.data(abort.signal);
         if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
         local=await captureStorage(runId);const recovered=await local.load();
         if(recovered&&recovered.edition!==canonical.checklist_version)throw new Error("changed");
@@ -54,6 +62,9 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         const restored=recovered??freshCapture(runId,canonical.checklist_version,contextId);
         publish(restored);
         restoreAcknowledgement(restored,canonical);
+        const pending=await local.pending();setQueue(pending);
+        const queued=pending.find(x=>x.draft.clientId===restored.clientId);
+        if(queued){publish(queued.draft);setSaved(true);setDelivery(queued.status);}
       } catch(e) {if(!abort.signal.aborted&&active())setError(e instanceof Error&&e.message==="changed"?"changed":"load");}
     })();
     return ()=>{alive.current=false;abort.abort();request.current?.abort();local?.close();storage.current=null;};
@@ -72,17 +83,18 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         const abort=new AbortController();request.current=abort;
         const ref=await api.upload(runId,photo.blob,abort.signal);
         if(!active()||current.current?.runId!==runId)return;
-        const next=invalidate(current.current,{photos:current.current.photos.map(p=>p.id===photo.id?{...p,ref}:p)});
+        const next={...current.current,photos:current.current.photos.map(p=>p.id===photo.id?{...p,ref}:p),selectedRefs:current.current.selectedRefs.map(id=>id===photo.id?ref:id)};
         publish(next);await retain(next);
       }
     },"upload");
   }
-  const retryPending=useEffectEvent(()=>{void uploadPending();});
+  const retryPending=useEffectEvent(()=>{void syncQueue();});
   const initialized=draft!==null;
   useEffect(()=>{if(initialized)retryPending();},[initialized]);
   useEffect(()=>{
-    const online=()=>{retryPending();};window.addEventListener("online",online);
-    return ()=>{window.removeEventListener("online",online);};
+    const online=()=>{void syncQueue();};window.addEventListener("online",online);
+    const visible=()=>{if(document.visibilityState==="visible")online();};document.addEventListener("visibilitychange",visible);
+    return ()=>{window.removeEventListener("online",online);document.removeEventListener("visibilitychange",visible);};
   },[]);
   async function addPhotos(files:File[]) {
     await task(async()=>{
@@ -94,7 +106,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         publish(next);await retain(next);
       }
     },"upload");
-    if(active())await uploadPending();
+    // Upload is optional; local manual capture never waits for transport.
   }
   async function reusePhoto(ref:string) {
     await task(async()=>{
@@ -118,6 +130,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       const expected=++generation.current;const abort=new AbortController();request.current=abort;
       const zone=points.find(p=>p.id===d.pointId)?.zone??"";
       const result=await api.suggest(runId,d.words,d.photos.flatMap(p=>p.ref?[p.ref]:[]),zone,abort.signal);
+      if(!validSuggestion(result,points))throw new Error("suggest");
       if(alive.current&&generation.current===expected)setSuggestion(result);
     },"suggest");
   }
@@ -166,28 +179,33 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       await retain(next);publish(next);setData(canonical);setSaved(true);await changed();
     },"uncertain");
   }
+  async function syncQueue() {
+    const store=storage.current;if(!store||!navigator.onLine||syncing.current)return;
+    syncing.current=true;if(active())setSyncBusy(true);
+    try {
+      await syncCaptures(store,api,points,new AbortController().signal);
+      const pending=await store.pending();if(active())setQueue(pending);
+      const entry=pending.find(x=>x.draft.clientId===current.current?.clientId);
+      if(active()&&entry){publish(entry.draft);setSaved(true);setDelivery(entry.status);}
+      if(active())await changed();
+    } catch { /* Durable outbox remains pending until the next foreground retry. */ }
+    finally {syncing.current=false;if(active())setSyncBusy(false);}
+  }
   async function save() {
     await task(async()=>{
       const d=current.current;const point=points.find(p=>p.id===d?.pointId);
       if(!d||!point||saveProblem(d,point)||saved)return;
-      const canonical=await api.data();
-      if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
-      // Existing findings remain canonical; never silently overwrite or duplicate them.
-      if(canonical.zones.flatMap(z=>z.recorded).some(r=>r.code===point.code&&r.zone===point.zone))throw new Error("duplicate");
-      const op=findingInput(d,point);const intent={...d,uncertain:op};
-      await retain(intent);publish(intent);
-      let result:CaptureData;
-      try{result=await api.add(op);}catch{throw new Error("uncertain");}
-      const n=receipt(result,op);if(n===null)throw new Error("uncertain");
-      const next={...d,uncertain:null,savedNumbers:[...d.savedNumbers,n]};await retain(next);
+      if(!storage.current)throw new Error("storage");
+      try {await storage.current.enqueue(d);}catch {throw new Error("storage");}
       if(!active())return;
-      publish(next);setData(result);setSaved(true);await changed();
+      setSaved(true);setDelivery("pending");setQueue(await storage.current.pending());
+      void syncQueue();
     },"save");
   }
   async function reset() {
     await task(async()=>{
       const d=current.current;if(!d||d.uncertain)return;
-      const next=freshCapture(runId,d.edition,contextId);await retain(next);publish(next);setSaved(false);setSuggestion(null);
+      const next=freshCapture(runId,d.edition,contextId);await retain(next);publish(next);setSaved(false);setDelivery(null);setSuggestion(null);
     },"storage");
   }
   function appendWords(text:string) {
@@ -197,5 +215,5 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     voiceActive.current=value;
     if(!value)queueMicrotask(()=>{if(active())void uploadPending();});
   }
-  return {draft,data,busy,error,saved,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
+  return {draft,data,busy,error,saved,delivery,syncQueue,syncBusy,queue,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
 }

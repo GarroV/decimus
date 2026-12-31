@@ -1,11 +1,17 @@
 /** A separate, versioned draft. Never reads, overwrites or clears legacy drafts/queues. */
 import { captureDraftSchema } from "./draftSchema";
 import type { CaptureDraft } from "./model";
+import type { Suggestion } from "./contracts";
+export type PendingCapture={draft:CaptureDraft;status:"pending"|"accepted"|"conflict";number?:number;
+  ai?:{status:"pending"|"checked"|"no_support";suggestion?:Suggestion}};
 const DB="decimus-react-capture-v1";
 function open():Promise<IDBDatabase> {
   return new Promise((resolve,reject)=>{
-    const request=indexedDB.open(DB,1);
-    request.onupgradeneeded=()=>{request.result.createObjectStore("drafts");};
+    const request=indexedDB.open(DB,2);
+    request.onupgradeneeded=()=>{
+      if(!request.result.objectStoreNames.contains("drafts"))request.result.createObjectStore("drafts");
+      if(!request.result.objectStoreNames.contains("outbox"))request.result.createObjectStore("outbox");
+    };
     request.onsuccess=()=>{resolve(request.result);};
     request.onerror=()=>{reject(request.error??new Error("capture-storage"));};
   });
@@ -20,6 +26,33 @@ export async function captureStorage(runId:string) {
     });
   }
   return {
+    runId,
+    async enqueue(draft:CaptureDraft):Promise<void> {
+      // Blob, selected local IDs and intent commit together, before any transport.
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction(["drafts","outbox"],"readwrite");
+        tx.objectStore("drafts").put(draft,runId);
+        tx.objectStore("outbox").put({draft,status:"pending"} satisfies PendingCapture,runId+":"+draft.clientId);
+        tx.oncomplete=()=>{window.dispatchEvent(new Event("decimus:capture-delivery"));resolve();};
+        tx.onabort=tx.onerror=()=>{reject(tx.error??new Error("capture-storage"));};
+      });
+    },
+    async pending():Promise<PendingCapture[]> {
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction("outbox","readonly");
+        const result=tx.objectStore("outbox").getAll();
+        tx.oncomplete=()=>{resolve((result.result as PendingCapture[]).filter(x=>x.draft.runId===runId));};
+        tx.onabort=tx.onerror=()=>{reject(tx.error??new Error("capture-storage"));};
+      });
+    },
+    async acknowledge(value:PendingCapture):Promise<void> {
+      return new Promise((resolve,reject)=>{
+        const tx=db.transaction("outbox","readwrite");
+        tx.objectStore("outbox").put(value,runId+":"+value.draft.clientId);
+        tx.oncomplete=()=>{window.dispatchEvent(new Event("decimus:capture-delivery"));resolve();};
+        tx.onabort=tx.onerror=()=>{reject(tx.error??new Error("capture-storage"));};
+      });
+    },
     async load():Promise<CaptureDraft|null> {
       const value:unknown=await transaction("readonly",store=>store.get(runId));
       if(!value)return null;
@@ -33,6 +66,11 @@ export async function captureStorage(runId:string) {
   };
 }
 export type CaptureStorage=Awaited<ReturnType<typeof captureStorage>>;
+export async function hasUnsentCaptures(runId:string):Promise<boolean> {
+  const store=await captureStorage(runId);
+  try {return (await store.pending()).some(entry=>entry.status!=="accepted");}
+  finally {store.close();}
+}
 
 /** Same compression policy as native photo capture, without its DOM editor. */
 export async function compressCapture(file:File):Promise<Blob> {

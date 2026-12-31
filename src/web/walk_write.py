@@ -364,6 +364,15 @@ def _add(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
         words=words,
         suggested=suggested,
         reading_c=reading_of(body),
+        **(
+            {
+                "expected_run_id": body.get("run_id"),
+                "request_id": _code(body, "request_id", re.compile(r"^[A-Za-z0-9_-]{1,100}$")),
+                "expected_checklist_version": _text(body, "checklist_version", required=True),
+            }
+            if "request_id" in body
+            else {}
+        ),
         **({"class_context": body["class_context"]} if "class_context" in body else {}),
     )
     if assignment is not None:
@@ -374,7 +383,7 @@ def _add(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
         _note_hint_choice(chat_id, body, code)
     # «Тоже»-запись по тем же кадрам (D593): слова сказаны про основной пункт,
     # синонимом второго они не становятся.
-    if words and learns and body.get("also") is not True:
+    if words and learns and body.get("also") is not True and "request_id" not in body:
         # Запомнить сказанное синонимом выбранного пункта (D119) — как бот после
         # записи по предложению: в следующий раз эти слова найдут его без модели.
         learn(words, item_code=code, lang=inspection.speech_lang, chat_id=chat_id)
@@ -632,7 +641,10 @@ def install(
             lang = inspection.ui_lang
             # Решающая проверка сдачи — под замком заметок вместе с записью:
             # ранняя выше могла пройти за миг до того, как бот отдал отчёт.
-            if op is _finding_op and body.get("op") in ("split", "measurement_set"):
+            if op is _finding_op and (
+                body.get("op") in ("split", "measurement_set")
+                or (body.get("op") == "add" and "request_id" in body)
+            ):
                 # These domain operations own notes + state locks and the run check.
                 # Taking notes twice would deadlock their independent domain API.
                 with measure("mutation"):

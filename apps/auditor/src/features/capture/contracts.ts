@@ -50,6 +50,7 @@ export const captureDataSchema = z.object({
 });
 export type CaptureData = z.infer<typeof captureDataSchema>;
 export type AddFinding = {
+  request_id?:string; checklist_version?:string;
   op: "add"; run_id: string; code: string; zone: string; level: string; text: string;
   words: string; comment: string; repeat: boolean; photos: string[]; reading_c: number | null;
   class_context?: { run_id: string; checklist_version: string; code: string; zone: string;
