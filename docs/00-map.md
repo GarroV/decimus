@@ -964,6 +964,7 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/usage.py` | Учёт расхода модели в боте (D537): чья проверка стоит за вызовом |
 | `src/bot/version.py` | Версия сборки: чем именно отвечает этот процесс (T246, #201) |
 | `src/bot/view.py` | Из чего складываются строки, которые аудитор читает в чате |
+| `src/bot/voice_intake.py` | Run-bound voice originals and typed recovery; no transcription or inferred findings |
 | `src/bot/zones.py` | Зона из слов аудитора (задача T124, решения D047 и D048, правило 6) |
 <!-- map:end -->
 

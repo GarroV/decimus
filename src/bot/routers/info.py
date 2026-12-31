@@ -52,7 +52,7 @@ from src.domain.log_ids import log_id
 from src.recognize.errors import RecognizeError
 from src.recognize.transcribe import transcribe
 
-from .. import frame_copies, sealed, sidecar, stops, view
+from .. import frame_copies, sealed, sidecar, stops, view, voice_intake
 from ..image_input import document_frame_id
 from ..info import KIND_DATE, KIND_TEXT, KIND_YES_NO, fields_to_ask, parse_date
 from ..inspection import read_inspection
@@ -331,10 +331,19 @@ def build_info_router() -> Router:
         lang, _report_lang = chat_langs(chat_id)
         bot = message.bot
         voice = message.voice
+        run = (
+            voice_intake.receive(chat_id, message.message_id, voice.file_id, purpose="info")
+            if voice
+            else ""
+        )
         raw = None if bot is None or voice is None else await fetch_bytes(bot, voice.file_id)
         if raw is None:
+            if voice:
+                voice_intake.mark(chat_id, run, voice.file_id, "awaiting_text")
             await stops.refuse(message, lang, step="finish.info", key="record.voice_not_downloaded")
             return
+        assert voice is not None  # noqa: S101 — raw requires a voice message
+        await asyncio.to_thread(frame_copies.keep_voice, chat_id, voice.file_id, raw)
         try:
             # Язык речи проверки уходит расшифровке подсказкой (D393, #538) —
             # так же, как при разборе кадра (`routers/record.py`).
@@ -343,10 +352,12 @@ def build_info_router() -> Router:
                     lambda: transcribe(raw, lang=chat_voice_lang(chat_id))
                 )
         except RecognizeError as exc:
+            voice_intake.mark(chat_id, run, voice.file_id, "awaiting_text")
             await stops.refuse(
                 message, lang, step="finish.info", key="record.voice_failed", reason=f"{exc}."
             )
             return
+        voice_intake.mark(chat_id, run, voice.file_id, "transcribed")
         # Показать ДО записи и дать поправить (D069): дальше либо кнопка
         # «Записать так», либо присланный текст, который её заменит.
         await state.update_data({HEARD_KEY: heard})
