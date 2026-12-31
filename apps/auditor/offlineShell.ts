@@ -11,8 +11,18 @@ export function offlineShell():Plugin {
       this.emitFile({type:"asset",fileName:"service-worker.js",source:`
 const CACHE=${JSON.stringify("decimus-shell-"+version)};
 const PATHS=${JSON.stringify(paths)};
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PATHS))));
+const CONTRACT={shell:1,snapshot:1};
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(async cache=>{
+ for(const path of PATHS){
+  const response=await fetch(new Request(path,{credentials:'omit',cache:'reload'}));
+  if(!response.ok||response.redirected||/private|no-store/i.test(response.headers.get('cache-control')||'')||/json/i.test(response.headers.get('content-type')||''))throw new Error('shell-not-static');
+  await cache.put(path,response);
+ }
+})));
 // No skipWaiting: an installed update must not replace the active excursion shell.
+self.addEventListener('message',event=>{
+ if(event.data?.type==='DECIMUS_SHELL_STATUS')event.ports[0]?.postMessage({type:'DECIMUS_SHELL_STATUS',assets:CACHE,contract:CONTRACT});
+});
 self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url);
  if(event.request.method!=='GET'||url.origin!==self.location.origin)return;
