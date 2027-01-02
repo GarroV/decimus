@@ -39,6 +39,10 @@ class View:
         return tuple(PROVIDERS.values())
 
     @property
+    def provider_notes(self) -> dict[str, str]:
+        return {code: provider.note_key for code, provider in PROVIDERS.items()}
+
+    @property
     def keys_url(self) -> str:
         return PROVIDERS[self.own.provider if self.own else "openai"].keys_url
 

@@ -677,8 +677,9 @@ async def test_undelivered_voice_asks_to_type_instead_of_analyzing_silence(
     await feed(dp, bot, photo_message("frame-1"))
     await feed(dp, bot, voice_message("voice-1"))
 
-    assert t("record.voice_not_downloaded", "ru") in session.texts
-    assert session.last_text == t("record.voice_deferred", "ru")
+    assert session.last_text == (
+        t("record.voice_not_downloaded", "ru") + "\n" + t("record.voice_deferred", "ru")
+    )
     assert asked == [], "пустой комментарий ушёл в модель — это разбор молчания"
 
 

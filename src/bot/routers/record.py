@@ -106,7 +106,7 @@ from ..keyboards import (
     zone_conflict_keyboard,
     zones_keyboard,
 )
-from ..lang import chat_langs, chat_speech_lang, chat_voice_lang
+from ..lang import chat_langs, chat_speech_lang
 from ..lines import LineSeen, group_by_item, split_note
 from ..material import Comment, Material, MaterialStore, PhotoGroup
 from ..pending import Offer, PendingStore, Proposal
@@ -118,7 +118,6 @@ from ..shown import remember as remember_shown
 from ..shown import remember_origin, remember_repeat_ask, tell_refusal
 from ..states import ReadingFlow
 from ..texts import t
-from ..usage import chat_usage
 from ..zones import DICTIONARY, ITEM, MODEL, WORDS, ZoneConflict, allowed_zones, resolve_zone
 
 logger = logging.getLogger(__name__)
@@ -183,40 +182,15 @@ async def _drop_question(message: Message, chat_id: int, offer: Offer) -> None:
         )
 
 
-async def hear_voice(message: Message, file_id: str, lang: str) -> str | None:
-    """Голосовое в текст. Не вышло — сказать и попросить текстом, не роняя проверку.
+async def hear_voice(
+    message: Message, file_id: str, lang: str, *, photos: tuple[str, ...] = ()
+) -> str | None:
+    """Shared recovery adapter; injected boundaries retain the router's test seams."""
+    from ..voice_transcription import hear
 
-    Общая на весь блок, а не своя у каждого роутера: голосом аудитор и заводит
-    запись, и правит её ответом (T204), и это одно и то же действие продукта.
-    Вторая копия разошлась бы с первой на тексте отказа — то есть ровно там, где
-    человек остаётся без подсказки, что делать дальше.
-    """
-    from .. import voice_intake
-
-    run = voice_intake.receive(message.chat.id, message.message_id, file_id)
-    bot = message.bot
-    raw = None if bot is None else await fetch_bytes(bot, file_id)
-    if raw is None:
-        voice_intake.mark(message.chat.id, run, file_id, "awaiting_text")
-        await message.answer(t("record.voice_not_downloaded", lang))
-        return None
-    await asyncio.to_thread(frame_copies.keep_voice, message.chat.id, file_id, raw)
-    try:
-        with chat_usage(message.chat.id):
-            heard = await asyncio.to_thread(
-                lambda: transcribe(raw, lang=chat_voice_lang(message.chat.id))
-            )
-    except ModelLimitReached:
-        voice_intake.mark(message.chat.id, run, file_id, "awaiting_text")
-        await message.answer(t("record.model_limit", lang))
-        return None
-    except RecognizeError as exc:
-        voice_intake.mark(message.chat.id, run, file_id, "awaiting_text")
-        await message.answer(t("record.voice_failed", lang, reason=f"{exc}."))
-        return None
-    voice_intake.mark(message.chat.id, run, file_id, "transcribed")
-    await message.answer(t("record.heard", lang, note=view.shorten(heard)))
-    return heard
+    return await hear(
+        message, file_id, lang, photos=photos, fetch=fetch_bytes, transcribe=transcribe
+    )
 
 
 async def _hand(
@@ -2574,17 +2548,10 @@ def make_material_handler(
 
         note = (material.comment.text or "").strip()
         if material.comment.voice_file_id is not None:
-            from .. import voice_intake
-
-            voice_intake.receive(
-                chat_id,
-                message.message_id,
-                material.comment.voice_file_id,
-                photos=material.photo_file_ids,
+            heard = await hear_voice(
+                message, material.comment.voice_file_id, lang, photos=material.photo_file_ids
             )
-            heard = await hear_voice(message, material.comment.voice_file_id, lang)
             if heard is None:
-                await message.answer(t("record.voice_deferred", lang))
                 return
             note = heard.strip()
 

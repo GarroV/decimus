@@ -137,3 +137,17 @@ def test_same_secret_in_two_connections_is_not_called_twice(setup, monkeypatch):
     with usage_scope(tenant="RS"), pytest.raises(SpaceModelUnavailable):
         failover.run(invoke, cfg, {})
     assert seen == ["1", "3"]
+
+
+@pytest.mark.parametrize("tenant", ["HQ", "RS"])
+def test_unreadable_connection_policy_never_uses_legacy_key(monkeypatch, tenant):
+    def unavailable(_tenant):
+        raise AccessError("Connection storage unavailable")
+
+    monkeypatch.setattr(model_connections, "rows", unavailable)
+    monkeypatch.setattr(model_key, "stored_key", lambda: pytest.fail("legacy fallback"))
+    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-must-not-use")
+    with pytest.raises(AccessError):
+        model_key.effective(tenant)
+    with usage_scope(tenant=tenant), pytest.raises(SpaceModelUnavailable):
+        config.load_recognize_settings()

@@ -9,7 +9,7 @@ import pytest
 from test_web_space_model_keys import screen  # noqa: F401
 from web_harness import СВОЙ
 
-from src.db import model_key, model_usage, service_keys
+from src.db import model_connections, model_key, model_usage, service_keys
 from src.domain.model_usage import usage_scope
 from src.recognize import client, config, transcribe
 from src.recognize import deepseek_client as adapter
@@ -185,15 +185,24 @@ def test_deepseek_save_uses_explicit_provider_and_preserves_old_on_failure(scree
     ).status_code in {403, 404}
 
 
+def _deepseek_connection():
+    return model_connections.Connection(
+        "synthetic-deepseek", "deepseek", "DeepSeek #1", 100, True, "unchecked", "1234", None, 1
+    )
+
+
 def test_catalog_mask_and_capabilities(monkeypatch):
     from src.recognize.availability import for_space
 
     own = service_keys.KeyStatus("deepseek", "1234", "admin", datetime.now(UTC))
     monkeypatch.setattr(service_keys, "status", lambda name: own)
     monkeypatch.setattr(model_key, "access", lambda tenant: model_key.Access())
+    monkeypatch.setattr(model_connections, "rows", lambda tenant: (_deepseek_connection(),))
     available = for_space("RS")
     assert available.available and not available.voice and not available.photo
-    view = space_model_keys.View("RS", own, model_key.Access(), True, False)
+    view = space_model_keys.View(
+        "RS", own, model_key.Access(), True, False, connections=(_deepseek_connection(),)
+    )
     assert [p.code for p in view.providers] == ["openai", "anthropic", "deepseek"]
     assert own.masked == "••••1234"
     assert view.keys_url == "https://platform.deepseek.com/api_keys"
@@ -222,7 +231,9 @@ def test_template_shows_selected_provider_mask_and_text_path():
 
     env = Environment(loader=FileSystemLoader("src/web/templates"), autoescape=True)
     own = service_keys.KeyStatus("deepseek", "1234", "admin", datetime.now(UTC))
-    view = space_model_keys.View("RS", own, model_key.Access(), True, False)
+    view = space_model_keys.View(
+        "RS", own, model_key.Access(), True, False, connections=(_deepseek_connection(),)
+    )
     html = env.get_template("users/_model_key.html").render(
         space_model_key=view,
         users_url="/users",
