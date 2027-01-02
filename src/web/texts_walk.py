@@ -20,6 +20,10 @@ from .texts_technical_errors import TECHNICAL_ERROR_TEXTS
 from .texts_technical_ui import TECHNICAL_UI_TEXTS
 
 WALK_TEXTS: dict[str, dict[str, str]] = {
+    "walk.ai.manual": {
+        "ru": "ИИ недоступен. Выберите пункт и класс вручную; фото сохраняются как доказательства.",
+        "en": "AI is unavailable. Select the item and class manually; photos remain evidence.",
+    },
     "walk.sheet.technical_photo": {
         "ru": "Фото технического состояния",
         "en": "Technical condition photo",

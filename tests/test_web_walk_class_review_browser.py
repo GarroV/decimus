@@ -115,6 +115,40 @@ def resolve(page, index=0, **result):
     )
 
 
+def test_provider_outage_falls_back_to_manual_dictionary_without_losing_photo(browser_page):
+    page = browser_page
+    load(page)
+    page.evaluate("""() => {
+      const W=DecimusWalk, post=W.post;
+      W.sheet.close(true);
+      W.state.data.model_service={available:true};
+      window.dictionaryCalls=[]; window.levelCalls=[];
+      W.post=(url,body,...args)=>{
+        if(url==='hint') {
+          dictionaryCalls.push(body);
+          return Promise.resolve({ok:true,body:{via:'hint',candidates:cards.slice(0,1)}});
+        }
+        if(url==='suggest') return Promise.resolve(
+          {ok:false,status:503,body:{message:'Provider unavailable'}});
+        if(url==='level') throw Error('AI class must remain unavailable');
+        return post(url,body,...args);
+      };
+      W.sheet.open({hint:'zone_a'});
+    }""")
+    page.locator(".walk-mark--find").click()
+    page.wait_for_function("DecimusWalk.state.data.model_service.available===false")
+    page.locator(".walk-found__card").click()
+    page.locator("[data-class-manual]").click()
+    page.locator('[data-manual-class="D1"]').click()
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("ops.length===1")
+    assert page.evaluate("[ops[0].code,ops[0].level,ops[0].photos]") == [
+        "SYN01",
+        "D1",
+        ["synthetic-ref"],
+    ]
+
+
 def test_search_requires_deliberate_item_choice_before_any_class_request(browser_page):
     page = browser_page
     load(page)

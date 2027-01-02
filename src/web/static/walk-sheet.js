@@ -865,9 +865,23 @@
     var searchBody = model ? body : {zone_hint:body.zone_hint, words:asked.words, frames:asked.photos.length};
     form.searchesInFlight = (form.searchesInFlight || 0) + 1;
     W.post(searchUrl, searchBody).then(function (res) {
+      // A stored credential is not proof of generation availability. Dictionary fallback
+      // is read-only; evidence and wording remain the auditor's input.
+      if (!res.ok && model && fixed === null && res.status === 503) {
+        return W.post(W.urls.hint, {zone_hint:body.zone_hint, words:asked.words, frames:asked.photos.length}).then(function (hint) {
+          if (hint.ok) { hint.body = hint.body || {}; hint.body.via = "hint"; hint.body.ai_status = "unavailable"; }
+          return hint;
+        });
+      }
+      return res;
+    }).then(function (res) {
       if (f !== form || W.state.data.run_id !== runId || f.findId !== mine) return;
       if (!res.ok) throw new Error((res.body && res.body.message) || tx("walk.error"));
       f.finding = false;
+      if (res.body && res.body.ai_status === "unavailable") {
+        f.findError = tx("walk.ai.manual");
+        W.state.data.model_service = Object.assign({}, W.state.data.model_service, {available:false, label:tx("walk.ai.manual")});
+      }
       f.preview = null;
       f.found = (res.body && res.body.candidates) || [];
       f.also = [];
