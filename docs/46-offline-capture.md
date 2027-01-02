@@ -236,10 +236,13 @@ save; это отдельно проверяет `session/controller.test.ts`, �
 Source checkpoint 02.01.2027: три отказа checks предыдущего HEAD воспроизведены
 адресно и исправлены регистрацией новой миграции 0164 в frozen fingerprints и двух
 DB-модулей в map markers. SQL и проверки не ослаблялись, runtime flow не менялся.
-Release checkpoint 02.01.2027, 09:36 UTC: обязательный dependency audit не пройден.
+Предварительный release checkpoint 02.01.2027, 09:36 UTC: dependency audit не пройден.
 Диагноз и проверка upstream сохранены во внутренней evidence задачи; порог и
 зависимости этим пакетом не обходятся. До зелёных обязательных gates и review
-выпуск не выполнен.
+выпуск на этом checkpoint не был выполнен. Позднее владелец явно разрешил
+дневную установку при раскрытых audit/review исключениях: PR1897 установлен
+02.01.2027 на merge/BUILD_SHA `e51cc91329124c6df3defab32b2b3eee14fa6e8d`.
+[Приёмка, сохранность, точный состав и откат](operations/2027-01-02-offline-release.md).
 
 Bot voice recovery — отдельная source-зависимость `c2641358` ветки
 `GarroV/decimus-bot-no-ai-1231`; этот пакет её не включает и не дублирует.
@@ -252,5 +255,6 @@ Bot voice recovery — отдельная source-зависимость `c264135
 находится в `docs/operations/2026-12-31-bot-voice-recovery.md` того пакета.
 Зависимости no-AI PR1890 и multikey PR1891 этим PR не поглощаются.
 
-Production этим пакетом не изменён. Реальный provider и iOS Safari/Telegram cold
+Production обновлён адресными образами с сохранением прежних runtime-слоёв.
+Реальный provider и iOS Safari/Telegram cold
 start — UNKNOWN: Chrome for Testing с viewport 390 не является проверкой iPhone.
