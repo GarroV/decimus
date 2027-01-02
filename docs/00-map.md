@@ -500,7 +500,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{oversight,dictionary_publication,space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
@@ -510,11 +510,13 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/checksum.py` | Отпечаток миграции: что в нём участвует, а что нет (#258) |
 | `src/db/config.py` | Окружение блока: где Postgres |
 | `src/db/database_target.py` | Куда ведёт строка подключения — и все ли подключения ведут в одну базу (#487) |
+| `src/db/dictionary_publication.py` | Moderated synonym publication into the existing dictionary, with atomic CAS and receipts |
 | `src/db/document_cache.py` | Immutable derived translations and letter drafts, scoped to their inspection |
 | `src/db/errors.py` | Отказы блока `db` |
 | `src/db/feedback.py` | D761 п.6: отзывы из кнопки «Обратная связь» — запись, чтение для админки, отметки |
 | `src/db/migrate.py` | Накат SQL-миграций |
 | `src/db/models.py` | Типы, которыми блок `db` разговаривает наружу |
+| `src/db/oversight.py` | One tenant/run JSON aggregate, serialized with a PostgreSQL row lock |
 | `src/db/partner_events.py` | События в пространствах партнёров для экрана «Пользователи» (D759, миграция `0140`) |
 | `src/db/photos.py` | T094: выгрузка кадров проверки в хранилище |
 | `src/db/pool.py` | Общий помощник подключения к базе: пул соединений на каждый DSN |

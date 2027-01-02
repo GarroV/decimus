@@ -233,7 +233,10 @@ Mandatory CI и security audit остаются самостоятельными
 save; это отдельно проверяет `session/controller.test.ts`, чтобы принятый обход
 не продолжал показывать «Сохраняем» и не блокировал refresh обязательных пунктов.
 
-Release checkpoint 31.12.2026, 12:16 UTC: обязательный dependency audit не пройден.
+Source checkpoint 02.01.2027: три отказа checks предыдущего HEAD воспроизведены
+адресно и исправлены регистрацией новой миграции 0164 в frozen fingerprints и двух
+DB-модулей в map markers. SQL и проверки не ослаблялись, runtime flow не менялся.
+Release checkpoint 02.01.2027, 09:36 UTC: обязательный dependency audit не пройден.
 Диагноз и проверка upstream сохранены во внутренней evidence задачи; порог и
 зависимости этим пакетом не обходятся. До зелёных обязательных gates и review
 выпуск не выполнен.
