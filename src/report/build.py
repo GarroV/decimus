@@ -74,6 +74,9 @@ def build_pdf(
     страна пиццерии, по ней выбирается часовой пояс; неизвестна — движок печатает UTC.
     """
     env = source_settings or settings(chat_id)
+    from src.domain.offline import assert_reconciled
+
+    assert_reconciled(chat_id, env)
     plan = resolve_photos(chat_id, env, fetch_photo)
     if plan.misses and not allow_missing_photos:
         raise PhotoMissing(misses_text(plan.misses), misses=plan.misses)

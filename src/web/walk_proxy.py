@@ -45,6 +45,8 @@ from .walk_auth import (
     LEVEL_ENDPOINT,
     LEVEL_PATH,
     MAX_VOICE_BYTES,
+    OVERSIGHT_ENDPOINT,
+    OVERSIGHT_PATH,
     PAGE_ENDPOINT,
     PAGE_PATH,
     PHOTO_ENDPOINT,
@@ -173,6 +175,7 @@ def install(app: Flask, *, upstream: str | None, ui_lang: str) -> None:
     route(FINDING_PATH, FINDING_ENDPOINT, "POST")
     route(INFO_PATH, INFO_ENDPOINT, "POST")
     route(SUGGEST_PATH, SUGGEST_ENDPOINT, "POST")
+    route(OVERSIGHT_PATH, OVERSIGHT_ENDPOINT, "POST", max_body=16384)
     route(LEVEL_PATH, LEVEL_ENDPOINT, "POST")
     route(BATCH_PATH, BATCH_ENDPOINT, "POST")
     route(HINT_PATH, HINT_ENDPOINT, "POST")

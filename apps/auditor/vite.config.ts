@@ -1,11 +1,12 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { offlineShell } from "./offlineShell";
 
 // Бандл раздаётся сервером стенда по /app/ (prototypes/auditor-stand/server.py).
 export default defineConfig({
   base: "/app/",
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), offlineShell()],
   server: {
     // токены forma лежат в src/web/static репозитория, выше корня приложения
     fs: { allow: ["../.."] },

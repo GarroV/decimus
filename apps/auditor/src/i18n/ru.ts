@@ -1,8 +1,34 @@
+import { preparedRu } from "../session/preparedTexts";
+import { completionRu } from "../features/completion/texts";
 import { captureRu } from "../features/capture/texts";
 // Словарь интерфейса. Тексты не хардкодятся в JSX; третий язык добавляется
 // файлом рядом с этим, ключи обязаны совпасть (проверяет тип Dictionary).
 export const ru = {
   ...captureRu,
+  "oversight.walkCoverage": "ИИ проверил текст: {checked} из {total} записей. Фото и аудио этим этапом ИИ не проверены; ручное завершение доступно.",
+  "oversight.recover": "Запросить дополнительную проверку",
+  "oversight.title": "Проверка ИИ",
+  "oversight.refresh": "Обновить",
+  "oversight.accept": "Принять",
+  "oversight.reject": "Отклонить",
+  "oversight.apply": "Применить подтверждённую правку",
+  "oversight.candidate": "Кандидат в словарь",
+  "oversight.code": "Код пункта",
+  "oversight.propose": "Предложить синоним",
+  "oversight.error": "Проверка ИИ недоступна. Ручная запись и завершение доступны.",
+  "oversight.stale": "Наблюдение изменилось. Обновите проверку.",
+  "oversight.coverage.no_support": "ИИ не поддерживает этот источник.",
+  "oversight.coverage.partial": "Текст проверен частично.",
+  "oversight.coverage.pending": "Ожидается проверка текста.",
+  "oversight.coverage.checked": "Текст проверен. Осмотр пункта подтверждается отдельно.",
+  "oversight.coverage.unavailable": "ИИ недоступен; продолжайте вручную.",
+  "oversight.status.pending": "Ожидает решения человека",
+  "oversight.status.accepted_pending": "Принято; ещё не применено",
+  "oversight.status.rejected": "Отклонено",
+  "oversight.status.applied": "Применено",
+  "oversight.status.published": "Опубликовано новой версией словаря",
+  ...preparedRu,
+  ...completionRu,
   "records.additional": "Дополнительная запись",
   "focus.title": "Обязательные пункты",
   "review.zone": "Физическая зона",

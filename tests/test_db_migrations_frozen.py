@@ -44,6 +44,9 @@ from src.db.migrate import MIGRATIONS_DIR, discover_migrations
 #: после этого не меняется никогда. Правка комментария к применённой миграции
 #: отпечаток не двигает намеренно: раскатка 17.09.2026 встала именно на ней.
 ОТПЕЧАТКИ: dict[str, str] = {
+    "0164_walk_oversight.sql": (
+        "sql1:893b237f64b1bb87870a14bf47cfc499b95ef2381b2e350c3f8cc677cbfbf5cc"
+    ),
     "0161_merged_usage_reads.sql": (
         "sql1:322352bac11205ec3fdf7dee6451c5587d4cc3e5745dc4acd115cfc5c8c7790f"
     ),

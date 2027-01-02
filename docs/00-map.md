@@ -428,6 +428,8 @@ Claude входом через сайт (OAuth).
 | `src/web/walk_log_view.py` | Журнал обхода на карточке проверки (D710): шаги человеческими словами |
 | `src/web/walk_main.py` | Точка входа сервиса мини-аппа обхода: `python -m src.web.walk_main` |
 | `src/web/walk_model_session.py` | The search and selected-item check share one bounded auditor model session |
+| `src/web/walk_oversight.py` | Optional oversight HTTP/effect adapter; no core storage or report writes |
+| `src/web/walk_oversight_host.py` | Product ports: trusted pinned snapshots, short core locks and bounded parallel effects |
 | `src/web/walk_preview.py` | Authenticated mini-app access and embedded launch of the new auditor UI |
 | `src/web/walk_preview_gateway.py` | Serve the working UI locally and adapt its requests to the shared inspection domain |
 | `src/web/walk_proxy.py` | Адреса мини-аппа обхода в админке — передача сервису обхода, без своей логики |
@@ -477,7 +479,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 12 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, … (+4) |
+| `src/web/templates/users/` | 14 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_connection_form.html, _model_connections.html, _model_key.html, _service_key_panel.html, … (+6) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
@@ -498,7 +500,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Подключение, схема, файлы
 
-<!-- map:begin files src/db/{space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
+<!-- map:begin files src/db/{oversight,dictionary_publication,space_creation,space_merge,auto_accept,space_limits,space_freeze,partner_events,feedback,technical,document_cache,batch_letters,calendar_notice,calendar_store,checksum,config,database_target,errors,migrate,models,photos,pool,previews,reading,recipe_audit,reports,request_memo,service_settings,space,space_guard,stamp,storage,storage_reconcile,target_refusal,timeouts}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/auto_accept.py` | Добровольная приёмка собственных новых обходов: авторство — по привязке бота |
@@ -508,11 +510,13 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/checksum.py` | Отпечаток миграции: что в нём участвует, а что нет (#258) |
 | `src/db/config.py` | Окружение блока: где Postgres |
 | `src/db/database_target.py` | Куда ведёт строка подключения — и все ли подключения ведут в одну базу (#487) |
+| `src/db/dictionary_publication.py` | Moderated synonym publication into the existing dictionary, with atomic CAS and receipts |
 | `src/db/document_cache.py` | Immutable derived translations and letter drafts, scoped to their inspection |
 | `src/db/errors.py` | Отказы блока `db` |
 | `src/db/feedback.py` | D761 п.6: отзывы из кнопки «Обратная связь» — запись, чтение для админки, отметки |
 | `src/db/migrate.py` | Накат SQL-миграций |
 | `src/db/models.py` | Типы, которыми блок `db` разговаривает наружу |
+| `src/db/oversight.py` | One tenant/run JSON aggregate, serialized with a PostgreSQL row lock |
 | `src/db/partner_events.py` | События в пространствах партнёров для экрана «Пользователи» (D759, миграция `0140`) |
 | `src/db/photos.py` | T094: выгрузка кадров проверки в хранилище |
 | `src/db/pool.py` | Общий помощник подключения к базе: пул соединений на каждый DSN |
@@ -825,6 +829,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0161_merged_usage_reads.sql` | (нет описания) |
 | `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
 | `0163_model_connections.sql` | (нет описания) |
+| `0164_walk_oversight.sql` | (нет описания) |
 <!-- map:end -->
 
 ## src/mcp — MCP-сервер
@@ -1200,6 +1205,8 @@ Telegram, ни HTTP, ни SQL.
 | `src/domain/measurement_sets.py` | Human-confirmed product measurements grouped by explicit line and physical zone |
 | `src/domain/model_usage.py` | Расход модели (D537, `0078`): виды вызова и кто за ним стоит |
 | `src/domain/models.py` | Типы предметной области, которыми блок разговаривает с остальными |
+| `src/domain/offline.py` | Run-bound prepared clients and durable completion manifests over the shared engine state |
+| `src/domain/oversight.py` | Pure oversight contracts |
 | `src/domain/peek.py` | Переключатель пространств главного админа: куда можно заглянуть и кому (D726) |
 | `src/domain/performance.py` | Окна операционной аналитики и точные сравнения без сети и базы |
 | `src/domain/performance_feed.py` | JSON операционных метрик: точные окна, отсутствующие данные и native LFL |
