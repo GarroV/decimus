@@ -93,6 +93,7 @@ MCP, переменных окружения и целей `make` — в [`docs/
 | `docs/operations/2026-12-14-inline-visual.md` | Новый визуал внутри мини-аппа, серверная проверка УК, отмена проверки и выпуск |
 | `docs/operations/2026-12-13-hq-visual-preview.md` | Вход УК из мини-аппа в новый визуал без пароля: права, контракт, настройки и откат |
 | `docs/44-space-model-keys.md` | Ключи OpenAI/Anthropic/DeepSeek партнёра, список подключений, работа без ИИ, пилот УК, расход и эксплуатация |
+| `docs/operations/2026-12-31-bot-voice-recovery.md` | Границы no-AI/offline, исходники голосового и продолжение текстом после отказа |
 | `docs/45-space-management.md` | Пространства и доступы: создание по стране, участники, superadmin-объединение, атомарность, ключи, история и ограничения |
 | `docs/operations/2026-12-23-spaces-runtime-candidate.md` | Собранные immutable images пространств, синтетический runtime-gate, очистка и порядок будущего выпуска |
 | `docs/operations/2026-12-23-combined-spaces-quality.md` | Совместный выпуск пространств и показателей: установленный состав, приёмка, backup и возврат |

@@ -69,6 +69,19 @@ def _write(target: Path, raw: bytes) -> None:
     target.write_bytes(raw)
 
 
+def keep_voice(chat_id: int, file_id: str, raw: bytes) -> None:
+    """Use the existing seven-day media-copy volume, before invoking transcription."""
+    root = frames_dir()
+    if root is None:
+        return
+    target = copy_path(root, chat_id, file_id).with_suffix(".ogg")
+    try:
+        if not target.exists():
+            _write(target, raw)
+    except OSError:
+        logger.warning("Voice original copy unavailable; Telegram reference retained")
+
+
 async def _copy(bot: Bot, target: Path, file_id: str) -> None:
     if await asyncio.to_thread(target.exists):
         return
@@ -122,7 +135,9 @@ def sweep(root: Path, *, now: float | None = None) -> int:
     removed = 0
     if not root.is_dir():
         return 0
-    for path in root.glob(f"chat_*/*{COPY_SUFFIX}"):
+    for path in root.glob("chat_*/*"):
+        if path.suffix not in {COPY_SUFFIX, ".ogg"}:
+            continue
         try:
             if moment - path.stat().st_mtime > KEEP_SEC:
                 path.unlink()

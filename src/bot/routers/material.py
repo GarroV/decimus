@@ -38,7 +38,7 @@ from aiogram.types import Message
 
 from src.domain.log_ids import log_id
 
-from .. import frame_copies, sealed, sidecar
+from .. import frame_copies, sealed, sidecar, voice_intake
 from ..albums import ALBUM_WINDOW_SECONDS, AlbumBuffer, Frame
 from ..image_input import document_frame_id
 from ..inspection import read_inspection
@@ -240,10 +240,23 @@ def build_material_router(
             if message.voice is not None
             else Comment(text=message.text)
         )
+        if message.voice is not None:
+            voice_intake.receive(chat_id, message.message_id, message.voice.file_id)
         queue = store.queue(chat_id)
 
         material: Material | None = None
-        if message.reply_to_message is not None:
+        recovered = (
+            voice_intake.pending(
+                chat_id, message.reply_to_message.message_id if message.reply_to_message else None
+            )
+            if comment.text
+            else None
+        )
+        if recovered:
+            run, voice_id, photos = recovered
+            material = Material(chat_id, photos, comment)
+            voice_intake.mark(chat_id, run, voice_id, "text_supplied", text=comment.text)
+        elif message.reply_to_message is not None:
             material = queue.resolve_reply(message.reply_to_message.message_id, comment)
         if material is None:
             # Ответ не на кадр (например, на сообщение самого бота) — не терять
