@@ -61,6 +61,7 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         reused_ref = response.json["ref"]
         set_info(АУДИТОР, "INF01", "Synthetic current inspection photo", photos=[reused_ref])
     seen = []
+    finding_requests = []
     lost = {"once": False}
     with sync_playwright() as p:
         browser = p.chromium.launch(
@@ -85,6 +86,9 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
                 )
                 return
             seen.append(path)
+            finding_write = path == "/tg/walk/finding" and request.post_data_json.get("op") == "add"
+            if finding_write:
+                finding_requests.append(request.post_data_json)
             if path == "/tg/walk/transcribe":
                 route.fulfill(json={"text": "Synthetic transcript"})
                 return
@@ -119,7 +123,7 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
                     }
                 )
                 return
-            if path == "/tg/walk/finding" and not server_committed and not lost["once"]:
+            if finding_write and not server_committed and not lost["once"]:
                 lost["once"] = True
                 route.fulfill(status=503, json={"message": "Synthetic request not received"})
                 return
@@ -133,7 +137,7 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
                     "X-Walk-Run-Id": request.headers.get("x-walk-run-id", run.run_id),
                 },
             )
-            if path == "/tg/walk/finding" and not lost["once"]:
+            if finding_write and not lost["once"]:
                 assert response.status_code == 200, response.get_json()
                 lost["once"] = True
                 route.fulfill(status=503, json={"message": "Synthetic acknowledgement lost"})
@@ -182,7 +186,8 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         page.get_by_label("Подтверждаю выбранные фотографии", exact=True).check()
         page.get_by_role("button", name="Проверить класс по фактам", exact=True).click()
         if class_failure:
-            page.get_by_role("button", name="Определить класс вручную", exact=True).click()
+            if not page.get_by_role("button", name="D1", exact=True).is_visible():
+                page.get_by_role("button", name="Определить класс вручную", exact=True).click()
             page.get_by_role("button", name="D1", exact=True).click()
         else:
             page.get_by_role("button", name="Подтвердить D1", exact=True).wait_for()
@@ -191,18 +196,22 @@ def test_react_capture_retains_photo_and_reconciles_lost_save_ack(
         page.screenshot(path=str(tmp_path / "capture-390.png"))
         assert save.is_enabled()
         save.click()
-        page.get_by_role("button", name="Проверить и повторить сохранение", exact=True).wait_for()
+        pending = page.get_by_role("button", name="Отправить ожидающие записи", exact=True)
+        pending.wait_for()
+        page.wait_for_function("""()=>document.querySelectorAll('input:disabled').length>0""")
+        expect(pending).to_be_enabled()
         assert len(get_state(АУДИТОР).findings) == (1 if server_committed else 0)
-        page.get_by_role("button", name="Проверить и повторить сохранение", exact=True).click()
-        page.get_by_text("Запись сохранена в текущей проверке.", exact=True).wait_for()
+        pending.click()
+        page.get_by_role("status").filter(
+            has_text="Запись сохранена в текущей проверке."
+        ).wait_for()
         findings = get_state(АУДИТОР).findings
         assert len(findings) == 1 and findings[0].code == "CLN05" and findings[0].level == "D1"
         assert findings[0].words == expected_words
         if reuse_existing:
             assert findings[0].photos == [reused_ref]
-        assert findings[0].photos and seen.count("/tg/walk/finding") == (
-            1 if server_committed else 2
-        )
+        assert findings[0].photos and len(finding_requests) == 2
+        assert len({body["request_id"] for body in finding_requests}) == 1
         assert len(model[0]) == (0 if class_failure else 1)
         page.set_viewport_size({"width": 1280, "height": 900})
         page.screenshot(path=str(tmp_path / "capture-1280.png"))

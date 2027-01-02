@@ -61,7 +61,7 @@ async function send<S extends z.ZodType>(
 ): Promise<z.output<S>> {
   const headers = requestHeaders(init.headers);
   headers.set("X-Stand-Request", "1");
-  const response = await fetch(requestPath(url), { credentials: inMiniApp ? "omit" : "same-origin", ...init, headers });
+  const response = await fetch(requestPath(url), { credentials: inMiniApp ? "omit" : "same-origin", ...init, headers, signal:init.signal?AbortSignal.any([init.signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000) });
   const raw: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const body = errorBodySchema.safeParse(raw);

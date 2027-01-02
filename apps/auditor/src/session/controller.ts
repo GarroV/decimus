@@ -252,8 +252,9 @@ export function createController(deps: Deps): Controller {
     server = { runId: active.runId, revision: active.revision, digest: active.digest };
     if (takeState) {
       pending = null;
+      clearTimeout(timer);
       writeLocal(active.state);
-      set({ state: active.state, score: active.score });
+      set({ state: active.state, score: active.score, saving: sending !== null });
     }
     historyRequest += 1;
     set({ history: reply.history });

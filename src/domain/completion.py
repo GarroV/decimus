@@ -58,6 +58,9 @@ def snapshot(chat_id: int, run_id: str, expected_revision: str) -> Settings:
     target = replace(env, state_dir=env.state_dir / JOBS_DIR / (run_id or expected_revision))
     dest = state_file(chat_id, target)
     with state_lock(source):
+        from .offline import assert_reconciled
+
+        assert_reconciled(chat_id, env)
         current = read_state(chat_id, env)
         if current is None or current.run_id != run_id or revision(current) != expected_revision:
             raise DomainError("Сменился запуск или содержимое проверки; сборка отменена")

@@ -5,6 +5,10 @@ const at = pathname.indexOf(marker + "/app/");
 export const miniPrefix = at < 0 ? "" : pathname.slice(0, at + marker.length);
 export const inMiniApp = miniPrefix !== "";
 export const routerBase = inMiniApp ? miniPrefix + "/app" : "/app";
+export function miniActorId():string|null {
+  const actor=(window.parent as MiniParent).DecimusWalk?.state?.data?.app?.me;
+  return actor===undefined?null:String(actor);
+}
 
 type MiniParent = Window & {
   DecimusWalk?: {

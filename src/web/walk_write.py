@@ -70,6 +70,7 @@ from src.domain.info_fields import FIELDS, KIND_DATE, KIND_TEXT, KIND_YES_NO
 from src.domain.log_ids import log_id
 from src.domain.measurement_sets import MeasurementSetConflict
 from src.domain.models import READING_MAX_C, READING_MIN_C, Inspection, Suggestion
+from src.domain.offline import OfflineConflict, OfflinePending
 from src.domain.uploads import MAX_UPLOAD_BYTES, UploadQuotaError, own_upload
 from src.recognize.models import UNKNOWN_ZONE
 from src.recognize.provenance import frame_indices
@@ -364,6 +365,15 @@ def _add(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
         words=words,
         suggested=suggested,
         reading_c=reading_of(body),
+        expected_run_id=body.get("run_id") if "request_id" in body else None,
+        request_id=(
+            _code(body, "request_id", re.compile(r"^[A-Za-z0-9_-]{1,100}$"))
+            if "request_id" in body
+            else None
+        ),
+        expected_checklist_version=(
+            _text(body, "checklist_version", required=True) if "request_id" in body else None
+        ),
         **({"class_context": body["class_context"]} if "class_context" in body else {}),
     )
     if assignment is not None:
@@ -374,7 +384,7 @@ def _add(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
         _note_hint_choice(chat_id, body, code)
     # «Тоже»-запись по тем же кадрам (D593): слова сказаны про основной пункт,
     # синонимом второго они не становятся.
-    if words and learns and body.get("also") is not True:
+    if words and learns and body.get("also") is not True and "request_id" not in body:
         # Запомнить сказанное синонимом выбранного пункта (D119) — как бот после
         # записи по предложению: в следующий раз эти слова найдут его без модели.
         learn(words, item_code=code, lang=inspection.speech_lang, chat_id=chat_id)
@@ -406,6 +416,11 @@ def _edit(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
     if repeat is None and (current.repeat or "level" in fields) and level not in REPEAT_LEVELS:
         repeat = False
     kwargs: dict[str, Any] = {}
+    if body.get("op") == "resolve":
+        context = body.get("resolution_context")
+        if body.get("confirmed") is not True or not isinstance(context, dict):
+            raise WalkRefused("walk.err.bad_request")
+        kwargs["resolution_context"] = context
     if "reading_c" in body:
         kwargs["reading_c"] = reading_of(body)
     for key in ("source_revision", "request_id"):
@@ -484,7 +499,11 @@ def _split_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> Non
 
 def _finding_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> None:
     op = body.get("op")
-    if op == "measurement_set":
+    if op in ("offline_prepare", "offline_complete", "offline_abandon"):
+        from src.domain.offline import apply
+
+        apply(chat_id, body)
+    elif op == "measurement_set":
         from src.domain.measurement_sets import delete_set, save_set
 
         value = body.get("measurement_set")
@@ -500,7 +519,7 @@ def _finding_op(chat_id: int, inspection: Inspection, body: dict[str, Any]) -> N
         _split_op(chat_id, inspection, body)
     elif op == "add":
         _add(chat_id, inspection, body)
-    elif op == "edit":
+    elif op in ("edit", "resolve"):
         _edit(chat_id, inspection, body)
     elif op == "drop":
         drop_finding(chat_id, _number(body))
@@ -632,7 +651,17 @@ def install(
             lang = inspection.ui_lang
             # Решающая проверка сдачи — под замком заметок вместе с записью:
             # ранняя выше могла пройти за миг до того, как бот отдал отчёт.
-            if op is _finding_op and body.get("op") in ("split", "measurement_set"):
+            if op is _finding_op and (
+                body.get("op")
+                in (
+                    "split",
+                    "measurement_set",
+                    "offline_prepare",
+                    "offline_complete",
+                    "offline_abandon",
+                )
+                or (body.get("op") == "add" and "request_id" in body)
+            ):
                 # These domain operations own notes + state locks and the run check.
                 # Taking notes twice would deadlock their independent domain API.
                 with measure("mutation"):
@@ -662,6 +691,12 @@ def install(
             return jsonify(
                 {"error": "edit_conflict", "message": said("walk.edit.conflict", lang)}
             ), 409
+        except OfflineConflict:
+            return jsonify(error="offline_conflict", message=said("walk.edit.conflict", lang)), 409
+        except OfflinePending:
+            return jsonify(
+                error="offline_pending", message=said("walk.finish.err.offline", lang)
+            ), 409
         except SplitConflict:
             walk_steps.note_reason("walk.split.conflict")
             return jsonify(
@@ -688,6 +723,14 @@ def install(
             # пути и подробности в журнал, аудитору — общее «не вышло».
             logger.exception("Обход: запись чата %s не удалась", log_id(who))
             return refused(said("walk.err.server", lang), 500)
+        service = app.extensions.get("walk_oversight")
+        if service is not None and op is _finding_op:
+            from .walk_oversight_host import after_core_save
+
+            try:
+                after_core_save(service, who, body)
+            except Exception:
+                logger.warning("Optional oversight scheduling unavailable")
         with measure("render"):
             return respond(who, ui_lang)
 
