@@ -5,11 +5,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.db import model_key, service_keys
+from src.db import model_connections, model_key, service_keys
 from src.db.errors import AccessError
 from src.domain.model_usage import usage_scope
 from src.recognize import availability, config
 from src.recognize.errors import SpaceModelUnavailable
+
+
+@pytest.fixture(autouse=True)
+def legacy_policy(monkeypatch):
+    monkeypatch.setattr(model_connections, "rows", lambda tenant: None)
 
 
 def test_end_date_is_inclusive_and_warning_starts_seven_days_before():

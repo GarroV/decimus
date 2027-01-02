@@ -479,7 +479,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/web/templates/training/` | 1 | index.html |
 | `src/web/templates/units/` | 3 | _profile.html, card.html, new.html |
 | `src/web/templates/usage/` | 1 | page.html |
-| `src/web/templates/users/` | 12 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_key.html, _service_key_panel.html, _service_keys.html, _spaces.html, … (+4) |
+| `src/web/templates/users/` | 14 | _card.html, _connections.html, _key_refusal.html, _merge.html, _model_connection_form.html, _model_connections.html, _model_key.html, _service_key_panel.html, … (+6) |
 <!-- map:end -->
 
 <!-- map:begin tree src/web/static -->
@@ -590,7 +590,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 
 ### Учётки, экшн-планы, предписания, рейтинги
 
-<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,action_plans,plan_backfill,plan_file,plan_flow,plan_notify,plan_rows,agg_store,dodois_logins,country_contacts,country_report_langs,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,mailing_cc,mailing_templates,prescription_notice,api_access,busy_lock,job_lock,journals,maps_store,maps_reviews_store,model_key,model_usage,walk_log,notifications,service_keys,health_store,coverage_store,oauth_store,prescriptions,prescriptions_write,rate_window,ratings,ratings_read,ratings_violations,ratings_sync,second_factor,secret_crypto,web_access,user_deletion,web_own_profile,web_throttle,web_unlock,learning_store,training_names,training_read,quality_read,quality_snapshot,quality_snapshot_sql,quality_manual,performance,dodois_metrics,dodois_metrics_sql,dodois_metrics_store,customer_ratings,source_units}.py -->
+<!-- map:begin files src/db/{space_limits,space_freeze,partner_events,feedback,technical,document_cache,action_plans,plan_backfill,plan_file,plan_flow,plan_notify,plan_rows,agg_store,dodois_logins,country_contacts,country_report_langs,inspection_timeline,inspection_followup,inspection_notes,inspection_remediation,mailing_cc,mailing_templates,prescription_notice,api_access,busy_lock,job_lock,journals,maps_store,maps_reviews_store,model_connections,model_key,model_usage,walk_log,notifications,service_keys,health_store,coverage_store,oauth_store,prescriptions,prescriptions_write,rate_window,ratings,ratings_read,ratings_violations,ratings_sync,second_factor,secret_crypto,web_access,user_deletion,web_own_profile,web_throttle,web_unlock,learning_store,training_names,training_read,quality_read,quality_snapshot,quality_snapshot_sql,quality_manual,performance,dodois_metrics,dodois_metrics_sql,dodois_metrics_store,customer_ratings,source_units}.py -->
 | Файл | Что делает |
 |---|---|
 | `src/db/action_plans.py` | Экшн-планы: запрос, версии файла, приём и возврат (волна 2, D263–D274); строки плана (#1168) |
@@ -619,6 +619,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `src/db/mailing_templates.py` | Шаблоны писем УК с историей версий (0104, D550, D608, #977, #1130) |
 | `src/db/maps_reviews_store.py` | Оценки на картах поштучно (схема `maps`, миграция 0127): запись, ход загрузки, чтение |
 | `src/db/maps_store.py` | Оценки на картах в базе (схема `maps`, миграция 0044): запись снимка и чтение |
+| `src/db/model_connections.py` | Connection metadata; all credentials remain in vault.secrets, never in readback |
 | `src/db/model_key.py` | Выбор ключа OpenAI и явного допуска пространства к оплате УК |
 | `src/db/model_usage.py` | Расход модели (D537, `0078`): запись вызова и чтение сводки для экрана |
 | `src/db/notifications.py` | Уведомления в приложении (#1129, D604, D614): запись событий и чтение своих |
@@ -828,6 +829,7 @@ Jinja-шаблоны по разделам и статика с отпечатк
 | `0160_space_merge.sql` | (нет описания) |
 | `0161_merged_usage_reads.sql` | (нет описания) |
 | `0162_oauth_purge_client_retention.sql` | Claude Code кеширует регистрацию клиента (DCR) бессрочно; после суток чистка удаляла клиента, и вход тем же client_id отвечал «клиент не зарегистрирован» |
+| `0163_model_connections.sql` | (нет описания) |
 | `0164_walk_oversight.sql` | (нет описания) |
 <!-- map:end -->
 
@@ -969,6 +971,8 @@ JSON-RPC поверх одного POST на локальной петле, ли
 | `src/bot/usage.py` | Учёт расхода модели в боте (D537): чья проверка стоит за вызовом |
 | `src/bot/version.py` | Версия сборки: чем именно отвечает этот процесс (T246, #201) |
 | `src/bot/view.py` | Из чего складываются строки, которые аудитор читает в чате |
+| `src/bot/voice_intake.py` | Run-bound voice originals and typed recovery; no transcription or inferred findings |
+| `src/bot/voice_transcription.py` | Voice transport/STT adapter: keep originals and expose a recoverable typed path |
 | `src/bot/zones.py` | Зона из слов аудитора (задача T124, решения D047 и D048, правило 6) |
 <!-- map:end -->
 
@@ -1272,6 +1276,7 @@ Telegram, ни HTTP, ни SQL.
 | `src/recognize/cues.py` | Словарь синонимов (D523; в коде — «карта», файл `photo-cues.md`): слова → какие пункты показать |
 | `src/recognize/deepseek_client.py` | Fixed official Chat Completions boundary; text-only V4 Pro, no fallback |
 | `src/recognize/errors.py` | Отказы блока `recognize` |
+| `src/recognize/failover.py` | Bounded failover for buffered structured inference only; never tools, writes or streams |
 | `src/recognize/fastpath.py` | T113 (D063): быстрый путь — пункт без вызова модели, когда слова однозначны |
 | `src/recognize/guard.py` | Границы на свободный текст ответа модели (F-131) |
 | `src/recognize/hint.py` | Мгновенная подсказка: 2–3 пункта по карте слов, без модели (#1267, D646 п |

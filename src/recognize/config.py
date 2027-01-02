@@ -123,6 +123,7 @@ class RecognizeSettings:
     provider: str = "openai"
     key_owner: str = "hq"
     bound_tenant: str | None = None
+    connection_id: str | None = None
 
 
 def _number(env: Mapping[str, str], name: str, default: float) -> float:
@@ -195,6 +196,7 @@ def load_recognize_settings(env: Mapping[str, str] | None = None) -> RecognizeSe
         key_owner=key_owner,
         provider=credential.provider if env is None else "openai",
         bound_tenant=tenant,
+        connection_id=credential.connection_id if env is None else None,
         timeout=_number(src, TIMEOUT_VAR, DEFAULT_TIMEOUT),
         min_confidence=_number(src, MIN_CONFIDENCE_VAR, DEFAULT_MIN_CONFIDENCE),
         max_candidates=int(_number(src, MAX_CANDIDATES_VAR, DEFAULT_MAX_CANDIDATES)),
@@ -212,6 +214,29 @@ def authorize(settings: RecognizeSettings) -> None:
         return
     if settings.bound_tenant != tenant:
         raise ModelScopeMissing("Пространство ключа изменилось. / Key space has changed.")
+    if settings.connection_id:
+        import hmac
+
+        from src.db import model_connections
+
+        try:
+            if (
+                settings.key_owner == "hq"
+                and tenant != HQ_TENANT
+                and (
+                    not model_key.access(tenant).active_hq
+                    or model_connections.rows(tenant) is not None
+                )
+            ):
+                raise SpaceModelUnavailable("HQ funding unavailable")
+            value, row = model_connections.credential(
+                HQ_TENANT if settings.key_owner == "hq" else tenant, settings.connection_id
+            )
+        except DbError:
+            raise SpaceModelUnavailable("Connection state unavailable") from None
+        if row.provider != settings.provider or not hmac.compare_digest(value, settings.api_key):
+            raise SpaceModelUnavailable("Connection changed; retry")
+        return
     if settings.key_owner == "space":
         try:
             current = model_key.effective(tenant)

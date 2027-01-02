@@ -65,7 +65,7 @@ def _new_client(settings: RecognizeSettings) -> OpenAI:
             "Разбор комментариев не работает, "
             "проверка продолжается ручным выбором пункта"
         )
-    return OpenAI(api_key=settings.api_key, timeout=settings.timeout)
+    return OpenAI(api_key=settings.api_key, timeout=settings.timeout, max_retries=0)
 
 
 #: Проверка ключа — один дешёвый вызов (перечень моделей), без повторов.
@@ -156,6 +156,8 @@ def _note(
     provider: str = "openai",
 ) -> None:
     """Учесть вызов (D537). Сбой учёта в журнал процесса, ответ человеку он не меняет."""
+    from .failover import CONNECTION
+
     call = build_call(
         kind,
         model,
@@ -164,12 +166,13 @@ def _note(
         output_tokens=usage.get("output"),
         key_owner=key_owner,
         provider=provider,
+        connection_id=CONNECTION.get(),
     )
     model_usage.record(call)
     note_call(call)
 
 
-def ask_model(
+def _ask_model_once(
     *,
     kind: str,
     instructions: str,
@@ -234,6 +237,16 @@ def ask_model(
                 settings.timeout,
             )
         except (ModelUnavailable, ModelKeyRejected) as exc:
+            if settings.connection_id:
+                _note(
+                    kind,
+                    used_model,
+                    {},
+                    ok=False,
+                    key_owner=settings.key_owner,
+                    provider=settings.provider,
+                )
+                raise
             state = "rejected" if isinstance(exc, ModelKeyRejected) else "unavailable"
             model_key.note_failure(model_tenant(), settings.api_key, state)
             _note(
@@ -300,6 +313,16 @@ def ask_model(
             )
     except OpenAIError as exc:
         _note(kind, used_model, {}, ok=False, key_owner=settings.key_owner)
+        if settings.connection_id:
+            error = ModelUnavailable("Provider request failed")
+            error.status_code = getattr(exc, "status_code", None)
+            error.code = getattr(exc, "code", None)
+            error.retry_connection = (
+                error.status_code is None
+                or error.status_code in {401, 402, 403, 429}
+                or error.status_code >= 500
+            )
+            raise error from None
         if settings.key_owner == "space":
             state = "rejected" if getattr(exc, "status_code", None) in {401, 403} else "unavailable"
             model_key.note_failure(model_tenant(), settings.api_key, state)
@@ -331,3 +354,37 @@ def ask_model(
 
     _note(kind, used_model, usage, ok=True, key_owner=settings.key_owner)
     return ModelAnswer(payload=payload, usage=usage)
+
+
+def ask_model(
+    *,
+    kind: str,
+    instructions: str,
+    question: str,
+    schema: dict[str, Any],
+    photo: bytes | None,
+    settings: RecognizeSettings,
+    model: str | None = None,
+    photos: Sequence[bytes] = (),
+    cached_prefix: str = "",
+) -> ModelAnswer:
+    """Typed buffered inference boundary; provider failover never replays domain writes."""
+    from .failover import run
+
+    return cast(
+        ModelAnswer,
+        run(
+            _ask_model_once,
+            settings,
+            {
+                "kind": kind,
+                "instructions": instructions,
+                "question": question,
+                "schema": schema,
+                "photo": photo,
+                "model": model,
+                "photos": photos,
+                "cached_prefix": cached_prefix,
+            },
+        ),
+    )

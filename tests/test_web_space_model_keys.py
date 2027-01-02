@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from web_harness import СВОЙ, войти, подменить_двери, собрать
 
-from src.db import model_key, spaces, web_throttle
+from src.db import model_connections, model_key, spaces, web_throttle
 from src.recognize.errors import ModelKeyRejected
 from src.web import reauth, space_model_keys
 
@@ -13,6 +13,7 @@ from src.web import reauth, space_model_keys
 @pytest.fixture
 def screen(monkeypatch):
     calls = []
+    monkeypatch.setattr(model_connections, "rows", lambda tenant: None)
     monkeypatch.setattr(spaces, "space_exists", lambda t: True)
     monkeypatch.setattr(reauth, "require_fresh", lambda *a, **k: None)
     monkeypatch.setattr(
@@ -58,6 +59,37 @@ def test_partner_saves_only_own_space_and_no_value_echo(screen):
             "/users/spaces/model-key/save",
             data={"code": "GE", "secret_api_key": key},
             headers={"Origin": СВОЙ},
+        ).status_code
+        == 403
+    )
+    assert calls == []
+
+
+def test_independent_connection_save_is_scoped_and_never_echoes_secret(screen, monkeypatch):
+    login, calls = screen
+    monkeypatch.setattr(model_connections, "save", lambda tenant, **kw: calls.append((tenant, kw)))
+    client = login("RS", "admin")
+    body = {
+        "code": "RS",
+        "provider": "anthropic",
+        "label": "Anthropic #2",
+        "priority": "200",
+        "enabled": "1",
+        "secret_api_key": "sk-synthetic-private-4444",
+    }
+    response = client.post(
+        "/users/spaces/model-key/connection-save", data=body, headers={"Origin": СВОЙ}
+    )
+    assert response.status_code == 200
+    assert body["secret_api_key"] not in response.get_data(as_text=True)
+    assert calls[0][0] == "RS"
+    assert calls[0][1]["provider"] == "anthropic"
+    assert calls[0][1]["priority"] == 200
+    calls.clear()
+    body["code"] = "GE"
+    assert (
+        client.post(
+            "/users/spaces/model-key/connection-save", data=body, headers={"Origin": СВОЙ}
         ).status_code
         == 403
     )

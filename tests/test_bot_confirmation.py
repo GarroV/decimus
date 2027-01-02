@@ -73,6 +73,7 @@ async def test_failed_transcription_asks_for_text_and_keeps_inspection_alive(
     await feed(dp, bot, voice_message("voice-file"))
 
     assert "голосовое пустое" in session.last_text
+    assert t("record.voice_deferred", "ru") in session.last_text
     assert asked == [], "после сбоя транскрипции разбор звать нельзя — записывать нечего"
 
 

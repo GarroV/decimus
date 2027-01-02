@@ -12,6 +12,7 @@ class Provider:
     keys_url: str
     vision: bool
     voice: bool
+    note_key: str = ""
 
 
 PROVIDERS = {
@@ -25,6 +26,7 @@ PROVIDERS = {
             "https://console.anthropic.com/settings/keys",
             True,
             False,
+            "space_key.voice_note",
         ),
         Provider(
             "deepseek",
@@ -33,6 +35,7 @@ PROVIDERS = {
             "https://platform.deepseek.com/api_keys",
             False,
             False,
+            "space_key.deepseek_note",
         ),
     )
 }

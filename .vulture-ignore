@@ -923,3 +923,12 @@ technical_photo_file
 # unittest.mock reads side_effect when the mock is called; tests assign it
 # as an attribute (test_glovo_browser.py, test_yandex_*.py).
 _.side_effect
+
+# pytest applies these autouse fixtures to the legacy policy tests; they keep
+# pre-connection funding/expiry assertions isolated from the new connection store.
+# tests/test_model_key_pilot.py and tests/test_space_model_keys.py.
+legacy_policy
+legacy_connections
+
+# users/_model_connection_form.html reads provider capability notices from the view.
+_.provider_notes

@@ -28,12 +28,21 @@ def _request(key: str, method: str, path: str, *, timeout: float = 15, body: Any
                 json=body,
             )
         if response.status_code in {401, 403}:
-            raise ModelKeyRejected("Provider rejected the space key")
+            rejected = ModelKeyRejected("Provider rejected the space key")
+            rejected.retry_connection = True
+            raise rejected
         if response.status_code != 200:
-            raise ModelUnavailable("Provider request failed")
+            error = ModelUnavailable("Provider request failed")
+            error.status_code = response.status_code
+            error.retry_connection = (
+                response.status_code in {402, 429} or response.status_code >= 500
+            )
+            raise error
         return response.json()
     except (httpx.HTTPError, ValueError):
-        raise ModelUnavailable("Provider unavailable") from None
+        error = ModelUnavailable("Provider unavailable")
+        error.retry_connection = True
+        raise error from None
 
 
 def verify_key(key: str) -> None:

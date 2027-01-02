@@ -38,7 +38,9 @@
       {% endfor %}
     </nav>
     {% for svc in ks.services if svc.code == keys_selected %}
-      {{ key_panel(svc, ks) }}
+      {% if svc.code == 'openai' %}
+      <a class="sbtn" href="{{ url_for('administration', tab='spaces', space_code='HQ', lang=lang) }}">{{ t('space_key.title') }}</a>
+      {% else %}{{ key_panel(svc, ks) }}{% endif %}
     {% endfor %}
   </div>
   {% endif %}

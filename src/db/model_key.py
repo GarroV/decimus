@@ -43,6 +43,7 @@ class Credential:
     value: str = field(repr=False)
     owner: str
     provider: str = "openai"
+    connection_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,21 @@ def effective(tenant: str) -> Credential:
     """Нет разрешения или ключа — отказ. Сбой собственного ключа не меняет плательщика."""
     tenant = canonical_tenant(tenant)
     secret_name(tenant)
+    from datetime import UTC, datetime
+
+    from . import model_connections
+
+    configured = model_connections.rows(tenant)
+    if configured is not None:
+        for row in configured:
+            if row.enabled and (
+                row.cooldown_until is None or row.cooldown_until <= datetime.now(UTC)
+            ):
+                value, current = model_connections.credential(tenant, row.id)
+                return Credential(
+                    value, "hq" if tenant == HQ_TENANT else "space", current.provider, current.id
+                )
+        raise AccessError("No enabled connection is available")
     if tenant != HQ_TENANT:
         own = snapshot(tenant)
         if own:
@@ -109,6 +125,7 @@ def effective(tenant: str) -> Credential:
             return Credential(own.value, "space", own.provider)
         if not access(tenant).active_hq:
             raise AccessError("Подключите ключ OpenAI в настройках пространства")
+        return effective(HQ_TENANT)
     value = (stored_key() or os.environ.get("OPENAI_API_KEY") or "").strip()
     return Credential(value, "hq")
 

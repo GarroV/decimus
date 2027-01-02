@@ -26,6 +26,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -183,7 +184,11 @@ def _forget(name: str | None = None) -> None:
 
 def _known(name: str) -> str:
     space_name = name.removeprefix("model_key.") if name.startswith("model_key.") else ""
-    if name not in VAULT_NAMES and not SPACE_CODE.fullmatch(space_name):
+    if (
+        name not in VAULT_NAMES
+        and not SPACE_CODE.fullmatch(space_name)
+        and not re.fullmatch(r"model_connection\.[0-9a-f-]{36}", name)
+    ):
         # Имя приходит из реестра; сюда попасть чужому имени нечем — но отказ дешевле догадки.
         raise AccessError("Имя секрета не из реестра")
     return name

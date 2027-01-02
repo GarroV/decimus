@@ -775,6 +775,7 @@
 | `0160_space_merge.sql` | `space_merge_previews` |
 | `0161_merged_usage_reads.sql` | — |
 | `0162_oauth_purge_client_retention.sql` | — |
+| `0163_model_connections.sql` | `model_connection_policy`, `model_connections` |
 | `0164_walk_oversight.sql` | `oversight_runs`, `dictionary_publications` |
 <!-- map:end -->
 

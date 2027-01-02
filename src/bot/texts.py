@@ -467,6 +467,12 @@ TEXTS: dict[str, dict[str, str]] = {
         "ru": "Голосовое не разобрал: {reason} Напишите комментарий текстом.",
         "en": "Could not transcribe the voice message: {reason} Please type the comment.",
     },
+    "record.voice_deferred": {
+        "ru": "Расшифровка недоступна. Связь с фото сохранена; "
+        "напишите комментарий текстом, фото повторно отправлять не нужно.",
+        "en": "Transcription is unavailable. The photo link is saved; "
+        "type the comment without resending the photos.",
+    },
     "record.candidates": {
         "ru": "Что записать? Кадров: {count}.\n\n{lines}",
         "en": "What should I record? Photos: {count}.\n\n{lines}",

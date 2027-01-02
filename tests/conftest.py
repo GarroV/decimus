@@ -141,13 +141,19 @@ _HQ_SCOPED_MODULES = ("test_recognize_", "test_mcp_import_match")
 
 
 @pytest.fixture(autouse=True)
-def _explicit_hq_model_scope(request: pytest.FixtureRequest) -> Iterator[None]:
+def _explicit_hq_model_scope(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[None]:
     """Прямые вызовы распознавания в тестах идут явно за счёт УК (tenant HQ)."""
     if not request.module.__name__.startswith(_HQ_SCOPED_MODULES):
         yield
         return
+    from src.db import model_connections
     from src.domain.model_usage import usage_scope
 
+    # These direct-model unit tests exercise the retained legacy key source.
+    # Connection policy/fail-closed behaviour is tested in test_model_connections.
+    monkeypatch.setattr(model_connections, "rows", lambda tenant: None)
     with usage_scope(tenant="HQ"):
         yield
 
