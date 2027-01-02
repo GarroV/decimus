@@ -13,6 +13,7 @@ from typing import Any
 from src.domain.config import DATA_FILES
 from src.domain.criteria import criteria_section
 from src.domain.models import lang_texts
+from src.recognize.cues import CUES_FILE, load_cues
 
 
 def catalogue(directory: Path, lang: str, *, name: str) -> dict[str, Any]:
@@ -48,6 +49,7 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
         and check.get("kind", "violation") == "violation"
     ]
     points, information, codes = [], [], set()
+    cues = load_cues(directory / CUES_FILE, chat_id=None)
     for row in rows("checklist.csv"):
         code = row["id"]
         title = lang_texts(row, "question")
@@ -73,6 +75,7 @@ def _catalogue(directory: Path, lang: str, name: str, stamp: tuple[Any, ...]) ->
                     "code": code,
                     "zone": zone,
                     "title": text,
+                    "synonyms": [cue.phrase for cue in cues if code in cue.codes],
                     "process": process.get(lang) or process.get("en") or row.get("process_ru", ""),
                     "process_code": row.get("process_code") or re.sub(r"\d+$", "", code),
                     "levels": levels,

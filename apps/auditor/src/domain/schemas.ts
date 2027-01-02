@@ -119,6 +119,7 @@ export const catalogueSchema = z.object({
       code: z.string(),
       zone: z.string(),
       title: z.string(),
+      synonyms: z.array(z.string()).optional(),
       process: z.string(),
       process_code: z.string(),
       levels: z.array(z.string()),

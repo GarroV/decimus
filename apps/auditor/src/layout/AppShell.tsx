@@ -10,7 +10,7 @@ import markUrl from "../../../../src/web/static/mark-small.svg?url";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t, lang, setLang } = useI18n();
-  const { method, state, ctrl, notify } = useSession();
+  const { method, state, ctrl, notify, preparedControls } = useSession();
   const navigate = useNavigate();
   const error = (reason: unknown) => { notify(reason instanceof Error ? reason.message : t("error.generic")); };
   const open = (action: string) => { void ctrl.flush().then(() => nativeAction(action)).catch(error); };
@@ -43,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button small variant="danger" onClick={cancel}>{t("head.cancel")}</Button>
               </> : null}
               <Button small onClick={() => { open("settings"); }}>{t("head.settings")}</Button>
+              {preparedControls?<details><summary className="cursor-pointer text-meta">{t("preparedLifecycle.menu")}</summary>{preparedControls}</details>:null}
             </nav>
           </details>
         </div>

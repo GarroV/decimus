@@ -1,8 +1,34 @@
+import { preparedEn } from "../session/preparedTexts";
+import { completionEn } from "../features/completion/texts";
 import { captureEn } from "../features/capture/texts";
 import type { Dictionary } from "./ru";
 
 export const en: Dictionary = {
   ...captureEn,
+  "oversight.walkCoverage": "AI text review: {checked} of {total} findings. This stage does not review photos or audio; manual completion remains available.",
+  "oversight.recover": "Request additional review",
+  "oversight.title": "AI review",
+  "oversight.refresh": "Refresh",
+  "oversight.accept": "Accept",
+  "oversight.reject": "Reject",
+  "oversight.apply": "Apply confirmed change",
+  "oversight.candidate": "Dictionary candidate",
+  "oversight.code": "Item code",
+  "oversight.propose": "Propose synonym",
+  "oversight.error": "AI review is unavailable. Manual recording and completion remain available.",
+  "oversight.stale": "Observation changed. Refresh the review.",
+  "oversight.coverage.no_support": "AI does not support this source.",
+  "oversight.coverage.partial": "Text reviewed partially.",
+  "oversight.coverage.pending": "Text review pending.",
+  "oversight.coverage.checked": "Text reviewed. Physical inspection is confirmed separately.",
+  "oversight.coverage.unavailable": "AI unavailable; continue manually.",
+  "oversight.status.pending": "Awaiting human decision",
+  "oversight.status.accepted_pending": "Accepted; not yet applied",
+  "oversight.status.rejected": "Rejected",
+  "oversight.status.applied": "Applied",
+  "oversight.status.published": "Published as a new dictionary version",
+  ...preparedEn,
+  ...completionEn,
   "records.additional": "Additional entry",
   "walk.measurements": "Readings and non-scoring photos",
   "notes.title": "Inspection comment",

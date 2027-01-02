@@ -45,6 +45,7 @@ from src.domain.config import Settings
 from src.domain.errors import ChecklistVersionMismatch, DomainError
 from src.domain.handover import HandedOverError
 from src.domain.log_ids import log_id
+from src.domain.offline import OfflinePending, assert_reconciled
 from src.domain.revision import revision
 from src.domain.state import read_state
 from src.domain.timing import utc_now
@@ -495,6 +496,11 @@ async def deliver(
         return
     if await refuse_if_sealed(message, chat_id, lang):
         return
+    try:
+        assert_reconciled(chat_id)
+    except OfflinePending:
+        await stops.refuse(message, lang, step="finish.offline", key="finish.offline_pending")
+        return
     from src.domain.technical import TechnicalRefused, assert_complete
 
     try:
@@ -516,6 +522,9 @@ async def deliver(
     finish_candidate = utc_now()
     try:
         sealed = _seal(chat_id, inspection, expected_revision=source_revision)
+    except OfflinePending:
+        await stops.refuse(message, lang, step="finish.offline", key="finish.offline_pending")
+        return
     except ChangedSinceReviewError:
         await stops.refuse(message, lang, step="finish.seal", key="finish.changed_since_review")
         return
@@ -525,9 +534,15 @@ async def deliver(
         job = await asyncio.to_thread(
             completion.snapshot, chat_id, inspection.run_id, source_revision
         )
-        translate_failed = await asyncio.to_thread(
-            translate_comments, chat_id, inspection, source_settings=job
-        )
+        from src.domain.offline import clients as prepared_clients
+
+        # Prepared runs were explicitly reviewed as written. Optional inference must
+        # never extend the finalization critical path or silently change that review.
+        translate_failed = 0
+        if not prepared_clients(chat_id, job):
+            translate_failed = await asyncio.to_thread(
+                translate_comments, chat_id, inspection, source_settings=job
+            )
         if translate_failed:
             await message.answer(t("finish.autotranslate_failed", lang, count=translate_failed))
         inspection = read_state(chat_id, job) or inspection

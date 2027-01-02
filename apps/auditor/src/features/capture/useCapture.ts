@@ -3,10 +3,12 @@ import { ApiError } from "../../api/stand";
 import type { Point, Method } from "../../domain/schemas";
 import { captureApi } from "./api";
 import { type CaptureData, type CaptureCandidate, type Suggestion } from "./contracts";
-import { captureStorage, compressCapture, type CaptureStorage } from "./storage";
-import { freshCapture, invalidate, classInput, validClass, chooseCandidate, saveProblem, findingInput, receipt, type CaptureDraft } from "./model";
+import { captureStorage, compressCapture, type CaptureStorage, type PendingCapture } from "./storage";
+import { ensureWalkContext } from "../completion/effects";
+import { syncCaptures } from "./sync";
+import { freshCapture, validSuggestion, invalidate, classInput, validClass, chooseCandidate, saveProblem, findingInput, receipt, type CaptureDraft } from "./model";
 
-export function useCapture(method:Method,runId:string,contextId:string,points:readonly Point[],changed:()=>Promise<void>) {
+export function useCapture(method:Method,runId:string,contextId:string,points:readonly Point[],changed:()=>Promise<void>,boot?:CaptureData|null) {
   const api=useMemo(()=>captureApi(method),[method]);
   const [draft,setDraft]=useState<CaptureDraft|null>(null);
   const current=useRef<CaptureDraft|null>(null);
@@ -14,7 +16,11 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const alive=useRef(false);
   const generation=useRef(0);
   const request=useRef<AbortController|null>(null);
+  const uploadRequest=useRef<AbortController|null>(null),uploading=useRef(false);
   const working=useRef(false);
+  const syncing=useRef(false);
+  const syncAgain=useRef(false);
+  const [syncBusy,setSyncBusy]=useState(false);
   const voiceActive=useRef(false);
   const active=()=>alive.current;
   const [busy,setBusy]=useState(false);
@@ -22,6 +28,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
   const [suggestion,setSuggestion]=useState<Suggestion|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [saved,setSaved]=useState(false);
+  const [queue,setQueue]=useState<PendingCapture[]>([]);
+  const [delivery,setDelivery]=useState<PendingCapture["status"]|null>(null);
   const publish=(next:CaptureDraft)=>{current.current=next;setDraft(next);};
   const retain=async(next:CaptureDraft)=>{
     if(!storage.current)throw new Error("storage");
@@ -45,19 +53,25 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     alive.current=true;const abort=new AbortController();let local:CaptureStorage|null=null;
     void (async()=>{
       try {
-        const canonical=await api.data(abort.signal);
+        const canonical=boot??await api.data(abort.signal);
         if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
-        local=await captureStorage(runId);const recovered=await local.load();
+        local=await captureStorage(runId);
+        await ensureWalkContext(local,api,method,document.documentElement.lang,canonical);
+        const recovered=await local.load();
         if(recovered&&recovered.edition!==canonical.checklist_version)throw new Error("changed");
         if(abort.signal.aborted){local.close();return;}
         storage.current=local;setData(canonical);
-        const restored=recovered??freshCapture(runId,canonical.checklist_version,contextId);
+        if(recovered?.scope&&(recovered.scope.actorId!==canonical.identity?.actorId||recovered.scope.tenantId!==canonical.identity.tenantId))throw new Error("changed");
+        const restored={...(recovered??freshCapture(runId,canonical.checklist_version,contextId)),scope:canonical.identity};
         publish(restored);
         restoreAcknowledgement(restored,canonical);
+        const pending=await local.pending();setQueue(pending);
+        const queued=pending.find(x=>x.draft.clientId===restored.clientId);
+        if(queued){publish(queued.draft);setSaved(true);setDelivery(queued.status);}
       } catch(e) {if(!abort.signal.aborted&&active())setError(e instanceof Error&&e.message==="changed"?"changed":"load");}
     })();
-    return ()=>{alive.current=false;abort.abort();request.current?.abort();local?.close();storage.current=null;};
-  },[api,runId,contextId]);
+    return ()=>{alive.current=false;abort.abort();request.current?.abort();uploadRequest.current?.abort();local?.close();storage.current=null;};
+  },[api,runId,contextId,method,boot]);
   async function task(work:()=>Promise<void>,failure:string) {
     if(working.current||!active())return;
     working.current=true;setBusy(true);setError(null);
@@ -65,24 +79,27 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     finally{working.current=false;if(active())setBusy(false);}
   }
   async function uploadPending() {
-    if(voiceActive.current)return;
-    await task(async()=>{
+    if(voiceActive.current||uploading.current||!navigator.onLine)return;
+    uploading.current=true;
+    try {
       const initial=current.current;if(!initial)return;
       for(const photo of initial.photos.filter(p=>!p.ref)) {
-        const abort=new AbortController();request.current=abort;
+        const abort=new AbortController();uploadRequest.current=abort;
         const ref=await api.upload(runId,photo.blob,abort.signal);
         if(!active()||current.current?.runId!==runId)return;
-        const next=invalidate(current.current,{photos:current.current.photos.map(p=>p.id===photo.id?{...p,ref}:p)});
+        const next={...current.current,photos:current.current.photos.map(p=>p.id===photo.id?{...p,ref}:p),selectedRefs:current.current.selectedRefs.map(id=>id===photo.id?ref:id)};
         publish(next);await retain(next);
       }
-    },"upload");
+    }catch(reason){if(active()&&!(reason instanceof DOMException&&reason.name==="AbortError"))setError("upload");}
+    finally{uploading.current=false;}
   }
-  const retryPending=useEffectEvent(()=>{void uploadPending();});
+  const retryPending=useEffectEvent(()=>{void syncQueue();void uploadPending();});
   const initialized=draft!==null;
   useEffect(()=>{if(initialized)retryPending();},[initialized]);
   useEffect(()=>{
-    const online=()=>{retryPending();};window.addEventListener("online",online);
-    return ()=>{window.removeEventListener("online",online);};
+    const online=()=>{void syncQueue();};window.addEventListener("online",online);
+    const visible=()=>{if(document.visibilityState==="visible")online();};document.addEventListener("visibilitychange",visible);
+    return ()=>{window.removeEventListener("online",online);document.removeEventListener("visibilitychange",visible);};
   },[]);
   async function addPhotos(files:File[]) {
     await task(async()=>{
@@ -94,7 +111,8 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
         publish(next);await retain(next);
       }
     },"upload");
-    if(active())await uploadPending();
+    // Optional online upload follows durable storage and never locks the input form.
+    if(active())void uploadPending();
   }
   async function reusePhoto(ref:string) {
     await task(async()=>{
@@ -118,6 +136,7 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       const expected=++generation.current;const abort=new AbortController();request.current=abort;
       const zone=points.find(p=>p.id===d.pointId)?.zone??"";
       const result=await api.suggest(runId,d.words,d.photos.flatMap(p=>p.ref?[p.ref]:[]),zone,abort.signal);
+      if(!validSuggestion(result,points))throw new Error("suggest");
       if(alive.current&&generation.current===expected)setSuggestion(result);
     },"suggest");
   }
@@ -166,29 +185,68 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
       await retain(next);publish(next);setData(canonical);setSaved(true);await changed();
     },"uncertain");
   }
+  async function syncQueue() {
+    const store=storage.current;if(!store||!navigator.onLine)return;
+    if(syncing.current){syncAgain.current=true;return;}
+    syncing.current=true;if(active())setSyncBusy(true);
+    try {
+      await syncCaptures(store,api,points,new AbortController().signal);
+      const pending=await store.pending();if(active())setQueue(pending);
+      const entry=pending.find(x=>x.draft.clientId===current.current?.clientId);
+      if(active()&&entry){publish(entry.draft);setSaved(true);setDelivery(entry.status);}
+      // A prepared bootstrap can be old; foreground refresh is optional, never a cold-start prerequisite.
+      const canonical=await api.data();
+      const d=current.current;
+      if(active()&&d&&canonical.run_id===runId&&canonical.checklist_version===d.edition&&
+        canonical.identity?.actorId===d.scope?.actorId&&canonical.identity?.tenantId===d.scope?.tenantId)setData(canonical);
+      if(active())await changed();
+    } catch { /* Durable outbox remains pending until the next foreground retry. */ }
+    finally {
+      syncing.current=false;if(active())setSyncBusy(false);
+      if(syncAgain.current&&active()){syncAgain.current=false;void syncQueue();}
+    }
+  }
   async function save() {
     await task(async()=>{
       const d=current.current;const point=points.find(p=>p.id===d?.pointId);
       if(!d||!point||saveProblem(d,point)||saved)return;
-      const canonical=await api.data();
-      if(canonical.run_id!==runId||canonical.sealed)throw new Error("changed");
-      // Existing findings remain canonical; never silently overwrite or duplicate them.
-      if(canonical.zones.flatMap(z=>z.recorded).some(r=>r.code===point.code&&r.zone===point.zone))throw new Error("duplicate");
-      const op=findingInput(d,point);const intent={...d,uncertain:op};
-      await retain(intent);publish(intent);
-      let result:CaptureData;
-      try{result=await api.add(op);}catch{throw new Error("uncertain");}
-      const n=receipt(result,op);if(n===null)throw new Error("uncertain");
-      const next={...d,uncertain:null,savedNumbers:[...d.savedNumbers,n]};await retain(next);
+      if(!storage.current)throw new Error("storage");
+      try {await storage.current.enqueue(d);}catch(reason) {throw new Error(reason instanceof Error&&reason.message==="changed"?"changed":"storage",{cause:reason});}
       if(!active())return;
-      publish(next);setData(result);setSaved(true);await changed();
+      setSaved(true);setDelivery("pending");setQueue(await storage.current.pending());
+      void syncQueue();
     },"save");
   }
   async function reset() {
     await task(async()=>{
       const d=current.current;if(!d||d.uncertain)return;
-      const next=freshCapture(runId,d.edition,contextId);await retain(next);publish(next);setSaved(false);setSuggestion(null);
+      const next={...freshCapture(runId,d.edition,contextId),scope:d.scope};await retain(next);publish(next);setSaved(false);setDelivery(null);setSuggestion(null);
     },"storage");
+  }
+  async function resolveConflict(clientId:string,choice:"keep_server"|"keep_local"|"retry") {
+    await task(async()=>{
+      const store=storage.current;if(!store)return;
+      const entry=(await store.pending()).find(item=>item.draft.clientId===clientId);
+      if(entry?.status!=="conflict")return;
+      const snapshots=[...(entry.conflicts??[])];const snapshot=snapshots.at(-1);
+      if(choice!=="retry"&&(!snapshot||!snapshot.record.revision))throw new Error("changed");
+      if(snapshot&&choice!=="retry") {
+        const photos=[];
+        for(const photo of snapshot.record.photos) {
+          const blob=snapshot.photos.find(p=>p.ref===photo.ref)?.blob??await api.photo(photo.ref,new AbortController().signal);
+          photos.push({ref:photo.ref,blob});
+        }
+        snapshots[snapshots.length-1]={...snapshot,photos};
+      }
+      const next:PendingCapture={...entry,conflicts:snapshots,
+        status:choice==="keep_server"?"superseded":"pending",
+        ...(choice!=="retry"?{resolution:choice}:{}),
+        ...(choice==="keep_local"&&snapshot?{replacement:{record:snapshot.record,requestId:crypto.randomUUID().replaceAll("-","")}}:{}),
+      };
+      await store.acknowledge(next);setQueue(await store.pending());
+      if(current.current?.clientId===clientId)setDelivery(next.status);
+      if(choice!=="keep_server")void syncQueue();
+    },"save");
   }
   function appendWords(text:string) {
     const d=current.current;if(d)patch({words:[d.words.trim(),text].filter(Boolean).join("\n"),clarifications:[]});
@@ -197,5 +255,6 @@ export function useCapture(method:Method,runId:string,contextId:string,points:re
     voiceActive.current=value;
     if(!value)queueMicrotask(()=>{if(active())void uploadPending();});
   }
-  return {draft,data,busy,error,saved,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
+  const refresh=async()=>{const current=await api.data();if(current.run_id!==runId)throw new Error("changed");setData(current);await changed();};
+  return {draft,data,busy,error,refresh,saved,delivery,syncQueue,syncBusy,queue,resolveConflict,suggestion,patch,appendWords,recording,addPhotos,uploadPending,reusePhoto,suggest,select,checkClass,save,reconcile,reset};
 }

@@ -78,6 +78,7 @@ BUSY = "busy"
 COMPLETED = "completed"
 STALE = "stale"
 READY = "ready"
+OFFLINE_PENDING = "offline_pending"
 
 #: Чаты, у которых сейчас собирается отчёт, в этом процессе. Между процессами то же
 #: держит замок в базе (`src/db/busy_lock.py`, F-110): он берётся в запросе и
@@ -147,6 +148,12 @@ def send_summary(token: str, chat_id: int) -> str:
     try:
         if handed_over(chat_id):
             return SEALED
+        from src.domain.offline import OfflinePending, assert_reconciled
+
+        try:
+            assert_reconciled(chat_id)
+        except OfflinePending:
+            return OFFLINE_PENDING
         from src.domain.technical import TechnicalRefused, assert_complete
 
         try:
@@ -264,6 +271,12 @@ def start_report(
             return ReportStart(NO_INSPECTION)
         if handed_over(chat_id):
             return ReportStart(SEALED)
+        from src.domain.offline import OfflinePending, assert_reconciled
+
+        try:
+            assert_reconciled(chat_id)
+        except OfflinePending:
+            return ReportStart(OFFLINE_PENDING)
         from src.domain.technical import TechnicalRefused, assert_complete
 
         try:

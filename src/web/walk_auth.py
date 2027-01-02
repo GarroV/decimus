@@ -62,6 +62,7 @@ FINDING_ENDPOINT = "walk_finding"
 INFO_ENDPOINT = "walk_info"
 #: Поиск пункта по кадру и словам (D330) — распознавание бота.
 SUGGEST_ENDPOINT = "walk_suggest"
+OVERSIGHT_ENDPOINT = "walk_oversight"
 LEVEL_ENDPOINT = "walk_level"
 #: Пакетный подбор: несколько кадров со словами за один вызов.
 BATCH_ENDPOINT = "walk_batch"
@@ -92,6 +93,7 @@ PHOTO_VIEW_PATH = "/tg/walk/photo/view"
 FINDING_PATH = "/tg/walk/finding"
 INFO_PATH = "/tg/walk/info"
 SUGGEST_PATH = "/tg/walk/suggest"
+OVERSIGHT_PATH = "/tg/walk/oversight"
 LEVEL_PATH = "/tg/walk/level"
 BATCH_PATH = "/tg/walk/batch"
 HINT_PATH = "/tg/walk/hint"
@@ -111,6 +113,7 @@ ENDPOINTS = frozenset(
         FINDING_ENDPOINT,
         INFO_ENDPOINT,
         SUGGEST_ENDPOINT,
+        OVERSIGHT_ENDPOINT,
         LEVEL_ENDPOINT,
         BATCH_ENDPOINT,
         HINT_ENDPOINT,

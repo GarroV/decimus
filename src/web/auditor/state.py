@@ -41,6 +41,9 @@ def digest(raw: dict[str, Any]) -> str:
     value.setdefault("domain", {}).pop(KEY, None)
     # Upload ownership changes before a draft is saved; it is not an audit edit.
     value["domain"].pop("technical_uploads", None)
+    # Client leases coordinate delivery/finalization, not the inspector's factual edits.
+    # Their independent finalization guard remains authoritative under the notes lock.
+    value["domain"].pop("offline_clients", None)
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
