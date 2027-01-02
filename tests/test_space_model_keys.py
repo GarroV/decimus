@@ -15,7 +15,7 @@ from src.recognize.errors import ModelScopeMissing, SpaceModelUnavailable
 
 @pytest.fixture(autouse=True)
 def legacy_connections(monkeypatch):
-    monkeypatch.setattr(model_connections, 'rows', lambda tenant: None)
+    monkeypatch.setattr(model_connections, "rows", lambda tenant: None)
 
 
 def test_explicit_hq_access_and_own_key_priority(monkeypatch):
